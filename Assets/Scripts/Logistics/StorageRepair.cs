@@ -5,6 +5,7 @@ using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -19,6 +20,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class StorageRepair : MonoBehaviour
     {
+        [Inject] APC.Ads.AdService adService; // R2-5
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Color BrokenTint = new(0.45f, 0.45f, 0.47f);
         static readonly Color BrokenText = new(0.9f, 0.15f, 0.15f);
@@ -74,6 +76,7 @@ namespace APC.Logistics
         internal static StorageRepair Attach(GameObject go, IOverflowStorage storage, Transform[] models, Transform body, bool cleanupOnly)
         {
             var repair = go.AddComponent<StorageRepair>();
+            Core.Spawn.Resolver?.Inject(repair); // R2-5 코드로 붙임 — 주입 직접 (Awake는 주입값을 안 씀)
             repair.storage = storage;
             repair.body = body != null ? body : go.transform;
             repair.cleanupOnly = cleanupOnly;
@@ -283,7 +286,7 @@ namespace APC.Logistics
                     var cash = GameManager.Instance.Wallet.Cash.CurrentValue;
                     payButton.color = cash >= GameManager.Instance.Database.Logistics.RepairCost ? PayColor : Grey;
                     if (fixButton != null) fixButton.color = repairer == null ? FixColor : Grey; // 알바가 고치는 중이면 직접 수리 못 함
-                    var ads = Ads.AdService.Instance;
+                    var ads = adService;
                     adButton.color = ads != null && !ads.IsShowing ? AdColor : Grey;
                 }
             }
@@ -381,7 +384,7 @@ namespace APC.Logistics
 
         void OnAd()
         {
-            var ads = Ads.AdService.Instance;
+            var ads = adService;
             if (!IsBroken || ads == null || ads.IsShowing) return;
             ads.ShowRewarded(AdPlacement, () =>
             {

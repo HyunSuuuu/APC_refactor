@@ -18,6 +18,7 @@ namespace APC.UI
     /// </summary>
     public sealed class HirePanel : MonoBehaviour
     {
+        [Inject] APC.Ads.AdService adService; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [SerializeField] HireCard[] cards;
@@ -120,7 +121,7 @@ namespace APC.UI
         {
             var parts = partService;
             if (parts == null || !parts.Bankrupt) return;
-            var ads = AdService.Instance;
+            var ads = adService;
             if (ads == null || ads.IsShowing || !ads.CanUseReliefToday(parts.Day)) return;
 
             if (adReliefButton != null) adReliefButton.interactable = false;
@@ -150,7 +151,7 @@ namespace APC.UI
             var parts = partService;
             var cash = gm.Wallet.Cash.CurrentValue;
             var bankrupt = parts != null && parts.Bankrupt;
-            var canUseAd = bankrupt && (AdService.Instance == null || AdService.Instance.CanUseReliefToday(parts.Day));
+            var canUseAd = bankrupt && (adService == null || adService.CanUseReliefToday(parts.Day));
             var showAdRelief = canUseAd && adReliefButton != null;
 
             var limit = staffService.HireLimit;
@@ -186,7 +187,7 @@ namespace APC.UI
             if (adReliefButton != null)
             {
                 adReliefButton.gameObject.SetActive(showAdRelief);
-                adReliefButton.interactable = showAdRelief && (AdService.Instance == null || !AdService.Instance.IsShowing);
+                adReliefButton.interactable = showAdRelief && (adService == null || !adService.IsShowing);
                 if (adReliefLabel != null) adReliefLabel.text = "광고: 긴급 구제";
             }
 

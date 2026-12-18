@@ -13,33 +13,18 @@ namespace APC.Ads
     [DefaultExecutionOrder(-900)]
     public sealed class AdService : MonoBehaviour
     {
-        static AdService instance;
         static bool isQuitting;
         static int mainThreadId;
 
-        public static bool HasInstance => instance != null && !isQuitting;
+        internal static bool IsQuitting => isQuitting;
         internal static int MainThreadId => mainThreadId;
 
-        public static AdService Instance
-        {
-            get
-            {
-                if (instance != null) return instance;
-                if (!Application.isPlaying || isQuitting) return null;
-
-                instance = FindAnyObjectByType<AdService>();
-                if (instance != null) return instance;
-
-                var go = new GameObject(nameof(AdService));
-                instance = go.AddComponent<AdService>();
-                return instance;
-            }
-        }
+        /// <summary>루트 컨테이너(`ProjectLifetimeScope`)가 만든다 (R2-5: 옛 `Instance` 지연 생성 · BeforeSceneLoad 생성 대신). 씬을 다시 열어도 하나.</summary>
+        public static AdService Create() => new GameObject(nameof(AdService)).AddComponent<AdService>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            instance = null;
             isQuitting = false;
             mainThreadId = 0;
         }
@@ -48,7 +33,6 @@ namespace APC.Ads
         static void InitializeOnLoad()
         {
             mainThreadId = Thread.CurrentThread.ManagedThreadId;
-            _ = Instance;
         }
 
         readonly Queue<Action> mainThreadQueue = new();
@@ -70,13 +54,6 @@ namespace APC.Ads
 
         void Awake()
         {
-            if (instance != null && instance != this)
-            {
-                Destroy(gameObject);
-                return;
-            }
-
-            instance = this;
             if (mainThreadId == 0) mainThreadId = Thread.CurrentThread.ManagedThreadId;
             DontDestroyOnLoad(gameObject);
             provider ??= CreateDefaultProvider();
@@ -92,14 +69,10 @@ namespace APC.Ads
                 provider = null;
             }
 
-            if (instance == this)
+            if (isShowing)
             {
-                if (isShowing)
-                {
-                    isShowing = false;
-                    GameManager.Instance?.ClosePopup();
-                }
-                instance = null;
+                isShowing = false;
+                GameManager.Instance?.ClosePopup();
             }
 
             lock (queueLock)
@@ -154,10 +127,10 @@ namespace APC.Ads
             provider = next;
         }
 
-        static IAdProvider CreateDefaultProvider()
+        IAdProvider CreateDefaultProvider()
         {
 #if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
-            return new AdMobProvider();
+            return new AdMobProvider(this);
 #else
             return new MockAdProvider();
 #endif

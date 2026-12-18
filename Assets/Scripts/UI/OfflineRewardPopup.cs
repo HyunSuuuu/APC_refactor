@@ -19,6 +19,7 @@ namespace APC.UI
     /// </summary>
     public sealed class OfflineRewardPopup : MonoBehaviour
     {
+        [Inject] APC.Ads.AdService adService; // R2-5
         [Inject] Offline.OfflineRewardService offline; // R2-5
         const string AdPlacementId = "offline_double";
 
@@ -285,7 +286,7 @@ namespace APC.UI
             isClaiming = true;
             SetButtonsInteractable(false);
 
-            var ads = AdService.Instance;
+            var ads = adService;
             if (ads == null)
             {
                 isClaiming = false;

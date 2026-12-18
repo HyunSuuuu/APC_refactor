@@ -18,8 +18,6 @@ namespace APC.Server
     {
         static ServerService instance;
 
-        public static ServerService Instance => instance;
-
         /// <summary>지금 쓰는 서버 구현. 고른 구현이 없으면 null.</summary>
         public static IGameServer Server { get; private set; }
 

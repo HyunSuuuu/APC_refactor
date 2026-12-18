@@ -27,6 +27,7 @@ namespace APC.UI
     /// </summary>
     public sealed class SettlementPopup : MonoBehaviour, IPointerClickHandler
     {
+        [Inject] APC.Ads.AdService adService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [SerializeField] GameObject body;
         [SerializeField, Tooltip("배경 어둡게 + 출력 중 누르면 건너뛰기")] Button dim;
@@ -348,7 +349,7 @@ namespace APC.UI
             var reliefDay = partService != null ? partService.Day : result.Day;
             var showAdRelief = !result.Tutorial
                 && (result.Bankrupt || result.Arrears > 0)
-                && (AdService.Instance == null || AdService.Instance.CanUseReliefToday(reliefDay));
+                && (adService == null || adService.CanUseReliefToday(reliefDay));
             if (adReliefButton != null)
             {
                 adReliefButton.gameObject.SetActive(showAdRelief);
@@ -751,7 +752,7 @@ namespace APC.UI
             if (!open || adShowing || currentResult == null || currentResult.Tutorial) return;
             if (!currentResult.Bankrupt && currentResult.Arrears <= 0) return;
             var reliefDay = partService != null ? partService.Day : currentResult.Day;
-            var ads = AdService.Instance;
+            var ads = adService;
             if (ads == null || ads.IsShowing || !ads.CanUseReliefToday(reliefDay)) return;
 
             if (printing) SkipPrinting();

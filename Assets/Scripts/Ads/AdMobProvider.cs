@@ -29,12 +29,15 @@ namespace APC.Ads
         bool isShowing;
         bool isDisposed;
 
-        public AdMobProvider() : this(null)
+        readonly AdService owner; // 콜백을 메인 스레드로 넘길 곳 (R2-5: 옛 AdService.Instance)
+
+        public AdMobProvider(AdService owner) : this(owner, null)
         {
         }
 
-        public AdMobProvider(string adUnitIdOverride)
+        public AdMobProvider(AdService owner, string adUnitIdOverride)
         {
+            this.owner = owner;
             adUnitId = string.IsNullOrEmpty(adUnitIdOverride)
                 ? DefaultRewardedAdUnitId
                 : adUnitIdOverride;
@@ -208,12 +211,12 @@ namespace APC.Ads
             rewardedAd = null;
         }
 
-        static void DispatchToMainThread(Action action)
+        void DispatchToMainThread(Action action)
         {
             if (action == null) return;
-            if (AdService.HasInstance)
+            if (owner != null && !AdService.IsQuitting)
             {
-                AdService.Instance.EnqueueMainThread(action);
+                owner.EnqueueMainThread(action);
                 return;
             }
 
