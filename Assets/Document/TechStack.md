@@ -109,6 +109,7 @@ Git UPM 패키지는 모두 **태그로 버전을 고정**했다 (`Packages/mani
 - **Windows 측정 빌드** (2026-12-04): 메뉴 `APC > Build > Windows — RenderingTest (Development)` — RenderingTest 씬만 Development 빌드 → `Builds/Windows/RenderingTest/`. 에디터 렌더 수치(PC 렌더 에셋 + 에디터 GPU 몫)와 비교용. 실행 인수 `-measureView` · `-rp=mobile`, F5 = 렌더 에셋 PC ↔ Mobile.
 - **Android 빌드** (2026-11-27): 메뉴 `APC > Build > Android — Game + Tycoon (APK 2개)` — Game · TycoonTest를 패키지 ID를 달리해(`.tycoon`) 따로 빌드, 같이 설치 가능. 결과 `Builds/Android/`. TycoonTest는 먼저 `APC > Test > Build Tycoon 15x15`
 - **Claude Code 연결**: 프로젝트 루트 `.mcp.json`에 서버 `UnityMCP`(`http://localhost:8080/mcp`)가 등록돼 있다. Unity에서 `Window > MCP for Unity` 서버를 먼저 켠 뒤 Claude Code를 (재)시작하고, 프로젝트 MCP 서버 사용을 승인한다. 포트가 바뀌면 `.mcp.json`의 url을 고친다.
+- **MCP로 서비스 꺼내기** (2026-12-18 리팩터링 R2-6): `static Instance`가 없다 — `APC.Core.DebugServices.Get<T>()`(Game 스코프 컨테이너에서 꺼냄, Play 중 · 등록된 형만, 아니면 null). 예: `DebugServices.Get<APC.Core.Wallet>().Add(1000)`, `DebugServices.Get<APC.Site.SiteGrid>()`. 등록 목록 = `GameLifetimeScope`(Wiki). `GameManager`도 등록돼 있다. 먼저 `APC.Core.Spawn.Resolver != null`로 컨테이너가 있는지 본다(없으면 Stop → Play). private 필드 · 메서드는 리플렉션. 게임 코드는 쓰지 않는다(주입으로 받음). 디버그 메뉴가 일반 빌드에서도 켜질 수 있어(`DebugMenu.releaseBuild`) 릴리즈에서도 컴파일된다 — 빼는 건 R13 출시 정리
 
 ## 5. 사용 규칙
 
@@ -270,7 +271,7 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 - **동적 배칭 켬** (2026-12-15, `Mobile_RPAsset`): SRP Batcher가 못 묶는 작은 메시(TMP 글자 — 개수 글자 · 방 표지판)를 같은 재질끼리 한 드로로. 따라가기 Batches 198 → 184. 재질 사본(`(Instance)`)이 생긴 글자는 안 묶인다.
 - **메시 LOD** (2026-12-15): 트럭(`Truck_*`) · 선반(`Shelves_*`) fbx Import `Generate Mesh LODs` 켬, 최대 LOD 3(4단계, 예: 선반 1,266 → 640 → 320 → 191 삼각형). 정점 버퍼는 공유라 정점 수 통계는 그대로, 삼각형만 준다. 새 큰 모델도 같은 설정.
 - **저사양 등급** (2026-12-15): `Visuals/GraphicsTier` — RAM 4GB 이하 기기는 실행 때 렌더 배율 0.65 · 외곽선 Mask 끔. 렌더 에셋 값을 실행 중 바꾸는 코드는 에디터에서 돌리지 않는다(자산이 저장됨).
-- **스크립트를 고친 뒤엔 컴파일을 끝내고 Play** (2026-12-05): Play 중에 컴파일되면 도메인 리로드로 정적 값이 비어(`GameManager.Instance` null) NRE가 쏟아진다. MCP는 `refresh_unity` 컴파일 → Play.
+- **스크립트를 고친 뒤엔 컴파일을 끝내고 Play** (2026-12-05): Play 중에 컴파일되면 도메인 리로드로 정적 값이 비어(컨테이너 `Spawn.Resolver` null) NRE가 쏟아진다. 컴파일 직후 바로 Play해도 같은 증상이 가끔 난다 → Stop 후 다시 Play. MCP는 `refresh_unity` 컴파일 → Play.
 - 캐릭터 · 구조물 셰이더 교체는 Play 중 재질 사본으로 한다 (`CharacterToon` · `WallCutout`). 실행 코드에서 `Shader.Find`를 쓰지 않고 재질 참조로 셰이더를 빌드에 넣는다.
 - 외곽선 스텐실 그룹: 일반 1~126(16의 배수 피함), 관찰 255. 새 외곽선 재질(`APC/OutlineStencil` · `APC/Toon`)을 만들면 `APC/Art/Validate Outline Materials`를 실행한다 (관찰 그룹만 `OutlineOuter` 켬).
 - 캐릭터 툰은 손으로 쓴 HLSL `APC/Toon`(2026-11-24, Shader Graph에서 옮김 — 변형 17,492 → 9). 외곽선 3패스가 같은 셰이더에 있어 외곽선 슬롯을 따로 붙이지 않는다. 툰 그래프를 다시 만들지 않는다. 월드 높이 자르기 `_ClipY`(2026-12-10, 기본 100000 = 끔)는 MPB로만 넣는다 — 정점을 그 높이로 누르는 방식이라 본체 · 외곽선 · 그림자 패스가 모두 `APC_OUTLINE_WS` 매크로를 거친다(`APC_Outline.hlsl`의 기본은 그대로, `APC/OutlineStencil`은 안 씀). 실행 중 찌그러뜨리는 모델 fbx(`Box_Interaction`)도 Read/Write를 켠다. 안쪽 선은 그룹을 나눠 켜지 않고 **카메라 거리로** 켠다(2026-12-10): 렌더러 원점이 `_InnerLineDistance`(M_Toon에서 사본으로 복사, 기본 25m)보다 가까우면 OutlineMask를 안 그려 안쪽 선이 생기고, 멀면 실루엣만 — 값은 M_Toon에서 조정한다. 관찰(255)은 거리와 상관없이 마스크를 그린다(바깥 테두리가 몸 위에 안 번지게).

@@ -21,6 +21,7 @@
 - **2026-12-18 (13)**: R2-5 1차 · 2차 끝 — 19개 서비스 `Instance` 삭제(아래 R2-5 메모). 3차: `AdService` 루트 등록 · `ServerService.Instance`(바깥 사용 0) 삭제. 남은 것: `GameManager`(342곳, 마지막), 다리 속성, Find 33곳. 도우미 `scan.py`(scratchpad: 사용처 분류 AUTO · STATIC · PLAIN · EDITOR, `apply`로 AUTO 자동 변환)
 - **2026-12-18 (14)**: R2-5 4차 끝 — `GameManager.Instance` 삭제 · 다리 속성 닫음(아래 R2-5 메모). 남은 것: Find 33곳(에디터 · 디버그는 예외 목록), 그다음 R2-6 · R2 완료 확인. MCP 테스트 코드는 `GameManager.Instance` 대신 `FindFirstObjectByType<GameManager>()` · `DebugServices.Get<Wallet/LevelProgress/…>()`
 - **2026-12-18 (15)**: **R2-5 끝** — 5차 Find 13곳 주입, 남긴 Find는 예외 목록(R2-5 메모). 다음 = R2-6 MCP 디버그 통로, 그다음 R2 완료 확인(G1 ~ G6 — G1 · G3은 사람 손)
+- **2026-12-18 (16)**: **R2-6 끝** — MCP 팁을 `DebugServices.Get<T>()`로 고침(릴리즈에서 빼기는 R13으로). R2 6/6. 다음 = R2 완료 확인: G2 · G4 · G5 · G6은 MCP, **G1 · G3은 사람 손 테스트 필요** → 그다음 R3-1. 완료 확인 MCP 몫(G2 · G4 · G5 · G6) 끝 — R2 메모 아래 결과 줄
 - **2026-12-18 (1)**: 계획 작성. 확인 필요 = 아래 6절
 
 ### 2. 정해진 것 (다시 묻지 않는다) `확정` (2026-12-18, 사용자)
@@ -91,7 +92,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 |---|---|---|
 | R0 복사 · 기준선 | 4 | 3 |
 | R1 테스트 · 순수 규칙 | 3 | 3 |
-| R2 VContainer 주입 ① | 6 | 5 |
+| R2 VContainer 주입 ① | 6 | 6 |
 | R3 등록소 · 기능 컴포넌트 ② | 3 | 0 |
 | R4 공간 · 기능 분리 ③ | 4 | 0 |
 | R5 asmdef 층 ⑥ | 2 | 0 |
@@ -103,7 +104,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **11** |
+| **합계** | **49** | **12** |
 
 ---
 
@@ -163,9 +164,11 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
   - **바뀜 (4차에서 찾음)**: 부모 · 자식 클래스에 같은 이름 `[Inject]` 필드가 있으면 VContainer 예외(`Duplicate injection found for field`) → 부모 것을 `protected`로 하고 자식 것 삭제(`CargoZone` ← `ShelfZone` · `StorageZone` · `TruckPickupZone`). 광고 재생 중 멈춤은 에디터에서 못 봄(실기기 확인 필요)
   - **바뀜**: 씬 서비스 등록 `RegisterInstance` → `Register<T>(_ => found)` — 서로 `[Inject]`로 가리키면 VContainer 순환 검사 예외로 컨테이너가 안 만들어졌다(첫 Play가 우연히 지나가 재로드에서 발견). Play: G2 328 · 52 · D 열림 · 하차 6 · 상차 10 정차 · G5 같음 · 재로드 뒤 4배속 30초 · 에러 0
   - **바뀜**: `OfflineRewardService`는 `GameLifetimeScope`가 만든다(`CreateFor`, 옛 AfterSceneLoad · sceneLoaded 생성 삭제, `GameManager` · `GameSave` 있는 씬만). 같은 씬 두 개 경고(`CargoPool` · `ContractService`)는 삭제 — 등록은 처음 찾은 것. Play: G2 328 · 52 · 하차 6칸 · 상차 10칸 정차 · G5 같음 · 오프라인 서비스 1개 · 에러 0
-- [ ] **R2-6 MCP 디버그 통로** — 에디터 · 개발 빌드에서만 컨테이너 조회(`DebugServices.Get<T>()`), 원본 CL의 MCP 테스트 팁을 이 방식으로 고쳐 적는다. 릴리즈 빌드에서는 빠짐
+- [x] **R2-6 MCP 디버그 통로** — 에디터 · 개발 빌드에서만 컨테이너 조회(`DebugServices.Get<T>()`), 원본 CL의 MCP 테스트 팁을 이 방식으로 고쳐 적는다. 릴리즈 빌드에서는 빠짐
+  - `Core/DebugServices.Get<T>()` = `Spawn.Resolver.TryResolve` (없으면 null). 쓰는 곳 `DebugMenu` · `OptimizationProbe` · `RenderingProbe` · `TycoonTest`. 팁 고침: `CheckList.md`(옛 CL) MCP 테스트 팁 · `TechStack` 4.4(꺼내기 예) · 5장(컴파일 직후 Play). **바뀜**: 릴리즈 빌드에서 빼지 않음 — 디버그 메뉴가 일반 빌드에서도 켜질 수 있어(`DebugMenu.releaseBuild`) 같이 컴파일돼야 한다 → R13 출시 정리에서 함께. 이번 R2-5 테스트 전부(G2 · G5 스냅숏)가 이 통로로 돌았다
 
 **완료 확인**: `Instance`는 `GameManager`(필요하면)와 디버그 통로만, `GameManager`의 상태 서비스 다리 속성(`Wallet` · `Level` · `Upgrades` · `Objects`) 삭제(R2-2 범위 조정), G1 ~ G6 같음.
+- 결과 (2026-12-18): `static Instance`는 게임 코드에 0(남은 건 자기만 쓰는 private 지연 싱글톤 `TruckPool` 등 — R2-5 3차 메모), 다리 속성 닫음. G2 328 · 52 · D 열림 같음 · G4 EditMode 8/8 통과 · G5 같음 · G6(픽스처 세이브 `save_final_form.json`): 1시간 순액 13,618(1.Local) · 13,619(2.ServerTime), 8시간 68,100 — 기준과 ±1(반올림). 수익 · 공과금 항목은 기준보다 366씩 적음 = 기준을 잰 상태에 저장 안 되는 끊긴 벨트 3줄이 있어 전기료가 더 붙었던 것(공과금은 수익으로 상쇄돼 순액 같음). **G1 · G3(사람 손 테스트)는 아직**
 
 ## R3. 등록소 · 기능 컴포넌트 (②)
 
