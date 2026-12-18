@@ -15,7 +15,8 @@ namespace APC.Interaction
         // 이 속도(m/s) 이하면 가만히 있는 것으로 본다. 이동 방식(조이스틱·네비메시)과 무관하게 위치 변화로 판단한다.
         const float StillSpeed = 0.05f;
 
-        static readonly List<Interactor> AllInteractors = new();
+        APC.Core.Registration<Interactor> registration; // R3-1
+        [Inject] void BindRegistry(APC.Core.Registry<Interactor> registry) => registration.Bind(registry, this);
 
         [SerializeField] CarryStack stack;
 
@@ -24,9 +25,6 @@ namespace APC.Interaction
         float stillTime;
         Vector3 lastPosition;
         InteractionZone zone;
-
-        /// <summary>활성화된 모든 interactor (들고 있는 화물 수 집계용). 읽기만 한다 — 구체 타입은 foreach 열거자 박싱을 없애려고 (알바 100명 GC, 2026-11-25).</summary>
-        public static List<Interactor> All => AllInteractors;
 
         public CarryStack Stack => stack;
         public InteractionZone CurrentZone => zone;
@@ -144,19 +142,16 @@ namespace APC.Interaction
             return true;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => AllInteractors.Clear();
-
         void OnEnable()
         {
-            AllInteractors.Add(this);
+            registration.Enable(this);
             lastPosition = transform.position;
             stillTime = 0f;
         }
 
         void OnDisable()
         {
-            AllInteractors.Remove(this);
+            registration.Disable(this);
             SetZone(null);
         }
 

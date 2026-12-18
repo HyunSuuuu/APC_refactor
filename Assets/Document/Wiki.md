@@ -570,14 +570,14 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 - **역할**: 켜진 기능 목록 (R3-1, 2026-12-18) — 옛 클래스마다 `static List<T> All`(+ `ResetStatics`)을 대신한다. 형마다 하나, 씬 스코프와 함께 사라짐.
 - **동작**: 컴포넌트는 `Registration<T>` 필드 + `[Inject] void BindRegistry(Registry<T>)` + `OnEnable` → `Enable(this)` · `OnDisable` → `Disable(this)`. 주입이 먼저(씬 · `Spawn`)면 `OnEnable`에, 늦으면(`AddComponent` 뒤 주입) 주입 때 들어가 옛 목록과 순서가 같다. 받는 쪽은 `[Inject] Registry<T>`(읽기 전용, `foreach` 박싱 없음 · 인덱서 · `IndexOf`). 정적 질의 함수는 목록을 인자로 받고, 컨테이너 없는 씬(목록 null)은 빈 목록처럼.
-- **쓰는 형**: `PlacedObject` · `ShelfSlot` · `WallDoor` · `WallFadeTarget` · `ObserveOutline` · `CashCollector` · `BeltJunction` · `InboundBay` · `OutboundBay` · `ConveyorBelt` · `SharedStorage` · `InteractionZone` · `RestSeat` · `RestArea` · `StaffWorker` · `ForkliftYard`.
+- **쓰는 형**: `PlacedObject` · `ShelfSlot` · `WallDoor` · `WallFadeTarget` · `ObserveOutline` · `CashCollector` · `BeltJunction` · `InboundBay` · `OutboundBay` · `ConveyorBelt` · `SharedStorage` · `InteractionZone` · `RestSeat` · `RestArea` · `StaffWorker` · `ForkliftYard` · `Interactor`.
 - **주의**: 부모 클래스(`InteractionZone`)에 붙이면 자식 존 전부가 그 목록에 든다. 순서가 뜻을 갖는 목록만 `Swap`(지게차 자리).
 
 #### ProjectLifetimeScope · GameLifetimeScope
 
 [Core/ProjectLifetimeScope.cs](../Scripts/Core/ProjectLifetimeScope.cs) · [Core/GameLifetimeScope.cs](../Scripts/Core/GameLifetimeScope.cs)
 
-- **역할**: VContainer 컨테이너 (2026-12-18 R2-1). 루트 = `GameDatabase` 등록, Game = 상태 서비스 4개(`Wallet` · `LevelProgress` · `PlayerUpgrades` · `ObjectInventory`, R2-2, Scoped — 만들기 · Dispose) + `GameManager`(씬에서 찾아 `Construct`로 넘김) + 씬에 놓인 서비스 17개(`Scene<T>` = 이 씬에서 찾아 함수 등록 `Register<T>(_ => found)` — R2-5: `RegisterInstance`는 서로 `[Inject]`로 가리키면 순환 검사 예외, 꺼진 오브젝트 포함 — `GameSave` · `SiteGrid` · `SiteExpansion` · `InboundQueue` · `CargoPool` · `Warehouse` · `OrderService` · `ContractService` · `StaffService` · `PartService` · `CameraRig` · `TutorialGuide` · `BeltPlacer` · `ObjectPlacer` · `CashFlyEffect` · `ContractPopup` · `SettingsPopup`, R2-3). R2-5: `StartSequence` · `PlayerMover` · `LevelUpBanner` · `SiteWalls` · `DayLighting`(Find 대신) 등록, `OfflineRewardService`는 스코프가 만들어 등록(세이브 있는 씬만). 루트는 `AdService`도 만들어 등록(`AdService.Create`, DontDestroyOnLoad — 옛 `Instance` 지연 생성 삭제, `AdMobProvider`는 생성자로 받아 메인 스레드로 넘김). `ServerService`는 정적 창구(`Server` · `IsOnline` · 이벤트) 그대로. R3-1: 켜진 기능 목록 `Registry<>`(열린 제네릭, Scoped — `Core/Registry.cs`) · `ForkliftYards` 등록, `PlayerUpgrades` · `ObjectInventory`는 생성자로 목록을 받음.
+- **역할**: VContainer 컨테이너 (2026-12-18 R2-1). 루트 = `GameDatabase` 등록, Game = 상태 서비스 4개(`Wallet` · `LevelProgress` · `PlayerUpgrades` · `ObjectInventory`, R2-2, Scoped — 만들기 · Dispose) + `GameManager`(씬에서 찾아 `Construct`로 넘김) + 씬에 놓인 서비스 17개(`Scene<T>` = 이 씬에서 찾아 함수 등록 `Register<T>(_ => found)` — R2-5: `RegisterInstance`는 서로 `[Inject]`로 가리키면 순환 검사 예외, 꺼진 오브젝트 포함 — `GameSave` · `SiteGrid` · `SiteExpansion` · `InboundQueue` · `CargoPool` · `Warehouse` · `OrderService` · `ContractService` · `StaffService` · `PartService` · `CameraRig` · `TutorialGuide` · `BeltPlacer` · `ObjectPlacer` · `CashFlyEffect` · `ContractPopup` · `SettingsPopup`, R2-3). R2-5: `StartSequence` · `PlayerMover` · `LevelUpBanner` · `SiteWalls` · `DayLighting`(Find 대신) 등록, `OfflineRewardService`는 스코프가 만들어 등록(세이브 있는 씬만). 루트는 `AdService`도 만들어 등록(`AdService.Create`, DontDestroyOnLoad — 옛 `Instance` 지연 생성 삭제, `AdMobProvider`는 생성자로 받아 메인 스레드로 넘김). `ServerService`는 정적 창구(`Server` · `IsOnline` · 이벤트) 그대로. R3-1: 켜진 기능 목록 `Registry<>`(열린 제네릭, Scoped — `Core/Registry.cs`) · `ForkliftYards` · `CarriedIndex` 등록, `PlayerUpgrades` · `ObjectInventory`는 생성자로 목록을 받음.
 - **연결**: 루트 프리팹 `Assets/Prefabs/ProjectLifetimeScope.prefab` ← `Assets/Settings/VContainerSettings.asset`(Preloaded). Game 스코프는 `Game.unity` 맨 위 `GameLifetimeScope` 오브젝트, 부모는 자동으로 루트.
 - **주의**: 규칙 TechStack 5.2b.
 
@@ -958,6 +958,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 [Interaction/Interactor.cs](../Scripts/Interaction/Interactor.cs)
 
+- **바뀜 (R3-1, 2026-12-18)**: 정적 `All` 삭제 → `Registry<Interactor>` (`CarriedIndex` · `TruckPickupZone` 금 회수 · `TutorialGuide` 플레이어 찾기 · `BeltPlacer.PushPeopleOff`)
+
 - **M46-7**: `WorkSpeed`(기본 1, 플레이어 = 사장 작업 속도) — `CargoZone` 옮기기 타이머 · `StorageZone` 분류 · `StorageRepair` 직접 수리에 곱한다
 - **역할**: 존과 상호작용하는 주체 (플레이어, 알바). [3.1](#31-한-프레임의-상호작용)의 흐름을 실행한다.
 
@@ -1129,6 +1131,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 #### CarriedIndex (2026-11-26)
+
+- **바뀜 (R3-1, 2026-12-18)**: 정적 클래스 → 씬 서비스(`GameLifetimeScope` Scoped, 생성자 `Registry<Interactor>`). `Count` · `Unsorted` · `TruckCargoHeadingTo`는 인스턴스, 받는 쪽 `[Inject] CarriedIndex`(`Warehouse` · `SharedStorage` · `TruckPickupZone`). `HeldByPlayer`만 정적
 
 [Logistics/CarriedIndex.cs](../Scripts/Logistics/CarriedIndex.cs)
 

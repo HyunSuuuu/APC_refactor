@@ -10,18 +10,19 @@ namespace APC.Logistics
     /// (`CountCarried` · `ScanAllowance` · 하차 칸 `CountHeadingTo`)을 한 번 세어 둔다.
     /// 어느 스택이든 바뀌면(`CarryStack.Version`) 또는 프레임이 바뀌면 다시 센다. 벨트 위 화물은 세지 않는다 (부르는 쪽이 더함).
     /// </summary>
-    public static class CarriedIndex
+    /// R3-1: 정적 클래스 → 씬 서비스 (켜진 interactor 목록 = `Registry<Interactor>`).
+    public sealed class CarriedIndex
     {
-        static readonly Dictionary<(ItemDefinition, CargoOrigin), int> ByItem = new();
-        static readonly Dictionary<SharedStorage, int> TruckCargoByHome = new();
-        static int unsorted;
-        static int builtVersion = -1;
-        static int builtFrame = -1;
+        readonly APC.Core.Registry<Interactor> all;
+        readonly Dictionary<(ItemDefinition, CargoOrigin), int> ByItem = new();
+        readonly Dictionary<SharedStorage, int> TruckCargoByHome = new();
+        int unsorted;
+        int builtVersion = -1;
+        int builtFrame = -1;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => builtVersion = builtFrame = -1;
+        public CarriedIndex(APC.Core.Registry<Interactor> all) => this.all = all;
 
-        public static int Count(ItemDefinition item, CargoOrigin origin)
+        public int Count(ItemDefinition item, CargoOrigin origin)
         {
             Refresh();
             return ByItem.TryGetValue((item, origin), out var n) ? n : 0;
@@ -47,7 +48,7 @@ namespace APC.Logistics
         }
 
         /// <summary>손에 든 미분류 상자 수.</summary>
-        public static int Unsorted
+        public int Unsorted
         {
             get
             {
@@ -57,13 +58,13 @@ namespace APC.Logistics
         }
 
         /// <summary>그 하차 칸 공간으로 가는 트럭 화물 수 (Origin = Truck, Home = storage).</summary>
-        public static int TruckCargoHeadingTo(SharedStorage storage)
+        public int TruckCargoHeadingTo(SharedStorage storage)
         {
             Refresh();
             return TruckCargoByHome.TryGetValue(storage, out var n) ? n : 0;
         }
 
-        static void Refresh()
+        void Refresh()
         {
             var frame = Time.frameCount;
             if (builtVersion == CarryStack.Version && builtFrame == frame) return;
@@ -73,7 +74,6 @@ namespace APC.Logistics
             TruckCargoByHome.Clear();
             unsorted = 0;
 
-            var all = Interactor.All;
             for (var i = 0; i < all.Count; i++)
             {
                 // 플레이어가 든 상자는 세지 않는다 (2026-12-01 사용자): 세면 '갈 곳 있음'으로 잡혀 알바가 그만큼 일을 멈췄다.

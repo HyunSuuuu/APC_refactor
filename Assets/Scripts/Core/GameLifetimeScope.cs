@@ -21,7 +21,8 @@ namespace APC.Core
             builder.Register(r => new PlayerUpgrades(r.Resolve<GameDatabase>().Player, r.Resolve<GameDatabase>().Logistics, r.Resolve<Wallet>(), r.Resolve<LevelProgress>(), r.Resolve<Registry<Logistics.InboundBay>>(), r.Resolve<Registry<Logistics.OutboundBay>>()), Lifetime.Scoped);
             builder.Register(r => r.Resolve<GameDatabase>().Objects is { } catalog ? new Site.ObjectInventory(catalog, r.Resolve<Wallet>(), r.Resolve<LevelProgress>(), r.Resolve<Registry<Site.PlacedObject>>()) : null, Lifetime.Scoped);
             builder.Register(typeof(Registry<>), Lifetime.Scoped); // 켜진 기능 목록 (R3-1) — 형마다 하나, 씬과 함께 사라짐
-            builder.Register<Staff.ForkliftYards>(Lifetime.Scoped); // 지게차 주차 자리 질의 (R3-1, 옛 ForkliftYard 정적 함수)
+            builder.Register<Staff.ForkliftYards>(Lifetime.Scoped);
+            builder.Register<Logistics.CarriedIndex>(Lifetime.Scoped); // R3-1 // 지게차 주차 자리 질의 (R3-1, 옛 ForkliftYard 정적 함수)
             Scene<GameManager>(builder);
             Scene<GameSave>(builder);
 

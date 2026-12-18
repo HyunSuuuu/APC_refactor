@@ -31,6 +31,7 @@ namespace APC.UI
     public sealed partial class TutorialGuide : MonoBehaviour
     {
         [Inject] APC.Core.Registry<APC.Staff.RestArea> restAreas; // R3-1
+        [Inject] APC.Core.Registry<APC.Interaction.Interactor> interactors; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.OutboundBay> outboundBays; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
@@ -150,7 +151,7 @@ namespace APC.UI
                 ApplyBannerLayout(IsPortrait(), false);
                 bannerRoot.SetActive(false);
             }
-            foreach (var who in Interactor.All)
+            foreach (var who in interactors)
             {
                 if (who.GetComponent<StaffWorker>() == null) player = who;
             }

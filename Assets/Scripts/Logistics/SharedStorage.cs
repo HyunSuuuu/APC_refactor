@@ -39,6 +39,7 @@ namespace APC.Logistics
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] Warehouse warehouse; // R2-5
+        [Inject] CarriedIndex carried; // R3-1
         [SerializeField] StorageKind kind = StorageKind.Pallet;
         [SerializeField, Tooltip("분류대(Sorted)가 받는 색 품목 (M24-2). 다른 종류는 비워 둔다")] ItemDefinition item;
         [SerializeField] Transform pileRoot;
@@ -610,7 +611,7 @@ namespace APC.Logistics
             }
             if (free <= 0) return 0;
             free -= ConveyorBelt.CountOnBelts(conveyorBelts, _ => true, c => c.Unsorted);
-            return free - CarriedIndex.Unsorted;
+            return free - carried.Unsorted;
         }
 
         /// <summary>

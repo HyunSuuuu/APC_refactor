@@ -34,6 +34,7 @@ namespace APC.UI
         [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.BeltJunction> beltJunctions; // R3-1
+        [Inject] APC.Core.Registry<APC.Interaction.Interactor> interactors; // R3-1
         [Inject] APC.UI.LevelUpBanner levelUpBanner; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
@@ -1328,7 +1329,7 @@ namespace APC.UI
             var r = Config.BeltWalkerRadius;
             blockRects.Clear();
             ConveyorBelt.BlockRects(beltPath, Config.BeltWidth, r, blockRects);
-            foreach (var who in FindObjectsByType<Interactor>(FindObjectsSortMode.None))
+            foreach (var who in interactors)
             {
                 var p = who.transform.position;
                 if (!InsideAny(blockRects, p) || !TryFindFloor(p, r, out var floor)) continue;

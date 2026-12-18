@@ -20,6 +20,8 @@ namespace APC.Logistics
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] UI.CashFlyEffect cashFly; // R2-5
+        [Inject] CarriedIndex carried; // R3-1
+        [Inject] APC.Core.Registry<Interactor> interactors; // R3-1
         [SerializeField] InboundBay bay;
         CargoPile gold;
         float nextDump;
@@ -97,7 +99,7 @@ namespace APC.Logistics
             DumpBoxes(truck);
             // 다 쌓인 뒤에만 회수 (2026-11-19 — 알바가 앞에 서 있으면 금이 보이기도 전에 바로 돈이 됐다)
             if (absorbing || gold.Count == 0 || dumping || Time.time < absorbReadyTime) return;
-            foreach (var who in Interactor.All)
+            foreach (var who in interactors)
             {
                 if (!IsNear(who)) continue;
                 StartCoroutine(AbsorbGold(who));
@@ -168,6 +170,6 @@ namespace APC.Logistics
         }
 
         /// <summary>트럭에서 꺼내 그 공간으로 들고 가는 중인 화물 수 (플레이어 · 알바).</summary>
-        static int CountHeadingTo(SharedStorage storage) => CarriedIndex.TruckCargoHeadingTo(storage);
+        int CountHeadingTo(SharedStorage storage) => carried.TruckCargoHeadingTo(storage);
     }
 }
