@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using APC.Core;
 using APC.Data;
@@ -131,8 +131,8 @@ namespace APC.UI
             var t = selected.transform;
             var ok = CanPlace(selected, t.position, t.eulerAngles.y, out var why);
             if (!ok) t.position = lastValid; // 못 놓는 자리 → 마지막으로 놓을 수 있던 자리
-            var module = ModuleAt(t.position);
-            if (module != null) t.SetParent(ContentOf(module), true); // 모듈을 옮기면 같이 감
+            var module = areas.At(t.position);
+            if (module != null) t.SetParent(module.Content, true); // 모듈을 옮기면 같이 감
             if (selected.GetComponentInChildren<WallDoor>() != null) WallDoor.MarkDirty(); // 벽 문 자리가 바뀜 (M53-7)
             if (!ok) Hint($"{why} — 원래 자리로 돌렸어요", true);
         }
@@ -265,7 +265,7 @@ namespace APC.UI
             if (definition.mount == WallMount.None)
             {
                 var step = Body(definition, from, 0f).width;
-                for (var x = from.x + step; ModuleAt(new Vector3(x, 0f, from.z)) != null; x += ObjectDefinition.Cell)
+                for (var x = from.x + step; areas.At(new Vector3(x, 0f, from.z)) != null; x += ObjectDefinition.Cell)
                 {
                     spot = new Vector3(x, from.y, from.z);
                     if (CanPlaceAt(definition, null, spot, 0f, out _)) return true;
@@ -277,8 +277,8 @@ namespace APC.UI
         /// <summary>보관함에서 꺼낸 하나를 그 자리에 만든다 (단계 되살림 포함).</summary>
         PlacedObject Spawn(ObjectDefinition definition, int stage, Vector3 position)
         {
-            var module = ModuleAt(position);
-            var go = Core.Spawn.Instantiate(definition.prefab, position, Quaternion.Euler(0f, MountYaw(definition), 0f), module != null ? ContentOf(module) : null);
+            var module = areas.At(position);
+            var go = Core.Spawn.Instantiate(definition.prefab, position, Quaternion.Euler(0f, MountYaw(definition), 0f), module != null ? module.Content : null);
             var placed = go.GetComponent<PlacedObject>();
             Remember(placed, true, stage);
             if (stage > 1 && go.TryGetComponent<Shelf>(out var shelf)) StartCoroutine(ApplyStage(shelf, stage));
@@ -337,8 +337,8 @@ namespace APC.UI
             }
             Remember(selected);
             t.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
-            var module = ModuleAt(position);
-            if (module != null) t.SetParent(ContentOf(module), true); // 옆으로 옮겨 다른 모듈에 들어가면 그 모듈과 같이 감 (EndDrag와 같음)
+            var module = areas.At(position);
+            if (module != null) t.SetParent(module.Content, true); // 옆으로 옮겨 다른 모듈에 들어가면 그 모듈과 같이 감 (EndDrag와 같음)
             Visuals.PaletteShade.Refresh(t);
             Hint("돌렸어요"); // 옆으로 옮겨도 안내 안 함 (2026-12-13 사용자)
         }
@@ -494,89 +494,6 @@ namespace APC.UI
 
         Rect Shrink(Rect r) => new(r.x + 0.05f, r.y + 0.05f, r.width - 0.1f, r.height - 0.1f);
 
-        /// <summary>그 지점이 든 열린 모듈. 없으면 null.</summary>
-        SiteModule ModuleAt(Vector3 point)
-        {
-            var grid = siteGrid;
-            if (grid == null) return null;
-            foreach (var entry in grid.Entries)
-            {
-                if (entry.instance == null || !entry.instance.gameObject.activeInHierarchy) continue;
-                if (ModuleRect(entry.instance).Contains(new Vector2(point.x, point.z))) return entry.instance;
-            }
-            return null;
-        }
-
-        Rect ModuleRect(SiteModule module)
-        {
-            var size = (Vector2)module.Size * CellSize;
-            if ((Mathf.RoundToInt(module.transform.eulerAngles.y / 90f) & 1) == 1) size = new Vector2(size.y, size.x);
-            var c = module.transform.position;
-            return new Rect(c.x - size.x * 0.5f, c.z - size.y * 0.5f, size.x, size.y);
-        }
-
-        Transform ContentOf(SiteModule module)
-        {
-            var content = module.transform.Find("Content");
-            return content != null ? content : module.transform;
-        }
-
-        string IdOf(SiteModule module)
-        {
-            foreach (var entry in siteGrid.Entries)
-            {
-                if (entry.instance == module) return entry.id;
-            }
-            return "";
-        }
-
-        /// <summary>모듈의 구역 종류 (배치 id로, M31-5). shortcut: id 앞글자로 판단 — 구역 종류가 데이터에 생기면 바꾸기.</summary>
-        ObjectZone ZoneOf(SiteModule module)
-        {
-            if (module.Kind == SiteModule.ModuleKind.Empty) return ObjectZone.Empty;
-            var id = IdOf(module);
-            if (id.StartsWith("In")) return ObjectZone.Inbound;
-            if (id.StartsWith("Out")) return ObjectZone.Outbound;
-            if (id.StartsWith("Scan")) return ObjectZone.Scan;
-            if (id.StartsWith("Store")) return ObjectZone.Storage;
-            if (id.StartsWith("Office") || id.StartsWith("Boss") || id.StartsWith("Hr")) return ObjectZone.Office;
-            if (id.StartsWith("Rest")) return ObjectZone.Rest;
-            if (id.StartsWith("Forklift")) return ObjectZone.Forklift;
-            return ObjectZone.Empty;
-        }
-
-        const float RoomWallHalf = 0.4f; // 방 벽 두께 절반 (OfficeWall_side 0.8m)
-
-        /// <summary>
-        /// 방 안쪽 바닥 네모 (월드 XZ). 네 옆벽 `OfficeWall_side_*`(문 벽 제외) 중 켜진 벽은 벽 안쪽 면, 꺼진 벽(외벽에 붙은 변 — GDD: 바깥 벽까지 놓음)은 모듈 끝.
-        /// 옆벽이 4개가 아니면 false (방 벽 없는 모듈).
-        /// </summary>
-        bool RoomRect(SiteModule module, out Rect room)
-        {
-            var bounds = ModuleRect(module);
-            float minX = bounds.xMin, maxX = bounds.xMax, minZ = bounds.yMin, maxZ = bounds.yMax;
-            var center = bounds.center;
-            var count = 0;
-            foreach (var filter in module.GetComponentsInChildren<MeshFilter>(true))
-            {
-                if (!filter.name.StartsWith("OfficeWall_side_") || filter.name.EndsWith("_door") || filter.sharedMesh == null) continue;
-                count++;
-                if (!filter.gameObject.activeInHierarchy) continue; // 꺼진 벽 = 그 변은 모듈 끝까지
-                var c = filter.transform.TransformPoint(filter.sharedMesh.bounds.center);
-                if (Mathf.Abs(c.x - center.x) > Mathf.Abs(c.z - center.y))
-                {
-                    if (c.x > center.x) maxX = c.x - RoomWallHalf;
-                    else minX = c.x + RoomWallHalf;
-                }
-                else if (c.z > center.y) maxZ = c.z - RoomWallHalf;
-                else minZ = c.z + RoomWallHalf;
-            }
-            // 벽 안쪽 면(예: 44.05)은 격자선(44)에서 0.05 안 — 그대로면 벽 안 가장자리 한 줄이 막혀 가까운 격자선에 맞춘다 (2026-12-13 사용자)
-            static float Grid(float v) => Mathf.Round(v / ObjectDefinition.Cell) * ObjectDefinition.Cell; // 배치 격자 (CellSize는 구역 칸)
-            room = Rect.MinMaxRect(Grid(minX), Grid(minZ), Grid(maxX), Grid(maxZ));
-            return count >= 4 && room.width > 0f && room.height > 0f;
-        }
-
         /// <summary>그 자리 · 방향에 놓을 수 있나. 안 되면 why에 이유.</summary>
         bool CanPlace(PlacedObject obj, Vector3 center, float yaw, out string why) => CanPlaceAt(Catalog.Get(obj.Id), obj, center, yaw, out why);
 
@@ -613,17 +530,17 @@ namespace APC.UI
         {
             hasConflict = false;
             var rect = Body(definition, center, yaw);
-            var module = ModuleAt(new Vector3(rect.center.x, 0f, rect.center.y));
+            var module = areas.At(new Vector3(rect.center.x, 0f, rect.center.y));
             if (module == null) { why = "열린 구역 안에 놓으세요"; return false; }
             if (definition != null && definition.id == HintId && HintRect is { } hint && (rect.center - hint.center).sqrMagnitude > 0.3f * 0.3f)
             {
                 why = "반짝이는 자리에 놓으세요"; // 첫 튜토리얼 (M56-12)
                 return false;
             }
-            var moduleRect = ModuleRect(module);
+            var moduleRect = module.Bounds;
             if (!InsideFloor(rect, module, moduleRect))
             {
-                why = module.Kind == SiteModule.ModuleKind.Empty ? "열린 바닥 안에 놓으세요" : "구역 경계를 넘을 수 없어요";
+                why = module.IsOpenFloor ? "열린 바닥 안에 놓으세요" : "구역 경계를 넘을 수 없어요";
                 return false;
             }
             if (definition != null && definition.mount != WallMount.None && !OnWall(definition, rect))
@@ -632,10 +549,10 @@ namespace APC.UI
                 return false;
             }
             // 빈 바닥이면 무엇이든 (M53-3 · 선반도 M53-4, GDD 4.2 — 옛 ㄷ자 선반 구역 가운데 1개 M45-6 삭제), 남은 모듈 방은 구역 규칙 그대로
-            var anywhere = module.Kind == SiteModule.ModuleKind.Empty;
-            if (definition != null && !anywhere && (definition.zones & ZoneOf(module)) == 0) { why = $"{definition.displayName}은(는) 이 구역에 놓을 수 없어요"; return false; }
+            var anywhere = module.IsOpenFloor;
+            if (definition != null && !anywhere && (definition.zones & module.Zone) == 0) { why = $"{definition.displayName}은(는) 이 구역에 놓을 수 없어요"; return false; }
             // 휴게실은 모듈보다 방(벽)이 작다 — 벽 밖 띠(문 앞 등)에 놓이지 않게 방 안쪽만 (2026-12-12 사용자)
-            if (ZoneOf(module) == ObjectZone.Rest && RoomRect(module, out var room)
+            if (module.Zone == ObjectZone.Rest && module.TryRoomRect(out var room)
                 && (rect.xMin < room.xMin - 0.01f || rect.xMax > room.xMax + 0.01f || rect.yMin < room.yMin - 0.01f || rect.yMax > room.yMax + 0.01f))
             {
                 why = "휴게실 벽 안에 놓으세요";
@@ -702,11 +619,11 @@ namespace APC.UI
         /// 몸체가 놓일 바닥 안인가 (M53-2, GDD 4.2): 가운데가 빈 바닥 칸이면 몸체가 걸친 칸이 모두 열린 빈 바닥이면 된다(칸 경계 없음).
         /// 그 밖의 모듈(분류 · 하차 · 상차 등 아직 남은 방)은 그 모듈 안에만.
         /// </summary>
-        bool InsideFloor(Rect rect, SiteModule module, Rect moduleRect)
+        bool InsideFloor(Rect rect, Area module, Rect moduleRect)
         {
             const float e = 0.01f;
             if (rect.xMin >= moduleRect.xMin - e && rect.xMax <= moduleRect.xMax + e && rect.yMin >= moduleRect.yMin - e && rect.yMax <= moduleRect.yMax + e) return true;
-            if (module.Kind != SiteModule.ModuleKind.Empty) return false;
+            if (!module.IsOpenFloor) return false;
             // 걸친 칸마다 (칸 크기보다 촘촘히 찍어 본다) 열린 빈 바닥이어야 함
             // 정수 횟수로 돈다 — float 끝값 비교(x >= max)는 JIT 정밀도 차이로 영영 안 맞아 에디터가 멈췄다 (2026-12-15)
             var step = CellSize * 0.5f;
@@ -717,8 +634,8 @@ namespace APC.UI
                 var x = Mathf.Lerp(rect.xMin + e, rect.xMax - e, (float)i / nx);
                 for (var j = 0; j <= nz; j++)
                 {
-                    var other = ModuleAt(new Vector3(x, 0f, Mathf.Lerp(rect.yMin + e, rect.yMax - e, (float)j / nz)));
-                    if (other == null || other.Kind != SiteModule.ModuleKind.Empty) return false;
+                    var other = areas.At(new Vector3(x, 0f, Mathf.Lerp(rect.yMin + e, rect.yMax - e, (float)j / nz)));
+                    if (other == null || !other.IsOpenFloor) return false;
                 }
             }
             return true;
@@ -740,9 +657,9 @@ namespace APC.UI
             for (var j = 0; j <= n; j++) // 정수 횟수 (InsideFloor와 같은 이유)
             {
                 var z = Mathf.Lerp(rect.yMin + 0.01f, rect.yMax - 0.01f, (float)j / n);
-                var inside = ModuleAt(new Vector3(edge + inward, 0f, z));
-                if (inside == null || ModuleAt(new Vector3(edge - inward, 0f, z)) != null) return false;
-                var r = ModuleRect(inside);
+                var inside = areas.At(new Vector3(edge + inward, 0f, z));
+                if (inside == null || areas.At(new Vector3(edge - inward, 0f, z)) != null) return false;
+                var r = inside.Bounds;
                 if (Mathf.Abs((left ? r.xMin : r.xMax) - edge) > 0.01f) return false;
             }
             return true;
@@ -752,16 +669,16 @@ namespace APC.UI
         bool SnapToWall(ObjectDefinition definition, Vector3 p, out Vector3 snapped)
         {
             snapped = p;
-            var module = ModuleAt(p);
+            var module = areas.At(p);
             if (module == null) return false;
             var left = definition.mount == WallMount.Left;
             var size = RotatedSize(definition, MountYaw(definition));
             var half = size.x * 0.5f * ObjectDefinition.Cell;
             for (var guard = 0; guard < 256; guard++)
             {
-                var r = ModuleRect(module);
+                var r = module.Bounds;
                 var edge = left ? r.xMin : r.xMax;
-                var next = ModuleAt(new Vector3(edge + (left ? -0.25f : 0.25f), 0f, p.z));
+                var next = areas.At(new Vector3(edge + (left ? -0.25f : 0.25f), 0f, p.z));
                 if (next == null)
                 {
                     snapped = new Vector3(left ? edge + half : edge - half, p.y, Snap(definition, p, size).z);
@@ -838,10 +755,10 @@ namespace APC.UI
             if (selected != null && selected.gameObject.activeInHierarchy)
             {
                 var t = selected.transform;
-                var module = ModuleAt(t.position);
+                var module = areas.At(t.position);
                 if (module != null)
                 {
-                    var m = ModuleRect(module);
+                    var m = module.Bounds;
                     for (var x = 0; x <= Mathf.RoundToInt(m.width / s); x++) AddRect(new Vector2(m.xMin + x * s, m.center.y), new Vector2(0.04f, m.height), gridLineColor);
                     for (var z = 0; z <= Mathf.RoundToInt(m.height / s); z++) AddRect(new Vector2(m.center.x, m.yMin + z * s), new Vector2(m.width, 0.04f), gridLineColor);
                 }

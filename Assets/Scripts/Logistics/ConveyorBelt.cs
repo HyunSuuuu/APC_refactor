@@ -391,13 +391,14 @@ namespace APC.Logistics
         }
 
         /// <summary>
-        /// 모듈 재배치 때 같이 철거할 벨트인가 (GDD 7.10): Start · End가 그 모듈 안이거나, 경로가 그 모듈 바닥을 지나감.
+        /// 모듈 재배치 때 같이 철거할 벨트인가 (GDD 7.10): Start · End가 그 공간 안이거나, 경로가 그 공간 바닥을 지나감.
         /// </summary>
-        public bool Touches(Site.SiteModule module)
+        public bool Touches(Site.Area area)
         {
-            if (Owner(start) == module || Owner(end) == module) return true;
-            var half = (Vector2)module.Size * (module.CellSize * 0.5f) - Vector2.one * 0.05f; // 경계선 위는 안 침
-            var rect = Interaction.InteractionZone.FootprintRect(module.transform, half);
+            if (area == null) return false;
+            if (Owned(start, area) || Owned(end, area)) return true;
+            var half = area.HalfSize - Vector2.one * 0.05f; // 경계선 위는 안 침
+            var rect = Interaction.InteractionZone.FootprintRect(area.Root, half);
             for (var i = 1; i < points.Count; i++)
             {
                 var length = Vector3.Distance(points[i - 1], points[i]);
@@ -425,7 +426,7 @@ namespace APC.Logistics
             return best;
         }
 
-        static Site.SiteModule Owner(object part) => part is Component c && c != null ? c.GetComponentInParent<Site.SiteModule>() : null;
+        static bool Owned(object part, Site.Area area) => part is Component c && c != null && area.Owns(c);
 
         void OnEnable() => registration.Enable(this);
 

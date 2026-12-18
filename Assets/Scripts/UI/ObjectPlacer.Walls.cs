@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using APC.Core;
 using APC.Data;
 using APC.Site;
@@ -96,8 +96,8 @@ namespace APC.UI
                 {
                     onWall.y = before.y;
                     t.SetPositionAndRotation(onWall, Quaternion.Euler(0f, yaw, 0f));
-                    var module = ModuleAt(onWall);
-                    if (module != null) t.SetParent(ContentOf(module), true);
+                    var module = areas.At(onWall);
+                    if (module != null) t.SetParent(module.Content, true);
                     Debug.Log($"[ObjectPlacer] 벽을 따라 {placed.Id} 옮김: {before} → {onWall}");
                 }
                 else
@@ -123,16 +123,16 @@ namespace APC.UI
         bool PushOut(PlacedObject placed, List<Wall> walls)
         {
             var definition = Catalog.Get(placed.Id);
-            var module = placed.GetComponentInParent<SiteModule>();
+            var module = areas.Of(placed);
             if (definition == null || module == null || definition.mount != WallMount.None) return false; // 벽에 붙는 것은 벽 문이 벽을 비움 (M53-7)
-            var moduleRect = ModuleRect(module);
+            var moduleRect = module.Bounds;
             var moved = false;
             for (var step = 0; step < MaxWallPushSteps; step++)
             {
                 if (!TryVisualBounds(placed, out var visual) || !TryFindOverlap(visual, walls, out var wall)) break;
 
                 // 벽 두께 쪽 축으로 모듈 가운데를 향해 민다 (기둥처럼 정사각형이면 모듈 가운데와 더 먼 축)
-                var center = module.transform.position;
+                var center = module.Root.position;
                 var alongX = Mathf.Abs(wall.size.x - wall.size.z) > 0.01f
                     ? wall.size.x < wall.size.z
                     : Mathf.Abs(center.x - wall.center.x) >= Mathf.Abs(center.z - wall.center.z);
@@ -303,10 +303,9 @@ namespace APC.UI
             if (siteWalls != null) foreach (var b in siteWalls.PieceBounds) result.Add((b, null)); // 조각은 합쳐져 없을 수 있어 세울 때 잰 상자로 (D1)
             var grid = siteGrid;
             if (grid == null) return result;
-            foreach (var entry in grid.Entries)
+            foreach (var area in areas.Open)
             {
-                if (entry.instance == null || !entry.instance.gameObject.activeInHierarchy) continue;
-                var room = entry.instance.transform.Find("Walls");
+                var room = area.Root.Find("Walls");
                 if (room != null) AddWalls(room, result);
             }
             return result;

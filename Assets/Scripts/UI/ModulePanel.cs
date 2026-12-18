@@ -24,6 +24,7 @@ namespace APC.UI
     public sealed partial class ModulePanel : MonoBehaviour
     {
         [Inject] APC.Staff.ForkliftYards forkliftYards; // R3-1
+        [Inject] APC.Site.Areas areas; // R4-1
         [Inject] APC.Core.Registry<APC.Staff.StaffWorker> staffWorkers; // R3-1
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.BeltJunction> beltJunctions; // R3-1
@@ -317,12 +318,12 @@ namespace APC.UI
             SiteModule yardModule = null;
             foreach (var module in stagedReturn)
             {
-                if (module != null && module.Yard != null) yardModule = module;
+                if (module != null && areas.Of(module).Yard != null) yardModule = module;
             }
             if (yardModule == null) return false;
             staffService?.ReturnAllKeys();
             if (Staff.StaffWorker.CountRiding(staffWorkers) == 0) return false; // 탄 알바가 없으면 바로 적용
-            Staff.ForkliftYard.Close(yardModule);
+            Staff.ForkliftYard.Close(areas.Of(yardModule));
 
             var savedStaged = new Dictionary<Vector2Int, SiteModule>(staged);
             var savedYaw = new Dictionary<SiteModule, int>(stagedYaw);
@@ -786,10 +787,10 @@ namespace APC.UI
         /// <summary>끌 수 있는 모듈: 모두 (M28-2 — 사무실 칸도 따로). 장이 없으면 옛 규칙(보관 · 스캔 · 빈 공간 · 하차장).</summary>
         bool CanMove(SiteModule module) => module.Size == Vector2Int.one && (HasShop || module.Kind != SiteModule.ModuleKind.Fixed || IsInbound(module)); // 여러 칸 = 3 × 1 사무실, 못 옮기고 못 돌림 (M52-3)
 
-        bool IsInbound(SiteModule module) => module != null && module.Inbound != null;
+        bool IsInbound(SiteModule module) => module != null && areas.Of(module).Inbound != null;
 
         /// <summary>트럭이 서는 구역 (하차 · 상차): 트럭 쪽(로컬 −x)이 부지 바깥을 봐야 한다 (M28-2 — 옛: 하차만).</summary>
-        bool IsLot(SiteModule module) => IsInbound(module) || (HasShop && module != null && module.Outbound != null);
+        bool IsLot(SiteModule module) => IsInbound(module) || (HasShop && module != null && areas.Of(module).Outbound != null);
 
         /// <summary>보관함 구역이 그 칸에 놓일 방향: 배치 기본 회전부터 시계 방향으로, 하차 · 상차면 트럭 쪽이 바깥인 첫 방향.</summary>
         bool TryFitNew(string id, Vector2Int cell, out int yaw)
@@ -980,7 +981,7 @@ namespace APC.UI
                 var belt = conveyorBelts[i];
                 for (var j = 0; j < moved.Count; j++)
                 {
-                    if (!belt.Touches(moved[j])) continue;
+                    if (!belt.Touches(areas.Of(moved[j]))) continue;
                     result.Add(belt);
                     break;
                 }

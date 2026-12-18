@@ -762,6 +762,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 #### SiteLayout (자세히)
 
 - **역할**: 부지의 설계도. 모듈 하나마다 `ModulePlacement`가 있다.
+- **`zone` (R4-1, 2026-12-18)**: 그 배치의 구역 종류(`ObjectZone`) — 어떤 오브젝트를 놓을 수 있나. 옛 id 앞글자 규칙(In · Out · Scan · Store · Office/Boss/Hr · Rest · Forklift, 나머지 Empty)으로 세 에셋을 채움. 빈 바닥 모듈은 무시
 - **오른쪽 · 아래로 넓어짐 (M52-4, 2026-12-15 사용자)**: 맨 위 행 = 3 × 1 사무실. 에셋의 0행 → **4행**, −1행 → **5행**(id `Empty_R4C*` · `Empty_R5C*`가 다시 이름과 맞음). 아래 줄은 옛 기록.
 - ~~**위 · 오른쪽으로 넓어짐 (2026-12-11, 사용자)**~~: 3 · 5장 빈 칸(`Empty_R4C*` · `Empty_R5C*`, id는 옛 이름 그대로)과 그 줄 기본 자리 모듈이 4 → **0행**, 5 → **−1행**. 칸 범위는 `StageBounds(장)` = 장 1 ~ n 배치 칸을 감싼 `RectInt` — `Stage.size`(1행부터 셈)로 범위를 구하지 않는다.
 
@@ -2158,7 +2159,16 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 [Site/SiteModule.cs](../Scripts/Site/SiteModule.cs)
 
 - **역할**: 모듈 프리팹의 루트. 크기(칸 수, 회전 0° 기준)와 칸 크기를 가지고, Scene 뷰에 칸 경계를 그린다.
-- **추가 (R3-2, 2026-12-18)**: 안의 기능 찾기 `Inbound` · `Outbound` · `Yard` · `Floor` · `HasBay`(하차 또는 상차 칸). 매번 `GetComponentInChildren(true)` — 칸 · 지게차 구역은 놓는 오브젝트라 붙고 빠지고, 잠긴(꺼진) 모듈도 물으므로 캐시 · 등록소를 쓰지 않는다
+- **R4-1 (2026-12-18)**: 칸 배치 단위(크기 · 종류)만. 공간 질의는 `Area` — Site 밖에서는 배치 화면(`ModulePanel`) · 디버그만 이 클래스를 안다
+
+#### Area · Areas
+
+[Site/Area.cs](../Scripts/Site/Area.cs) · [Site/Areas.cs](../Scripts/Site/Areas.cs)
+
+- **역할**: 공간 하나(`Area`)와 공간 찾기 씬 서비스(`Areas`, R4-1). 놓기 · 세이브 · 벨트 · 알바는 `SiteModule` 대신 이것만 본다. 지금 공간을 만드는 색인은 모듈 칸 — 자유 배치가 오면 `Areas`의 색인만 바꾼다
+- **동작**: `Area` = 월드 `Bounds`(m) · `Zone`(`SiteLayout.ModulePlacement.zone`, 빈 바닥은 Empty) · `IsOpenFloor` · `IsRoom` · `TryRoomRect`(방 안쪽, 옛 `ObjectPlacer.RoomRect`) · `Content` · `Owns(c)` · 안의 기능 `Inbound`/`Outbound`/`Yard`/`Floor`/`HasBay`(매번 `GetComponentInChildren(true)` — 칸은 놓는 오브젝트라 캐시 안 함). 위치 · 회전은 그때그때 읽는다. `Areas` = `At(위치)` · `Find(id)`(잠긴 건 null, 꺼진 건 포함) · `Of(놓인 것 / 모듈)` · `Open` · `All`
+- **연결**: `GameLifetimeScope`에 함수 등록(`SiteGrid` → `SiteExpansion` → `Areas` 순환 검사를 피함). 쓰는 곳 `ObjectPlacer` · `GameSave` · `StaffNav` · `ConveyorBelt.Touches` · `OutboundBay` · `SharedStorage` · `RoomSign` · `ForkliftYard.Close` · `SiteWalls` · `SiteBackground` · `SiteExpansion` · `ModulePanel`
+- **주의**: 새 배치(`SiteLayout`)를 넣으면 `zone`을 꼭 고른다 — 비워 두면 None이라 아무것도 못 놓는다
 
 - **구조**: `Module_이름` (SiteModule) → `Floor`(걷는 바닥, 충돌 있음) + `Content`(존 · 시설을 넣는 곳). 루트 위치 = 차지하는 칸들의 중심.
 

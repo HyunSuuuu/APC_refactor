@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using APC.Cameras;
 using APC.Controls;
 using APC.Core;
@@ -28,6 +28,7 @@ namespace APC.UI
         [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
         [Inject] APC.Site.SiteWalls siteWalls; // R2-5
+        [Inject] APC.Site.Areas areas; // R4-1 — 놓기 판정은 공간(위치 · 구역 · 방)만 본다
         [Inject] APC.UI.LevelUpBanner levelUpBanner; // R2-5
         [Inject] APC.Core.GameManager gameMgr; // R2-5
         [Inject] APC.Site.ObjectInventory inventoryService; // R2-5
@@ -185,9 +186,9 @@ namespace APC.UI
             PlacementLabels.Enter(sharedStorages); // 용량 글자 숨김 (2026-12-15)
             gameMgr.OpenPopup(); // 게임 멈춤 + 이동 · 상호작용 막음
             // 구역 배치 [적용]의 팝 연출(크기 0 → 1)은 멈춘 시간으로 돌아 이 화면에선 크기 0 = 빈 칸으로 보였다 → 멈춘 시간과 상관없이 다시 재생 (M42-2)
-            foreach (var entry in siteGrid.Entries)
+            foreach (var area in areas.All)
             {
-                if (entry.instance != null && DOTween.IsTweening(entry.instance.transform)) FacilityPop.Play(entry.instance.transform, gameDatabase.Logistics.FacilityPopDuration).SetUpdate(true);
+                if (DOTween.IsTweening(area.Root)) FacilityPop.Play(area.Root, gameDatabase.Logistics.FacilityPopDuration).SetUpdate(true);
             }
             var banner = levelUpBanner; // R2-5: 옛 FindFirstObjectByType
             if (banner != null) banner.Dismiss();
@@ -256,17 +257,16 @@ namespace APC.UI
             var size = gameDatabase.Site.CellSize;
             if (grid != null)
             {
-                SiteModule best = null;
+                Area best = null;
                 var bestDistance = float.MaxValue;
-                foreach (var entry in grid.Entries)
+                foreach (var area in areas.Open)
                 {
-                    if (entry.instance == null || !entry.instance.gameObject.activeInHierarchy) continue;
-                    var d = (entry.instance.transform.position - point).sqrMagnitude;
+                    var d = (area.Root.position - point).sqrMagnitude;
                     if (d >= bestDistance) continue;
                     bestDistance = d;
-                    best = entry.instance;
+                    best = area;
                 }
-                if (best != null) point = best.transform.position;
+                if (best != null) point = best.Root.position;
             }
             size *= gameDatabase.PlacementCamera.StartModules; // 줌아웃해서 시작 (2026-12-13 사용자)
             return new Bounds(new Vector3(point.x, 0f, point.z), new Vector3(size, 0f, size));

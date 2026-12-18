@@ -24,6 +24,8 @@ MonoBehaviour:
     cost: 0
     unlockWith: 
     content: Office
+    stage: 0
+    zone: 16
   - id: StoreA1
     module: {fileID: 2131418914713283060, guid: 6ea6f78e96bfcf142a92ea718c2eca45, type: 3}
     row: 1
@@ -34,6 +36,8 @@ MonoBehaviour:
     cost: 0
     unlockWith: 
     content: StoreA1
+    stage: 0
+    zone: 8
   - id: Out1
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 1
@@ -44,6 +48,8 @@ MonoBehaviour:
     cost: 0
     unlockWith: 
     content: Out1
+    stage: 0
+    zone: 2
   - id: In1
     module: {fileID: 2737670130235483938, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
     row: 2
@@ -54,6 +60,8 @@ MonoBehaviour:
     cost: 0
     unlockWith: 
     content: In1
+    stage: 0
+    zone: 1
   - id: Scan
     module: {fileID: 603422459926453757, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
     row: 2
@@ -64,6 +72,8 @@ MonoBehaviour:
     cost: 0
     unlockWith: 
     content: Scan
+    stage: 0
+    zone: 4
   background:
   - prefab: {fileID: 3098004022579536603, guid: acb1080ffa5433544950063f96fe91aa, type: 3}
     row: 2
@@ -101,3 +111,4 @@ MonoBehaviour:
     row: 3
     column: -1
     rotation: 180
+  stages: []

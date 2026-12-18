@@ -21,6 +21,7 @@ namespace APC.Site
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
+        [Inject] APC.Site.Areas areas; // R4-1
         static readonly Vector2Int[] Directions = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
 
         [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("highWall"), Tooltip("직선 벽 조각 (P4 Wall, 길이 1m — 구간 길이만큼 늘림)")] GameObject wall;
@@ -447,7 +448,7 @@ namespace APC.Site
             var worldShift = walls.rotation * shift;
             if (content != null) PlaceShifted(content, Quaternion.Inverse(content.parent.rotation) * worldShift);
             // 바닥은 한 층 — 옮긴 방향에 맞게 구운 메시로 바꾼다 (2026-12-11 사용자, 옛 구역 바닥 켜고 끄기 삭제)
-            var floor = module.Floor;
+            var floor = areas.Of(module).Floor;
             if (floor != null) floor.Show(Quaternion.Inverse(floor.transform.parent.rotation) * worldShift);
             foreach (Transform child in walls)
             {
@@ -547,10 +548,11 @@ namespace APC.Site
         /// 하차 · 상차장 모듈의 주차장 쪽 (모듈 로컬 −x, SiteLayout 회전 규칙). 벽 오브젝트(M53-7 · 8)의 베이는 빈 바닥 칸 Content 아래에 있어도 세지 않는다 —
         /// 셌더니 칸 회전에 따라 칸 가운데 벽이 6m씩 엉뚱하게 비었다 (2026-12-15 사용자). 그 문은 `WallDoor`가 비운다.
         /// </summary>
-        static bool IsTruckSide(SiteModule module, Vector3 outward)
+        bool IsTruckSide(SiteModule module, Vector3 outward)
         {
             if (module == null) return false;
-            var isLot = IsModuleBay(module.Inbound) || IsModuleBay(module.Outbound);
+            var area = areas.Of(module);
+            var isLot = IsModuleBay(area.Inbound) || IsModuleBay(area.Outbound);
             return isLot && Vector3.Dot(module.transform.rotation * Vector3.left, outward) > 0.7f;
         }
 

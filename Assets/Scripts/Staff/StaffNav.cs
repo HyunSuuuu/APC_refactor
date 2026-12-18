@@ -19,6 +19,7 @@ namespace APC.Staff
     {
         [Inject] APC.Core.Registry<APC.Staff.StaffWorker> staffWorkers; // R3-1
         [Inject] APC.Data.GameDatabase database; // R2-5
+        [Inject] APC.Site.Areas areas; // R4-1
         APC.Site.SiteGrid siteGrid; // R2-5: 만들 때 넘김 (Awake가 바로 씀)
         internal static StaffNav Shared { get; private set; }
 
@@ -164,8 +165,8 @@ namespace APC.Staff
             }
             foreach (var id in unlockedIds)
             {
-                var module = FindModule(grid, id);
-                var room = module != null ? site.RoomAt(module.transform.position) : -1;
+                var area = areas.Find(id);
+                var room = area != null ? site.RoomAt(area.Root.position) : -1;
                 if (room < 0 || changedRooms.Contains(room)) continue;
                 world.RebuildRoom(room); // 열려 있던 칸에 모듈이 지어짐 (시작 순서) → 장애물 다시 칠하기
                 changedRooms.Add(room);
@@ -264,14 +265,5 @@ namespace APC.Staff
             return -1;
         }
 
-        static SiteModule FindModule(SiteGrid grid, string id)
-        {
-            if (string.IsNullOrEmpty(id)) return null;
-            foreach (var entry in grid.Entries)
-            {
-                if (entry.id == id) return entry.instance;
-            }
-            return null;
-        }
     }
 }

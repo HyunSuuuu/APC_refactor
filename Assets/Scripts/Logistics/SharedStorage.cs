@@ -40,6 +40,7 @@ namespace APC.Logistics
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] Warehouse warehouse; // R2-5
         [Inject] CarriedIndex carried; // R3-1
+        [Inject] APC.Site.Areas areas; // R4-1
         [SerializeField] StorageKind kind = StorageKind.Pallet;
         [SerializeField, Tooltip("분류대(Sorted)가 받는 색 품목 (M24-2). 다른 종류는 비워 둔다")] ItemDefinition item;
         [SerializeField] Transform pileRoot;
@@ -512,8 +513,8 @@ namespace APC.Logistics
             return false;
         }
 
-        /// <summary>같은 분류 작업대끼리 묶기 (M54-1: 분류 작업대 오브젝트 = `PlacedObject`, 옛 분류 모듈 = `SiteModule`).</summary>
-        Component Module => group != null ? group : group = (Component)GetComponentInParent<Site.PlacedObject>(true) ?? GetComponentInParent<Site.SiteModule>(true);
+        /// <summary>같은 분류 작업대끼리 묶기 (M54-1: 분류 작업대 오브젝트 = `PlacedObject`, 옛 분류 모듈 = 그 공간 루트).</summary>
+        Component Module => group != null ? group : group = (Component)GetComponentInParent<Site.PlacedObject>(true) ?? areas.Of(this)?.Root;
 
         Component group; // 작업대 · 라인은 서로 떨어지지 않는다 — 한 번 찾아 둠 (분류 판단마다 불림)
 

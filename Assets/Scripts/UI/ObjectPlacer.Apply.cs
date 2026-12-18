@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using APC.Core;
 using APC.Data;
 using APC.Interaction;
@@ -136,7 +136,7 @@ namespace APC.UI
         /// 디버그 [최종 형태]: 열린 칸(빈 바닥 포함, M53-10)마다 1m 칸을 훑으며 ids를 돌아가며 놓는다 (id마다 counts개까지, 돈 없음 · 보관함에 있으면 거기서 꺼냄).
         /// 판정은 배치 화면과 같은 CanPlaceAt, 놓을 때마다 동선 검사 — 닿던 작업 자리나 새 오브젝트의 작업 자리에 못 가게 되면 도로 뺀다. 벽 오브젝트는 그 줄 벽에 붙임. only = 그 구역에만. 놓은 수.
         /// </summary>
-        public int DebugFill(IReadOnlyList<string> ids, IReadOnlyList<int> counts, SiteModule only = null, bool fromEnd = false)
+        public int DebugFill(IReadOnlyList<string> ids, IReadOnlyList<int> counts, Area only = null, bool fromEnd = false)
         {
             var grid = siteGrid;
             if (grid == null || ids.Count == 0) return 0;
@@ -149,20 +149,16 @@ namespace APC.UI
                 left[i] = definitions[i] != null && definitions[i].prefab != null ? counts[i] - placedObjects.CountPlaced(ids[i]) : 0;
             }
             // 막 지은 구역은 팝(크기 0부터) 중 — 크기 0 부모 아래로는 놓을 수 없고 작업 자리 사각형도 틀어진다
-            foreach (var entry in grid.Entries)
-            {
-                if (entry.instance != null) entry.instance.transform.DOKill(true);
-            }
+            foreach (var area in areas.All) area.Root.DOKill(true);
             var reachable = ReachableZones();
             int placed = 0, next = 0;
-            var entries = new List<SiteGrid.Entry>(grid.Entries);
-            if (fromEnd) entries.Reverse(); // 반대 끝부터 (휴게 오브젝트를 지게차와 떨어뜨림, 2026-12-16)
-            foreach (var entry in entries)
+            var all = new List<Area>(areas.All);
+            if (fromEnd) all.Reverse(); // 반대 끝부터 (휴게 오브젝트를 지게차와 떨어뜨림, 2026-12-16)
+            foreach (var module in all)
             {
-                var module = entry.instance;
-                if (module == null || only != null && module != only || !module.gameObject.activeInHierarchy) continue;
-                var zone = ZoneOf(module);
-                var rect = ModuleRect(module);
+                if (only != null && module != only || !module.IsOpen) continue;
+                var zone = module.Zone;
+                var rect = module.Bounds;
                 for (var zi = 0; zi < (int)rect.height; zi++) // [최종 형태]는 1m 걸음으로 충분 (빠르게)
                 {
                     var z = fromEnd ? rect.yMax - 0.5f - zi : rect.yMin + 0.5f + zi;
@@ -193,9 +189,9 @@ namespace APC.UI
             var definition = Catalog.Get(id);
             if (definition == null || definition.prefab == null) return null;
             var center = Snap(definition, point, RotatedSize(definition, yaw));
-            var module = ModuleAt(center);
+            var module = areas.At(center);
             if (module == null || !CanPlaceAt(definition, null, center, yaw, out _)) return null;
-            var go = Core.Spawn.Instantiate(definition.prefab, center, Quaternion.Euler(0f, yaw, 0f), ContentOf(module));
+            var go = Core.Spawn.Instantiate(definition.prefab, center, Quaternion.Euler(0f, yaw, 0f), module.Content);
             if (ZonesOverlap(go.transform))
             {
                 go.SetActive(false); // Destroy는 프레임 끝 — 바로 목록에서 빠지게
@@ -221,7 +217,7 @@ namespace APC.UI
             return false;
         }
 
-        bool TryFill(ObjectDefinition definition, SiteModule module, Vector3 point, ref HashSet<InteractionZone> reachable)
+        bool TryFill(ObjectDefinition definition, Area module, Vector3 point, ref HashSet<InteractionZone> reachable)
         {
             var mounted = definition.mount != WallMount.None;
             foreach (var yaw in mounted ? new[] { MountYaw(definition) } : FillYaws)
@@ -236,7 +232,7 @@ namespace APC.UI
                     center = Snap(definition, point, RotatedSize(definition, yaw));
                     if (!CanPlaceAt(definition, null, center, yaw, out _)) continue;
                 }
-                var go = Core.Spawn.Instantiate(definition.prefab, center, Quaternion.Euler(0f, yaw, 0f), ContentOf(ModuleAt(center) ?? module));
+                var go = Core.Spawn.Instantiate(definition.prefab, center, Quaternion.Euler(0f, yaw, 0f), (areas.At(center) ?? module).Content);
                 var after = ReachableZones();
                 if (!LosesZone(reachable, after, go.transform))
                 {
@@ -266,10 +262,7 @@ namespace APC.UI
             var grid = siteGrid;
             if (grid == null) return reached;
             var open = new List<Rect>();
-            foreach (var entry in grid.Entries)
-            {
-                if (entry.instance != null && entry.instance.gameObject.activeInHierarchy) open.Add(ModuleRect(entry.instance));
-            }
+            foreach (var a in areas.Open) open.Add(a.Bounds);
             if (open.Count == 0) return reached;
             var area = open[0];
             foreach (var r in open) area = Rect.MinMaxRect(Mathf.Min(area.xMin, r.xMin), Mathf.Min(area.yMin, r.yMin), Mathf.Max(area.xMax, r.xMax), Mathf.Max(area.yMax, r.yMax));

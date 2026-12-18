@@ -15,6 +15,7 @@ namespace APC.UI
     {
         [Inject] APC.Core.Registry<APC.Logistics.CashCollector> cashCollectors; // R3-1
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
+        [Inject] APC.Site.Areas areas; // R4-1
         [SerializeField, Tooltip("흔들리는 판 (피벗 = 위 가운데)")] Transform board;
         [SerializeField, Tooltip("방 반 크기 (m, 모듈 로컬) — 이 안이면 방 안")] float roomHalf = 4.65f;
         [SerializeField, Range(0f, 1f), Tooltip("방 안일 때 투명도 `임시`")] float insideAlpha = 0.15f;
@@ -121,8 +122,7 @@ namespace APC.UI
             if (cashCollectors.Count == 0) return false;
             if (module == null)
             {
-                var m = GetComponentInParent<Site.SiteModule>();
-                module = m != null ? m.transform : transform.parent;
+                module = areas.Of(this)?.Root ?? transform.parent;
             }
             // 판 자리 기준 — 3 × 1 사무실(M52-2)은 방마다 판이 가운데에서 ±12m
             var local = module.InverseTransformPoint(cashCollectors[0].transform.position) - module.InverseTransformPoint(transform.position);

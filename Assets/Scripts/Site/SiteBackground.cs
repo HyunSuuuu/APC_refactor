@@ -20,6 +20,7 @@ namespace APC.Site
     public sealed class SiteBackground : MonoBehaviour
     {
         [Inject] APC.Data.GameDatabase database; // R2-5
+        [Inject] APC.Site.Areas areas; // R4-1
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
@@ -84,7 +85,7 @@ namespace APC.Site
             {
                 var module = entry.instance;
                 if (module == null || !module.gameObject.activeSelf) continue;
-                if (!module.HasBay) continue;
+                if (!areas.Of(module).HasBay) continue;
                 var yaw = SiteGrid.YawOf(module);
                 lots[grid.WorldToCell(module.transform.position) + Outward(yaw)] = yaw;
             }

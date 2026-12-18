@@ -26,6 +26,7 @@ namespace APC.Core
         [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.BeltJunction> beltJunctions; // R3-1
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
+        [Inject] APC.Site.Areas areas; // R4-1
         [Inject] APC.Site.ObjectInventory objectInventory; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
@@ -201,8 +202,7 @@ namespace APC.Core
             var objects = new Dictionary<string, List<PlacedObjectDto>>();
             foreach (var placed in placedObjects)
             {
-                var module = placed.GetComponentInParent<SiteModule>();
-                var moduleId = module != null ? grid.IdOf(module) : null;
+                var moduleId = areas.Of(placed)?.Id;
                 if (moduleId == null) continue;
                 if (!objects.TryGetValue(moduleId, out var list)) objects[moduleId] = list = new List<PlacedObjectDto>();
                 list.Add(new PlacedObjectDto
@@ -364,12 +364,6 @@ namespace APC.Core
         /// <summary>소수 3자리 반올림 (배치는 0.5 칸에 맞춰지므로 잃는 값 없음).</summary>
         Vector3 Round3(Vector3 v) => new(Mathf.Round(v.x * 1000f) / 1000f, Mathf.Round(v.y * 1000f) / 1000f, Mathf.Round(v.z * 1000f) / 1000f);
 
-        Transform ContentOf(SiteModule module)
-        {
-            var content = module.transform.Find("Content");
-            return content != null ? content : module.transform;
-        }
-
         /// <summary>
         /// 로컬 세이브 정리 (2026-12-04): 서버 세이브로 바꾸기 전 `persistentDataPath/save.json`이 남아 있으면 지운다 (옮기지 않음).
         /// 모든 기기에서 한 번씩 지워진 뒤에는 이 함수를 빼도 된다.
@@ -448,13 +442,13 @@ namespace APC.Core
             if (data.modules.Any(m => m.objects.Any(o => o.world))) grid.NotifyMoved();
             foreach (var m in data.modules)
             {
-                var module = FindModule(grid, m.id);
-                if (module == null) continue;
+                var area = areas.Find(m.id);
+                if (area == null) continue;
                 foreach (var o in m.objects)
                 {
                     var definition = catalog != null ? catalog.Get(o.id) : null;
                     if (definition == null || definition.prefab == null) continue;
-                    var content = ContentOf(module);
+                    var content = area.Content;
                     var go = Core.Spawn.Instantiate(definition.prefab, content);
                     if (o.world)
                     {
@@ -468,7 +462,7 @@ namespace APC.Core
                         go.transform.localPosition = o.position; // 옛 세이브: Content 기준
                         go.transform.localRotation = Quaternion.Euler(0f, o.yaw, 0f);
                     }
-                    KeepRestSeatInRoom(go.transform, module, m.id, o.id);
+                    KeepRestSeatInRoom(go.transform, area, m.id, o.id);
                     if (o.stage > 1 && go.TryGetComponent<Logistics.Shelf>(out var shelf)) StartCoroutine(ApplyStage(shelf, o.stage));
                     if (o.stage > 1 && go.TryGetComponent<Staff.RestSeat>(out var seat)) seat.Stage = o.stage; // M46-8
                 }
@@ -484,9 +478,9 @@ namespace APC.Core
         /// 휴게실에 벽이 생기기 전 세이브(2026-12-11 사용자)는 의자 · 자판기 자리가 벽 밖(방 경계 쪽)에 있어 알바가 휴게실 밖에서 쉬었다 —
         /// 방 모듈의 휴게 오브젝트 자리가 하나라도 벽 안이 아니면 그 모듈 프리팹의 기본 자리(같은 id 오브젝트)로 옮긴다. 다음 저장부터 그대로 남는다.
         /// </summary>
-        void KeepRestSeatInRoom(Transform placed, SiteModule module, string moduleId, string objectId)
+        void KeepRestSeatInRoom(Transform placed, Area area, string moduleId, string objectId)
         {
-            if (!placed.TryGetComponent<Staff.RestSeat>(out var seat) || !SiteWalls.IsRoom(module)) return;
+            if (!placed.TryGetComponent<Staff.RestSeat>(out var seat) || !area.IsRoom) return;
             var inside = true;
             foreach (var point in seat.Points)
             {
@@ -505,15 +499,6 @@ namespace APC.Core
                 Debug.Log($"[GameSave] {moduleId} {objectId} 휴게 자리가 벽 밖이라 기본 자리로");
                 return;
             }
-        }
-
-        SiteModule FindModule(SiteGrid grid, string id)
-        {
-            foreach (var entry in grid.Entries)
-            {
-                if (entry.id == id) return entry.instance;
-            }
-            return null;
         }
 
         /// <summary>선반은 Start에서 1단계 용량으로 설정되므로 다음 프레임에 단계를 되살린다.</summary>

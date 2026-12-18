@@ -25,6 +25,7 @@ MonoBehaviour:
     unlockWith: 
     content: In1
     stage: 1
+    zone: 1
   - id: Out1
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 1
@@ -36,6 +37,7 @@ MonoBehaviour:
     unlockWith: 
     content: Out1
     stage: 1
+    zone: 2
   - id: Office
     module: {fileID: 6676918541067930893, guid: 4f7eac6a3c902d94e8fde7a217ab200f, type: 3}
     row: 1
@@ -47,6 +49,7 @@ MonoBehaviour:
     unlockWith: 
     content: Office
     stage: 1
+    zone: 16
   - id: StoreA_R1C3
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 1
@@ -58,6 +61,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R1C3
     stage: 1
+    zone: 8
   - id: StoreB_R1C4
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 1
@@ -69,6 +73,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R1C4
     stage: 1
+    zone: 8
   - id: StoreC_R1C5
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 1
@@ -80,6 +85,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R1C5
     stage: 1
+    zone: 8
   - id: StoreD
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 1
@@ -91,6 +97,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD
     stage: 1
+    zone: 8
   - id: StoreA_R1C7
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 1
@@ -102,6 +109,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R1C7
     stage: 1
+    zone: 8
   - id: StoreB_R1C8
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 1
@@ -113,6 +121,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R1C8
     stage: 1
+    zone: 8
   - id: StoreC_R1C9
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 1
@@ -124,6 +133,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R1C9
     stage: 1
+    zone: 8
   - id: StoreD_R1C10
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 1
@@ -135,6 +145,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R1C10
     stage: 1
+    zone: 8
   - id: StoreA_R1C11
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 1
@@ -146,6 +157,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R1C11
     stage: 1
+    zone: 8
   - id: StoreB_R1C12
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 1
@@ -157,6 +169,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R1C12
     stage: 1
+    zone: 8
   - id: StoreC_R1C13
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 1
@@ -168,6 +181,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R1C13
     stage: 1
+    zone: 8
   - id: StoreD_R1C14
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 1
@@ -179,6 +193,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R1C14
     stage: 1
+    zone: 8
   - id: In2
     module: {fileID: 2737670130235483938, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
     row: 2
@@ -190,6 +205,7 @@ MonoBehaviour:
     unlockWith: 
     content: In2
     stage: 1
+    zone: 1
   - id: Out2
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 2
@@ -201,6 +217,7 @@ MonoBehaviour:
     unlockWith: 
     content: Out2
     stage: 1
+    zone: 2
   - id: HrRoom
     module: {fileID: 6676918541067930893, guid: cd7dfa7e1ef6d5548b050e715dcdf9b3, type: 3}
     row: 2
@@ -212,6 +229,7 @@ MonoBehaviour:
     unlockWith: 
     content: HrRoom
     stage: 1
+    zone: 16
   - id: StoreB_R2C3
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 2
@@ -223,6 +241,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R2C3
     stage: 1
+    zone: 8
   - id: StoreC_R2C4
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 2
@@ -234,6 +253,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R2C4
     stage: 1
+    zone: 8
   - id: StoreD_R2C5
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 2
@@ -245,6 +265,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R2C5
     stage: 1
+    zone: 8
   - id: StoreA_R2C6
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 2
@@ -256,6 +277,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R2C6
     stage: 1
+    zone: 8
   - id: StoreB_R2C7
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 2
@@ -267,6 +289,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R2C7
     stage: 1
+    zone: 8
   - id: StoreC_R2C8
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 2
@@ -278,6 +301,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R2C8
     stage: 1
+    zone: 8
   - id: StoreD_R2C9
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 2
@@ -289,6 +313,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R2C9
     stage: 1
+    zone: 8
   - id: StoreA_R2C10
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 2
@@ -300,6 +325,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R2C10
     stage: 1
+    zone: 8
   - id: StoreB_R2C11
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 2
@@ -311,6 +337,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R2C11
     stage: 1
+    zone: 8
   - id: StoreC_R2C12
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 2
@@ -322,6 +349,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R2C12
     stage: 1
+    zone: 8
   - id: StoreD_R2C13
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 2
@@ -333,6 +361,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R2C13
     stage: 1
+    zone: 8
   - id: StoreA_R2C14
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 2
@@ -344,6 +373,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R2C14
     stage: 1
+    zone: 8
   - id: In3
     module: {fileID: 2737670130235483938, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
     row: 3
@@ -355,6 +385,7 @@ MonoBehaviour:
     unlockWith: 
     content: In3
     stage: 1
+    zone: 1
   - id: Out3
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 3
@@ -366,6 +397,7 @@ MonoBehaviour:
     unlockWith: 
     content: Out3
     stage: 1
+    zone: 2
   - id: BossRoom
     module: {fileID: 6676918541067930893, guid: 99664802fbe8a1f4c82819c7b6089327, type: 3}
     row: 3
@@ -377,6 +409,7 @@ MonoBehaviour:
     unlockWith: 
     content: BossRoom
     stage: 1
+    zone: 16
   - id: StoreC_R3C3
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 3
@@ -388,6 +421,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R3C3
     stage: 1
+    zone: 8
   - id: StoreD_R3C4
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 3
@@ -399,6 +433,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R3C4
     stage: 1
+    zone: 8
   - id: StoreA_R3C5
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 3
@@ -410,6 +445,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R3C5
     stage: 1
+    zone: 8
   - id: StoreB_R3C6
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 3
@@ -421,6 +457,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R3C6
     stage: 1
+    zone: 8
   - id: StoreC_R3C7
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 3
@@ -432,6 +469,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R3C7
     stage: 1
+    zone: 8
   - id: StoreD_R3C8
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 3
@@ -443,6 +481,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R3C8
     stage: 1
+    zone: 8
   - id: StoreA_R3C9
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 3
@@ -454,6 +493,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R3C9
     stage: 1
+    zone: 8
   - id: StoreB_R3C10
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 3
@@ -465,6 +505,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R3C10
     stage: 1
+    zone: 8
   - id: StoreC_R3C11
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 3
@@ -476,6 +517,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R3C11
     stage: 1
+    zone: 8
   - id: StoreD_R3C12
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 3
@@ -487,6 +529,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R3C12
     stage: 1
+    zone: 8
   - id: StoreA_R3C13
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 3
@@ -498,6 +541,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R3C13
     stage: 1
+    zone: 8
   - id: StoreB_R3C14
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 3
@@ -509,6 +553,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R3C14
     stage: 1
+    zone: 8
   - id: In4
     module: {fileID: 2737670130235483938, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
     row: 4
@@ -520,6 +565,7 @@ MonoBehaviour:
     unlockWith: 
     content: In4
     stage: 1
+    zone: 1
   - id: Out4
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 4
@@ -531,6 +577,7 @@ MonoBehaviour:
     unlockWith: 
     content: Out4
     stage: 1
+    zone: 2
   - id: Scan4
     module: {fileID: 603422459926453757, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
     row: 4
@@ -542,6 +589,7 @@ MonoBehaviour:
     unlockWith: 
     content: Scan4
     stage: 1
+    zone: 4
   - id: StoreD_R4C3
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 4
@@ -553,6 +601,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R4C3
     stage: 1
+    zone: 8
   - id: StoreA_R4C4
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 4
@@ -564,6 +613,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R4C4
     stage: 1
+    zone: 8
   - id: StoreB_R4C5
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 4
@@ -575,6 +625,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R4C5
     stage: 1
+    zone: 8
   - id: StoreC_R4C6
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 4
@@ -586,6 +637,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R4C6
     stage: 1
+    zone: 8
   - id: StoreD_R4C7
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 4
@@ -597,6 +649,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R4C7
     stage: 1
+    zone: 8
   - id: StoreA_R4C8
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 4
@@ -608,6 +661,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R4C8
     stage: 1
+    zone: 8
   - id: StoreB_R4C9
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 4
@@ -619,6 +673,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R4C9
     stage: 1
+    zone: 8
   - id: StoreC_R4C10
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 4
@@ -630,6 +685,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R4C10
     stage: 1
+    zone: 8
   - id: StoreD_R4C11
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 4
@@ -641,6 +697,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R4C11
     stage: 1
+    zone: 8
   - id: StoreA_R4C12
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 4
@@ -652,6 +709,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R4C12
     stage: 1
+    zone: 8
   - id: StoreB_R4C13
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 4
@@ -663,6 +721,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R4C13
     stage: 1
+    zone: 8
   - id: StoreC_R4C14
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 4
@@ -674,6 +733,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R4C14
     stage: 1
+    zone: 8
   - id: In5
     module: {fileID: 2737670130235483938, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
     row: 5
@@ -685,6 +745,7 @@ MonoBehaviour:
     unlockWith: 
     content: In5
     stage: 1
+    zone: 1
   - id: Out5
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 5
@@ -696,6 +757,7 @@ MonoBehaviour:
     unlockWith: 
     content: Out5
     stage: 1
+    zone: 2
   - id: Scan5
     module: {fileID: 603422459926453757, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
     row: 5
@@ -707,6 +769,7 @@ MonoBehaviour:
     unlockWith: 
     content: Scan5
     stage: 1
+    zone: 4
   - id: StoreA_R5C3
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 5
@@ -718,6 +781,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R5C3
     stage: 1
+    zone: 8
   - id: StoreB_R5C4
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 5
@@ -729,6 +793,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R5C4
     stage: 1
+    zone: 8
   - id: StoreC_R5C5
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 5
@@ -740,6 +805,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R5C5
     stage: 1
+    zone: 8
   - id: StoreD_R5C6
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 5
@@ -751,6 +817,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R5C6
     stage: 1
+    zone: 8
   - id: StoreA_R5C7
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 5
@@ -762,6 +829,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R5C7
     stage: 1
+    zone: 8
   - id: StoreB_R5C8
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 5
@@ -773,6 +841,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R5C8
     stage: 1
+    zone: 8
   - id: StoreC_R5C9
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 5
@@ -784,6 +853,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R5C9
     stage: 1
+    zone: 8
   - id: StoreD_R5C10
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 5
@@ -795,6 +865,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R5C10
     stage: 1
+    zone: 8
   - id: StoreA_R5C11
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 5
@@ -806,6 +877,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R5C11
     stage: 1
+    zone: 8
   - id: StoreB_R5C12
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 5
@@ -817,6 +889,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R5C12
     stage: 1
+    zone: 8
   - id: StoreC_R5C13
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 5
@@ -828,6 +901,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R5C13
     stage: 1
+    zone: 8
   - id: StoreD_R5C14
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 5
@@ -839,6 +913,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R5C14
     stage: 1
+    zone: 8
   - id: In6
     module: {fileID: 2737670130235483938, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
     row: 6
@@ -850,6 +925,7 @@ MonoBehaviour:
     unlockWith: 
     content: In6
     stage: 1
+    zone: 1
   - id: Out6
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 6
@@ -861,6 +937,7 @@ MonoBehaviour:
     unlockWith: 
     content: Out6
     stage: 1
+    zone: 2
   - id: Scan6
     module: {fileID: 603422459926453757, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
     row: 6
@@ -872,6 +949,7 @@ MonoBehaviour:
     unlockWith: 
     content: Scan6
     stage: 1
+    zone: 4
   - id: StoreB_R6C3
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 6
@@ -883,6 +961,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R6C3
     stage: 1
+    zone: 8
   - id: StoreC_R6C4
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 6
@@ -894,6 +973,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R6C4
     stage: 1
+    zone: 8
   - id: StoreD_R6C5
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 6
@@ -905,6 +985,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R6C5
     stage: 1
+    zone: 8
   - id: StoreA_R6C6
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 6
@@ -916,6 +997,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R6C6
     stage: 1
+    zone: 8
   - id: StoreB_R6C7
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 6
@@ -927,6 +1009,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R6C7
     stage: 1
+    zone: 8
   - id: StoreC_R6C8
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 6
@@ -938,6 +1021,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R6C8
     stage: 1
+    zone: 8
   - id: StoreD_R6C9
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 6
@@ -949,6 +1033,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R6C9
     stage: 1
+    zone: 8
   - id: StoreA_R6C10
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 6
@@ -960,6 +1045,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R6C10
     stage: 1
+    zone: 8
   - id: StoreB_R6C11
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 6
@@ -971,6 +1057,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R6C11
     stage: 1
+    zone: 8
   - id: StoreC_R6C12
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 6
@@ -982,6 +1069,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R6C12
     stage: 1
+    zone: 8
   - id: StoreD_R6C13
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 6
@@ -993,6 +1081,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R6C13
     stage: 1
+    zone: 8
   - id: StoreA_R6C14
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 6
@@ -1004,6 +1093,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R6C14
     stage: 1
+    zone: 8
   - id: In7
     module: {fileID: 2737670130235483938, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
     row: 7
@@ -1015,6 +1105,7 @@ MonoBehaviour:
     unlockWith: 
     content: In7
     stage: 1
+    zone: 1
   - id: Out7
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 7
@@ -1026,6 +1117,7 @@ MonoBehaviour:
     unlockWith: 
     content: Out7
     stage: 1
+    zone: 2
   - id: Scan7
     module: {fileID: 603422459926453757, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
     row: 7
@@ -1037,6 +1129,7 @@ MonoBehaviour:
     unlockWith: 
     content: Scan7
     stage: 1
+    zone: 4
   - id: StoreC_R7C3
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 7
@@ -1048,6 +1141,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R7C3
     stage: 1
+    zone: 8
   - id: StoreD_R7C4
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 7
@@ -1059,6 +1153,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R7C4
     stage: 1
+    zone: 8
   - id: StoreA_R7C5
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 7
@@ -1070,6 +1165,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R7C5
     stage: 1
+    zone: 8
   - id: StoreB_R7C6
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 7
@@ -1081,6 +1177,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R7C6
     stage: 1
+    zone: 8
   - id: StoreC_R7C7
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 7
@@ -1092,6 +1189,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R7C7
     stage: 1
+    zone: 8
   - id: StoreD_R7C8
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 7
@@ -1103,6 +1201,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R7C8
     stage: 1
+    zone: 8
   - id: StoreA_R7C9
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 7
@@ -1114,6 +1213,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R7C9
     stage: 1
+    zone: 8
   - id: StoreB_R7C10
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 7
@@ -1125,6 +1225,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R7C10
     stage: 1
+    zone: 8
   - id: StoreC_R7C11
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 7
@@ -1136,6 +1237,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R7C11
     stage: 1
+    zone: 8
   - id: StoreD_R7C12
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 7
@@ -1147,6 +1249,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R7C12
     stage: 1
+    zone: 8
   - id: StoreA_R7C13
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 7
@@ -1158,6 +1261,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R7C13
     stage: 1
+    zone: 8
   - id: StoreB_R7C14
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 7
@@ -1169,6 +1273,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R7C14
     stage: 1
+    zone: 8
   - id: In8
     module: {fileID: 2737670130235483938, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
     row: 8
@@ -1180,6 +1285,7 @@ MonoBehaviour:
     unlockWith: 
     content: In8
     stage: 1
+    zone: 1
   - id: Out8
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 8
@@ -1191,6 +1297,7 @@ MonoBehaviour:
     unlockWith: 
     content: Out8
     stage: 1
+    zone: 2
   - id: Scan8
     module: {fileID: 603422459926453757, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
     row: 8
@@ -1202,6 +1309,7 @@ MonoBehaviour:
     unlockWith: 
     content: Scan8
     stage: 1
+    zone: 4
   - id: StoreD_R8C3
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 8
@@ -1213,6 +1321,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R8C3
     stage: 1
+    zone: 8
   - id: StoreA_R8C4
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 8
@@ -1224,6 +1333,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R8C4
     stage: 1
+    zone: 8
   - id: StoreB_R8C5
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 8
@@ -1235,6 +1345,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R8C5
     stage: 1
+    zone: 8
   - id: StoreC_R8C6
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 8
@@ -1246,6 +1357,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R8C6
     stage: 1
+    zone: 8
   - id: StoreD_R8C7
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 8
@@ -1257,6 +1369,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R8C7
     stage: 1
+    zone: 8
   - id: StoreA_R8C8
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 8
@@ -1268,6 +1381,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R8C8
     stage: 1
+    zone: 8
   - id: StoreB_R8C9
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 8
@@ -1279,6 +1393,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R8C9
     stage: 1
+    zone: 8
   - id: StoreC_R8C10
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 8
@@ -1290,6 +1405,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R8C10
     stage: 1
+    zone: 8
   - id: StoreD_R8C11
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 8
@@ -1301,6 +1417,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R8C11
     stage: 1
+    zone: 8
   - id: StoreA_R8C12
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 8
@@ -1312,6 +1429,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R8C12
     stage: 1
+    zone: 8
   - id: StoreB_R8C13
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 8
@@ -1323,6 +1441,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R8C13
     stage: 1
+    zone: 8
   - id: StoreC_R8C14
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 8
@@ -1334,6 +1453,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R8C14
     stage: 1
+    zone: 8
   - id: In9
     module: {fileID: 2737670130235483938, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
     row: 9
@@ -1345,6 +1465,7 @@ MonoBehaviour:
     unlockWith: 
     content: In9
     stage: 1
+    zone: 1
   - id: Out9
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 9
@@ -1356,6 +1477,7 @@ MonoBehaviour:
     unlockWith: 
     content: Out9
     stage: 1
+    zone: 2
   - id: Scan9
     module: {fileID: 603422459926453757, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
     row: 9
@@ -1367,6 +1489,7 @@ MonoBehaviour:
     unlockWith: 
     content: Scan9
     stage: 1
+    zone: 4
   - id: StoreA_R9C3
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 9
@@ -1378,6 +1501,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R9C3
     stage: 1
+    zone: 8
   - id: StoreB_R9C4
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 9
@@ -1389,6 +1513,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R9C4
     stage: 1
+    zone: 8
   - id: StoreC_R9C5
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 9
@@ -1400,6 +1525,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R9C5
     stage: 1
+    zone: 8
   - id: StoreD_R9C6
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 9
@@ -1411,6 +1537,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R9C6
     stage: 1
+    zone: 8
   - id: StoreA_R9C7
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 9
@@ -1422,6 +1549,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R9C7
     stage: 1
+    zone: 8
   - id: StoreB_R9C8
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 9
@@ -1433,6 +1561,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R9C8
     stage: 1
+    zone: 8
   - id: StoreC_R9C9
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 9
@@ -1444,6 +1573,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R9C9
     stage: 1
+    zone: 8
   - id: StoreD_R9C10
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 9
@@ -1455,6 +1585,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R9C10
     stage: 1
+    zone: 8
   - id: StoreA_R9C11
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 9
@@ -1466,6 +1597,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R9C11
     stage: 1
+    zone: 8
   - id: StoreB_R9C12
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 9
@@ -1477,6 +1609,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R9C12
     stage: 1
+    zone: 8
   - id: StoreC_R9C13
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 9
@@ -1488,6 +1621,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R9C13
     stage: 1
+    zone: 8
   - id: StoreD_R9C14
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 9
@@ -1499,6 +1633,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R9C14
     stage: 1
+    zone: 8
   - id: In10
     module: {fileID: 2737670130235483938, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
     row: 10
@@ -1510,6 +1645,7 @@ MonoBehaviour:
     unlockWith: 
     content: In10
     stage: 1
+    zone: 1
   - id: Out10
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 10
@@ -1521,6 +1657,7 @@ MonoBehaviour:
     unlockWith: 
     content: Out10
     stage: 1
+    zone: 2
   - id: Scan10
     module: {fileID: 603422459926453757, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
     row: 10
@@ -1532,6 +1669,7 @@ MonoBehaviour:
     unlockWith: 
     content: Scan10
     stage: 1
+    zone: 4
   - id: StoreB_R10C3
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 10
@@ -1543,6 +1681,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R10C3
     stage: 1
+    zone: 8
   - id: StoreC_R10C4
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 10
@@ -1554,6 +1693,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R10C4
     stage: 1
+    zone: 8
   - id: StoreD_R10C5
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 10
@@ -1565,6 +1705,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R10C5
     stage: 1
+    zone: 8
   - id: StoreA_R10C6
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 10
@@ -1576,6 +1717,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R10C6
     stage: 1
+    zone: 8
   - id: StoreB_R10C7
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 10
@@ -1587,6 +1729,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R10C7
     stage: 1
+    zone: 8
   - id: StoreC_R10C8
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 10
@@ -1598,6 +1741,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R10C8
     stage: 1
+    zone: 8
   - id: StoreD_R10C9
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 10
@@ -1609,6 +1753,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R10C9
     stage: 1
+    zone: 8
   - id: StoreA_R10C10
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 10
@@ -1620,6 +1765,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R10C10
     stage: 1
+    zone: 8
   - id: StoreB_R10C11
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 10
@@ -1631,6 +1777,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R10C11
     stage: 1
+    zone: 8
   - id: StoreC_R10C12
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 10
@@ -1642,6 +1789,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R10C12
     stage: 1
+    zone: 8
   - id: StoreD_R10C13
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 10
@@ -1653,6 +1801,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R10C13
     stage: 1
+    zone: 8
   - id: StoreA_R10C14
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 10
@@ -1664,6 +1813,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R10C14
     stage: 1
+    zone: 8
   - id: In11
     module: {fileID: 2737670130235483938, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
     row: 11
@@ -1675,6 +1825,7 @@ MonoBehaviour:
     unlockWith: 
     content: In11
     stage: 1
+    zone: 1
   - id: Out11
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 11
@@ -1686,6 +1837,7 @@ MonoBehaviour:
     unlockWith: 
     content: Out11
     stage: 1
+    zone: 2
   - id: Scan11
     module: {fileID: 603422459926453757, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
     row: 11
@@ -1697,6 +1849,7 @@ MonoBehaviour:
     unlockWith: 
     content: Scan11
     stage: 1
+    zone: 4
   - id: StoreC_R11C3
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 11
@@ -1708,6 +1861,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R11C3
     stage: 1
+    zone: 8
   - id: StoreD_R11C4
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 11
@@ -1719,6 +1873,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R11C4
     stage: 1
+    zone: 8
   - id: StoreA_R11C5
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 11
@@ -1730,6 +1885,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R11C5
     stage: 1
+    zone: 8
   - id: StoreB_R11C6
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 11
@@ -1741,6 +1897,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R11C6
     stage: 1
+    zone: 8
   - id: StoreC_R11C7
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 11
@@ -1752,6 +1909,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R11C7
     stage: 1
+    zone: 8
   - id: StoreD_R11C8
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 11
@@ -1763,6 +1921,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R11C8
     stage: 1
+    zone: 8
   - id: StoreA_R11C9
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 11
@@ -1774,6 +1933,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R11C9
     stage: 1
+    zone: 8
   - id: StoreB_R11C10
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 11
@@ -1785,6 +1945,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R11C10
     stage: 1
+    zone: 8
   - id: StoreC_R11C11
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 11
@@ -1796,6 +1957,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R11C11
     stage: 1
+    zone: 8
   - id: StoreD_R11C12
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 11
@@ -1807,6 +1969,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R11C12
     stage: 1
+    zone: 8
   - id: StoreA_R11C13
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 11
@@ -1818,6 +1981,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R11C13
     stage: 1
+    zone: 8
   - id: StoreB_R11C14
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 11
@@ -1829,6 +1993,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R11C14
     stage: 1
+    zone: 8
   - id: In12
     module: {fileID: 2737670130235483938, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
     row: 12
@@ -1840,6 +2005,7 @@ MonoBehaviour:
     unlockWith: 
     content: In12
     stage: 1
+    zone: 1
   - id: Out12
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 12
@@ -1851,6 +2017,7 @@ MonoBehaviour:
     unlockWith: 
     content: Out12
     stage: 1
+    zone: 2
   - id: Scan12
     module: {fileID: 603422459926453757, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
     row: 12
@@ -1862,6 +2029,7 @@ MonoBehaviour:
     unlockWith: 
     content: Scan12
     stage: 1
+    zone: 4
   - id: StoreD_R12C3
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 12
@@ -1873,6 +2041,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R12C3
     stage: 1
+    zone: 8
   - id: StoreA_R12C4
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 12
@@ -1884,6 +2053,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R12C4
     stage: 1
+    zone: 8
   - id: StoreB_R12C5
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 12
@@ -1895,6 +2065,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R12C5
     stage: 1
+    zone: 8
   - id: StoreC_R12C6
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 12
@@ -1906,6 +2077,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R12C6
     stage: 1
+    zone: 8
   - id: StoreD_R12C7
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 12
@@ -1917,6 +2089,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R12C7
     stage: 1
+    zone: 8
   - id: StoreA_R12C8
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 12
@@ -1928,6 +2101,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R12C8
     stage: 1
+    zone: 8
   - id: StoreB_R12C9
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 12
@@ -1939,6 +2113,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R12C9
     stage: 1
+    zone: 8
   - id: StoreC_R12C10
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 12
@@ -1950,6 +2125,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R12C10
     stage: 1
+    zone: 8
   - id: StoreD_R12C11
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 12
@@ -1961,6 +2137,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R12C11
     stage: 1
+    zone: 8
   - id: StoreA_R12C12
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 12
@@ -1972,6 +2149,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R12C12
     stage: 1
+    zone: 8
   - id: StoreB_R12C13
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 12
@@ -1983,6 +2161,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R12C13
     stage: 1
+    zone: 8
   - id: StoreC_R12C14
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 12
@@ -1994,6 +2173,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R12C14
     stage: 1
+    zone: 8
   - id: In13
     module: {fileID: 2737670130235483938, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
     row: 13
@@ -2005,6 +2185,7 @@ MonoBehaviour:
     unlockWith: 
     content: In13
     stage: 1
+    zone: 1
   - id: Out13
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 13
@@ -2016,6 +2197,7 @@ MonoBehaviour:
     unlockWith: 
     content: Out13
     stage: 1
+    zone: 2
   - id: Scan13
     module: {fileID: 603422459926453757, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
     row: 13
@@ -2027,6 +2209,7 @@ MonoBehaviour:
     unlockWith: 
     content: Scan13
     stage: 1
+    zone: 4
   - id: StoreA_R13C3
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 13
@@ -2038,6 +2221,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R13C3
     stage: 1
+    zone: 8
   - id: StoreB_R13C4
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 13
@@ -2049,6 +2233,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R13C4
     stage: 1
+    zone: 8
   - id: StoreC_R13C5
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 13
@@ -2060,6 +2245,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R13C5
     stage: 1
+    zone: 8
   - id: StoreD_R13C6
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 13
@@ -2071,6 +2257,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R13C6
     stage: 1
+    zone: 8
   - id: StoreA_R13C7
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 13
@@ -2082,6 +2269,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R13C7
     stage: 1
+    zone: 8
   - id: StoreB_R13C8
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 13
@@ -2093,6 +2281,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R13C8
     stage: 1
+    zone: 8
   - id: StoreC_R13C9
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 13
@@ -2104,6 +2293,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R13C9
     stage: 1
+    zone: 8
   - id: StoreD_R13C10
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 13
@@ -2115,6 +2305,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R13C10
     stage: 1
+    zone: 8
   - id: StoreA_R13C11
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 13
@@ -2126,6 +2317,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R13C11
     stage: 1
+    zone: 8
   - id: StoreB_R13C12
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 13
@@ -2137,6 +2329,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R13C12
     stage: 1
+    zone: 8
   - id: StoreC_R13C13
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 13
@@ -2148,6 +2341,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R13C13
     stage: 1
+    zone: 8
   - id: StoreD_R13C14
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 13
@@ -2159,6 +2353,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R13C14
     stage: 1
+    zone: 8
   - id: In14
     module: {fileID: 2737670130235483938, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
     row: 14
@@ -2170,6 +2365,7 @@ MonoBehaviour:
     unlockWith: 
     content: In14
     stage: 1
+    zone: 1
   - id: Out14
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 14
@@ -2181,6 +2377,7 @@ MonoBehaviour:
     unlockWith: 
     content: Out14
     stage: 1
+    zone: 2
   - id: Scan14
     module: {fileID: 603422459926453757, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
     row: 14
@@ -2192,6 +2389,7 @@ MonoBehaviour:
     unlockWith: 
     content: Scan14
     stage: 1
+    zone: 4
   - id: StoreB_R14C3
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 14
@@ -2203,6 +2401,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R14C3
     stage: 1
+    zone: 8
   - id: StoreC_R14C4
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 14
@@ -2214,6 +2413,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R14C4
     stage: 1
+    zone: 8
   - id: StoreD_R14C5
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 14
@@ -2225,6 +2425,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R14C5
     stage: 1
+    zone: 8
   - id: StoreA_R14C6
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 14
@@ -2236,6 +2437,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R14C6
     stage: 1
+    zone: 8
   - id: StoreB_R14C7
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 14
@@ -2247,6 +2449,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R14C7
     stage: 1
+    zone: 8
   - id: StoreC_R14C8
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 14
@@ -2258,6 +2461,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R14C8
     stage: 1
+    zone: 8
   - id: StoreD_R14C9
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 14
@@ -2269,6 +2473,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R14C9
     stage: 1
+    zone: 8
   - id: StoreA_R14C10
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 14
@@ -2280,6 +2485,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R14C10
     stage: 1
+    zone: 8
   - id: StoreB_R14C11
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 14
@@ -2291,6 +2497,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R14C11
     stage: 1
+    zone: 8
   - id: StoreC_R14C12
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 14
@@ -2302,6 +2509,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R14C12
     stage: 1
+    zone: 8
   - id: StoreD_R14C13
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 14
@@ -2313,6 +2521,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R14C13
     stage: 1
+    zone: 8
   - id: StoreA_R14C14
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 14
@@ -2324,6 +2533,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R14C14
     stage: 1
+    zone: 8
   - id: In15
     module: {fileID: 2737670130235483938, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
     row: 15
@@ -2335,6 +2545,7 @@ MonoBehaviour:
     unlockWith: 
     content: In15
     stage: 1
+    zone: 1
   - id: Out15
     module: {fileID: 1742887013649320008, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
     row: 15
@@ -2346,6 +2557,7 @@ MonoBehaviour:
     unlockWith: 
     content: Out15
     stage: 1
+    zone: 2
   - id: Scan15
     module: {fileID: 603422459926453757, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
     row: 15
@@ -2357,6 +2569,7 @@ MonoBehaviour:
     unlockWith: 
     content: Scan15
     stage: 1
+    zone: 4
   - id: StoreC_R15C3
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 15
@@ -2368,6 +2581,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R15C3
     stage: 1
+    zone: 8
   - id: StoreD_R15C4
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 15
@@ -2379,6 +2593,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R15C4
     stage: 1
+    zone: 8
   - id: StoreA_R15C5
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 15
@@ -2390,6 +2605,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R15C5
     stage: 1
+    zone: 8
   - id: StoreB_R15C6
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 15
@@ -2401,6 +2617,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R15C6
     stage: 1
+    zone: 8
   - id: StoreC_R15C7
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 15
@@ -2412,6 +2629,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R15C7
     stage: 1
+    zone: 8
   - id: StoreD_R15C8
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 15
@@ -2423,6 +2641,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R15C8
     stage: 1
+    zone: 8
   - id: StoreA_R15C9
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 15
@@ -2434,6 +2653,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R15C9
     stage: 1
+    zone: 8
   - id: StoreB_R15C10
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 15
@@ -2445,6 +2665,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R15C10
     stage: 1
+    zone: 8
   - id: StoreC_R15C11
     module: {fileID: 6132962087463957709, guid: e989b06427aa505448f3822662a2ca4c, type: 3}
     row: 15
@@ -2456,6 +2677,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreC_R15C11
     stage: 1
+    zone: 8
   - id: StoreD_R15C12
     module: {fileID: 3608372291748767733, guid: 6fc7424f3f183fa41a032347f89e4074, type: 3}
     row: 15
@@ -2467,6 +2689,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreD_R15C12
     stage: 1
+    zone: 8
   - id: StoreA_R15C13
     module: {fileID: 2131418914713283060, guid: dce0a5745f7d609498d2c3c29d485dbf, type: 3}
     row: 15
@@ -2478,6 +2701,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreA_R15C13
     stage: 1
+    zone: 8
   - id: StoreB_R15C14
     module: {fileID: 8514350855265840824, guid: caba838a98994544db2661500ef057c6, type: 3}
     row: 15
@@ -2489,6 +2713,7 @@ MonoBehaviour:
     unlockWith: 
     content: StoreB_R15C14
     stage: 1
+    zone: 8
   background:
   - prefab: {fileID: 3098004022579536603, guid: acb1080ffa5433544950063f96fe91aa, type: 3}
     row: 1

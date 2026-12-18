@@ -23,6 +23,7 @@ namespace APC.Site
     public sealed class SiteExpansion : MonoBehaviour
     {
         [Inject] APC.Staff.ForkliftYards forkliftYards; // R3-1
+        [Inject] APC.Site.Areas areas; // R4-1
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
@@ -311,7 +312,7 @@ namespace APC.Site
             {
                 var module = entry.instance;
                 if (module == null || !module.gameObject.activeSelf || module.Kind == SiteModule.ModuleKind.Empty) continue;
-                if (SiteGrid.YawOf(module) != facing || !module.HasBay) continue;
+                if (SiteGrid.YawOf(module) != facing || !areas.Of(module).HasBay) continue;
                 var cell = grid.WorldToCell(module.transform.position);
                 if (cell.x != before.x) continue;
                 var target = cell + Vector2Int.right;

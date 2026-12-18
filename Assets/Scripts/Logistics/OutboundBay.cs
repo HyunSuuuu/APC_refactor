@@ -30,6 +30,7 @@ namespace APC.Logistics
         [Inject] APC.Orders.OrderService orderService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] UI.CashFlyEffect cashFly; // R2-5
+        [Inject] APC.Site.Areas areas; // R4-1
         const float AppearDuration = 0.25f;
 
         [SerializeField] OutboundTruck truckPrefab;
@@ -69,9 +70,9 @@ namespace APC.Logistics
             // 상차 오브젝트 (M53-8): 카탈로그 그 카드의 색 (상차 빨강 · 초록 · 파랑 · 보라)
             var placed = t.GetComponentInParent<Site.PlacedObject>();
             if (placed != null) return database.Objects.Get(placed.Id)?.company;
-            var module = t.GetComponentInParent<Site.SiteModule>();
+            var area = areas.Of(t);
             const string prefix = "Module_Out";
-            if (module == null || !module.name.StartsWith(prefix) || !int.TryParse(module.name.Substring(prefix.Length), out var n)) return null;
+            if (area == null || !area.Name.StartsWith(prefix) || !int.TryParse(area.Name.Substring(prefix.Length), out var n)) return null;
             var companies = database.Companies;
             return n >= 1 && n <= companies.Count ? companies[n - 1] : null;
         }
