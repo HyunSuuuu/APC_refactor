@@ -27,6 +27,7 @@
 | AI Navigation | 2.0.14 | Unity 레지스트리 | `NavMeshSurface` 런타임 재굽기, 알바 경로 탐색 |
 | Visual Studio Editor | 2.0.26 | Unity 레지스트리 | VS Code 연동 |
 | 2D Sprite | 1.0.0 | Unity 레지스트리 | Sprite Editor — `Art/Temp` UI 그림 자르기(Multiple, 2026-11-18). 에디터 전용 |
+| Test Framework (`com.unity.test-framework`, 2026-12-18 R1-1) | 1.6.0 | Unity 레지스트리 (직접 의존으로 올림 — 전에는 다른 패키지 의존) | EditMode 테스트 `APC.Tests` (`Assets/Tests/EditMode`), 에디터 Test Runner · MCP `run_tests`로 실행. 에디터 전용 |
 | 뒤끝 SDK (TheBackend) | - | `Assets/TheBackend` (`Plugins/Backend.dll`, 키는 `Resources/TheBackendSettings.asset`) | 서버 — 초기화 · 게스트 로그인 · 서버 시각 (`BackendServer`) |
 | Firebase Unity SDK (`app` · `auth` · `firestore` · **`analytics`** 2026-12-10) | 13.16.0 | `Packages/Firebase/*.tgz` (Git LFS, `file:` UPM) · 컴파일 심볼 `APC_FIREBASE` | 서브 서버 — 익명 로그인 · 세이브(`FirebaseSaveDao`) · 유저 지표(`FirebaseMetrics`, Android · iOS만 전송) |
 | Editor Colors (`com.banyuhan.editorcolors`, 2026-12-10) | 1.0.0 | `Packages/` 로컬 (`file:` UPM) | 에디터 전용 — 폴더 색 · 영역 그라데이션 · 메모 · 즐겨찾기 바(Project 창 위), Hierarchy 아이콘 · 구분선 · 활성 토글 · 컴포넌트 아이콘, 씬 전환 · 최근 씬 · Play 시작 씬. 기능 켜고 끄기 `Tools/Editor Colors/기능 선택…`. 팀 설정 `ProjectSettings/EditorColors.asset` |

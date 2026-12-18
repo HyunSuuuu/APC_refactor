@@ -127,6 +127,7 @@
 | `Editor` | 씬 · 프리팹 · 데이터 자동 생성 메뉴 (빌드에 포함 안 됨) |
 
 | `Assets/Lab/LightBaking` (실험, `APC.Lab`) | 라이트 베이킹 실험실 — 부지 굽기 실험 씬 · 프리팹 라이트맵. 게임 흐름에 연결 안 됨 (4.12) |
+| `Assets/Tests` (`APC.Tests`, 2026-12-18 R1-1) | EditMode 테스트 (`EditMode/`) · 기준선 파일 (`Fixtures/` — `price_of.csv` · `save_final_form.json`, R0-3). 빌드에 안 들어감 |
 
 
 
