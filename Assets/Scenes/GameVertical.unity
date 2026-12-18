@@ -1094,16 +1094,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 4753610382105489520, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 448346769119636847, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 8388481951059172211, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 41f6f2f958a668e42a752d101e972e97, type: 3}
 --- !u!4 &52398867 stripped
 Transform:
@@ -1416,9 +1407,18 @@ MonoBehaviour:
   statsLabel: {fileID: 1826243054}
   speedLabel: {fileID: 2071308073}
   speedBar: {fileID: 1120299743}
+  accuracyLabel: {fileID: 0}
+  accuracyBar: {fileID: 0}
   carryLabel: {fileID: 1972699335}
   carryBar: {fileID: 1879194022}
   fireButton: {fileID: 1459631465}
+  shiftButtons: []
+  shiftOnColor: {r: 0.25, g: 0.7, b: 0.4, a: 1}
+  shiftOffColor: {r: 0.75, g: 0.75, b: 0.75, a: 1}
+  avatar: {fileID: 0}
+  avatarLabel: {fileID: 0}
+  valuesOnly: 0
+  wageValueOnly: 0
 --- !u!225 &62477721
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -4558,6 +4558,11 @@ MonoBehaviour:
   iconTemplate: {fileID: 1071301044}
   target: {fileID: 1681606550}
   config: {fileID: 11400000, guid: 5074df6d689041a4d96dfd9a29f4b242, type: 2}
+  amountTemplate: {fileID: 0}
+  headHeight: 2.6
+  riseDistance: 80
+  popDuration: 1
+  mergeWindow: 0.4
 --- !u!1 &281971188
 GameObject:
   m_ObjectHideFlags: 0
@@ -4671,6 +4676,7 @@ MonoBehaviour:
   targetLevel: 1
   startCash: 100000
   unload: 0
+  scan: 0
   sort: 0
   pick: 0
   forklift: 0
@@ -7158,9 +7164,6 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 8808249566969462591, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
     - targetCorrespondingSourceObject: {fileID: 2308858520421593250, guid: b9055c8b03ad52f4b98cab154148e486, type: 3}
       insertIndex: -1
       addedObject: {fileID: 0}
@@ -9007,6 +9010,7 @@ MonoBehaviour:
   titleLabel: {fileID: 646208125}
   speedLabel: {fileID: 196079279}
   carryLabel: {fileID: 390256206}
+  accuracyLabel: {fileID: 0}
   costLabel: {fileID: 505671867}
   wageLabel: {fileID: 209857197}
   roleIcon: {fileID: 661985363}
@@ -9014,10 +9018,12 @@ MonoBehaviour:
   avatarLabel: {fileID: 1849656925}
   speedBar: {fileID: 765449976}
   carryBar: {fileID: 670379495}
+  accuracyBar: {fileID: 0}
   statusLabel: {fileID: 1728097128}
   costColor: {r: 0.25, g: 0.22, b: 0.2, a: 1}
   costShortColor: {r: 0.85, g: 0.2, b: 0.2, a: 1}
   shortTint: {r: 0.7, g: 0.7, b: 0.7, a: 1}
+  valuesOnly: 0
 --- !u!114 &507646225
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9474,6 +9480,7 @@ MonoBehaviour:
   titleLabel: {fileID: 710921124}
   speedLabel: {fileID: 1920869690}
   carryLabel: {fileID: 2002019686}
+  accuracyLabel: {fileID: 0}
   costLabel: {fileID: 782882413}
   wageLabel: {fileID: 366873968}
   roleIcon: {fileID: 2129982666}
@@ -9481,10 +9488,12 @@ MonoBehaviour:
   avatarLabel: {fileID: 1230747842}
   speedBar: {fileID: 1571098807}
   carryBar: {fileID: 926169000}
+  accuracyBar: {fileID: 0}
   statusLabel: {fileID: 838800657}
   costColor: {r: 0.25, g: 0.22, b: 0.2, a: 1}
   costShortColor: {r: 0.85, g: 0.2, b: 0.2, a: 1}
   shortTint: {r: 0.7, g: 0.7, b: 0.7, a: 1}
+  valuesOnly: 0
 --- !u!114 &517591827
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9711,6 +9720,8 @@ MonoBehaviour:
   label: {fileID: 94723137}
   followLabel: "\uCE74\uBA54\uB77C"
   freeLabel: "\uB0B4 \uCE90\uB9AD\uD130\uB85C"
+  followIcon: {fileID: 0}
+  freeIcon: {fileID: 0}
 --- !u!114 &566848215
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12202,6 +12213,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3720471aa5477d5458323a706c9f7b20, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.UI.RosterColumn
+  isReserve: 0
   role: 3
   titleLabel: {fileID: 1461188567}
   displayName: "\uBC18\uD488"
@@ -14900,6 +14912,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3720471aa5477d5458323a706c9f7b20, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.UI.RosterColumn
+  isReserve: 0
   role: 2
   titleLabel: {fileID: 1003332975}
   displayName: "\uC0C1\uCC28"
@@ -15476,19 +15489,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f2f3b3b7dd059a4cb79c34044723224, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.Site.SiteWalls
-  lowWall: {fileID: 919132149155446097, guid: 6f13ca4c7f1bbd1439f0f5b89f109f48, type: 3}
-  highWall: {fileID: 919132149155446097, guid: fccd053e7c7a7ee4db092db9143e8d6a, type: 3}
-  lowPillar: {fileID: 919132149155446097, guid: 7ae7435689aedba47b917b1d0e65933d, type: 3}
-  highPillar: {fileID: 919132149155446097, guid: f41f2a5994776b74b83b80d45fcfc73d, type: 3}
+  wall: {fileID: 919132149155446097, guid: fccd053e7c7a7ee4db092db9143e8d6a, type: 3}
+  corner: {fileID: 0}
   material: {fileID: 2100000, guid: c5e9eb1737ca8ec4186905aeab7a8c0c, type: 2}
   wallMaterial: {fileID: 0}
   gradientBottom: {r: 0.91764706, g: 0.7764706, b: 0.6039216, a: 1}
   gradientTop: {r: 0.9490196, g: 0.92156863, b: 0.8, a: 1}
   gradientStart: 0
   gradientEnd: 3.4
-  pieceLength: 1
-  windowPrefab: {fileID: 919132149155446097, guid: 7b302e4c6b6b4fc409dc88f8091e7063, type: 3}
-  windowStarts: 0200000006000000
 --- !u!114 &811996142
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15501,6 +15509,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4c64195dac559a942885b38d9baa80b6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.Site.SiteBackground
+  parking: {fileID: 0}
+  road: {fileID: 0}
+  roadTopYaw: 270
+  roadBottomYaw: 90
+  grass: {fileID: 0}
+  grassYaw: 90
+  ringDepth: 3
 --- !u!114 &811996143
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16462,6 +16477,7 @@ MonoBehaviour:
   landscapeMatch: 1
   portraitResolution: {x: 1080, y: 2340}
   portraitMatch: 0
+  dynamicMatch: 1
 --- !u!114 &846183662
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16603,7 +16619,16 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 4343118531187047217, guid: 4f7eac6a3c902d94e8fde7a217ab200f, type: 3}
+    - targetCorrespondingSourceObject: {fileID: 8454944099783524025, guid: 4f7eac6a3c902d94e8fde7a217ab200f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 0}
+    - targetCorrespondingSourceObject: {fileID: 6351557380805698408, guid: 4f7eac6a3c902d94e8fde7a217ab200f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 0}
+    - targetCorrespondingSourceObject: {fileID: 721504129102445706, guid: 4f7eac6a3c902d94e8fde7a217ab200f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 0}
+    - targetCorrespondingSourceObject: {fileID: 8480453095082117844, guid: 4f7eac6a3c902d94e8fde7a217ab200f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 0}
   m_SourcePrefab: {fileID: 100100000, guid: 4f7eac6a3c902d94e8fde7a217ab200f, type: 3}
@@ -19436,9 +19461,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: edd391be550afa7439cfdb2b28f88b7c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.UI.FacilityPanel
-  rowTemplate: {fileID: 679466525}
-  rowSpacing: 130
+  cardTemplate: {fileID: 0}
+  filterButtons: []
+  filterIds:
+  - 
+  - ShelfBrown
+  - ShelfGreen
+  - ShelfBlue
+  - ShelfPurple
+  filterOn: {r: 1, g: 0.85, b: 0.4, a: 1}
+  filterOff: {r: 0.85, g: 0.85, b: 0.85, a: 1}
   emptyLabel: {fileID: 970517853}
+  stageColors:
+  - {r: 1, g: 1, b: 1, a: 1}
+  - {r: 0.8, g: 0.5, b: 0.25, a: 1}
+  - {r: 0.78, g: 0.8, b: 0.86, a: 1}
+  - {r: 1, g: 0.8, b: 0.2, a: 1}
 --- !u!1 &1028087940
 GameObject:
   m_ObjectHideFlags: 0
@@ -20661,34 +20699,9 @@ MonoBehaviour:
   tabGap: 12
   tabRound: 1.4
   portraitTabTuck: 28
-  body: {fileID: 1324982379}
-  group: {fileID: 1324982381}
-  panel: {fileID: 409128851}
-  closeButton: {fileID: 1489140599}
+  landscapeView: {fileID: 0}
+  portraitView: {fileID: 0}
   closeButtonScale: 1.875
-  hireTab: {fileID: 1359746219}
-  rosterTab: {fileID: 471405467}
-  upgradeTab: {fileID: 1894754635}
-  moduleTab: {fileID: 1982976076}
-  facilityTab: {fileID: 1987864099}
-  truckTab: {fileID: 1748201448}
-  beltTab: {fileID: 1259321379}
-  hirePage: {fileID: 1826003006}
-  rosterPage: {fileID: 1838295749}
-  upgradePage: {fileID: 685604732}
-  facilityPage: {fileID: 1022443497}
-  truckPage: {fileID: 816281585}
-  beltPage: {fileID: 199619744}
-  beltInstallButton: {fileID: 388707772}
-  modulePage: {fileID: 1409160663}
-  stampArea: {fileID: 1770681637}
-  paperFront: {fileID: 1917334450}
-  paperBack1: {fileID: 695286661}
-  paperBack2: {fileID: 1467459021}
-  tabsBehind: {fileID: 2107669107}
-  tabsFront: {fileID: 862787044}
-  sheetTitle: {fileID: 862752844}
-  sheetDesc: {fileID: 1880342639}
 --- !u!1 &1104064019
 GameObject:
   m_ObjectHideFlags: 0
@@ -20931,12 +20944,22 @@ MonoBehaviour:
   outboundValue: {fileID: 516422987}
   wageValue: {fileID: 1961645446}
   shippedValue: {fileID: 1141358183}
-  returnsValue: {fileID: 567591054}
-  bonusValue: {fileID: 1983026292}
+  utilityCard: {fileID: 0}
+  utilityLabel: {fileID: 0}
+  utilityValue: {fileID: 0}
+  utilityNoteLabel: {fileID: 0}
+  utilityBorder: {fileID: 0}
+  utilityHighlight: {fileID: 0}
+  utilityPaidStamp: {fileID: 0}
+  utilityNormalColor: {r: 0.35, g: 0.25, b: 0.16, a: 1}
+  utilityNoteColor: {r: 0.522, g: 0.392, b: 0.278, a: 1}
+  utilityNormalBorderColor: {r: 0.816, g: 0.741, b: 0.62, a: 1}
+  utilityD1BorderColor: {r: 0.88, g: 0.16, b: 0.28, a: 1}
   totalValue: {fileID: 1416446353}
   staffLabel: {fileID: 821690001}
   stamp: {fileID: 381863012}
   confirmButton: {fileID: 657990175}
+  adReliefButton: {fileID: 0}
   incomeColor: {r: 0.02, g: 0.59, b: 0.41, a: 1}
   expenseColor: {r: 0.88, g: 0.11, b: 0.28, a: 1}
   feedDuration: 0.34
@@ -21965,6 +21988,8 @@ MonoBehaviour:
   stack: {fileID: 1153428268}
   label: {fileID: 658829169}
   headHeight: 2.2
+  sideOffset: 0
+  towardCamera: 5
 --- !u!114 &1153428266
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -22095,9 +22120,15 @@ MonoBehaviour:
   height: 1
   feetHeight: 0.15
   feetRadius: 0.9
+  stepBlend: 0.3
   depthBias: 0.3
+  depthSoftness: 0.8
+  baseHeight: 0.4
   padRadius: 1.6
   padHeight: 0.3
+  shelfRadius: 3.4
+  shelfSoftness: 1.2
+  shelfDepthSoftness: 0.3
 --- !u!1 &1153428291
 GameObject:
   m_ObjectHideFlags: 0
@@ -25677,6 +25708,50 @@ MonoBehaviour:
   landscapeSideRatio: 0.32
   autoScrollEdge: 110
   autoScrollSpeed: 1100
+  invCenterAlign: 1
+  invLandscapeColumns: 2
+  invCellGap: 0
+  invCellSizeOverride: 0
+  sheetUi: {fileID: 0}
+  board: {fileID: 0}
+  content: {fileID: 0}
+  indicator: {fileID: 0}
+  thumb: {fileID: 0}
+  warning: {fileID: 0}
+  card: {fileID: 0}
+  tagPill: {fileID: 0}
+  toastBack: {fileID: 0}
+  inventoryPanel: {fileID: 0}
+  invHeader: {fileID: 0}
+  invViewport: {fileID: 0}
+  invContent: {fileID: 0}
+  invCountPill: {fileID: 0}
+  scroll: {fileID: 0}
+  invScroll: {fileID: 0}
+  gridPattern: {fileID: 0}
+  fadeLeft: {fileID: 0}
+  fadeRight: {fileID: 0}
+  cardBadge: {fileID: 0}
+  scrollLeft: {fileID: 0}
+  scrollRight: {fileID: 0}
+  scrollUp: {fileID: 0}
+  scrollDown: {fileID: 0}
+  invScrollPrev: {fileID: 0}
+  invScrollNext: {fileID: 0}
+  cancelButton: {fileID: 0}
+  cardRotate: {fileID: 0}
+  cardReturn: {fileID: 0}
+  warningLabel: {fileID: 0}
+  refundLabel: {fileID: 0}
+  badgeLabel: {fileID: 0}
+  cardTitle: {fileID: 0}
+  cardTag: {fileID: 0}
+  cardDesc: {fileID: 0}
+  invTitle: {fileID: 0}
+  invCount: {fileID: 0}
+  invEmpty: {fileID: 0}
+  invScrollPrevLabel: {fileID: 0}
+  invScrollNextLabel: {fileID: 0}
   cellTemplate: {fileID: 1473868160}
   cellStep: {x: 210, y: 160}
   resetButton: {fileID: 1855261254}
@@ -25688,11 +25763,15 @@ MonoBehaviour:
   returnsColor: {r: 0.55, g: 0.62, b: 0.8, a: 1}
   inboundColor: {r: 0.85, g: 0.62, b: 0.35, a: 1}
   scanColor: {r: 0.45, g: 0.7, b: 0.62, a: 1}
+  storageColor: {r: 0.55, g: 0.36, b: 0.2, a: 1}
   lockedColor: {r: 0.55, g: 0.55, b: 0.55, a: 0.45}
   darkText: {r: 0.25, g: 0.22, b: 0.2, a: 1}
   selectedScale: 1.08
   truckBarColor: {r: 0.85, g: 0.2, b: 0.18, a: 1}
   truckBarThickness: 14
+  confirm: {fileID: 0}
+  confirmCancelButton: {fileID: 0}
+  confirmOkButton: {fileID: 0}
 --- !u!1 &1410105021
 GameObject:
   m_ObjectHideFlags: 0
@@ -26075,6 +26154,7 @@ MonoBehaviour:
   titleLabel: {fileID: 1834322138}
   speedLabel: {fileID: 121423615}
   carryLabel: {fileID: 1993761738}
+  accuracyLabel: {fileID: 0}
   costLabel: {fileID: 94586645}
   wageLabel: {fileID: 2137144394}
   roleIcon: {fileID: 676884123}
@@ -26082,10 +26162,12 @@ MonoBehaviour:
   avatarLabel: {fileID: 1949690647}
   speedBar: {fileID: 1902575910}
   carryBar: {fileID: 421072415}
+  accuracyBar: {fileID: 0}
   statusLabel: {fileID: 1499331686}
   costColor: {r: 0.25, g: 0.22, b: 0.2, a: 1}
   costShortColor: {r: 0.85, g: 0.2, b: 0.2, a: 1}
   shortTint: {r: 0.7, g: 0.7, b: 0.7, a: 1}
+  valuesOnly: 0
 --- !u!114 &1418566016
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27305,9 +27387,6 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 2783558332974603286, guid: 6ea6f78e96bfcf142a92ea718c2eca45, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
     - targetCorrespondingSourceObject: {fileID: 8423553975628435302, guid: 6ea6f78e96bfcf142a92ea718c2eca45, type: 3}
       insertIndex: -1
       addedObject: {fileID: 0}
@@ -29609,6 +29688,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3720471aa5477d5458323a706c9f7b20, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.UI.RosterColumn
+  isReserve: 0
   role: 4
   titleLabel: {fileID: 1961874903}
   displayName: "\uC9C0\uAC8C\uCC28"
@@ -30692,10 +30772,8 @@ MonoBehaviour:
   dragThreshold: 12
   costOffset: {x: 70, y: 40}
   beltModeButton: {fileID: 52021399}
-  scanModeButton: {fileID: 984103070}
-  scanRemoveButton: {fileID: 921968699}
-  scanZoneColor: {r: 0.25, g: 0.85, b: 0.35, a: 0.45}
-  selectedColor: {r: 1, g: 0.85, b: 0.2, a: 0.95}
+  gateModeButton: {fileID: 984103070}
+  removeModeButton: {fileID: 0}
   gridColor: {r: 1, g: 1, b: 1, a: 0.3}
   blockedColor: {r: 1, g: 0.15, b: 0.15, a: 0.55}
   startColor: {r: 0.2, g: 0.5, b: 1, a: 0.65}
@@ -32017,8 +32095,15 @@ MonoBehaviour:
   - {fileID: 1418566015}
   - {fileID: 507646224}
   headerLabel: {fileID: 1734333887}
+  staffCountLabel: {fileID: 0}
+  cashLabel: {fileID: 0}
   timerLabel: {fileID: 837704265}
   refreshButton: {fileID: 1644147927}
+  adReliefButton: {fileID: 0}
+  helpButton: {fileID: 0}
+  helpOverlay: {fileID: 0}
+  helpCloseButton: {fileID: 0}
+  helpBackdropButton: {fileID: 0}
 --- !u!1 &1826243052
 GameObject:
   m_ObjectHideFlags: 0
@@ -32352,6 +32437,24 @@ MonoBehaviour:
   - {fileID: 1634864212}
   cardTemplate: {fileID: 62477720}
   headerLabel: {fileID: 1163623559}
+  partButtons: []
+  partOnColor: {r: 0.31, g: 0.62, b: 0.45, a: 1}
+  partOffColor: {r: 0.93, g: 0.88, b: 0.8, a: 1}
+  partColors:
+  - {r: 0.29, g: 0.64, b: 0.9, a: 1}
+  - {r: 0.91, g: 0.45, b: 0.24, a: 1}
+  - {r: 0.18, g: 0.24, b: 0.44, a: 1}
+  roleTabs: []
+  activeRoleBar: {fileID: 0}
+  activeRoleDropArea: {fileID: 0}
+  reserveChipTemplate: {fileID: 0}
+  reserveContent: {fileID: 0}
+  inspectOverlay: {fileID: 0}
+  inspectCard: {fileID: 0}
+  inspectCloseButton: {fileID: 0}
+  inspectBackdropButton: {fileID: 0}
+  dragGhost: {fileID: 0}
+  dragGhostLabel: {fileID: 0}
   confirm: {fileID: 112355143}
   confirmLabel: {fileID: 860338149}
   confirmButton: {fileID: 739148222}
@@ -33245,6 +33348,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3720471aa5477d5458323a706c9f7b20, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.UI.RosterColumn
+  isReserve: 0
   role: 1
   titleLabel: {fileID: 1253946131}
   displayName: "\uBCF4\uAD00"
@@ -33338,7 +33442,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::APC.UI.PartShiftBanner
   banner: {fileID: 112675669}
   group: {fileID: 112675670}
+  detailLabel: {fileID: 0}
   holdSeconds: 1.8
+  wheelRoot: {fileID: 0}
+  topMarker: {fileID: 0}
+  badgeRoot: {fileID: 0}
+  badgeBg: {fileID: 0}
+  badgeLabel: {fileID: 0}
+  anticipationDeg: 12
+  springBounce: 0.4
+  dialDuration: 0.4
 --- !u!1 &1877681570
 GameObject:
   m_ObjectHideFlags: 0
@@ -34020,7 +34133,7 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 5959606778649727446, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
+    - targetCorrespondingSourceObject: {fileID: 6941412480003024883, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
       insertIndex: -1
       addedObject: {fileID: 0}
   m_SourcePrefab: {fileID: 100100000, guid: 62658e51aa8029745a9b40f971ba6921, type: 3}
@@ -34947,6 +35060,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3720471aa5477d5458323a706c9f7b20, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.UI.RosterColumn
+  isReserve: 0
   role: 0
   titleLabel: {fileID: 1028087943}
   displayName: "\uD558\uCC28"
@@ -36311,6 +36425,54 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1993761736}
   m_CullTransparentMesh: 1
+--- !u!1 &2000790136
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2000790138}
+  - component: {fileID: 2000790137}
+  m_Layer: 0
+  m_Name: GameLifetimeScope
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2000790137
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2000790136}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0adb98e5e2fc07f41a334044b67d225e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Core.GameLifetimeScope
+  parentReference:
+    TypeName: 
+  autoRun: 1
+  autoInjectGameObjects: []
+--- !u!4 &2000790138
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2000790136}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2002019684
 GameObject:
   m_ObjectHideFlags: 0
@@ -42839,6 +43001,7 @@ CanvasRenderer:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
+  - {fileID: 2000790138}
   - {fileID: 1559421844}
   - {fileID: 488970368}
   - {fileID: 264623919}

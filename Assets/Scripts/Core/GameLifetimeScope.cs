@@ -16,33 +16,45 @@ namespace APC.Core
             builder.Register(r => new LevelProgress(r.Resolve<GameDatabase>().Site), Lifetime.Scoped);
             builder.Register(r => new PlayerUpgrades(r.Resolve<GameDatabase>().Player, r.Resolve<GameDatabase>().Logistics, r.Resolve<Wallet>(), r.Resolve<LevelProgress>()), Lifetime.Scoped);
             builder.Register(r => r.Resolve<GameDatabase>().Objects is { } catalog ? new Site.ObjectInventory(catalog, r.Resolve<Wallet>(), r.Resolve<LevelProgress>()) : null, Lifetime.Scoped);
-            builder.RegisterComponentInHierarchy<GameManager>();
-            builder.RegisterComponentInHierarchy<GameSave>();
+            Scene<GameManager>(builder);
+            Scene<GameSave>(builder);
 
-            // 씬 서비스 (R2-3): 씬에 놓인 것을 찾아 등록(꺼진 오브젝트 포함). `static Instance`는 받는 쪽이 주입받게 되는 R2-5까지 다리로 남는다
-            builder.RegisterComponentInHierarchy<Site.SiteGrid>();
-            builder.RegisterComponentInHierarchy<Site.SiteExpansion>();
-            builder.RegisterComponentInHierarchy<Logistics.InboundQueue>();
-            builder.RegisterComponentInHierarchy<Logistics.CargoPool>();
-            builder.RegisterComponentInHierarchy<Logistics.Warehouse>();
-            builder.RegisterComponentInHierarchy<Orders.OrderService>();
-            builder.RegisterComponentInHierarchy<Contracts.ContractService>();
-            builder.RegisterComponentInHierarchy<Staff.StaffService>();
-            builder.RegisterComponentInHierarchy<Economy.PartService>();
-            builder.RegisterComponentInHierarchy<Cameras.CameraRig>();
-            builder.RegisterComponentInHierarchy<UI.TutorialGuide>();
-            builder.RegisterComponentInHierarchy<UI.BeltPlacer>();
-            builder.RegisterComponentInHierarchy<UI.ObjectPlacer>();
-            builder.RegisterComponentInHierarchy<UI.CashFlyEffect>();
-            builder.RegisterComponentInHierarchy<UI.ContractPopup>();
-            builder.RegisterComponentInHierarchy<UI.SettingsPopup>();
+            // 씬 서비스 (R2-3): 이 씬에 놓인 것을 등록(꺼진 오브젝트 포함). 없는 씬(TycoonTest 등)은 null — 옛 `Instance == null`과 같게
+            Scene<Site.SiteGrid>(builder);
+            Scene<Site.SiteExpansion>(builder);
+            Scene<Logistics.InboundQueue>(builder);
+            Scene<Logistics.CargoPool>(builder);
+            Scene<Logistics.Warehouse>(builder);
+            Scene<Orders.OrderService>(builder);
+            Scene<Contracts.ContractService>(builder);
+            Scene<Staff.StaffService>(builder);
+            Scene<Economy.PartService>(builder);
+            Scene<Cameras.CameraRig>(builder);
+            Scene<UI.TutorialGuide>(builder);
+            Scene<UI.BeltPlacer>(builder);
+            Scene<UI.ObjectPlacer>(builder);
+            Scene<UI.CashFlyEffect>(builder);
+            Scene<UI.ContractPopup>(builder);
+            Scene<UI.SettingsPopup>(builder);
 
-            // R2-4: 씬의 모든 오브젝트에 주입 + 런타임 생성 통로(Spawn). 위에 등록한 컴포넌트는 두 번 주입되므로 [Inject] 메서드는 참조만 저장한다
+            // R2-4: 씬의 모든 오브젝트에 한 번 주입(등록은 RegisterInstance라 따로 주입 안 함) + 런타임 생성 통로(Spawn)
             builder.RegisterBuildCallback(resolver =>
             {
                 Spawn.Resolver = resolver;
                 foreach (var root in gameObject.scene.GetRootGameObjects()) resolver.InjectGameObject(root);
             });
+        }
+
+        /// <summary>이 씬에서 T를 찾아 등록, 없으면 null로 등록 (VContainer에는 선택 주입이 없어서).</summary>
+        void Scene<T>(IContainerBuilder builder) where T : UnityEngine.Component
+        {
+            foreach (var found in FindObjectsByType<T>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None))
+            {
+                if (found.gameObject.scene != gameObject.scene) continue;
+                builder.RegisterInstance(found);
+                return;
+            }
+            builder.Register<T>(_ => null, Lifetime.Scoped);
         }
 
         protected override void OnDestroy()
