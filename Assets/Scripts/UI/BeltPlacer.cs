@@ -30,6 +30,7 @@ namespace APC.UI
     /// </summary>
     public sealed class BeltPlacer : MonoBehaviour
     {
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] Core.GameSave save; // R2-5
         [SerializeField, Tooltip("저장 · 취소 · 안내 · 비용 묶음 (꺼진 채)")] GameObject ui;
         [SerializeField] Button saveButton;
@@ -148,7 +149,7 @@ namespace APC.UI
         /// <summary>설치 상태 시작 (B책상 `벨트` 탭 [설치]).</summary>
         public void Begin()
         {
-            if (IsActive || SiteGrid.Instance == null || Camera.main == null) return;
+            if (IsActive || siteGrid == null || Camera.main == null) return;
             cam = Camera.main;
             rig = cam.GetComponent<CameraRig>();
             if (rig == null) return;
@@ -1307,7 +1308,7 @@ namespace APC.UI
             return true;
         }
 
-        bool IsOpen(Vector2 xz) => openCells.Contains(SiteGrid.Instance.WorldToCell(new Vector3(xz.x, 0f, xz.y)));
+        bool IsOpen(Vector2 xz) => openCells.Contains(siteGrid.WorldToCell(new Vector3(xz.x, 0f, xz.y)));
 
         // ── 밀어내기 (M20-4) — 길 막힘 검사는 삭제 (2026-12-14 사용자: 길을 막아도 설치) ──
 
@@ -1548,7 +1549,7 @@ namespace APC.UI
         {
             openCells.Clear();
             facilityRects.Clear();
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             var moduleSize = GameManager.Instance.Database.Site.CellSize;
             area = default;
             var first = true;
@@ -1614,7 +1615,7 @@ namespace APC.UI
             var moduleSize = GameManager.Instance.Database.Site.CellSize;
             foreach (var cell in openCells)
             {
-                AddRect(SiteGrid.Instance.CellCenter(cell), new Vector2(moduleSize * 0.98f, moduleSize * 0.98f), OverlayHeight, gridColor);
+                AddRect(siteGrid.CellCenter(cell), new Vector2(moduleSize * 0.98f, moduleSize * 0.98f), OverlayHeight, gridColor);
             }
             foreach (var rect in facilityRects)
             {

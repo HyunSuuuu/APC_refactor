@@ -1,6 +1,7 @@
 using APC.Cameras;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Visuals
 {
@@ -11,11 +12,12 @@ namespace APC.Visuals
     [RequireComponent(typeof(Renderer))]
     public sealed class FurLod : MonoBehaviour
     {
+        [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         void Start()
         {
-            if (CameraRig.Instance == null) return;
+            if (cameraRig == null) return;
             var fur = GetComponent<Renderer>();
-            CameraRig.Instance.ZoomedOut.Subscribe(far => fur.enabled = !far).AddTo(this);
+            cameraRig.ZoomedOut.Subscribe(far => fur.enabled = !far).AddTo(this);
         }
     }
 }

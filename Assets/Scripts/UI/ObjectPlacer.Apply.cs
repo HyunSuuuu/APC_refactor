@@ -67,8 +67,8 @@ namespace APC.UI
             Select(null);
             StaffNav.NotifyObstacleChanged(points, 3f);
             foreach (var worker in StaffWorker.All) worker.Replan();
-            if (StaffService.Instance != null) StaffService.Instance.MarkSlotsDirty(); // 선반 수 = 보관 자리 수 (M53-5)
-            if (SiteExpansion.Instance != null) SiteExpansion.Instance.MovePadToPiggy();
+            if (staffService != null) staffService.MarkSlotsDirty(); // 선반 수 = 보관 자리 수 (M53-5)
+            if (siteExpansion != null) siteExpansion.MovePadToPiggy();
             reachableBefore = ReachableZones();
             Reshadow();
             Hint("적용했어요");
@@ -123,10 +123,10 @@ namespace APC.UI
         }
 
         // 방 컴퓨터(ContractPC)도 센다 — 알바는 안 가도 플레이어는 닿아야 한다 (2026-12-08 사용자)
-        static bool Counts(InteractionZone zone) => zone != null && zone.isActiveAndEnabled && !(zone is PurchasePad);
+        bool Counts(InteractionZone zone) => zone != null && zone.isActiveAndEnabled && !(zone is PurchasePad);
 
         /// <summary>놓기 판정에서 작업 자리를 칸 단위로 지키지 않는 존 — 구매 발판, 방 컴퓨터(ContractPC: 알바는 안 가고, 플레이어가 닿는지는 [적용] 동선 검사만, 2026-12-08 사용자).</summary>
-        static bool Unguarded(InteractionZone zone) => zone is PurchasePad || zone is Contracts.ContractPC;
+        bool Unguarded(InteractionZone zone) => zone is PurchasePad || zone is Contracts.ContractPC;
 
         // ── 디버그 [최종 형태] (2026-12-03) ─────────────────────
 
@@ -136,9 +136,9 @@ namespace APC.UI
         /// 디버그 [최종 형태]: 열린 칸(빈 바닥 포함, M53-10)마다 1m 칸을 훑으며 ids를 돌아가며 놓는다 (id마다 counts개까지, 돈 없음 · 보관함에 있으면 거기서 꺼냄).
         /// 판정은 배치 화면과 같은 CanPlaceAt, 놓을 때마다 동선 검사 — 닿던 작업 자리나 새 오브젝트의 작업 자리에 못 가게 되면 도로 뺀다. 벽 오브젝트는 그 줄 벽에 붙임. only = 그 구역에만. 놓은 수.
         /// </summary>
-        public static int DebugFill(IReadOnlyList<string> ids, IReadOnlyList<int> counts, SiteModule only = null, bool fromEnd = false)
+        public int DebugFill(IReadOnlyList<string> ids, IReadOnlyList<int> counts, SiteModule only = null, bool fromEnd = false)
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null || ids.Count == 0) return 0;
             var inventory = GameManager.Instance.Objects;
             var definitions = new ObjectDefinition[ids.Count];
@@ -188,7 +188,7 @@ namespace APC.UI
         }
 
         /// <summary>[최종 형태] 정해진 자리에 하나 (M54 분류 작업대): 못 놓으면 null. 동선 검사는 뒤에 오는 DebugFill이 한다.</summary>
-        public static GameObject DebugPlaceAt(string id, Vector3 point, float yaw)
+        public GameObject DebugPlaceAt(string id, Vector3 point, float yaw)
         {
             var definition = Catalog.Get(id);
             if (definition == null || definition.prefab == null) return null;
@@ -207,7 +207,7 @@ namespace APC.UI
         }
 
         /// <summary>added의 작업 존이 다른 존과 겹치나 (몸체 밖으로 나온 존 — 분류 작업대 색 라인 · 작업대 앞). 맞닿는 것은 괜찮음.</summary>
-        static bool ZonesOverlap(Transform added)
+        bool ZonesOverlap(Transform added)
         {
             foreach (var mine in added.GetComponentsInChildren<InteractionZone>())
             {
@@ -221,7 +221,7 @@ namespace APC.UI
             return false;
         }
 
-        static bool TryFill(ObjectDefinition definition, SiteModule module, Vector3 point, ref HashSet<InteractionZone> reachable)
+        bool TryFill(ObjectDefinition definition, SiteModule module, Vector3 point, ref HashSet<InteractionZone> reachable)
         {
             var mounted = definition.mount != WallMount.None;
             foreach (var yaw in mounted ? new[] { MountYaw(definition) } : FillYaws)
@@ -250,7 +250,7 @@ namespace APC.UI
         }
 
         /// <summary>전에 닿던 존이나 added의 존 중 이제 못 가는 것이 있나.</summary>
-        static bool LosesZone(HashSet<InteractionZone> before, HashSet<InteractionZone> after, Transform added)
+        bool LosesZone(HashSet<InteractionZone> before, HashSet<InteractionZone> after, Transform added)
         {
             foreach (var zone in InteractionZone.Active)
             {
@@ -260,10 +260,10 @@ namespace APC.UI
         }
 
         /// <summary>사람이 설 수 있는 가장 큰 덩어리에 닿는 작업 존.</summary>
-        static HashSet<InteractionZone> ReachableZones()
+        HashSet<InteractionZone> ReachableZones()
         {
             var reached = new HashSet<InteractionZone>();
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null) return reached;
             var open = new List<Rect>();
             foreach (var entry in grid.Entries)

@@ -8,6 +8,7 @@ using R3;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -19,6 +20,7 @@ namespace APC.UI
     /// </summary>
     public sealed class FacilityPanel : MonoBehaviour
     {
+        [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [SerializeField, Tooltip("카드 원본 (꺼진 채, 격자 Content 아래)")] RectTransform cardTemplate;
         [SerializeField, Tooltip("색 필터 버튼 — 순서대로 filterIds와 짝")] Button[] filterButtons;
         [SerializeField, Tooltip("필터 버튼이 고르는 오브젝트 id (빈 문자 = 전체)")] string[] filterIds = { "", "ShelfBrown", "ShelfGreen", "ShelfBlue", "ShelfPurple" };
@@ -69,17 +71,17 @@ namespace APC.UI
             names.Clear();
             cardTemplate.gameObject.SetActive(false);
             for (var i = 0; i < filterButtons.Length; i++) filterButtons[i].image.color = i == filter ? filterOn : filterOff;
-            if (Warehouse.Instance == null) return;
+            if (warehouse == null) return;
             var catalog = GameManager.Instance.Database.Objects;
             var id = filter < filterIds.Length ? filterIds[filter] : "";
 
             // 색 번호 = 같은 색 선반 순서 (M53-4: 보관 구역이 없어 부지 전체에서 셈)
-            foreach (var shelf in Warehouse.Instance.Shelves)
+            foreach (var shelf in warehouse.Shelves)
             {
                 if (shelf == null || !shelf.TryGetComponent<PlacedObject>(out var placed)) continue;
                 if (id.Length > 0 && placed.Id != id) continue;
                 var colorIndex = 0;
-                foreach (var other in Warehouse.Instance.Shelves)
+                foreach (var other in warehouse.Shelves)
                 {
                     if (other == null || other.Item != shelf.Item) continue;
                     colorIndex++;
@@ -132,7 +134,7 @@ namespace APC.UI
             var costs = CostsOf(target);
             var stage = StageOf(target);
             if (stage >= MaxStageOf(target) || !GameManager.Instance.Wallet.TrySpend(costs[stage - 1])) return;
-            if (target is Shelf shelf) Warehouse.Instance.RaiseShelfStage(shelf);
+            if (target is Shelf shelf) warehouse.RaiseShelfStage(shelf);
             else
             {
                 ((RestSeat)target).Stage++;
@@ -147,7 +149,7 @@ namespace APC.UI
 
         void Refresh()
         {
-            if (Warehouse.Instance == null) return;
+            if (warehouse == null) return;
             var cash = GameManager.Instance.Wallet.Cash.CurrentValue;
             for (var i = 0; i < cards.Count; i++)
             {

@@ -135,7 +135,9 @@ Git UPM 패키지는 모두 **태그로 버전을 고정**했다 (`Packages/mani
 - `LifetimeScope` 실행 순서 −5000 → `GameManager`(−1000)보다 먼저 컨테이너가 만들어진다.
 - 상태 서비스(`Wallet` · `LevelProgress` · `PlayerUpgrades` · `ObjectInventory`)는 Game 스코프가 `Lifetime.Scoped`로 만들고 씬이 닫힐 때 Dispose한다(R2-2). `GameManager.Instance.Wallet` 등은 옮기는 동안의 다리 — 새 코드는 `[Inject]`로 받는다. 씬 서비스도 등록돼 있다(R2-3) — `static Instance`는 R2-5까지 다리.
 - **런타임 생성은 `Core.Spawn.Instantiate`** (R2-4) — `Object.Instantiate`와 인자 · 결과가 같고 만든 뒤 계층 전체에 주입. 메시 · 재질 복사는 `Object.Instantiate` 그대로. 코드로 만든 오브젝트는 `Spawn.Inject(go)`.
-- 주입 순서: Unity 생성(Awake · OnEnable) → 주입. 그래서 `[Inject]`로 받은 값은 Start 이후에 쓴다. 씬 오브젝트는 컨테이너 빌드 때(스코프 Awake, −5000) 전부 주입 — 등록된 컴포넌트는 두 번 주입되므로 `[Inject]` 메서드는 참조 저장만 한다(구독 · 생성 금지).
+- 주입 순서: 씬 오브젝트는 컨테이너 빌드 때(스코프 Awake, −5000) 전부 주입 → Awake부터 쓸 수 있다. `Spawn`은 프리팹을 잠깐 끄고 복제해 Awake 전에 주입(R2-5 준비). 켜진 씬 오브젝트 복제 · `AddComponent`는 Awake 뒤 주입 — Awake가 주입값을 쓰면 꺼진 채 붙이고 값을 넘긴 뒤 켠다(`StaffNav.Ensure`), 아니면 `Spawn.Resolver?.Inject(c)` · `Spawn.Inject(go)`. `[Inject]` 메서드는 참조 저장만 한다(구독 · 생성 금지).
+- 씬 서비스 등록은 함수 등록 `Register<T>(_ => found, Scoped)` (R2-5) — `RegisterInstance`는 서로 `[Inject]` 필드로 가리키는 씬 서비스(`GameSave` ↔ `SiteExpansion` 등)를 VContainer 순환 검사가 예외로 막는다. 주입은 빌드 콜백이 따로 한다.
+- `static Instance` 대신 (R2-5): 인스턴스 코드는 `[Inject]` 필드(이름 = 타입 이름 소문자 시작), static 함수는 서비스를 인자로(`PartService.OutboundOpen(parts)` — null일 때 옛 동작 그대로), 렌더 콜백처럼 주입을 못 받는 static은 서비스가 값을 밀어 넣는다(`OutlinePasses.GameZoomedOut`), 디버그 · 에디터는 `DebugServices.Get<T>()`.
 
 ### 5.3 일시정지
 

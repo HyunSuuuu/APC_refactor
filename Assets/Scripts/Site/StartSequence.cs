@@ -8,6 +8,7 @@ using APC.Economy;
 using DG.Tweening;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Site
 {
@@ -23,6 +24,7 @@ namespace APC.Site
     [DefaultExecutionOrder(-950)] // GameManager(-1000) 뒤, SiteGrid(0) 앞
     public sealed class StartSequence : MonoBehaviour
     {
+        [Inject] APC.Economy.PartService partService; // R2-5
         static readonly string[] StepIds = { null, "In1", "Store1", "Out1", "Office" }; // null = 건물 (모듈 없음), Store1 = 첫 보관 구역 (M33-3, 옛 StoreA1). 분류 구역은 Lv.2에 사서 (M45-3)
         static readonly string[] StepTitles = { "건물", "하차 구역", "보관 구역", "상차 구역", "사무실" };
         const int TruckStep = 3;
@@ -69,12 +71,12 @@ namespace APC.Site
         public static void OpenTrucks() => TrucksOpen = true;
 
         /// <summary>튜토리얼 영수증을 확인했거나 튜토리얼이 끝남 → 보통 게임 (파트가 안 돌고 있으면 1파트).</summary>
-        public static void ReleaseTutorial()
+        public static void ReleaseTutorial(PartService parts)
         {
             if (OfficeBuilt) return;
             OfficeBuilt = true;
             TrucksOpen = true;
-            if (PartService.Instance != null) PartService.Instance.BeginFirstPart();
+            if (parts != null) parts.BeginFirstPart();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -202,7 +204,7 @@ namespace APC.Site
             OfficeBuilt = true;
             TrucksOpen = true;
             GameManager.Instance.Wallet.DirectToCash = false;
-            if (PartService.Instance != null) PartService.Instance.BeginFirstPart();
+            if (partService != null) partService.BeginFirstPart();
             if (unlocker != null) unlocker.Refresh(); // 이제 레벨 건설 타일 (B보관 …)
         }
 

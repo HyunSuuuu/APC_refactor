@@ -40,7 +40,7 @@ namespace APC.Debugging
 
         IEnumerator Calibrate()
         {
-            var service = StaffService.Instance;
+            var service = staffService;
             if (service == null)
             {
                 sections.Add("## 0. 보정 (실제 알바)\n\n- StaffService가 없어 건너뜀 (기본 길 요청 간격)");
@@ -461,7 +461,7 @@ namespace APC.Debugging
         List<Collider> FloorsOf(int room)
         {
             var list = new List<Collider>();
-            var module = SiteGrid.Instance.ModuleAt(siteNav.SiteCellOf(room));
+            var module = siteGrid.ModuleAt(siteNav.SiteCellOf(room));
             if (module == null) return list;
             foreach (var c in module.GetComponentsInChildren<Collider>())
             {

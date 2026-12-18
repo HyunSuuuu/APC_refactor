@@ -60,8 +60,8 @@ namespace APC.UI
         readonly List<Color> colors = new();
         readonly List<int> tris = new();
 
-        static ObjectCatalog Catalog => GameManager.Instance.Database.Objects;
-        static float CellSize => GameManager.Instance.Database.Site.CellSize;
+        ObjectCatalog Catalog => GameManager.Instance.Database.Objects;
+        float CellSize => GameManager.Instance.Database.Site.CellSize;
 
         void BeginEditing()
         {
@@ -310,7 +310,7 @@ namespace APC.UI
         }
 
         /// <summary>선반은 Start에서 1단계 용량으로 설정되므로 다음 프레임에 단계를 되살린다 (보관함에서 꺼낸 강화 선반).</summary>
-        static IEnumerator ApplyStage(Shelf shelf, int stage)
+        IEnumerator ApplyStage(Shelf shelf, int stage)
         {
             yield return null;
             if (shelf == null) yield break;
@@ -403,18 +403,18 @@ namespace APC.UI
         }
 
         /// <summary>구운 그림자를 다음 프레임에 한 번 다시 굽는다 (고르기 바뀜 · 되돌림 · 적용, 2026-12-01). 고른 오브젝트는 `BakedShadows.Excluded`로 빠진다.</summary>
-        static void Reshadow()
+        void Reshadow()
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid != null && grid.TryGetComponent<Visuals.BakedShadows>(out var shadows)) shadows.BakeNextFrame();
         }
 
         // ── 칸 · 판정 ─────────────────────────────────────────
 
         /// <summary>반경 m → 배치 칸 고리 수.</summary>
-        static int Rings(float meters) => Mathf.RoundToInt(meters / ObjectDefinition.Cell);
+        int Rings(float meters) => Mathf.RoundToInt(meters / ObjectDefinition.Cell);
 
-        static Vector2Int RotatedSize(ObjectDefinition definition, float yaw)
+        Vector2Int RotatedSize(ObjectDefinition definition, float yaw)
         {
             if (definition == null) return Vector2Int.one;
             var quarter = Mathf.RoundToInt(yaw / 90f) & 1;
@@ -422,7 +422,7 @@ namespace APC.UI
         }
 
         /// <summary>차지 칸 가운데를 배치 칸(ObjectDefinition.Cell)에 맞춘다 (홀수 칸 = 칸 가운데, 짝수 칸 = 칸 경계).</summary>
-        static Vector3 Snap(ObjectDefinition definition, Vector3 p, Vector2Int size)
+        Vector3 Snap(ObjectDefinition definition, Vector3 p, Vector2Int size)
         {
             var snapped = Snap(p, size);
             if (!BeltAligned(definition)) return snapped;
@@ -435,7 +435,7 @@ namespace APC.UI
         static readonly Dictionary<ObjectDefinition, bool> beltAligned = new();
 
         /// <summary>하차 팔레트(Pallet 보관함) · 분류 작업대(작업대 있는 보관함)가 있는 오브젝트.</summary>
-        static bool BeltAligned(ObjectDefinition definition)
+        bool BeltAligned(ObjectDefinition definition)
         {
             if (definition == null || definition.prefab == null) return false;
             if (beltAligned.TryGetValue(definition, out var aligned)) return aligned;
@@ -448,9 +448,9 @@ namespace APC.UI
         }
 
         /// <summary>둘레를 찾아볼 걸음: 벨트가 붙는 것은 1m (Snap과 같은 격자).</summary>
-        static float Step(ObjectDefinition definition) => BeltAligned(definition) ? 1f : ObjectDefinition.Cell;
+        float Step(ObjectDefinition definition) => BeltAligned(definition) ? 1f : ObjectDefinition.Cell;
 
-        static Vector3 Snap(Vector3 p, Vector2Int size)
+        Vector3 Snap(Vector3 p, Vector2Int size)
         {
             const float s = ObjectDefinition.Cell;
             float Axis(float v, int n) => (n & 1) == 1 ? (Mathf.Floor(v / s) + 0.5f) * s : Mathf.Round(v / s) * s;
@@ -461,7 +461,7 @@ namespace APC.UI
         /// 몸체 = 차지 칸 = 원점 가운데 size (월드 사각형, M32-3). 배치 겹침 · 경계 판정은 몸체만 본다 —
         /// 작업 자리(상호작용 존)는 칸 수에 안 들어가고, 존끼리는 겹쳐도 되지만 다른 몸체가 존을 덮으면 안 된다.
         /// </summary>
-        static Rect Body(ObjectDefinition definition, Vector3 center, float yaw)
+        Rect Body(ObjectDefinition definition, Vector3 center, float yaw)
         {
             var hx = (definition != null ? definition.size.x : 1) * 0.5f * ObjectDefinition.Cell;
             var hz = (definition != null ? definition.size.y : 1) * 0.5f * ObjectDefinition.Cell;
@@ -471,10 +471,10 @@ namespace APC.UI
             return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.x, b.x), Mathf.Max(a.z, b.z));
         }
 
-        static Rect BodyOf(PlacedObject placed) => Body(Catalog.Get(placed.Id), placed.transform.position, placed.transform.eulerAngles.y);
+        Rect BodyOf(PlacedObject placed) => Body(Catalog.Get(placed.Id), placed.transform.position, placed.transform.eulerAngles.y);
 
         /// <summary>root(놓인 오브젝트 또는 프리팹) 아래 상호작용 존들을 center · yaw에 놓았을 때의 월드 사각형.</summary>
-        static void ZoneRects(Transform root, Vector3 center, float yaw, List<Rect> result)
+        void ZoneRects(Transform root, Vector3 center, float yaw, List<Rect> result)
         {
             result.Clear();
             if (root == null) return;
@@ -492,12 +492,12 @@ namespace APC.UI
 
         static readonly List<Rect> ownZones = new();
 
-        static Rect Shrink(Rect r) => new(r.x + 0.05f, r.y + 0.05f, r.width - 0.1f, r.height - 0.1f);
+        Rect Shrink(Rect r) => new(r.x + 0.05f, r.y + 0.05f, r.width - 0.1f, r.height - 0.1f);
 
         /// <summary>그 지점이 든 열린 모듈. 없으면 null.</summary>
-        static SiteModule ModuleAt(Vector3 point)
+        SiteModule ModuleAt(Vector3 point)
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null) return null;
             foreach (var entry in grid.Entries)
             {
@@ -507,7 +507,7 @@ namespace APC.UI
             return null;
         }
 
-        static Rect ModuleRect(SiteModule module)
+        Rect ModuleRect(SiteModule module)
         {
             var size = (Vector2)module.Size * CellSize;
             if ((Mathf.RoundToInt(module.transform.eulerAngles.y / 90f) & 1) == 1) size = new Vector2(size.y, size.x);
@@ -515,15 +515,15 @@ namespace APC.UI
             return new Rect(c.x - size.x * 0.5f, c.z - size.y * 0.5f, size.x, size.y);
         }
 
-        static Transform ContentOf(SiteModule module)
+        Transform ContentOf(SiteModule module)
         {
             var content = module.transform.Find("Content");
             return content != null ? content : module.transform;
         }
 
-        static string IdOf(SiteModule module)
+        string IdOf(SiteModule module)
         {
-            foreach (var entry in SiteGrid.Instance.Entries)
+            foreach (var entry in siteGrid.Entries)
             {
                 if (entry.instance == module) return entry.id;
             }
@@ -531,7 +531,7 @@ namespace APC.UI
         }
 
         /// <summary>모듈의 구역 종류 (배치 id로, M31-5). shortcut: id 앞글자로 판단 — 구역 종류가 데이터에 생기면 바꾸기.</summary>
-        static ObjectZone ZoneOf(SiteModule module)
+        ObjectZone ZoneOf(SiteModule module)
         {
             if (module.Kind == SiteModule.ModuleKind.Empty) return ObjectZone.Empty;
             var id = IdOf(module);
@@ -551,7 +551,7 @@ namespace APC.UI
         /// 방 안쪽 바닥 네모 (월드 XZ). 네 옆벽 `OfficeWall_side_*`(문 벽 제외) 중 켜진 벽은 벽 안쪽 면, 꺼진 벽(외벽에 붙은 변 — GDD: 바깥 벽까지 놓음)은 모듈 끝.
         /// 옆벽이 4개가 아니면 false (방 벽 없는 모듈).
         /// </summary>
-        static bool RoomRect(SiteModule module, out Rect room)
+        bool RoomRect(SiteModule module, out Rect room)
         {
             var bounds = ModuleRect(module);
             float minX = bounds.xMin, maxX = bounds.xMax, minZ = bounds.yMin, maxZ = bounds.yMax;
@@ -583,10 +583,10 @@ namespace APC.UI
         /// <summary>definition을 그 자리 · 방향에 놓을 수 있나 (self = 옮기는 오브젝트 자신, 새로 놓을 땐 null).</summary>
         const float DoorGap = 1f; // 상 · 하차 입구 사이 최소 틈 = 벽 한 칸(SiteWalls.WallLength 1m) — 입구 사이엔 항상 벽이 하나 (2026-12-16 사용자)
 
-        static Rect Grow(Rect r, float by) => new(r.x - by, r.y - by, r.width + by * 2f, r.height + by * 2f);
+        Rect Grow(Rect r, float by) => new(r.x - by, r.y - by, r.width + by * 2f, r.height + by * 2f);
 
         /// <summary>상 · 하차 입구 모델(`Exit`)이 바닥에 차지하는 사각형. asPrefab = 프리팹을 center · yaw에 놓았을 때, 아니면 놓인 그대로.</summary>
-        static bool DoorRect(Transform root, bool asPrefab, Vector3 center, float yaw, out Rect rect)
+        bool DoorRect(Transform root, bool asPrefab, Vector3 center, float yaw, out Rect rect)
         {
             rect = default;
             if (root == null) return false;
@@ -609,7 +609,7 @@ namespace APC.UI
             return true;
         }
 
-        static bool CanPlaceAt(ObjectDefinition definition, PlacedObject self, Vector3 center, float yaw, out string why)
+        bool CanPlaceAt(ObjectDefinition definition, PlacedObject self, Vector3 center, float yaw, out string why)
         {
             hasConflict = false;
             var rect = Body(definition, center, yaw);
@@ -702,7 +702,7 @@ namespace APC.UI
         /// 몸체가 놓일 바닥 안인가 (M53-2, GDD 4.2): 가운데가 빈 바닥 칸이면 몸체가 걸친 칸이 모두 열린 빈 바닥이면 된다(칸 경계 없음).
         /// 그 밖의 모듈(분류 · 하차 · 상차 등 아직 남은 방)은 그 모듈 안에만.
         /// </summary>
-        static bool InsideFloor(Rect rect, SiteModule module, Rect moduleRect)
+        bool InsideFloor(Rect rect, SiteModule module, Rect moduleRect)
         {
             const float e = 0.01f;
             if (rect.xMin >= moduleRect.xMin - e && rect.xMax <= moduleRect.xMax + e && rect.yMin >= moduleRect.yMin - e && rect.yMax <= moduleRect.yMax + e) return true;
@@ -727,10 +727,10 @@ namespace APC.UI
         // ── 벽에 붙는 오브젝트 (M53-7) ─────────────────────────
 
         /// <summary>벽에 붙는 것의 회전 — 왼쪽 0 · 오른쪽 180 (로컬 −x = 바깥).</summary>
-        static float MountYaw(ObjectDefinition definition) => definition != null && definition.mount == WallMount.Right ? 180f : 0f;
+        float MountYaw(ObjectDefinition definition) => definition != null && definition.mount == WallMount.Right ? 180f : 0f;
 
         /// <summary>몸체 바깥 변(왼쪽 = xMin · 오른쪽 = xMax)이 열린 칸의 그쪽 끝이고, 그 너머가 안 열린 칸인가 (변 전체).</summary>
-        static bool OnWall(ObjectDefinition definition, Rect rect)
+        bool OnWall(ObjectDefinition definition, Rect rect)
         {
             const float e = 0.25f;
             var left = definition.mount == WallMount.Left;
@@ -749,7 +749,7 @@ namespace APC.UI
         }
 
         /// <summary>p가 있는 열린 칸에서 그쪽(왼쪽 · 오른쪽)으로 열린 칸을 따라가 바깥 벽에 몸체를 붙인 자리 (z는 격자). 열린 칸이 아니면 false.</summary>
-        static bool SnapToWall(ObjectDefinition definition, Vector3 p, out Vector3 snapped)
+        bool SnapToWall(ObjectDefinition definition, Vector3 p, out Vector3 snapped)
         {
             snapped = p;
             var module = ModuleAt(p);
@@ -773,7 +773,7 @@ namespace APC.UI
         }
 
         /// <summary>origin 높이에서 벽에 붙인 뒤 벽을 따라(z) 가까운 자리부터 찾는다.</summary>
-        static bool FindWallSpot(ObjectDefinition definition, Vector3 origin, out Vector3 spot)
+        bool FindWallSpot(ObjectDefinition definition, Vector3 origin, out Vector3 spot)
         {
             spot = origin;
             if (!SnapToWall(definition, origin, out var start)) return false;
@@ -798,14 +798,14 @@ namespace APC.UI
         static Rect conflictRect;
         static bool hasConflict;
 
-        static void SetConflict(Rect rect)
+        void SetConflict(Rect rect)
         {
             conflictRect = rect;
             hasConflict = true;
         }
 
         /// <summary>벨트 경로가 지나는 1m 칸과 겹치나 (경로를 0.25m씩 따라가며 칸을 본다).</summary>
-        static bool OverlapsBelt(Rect inner)
+        bool OverlapsBelt(Rect inner)
         {
             foreach (var belt in ConveyorBelt.All)
             {
@@ -883,7 +883,7 @@ namespace APC.UI
         }
 
         /// <summary>깜빡임 (0.35~1 배 알파, 초당 2번).</summary>
-        static Color Blink(Color color) => new(color.r, color.g, color.b, Mathf.Lerp(0.35f, 1f, Mathf.PingPong(Time.unscaledTime * 4f, 1f)));
+        Color Blink(Color color) => new(color.r, color.g, color.b, Mathf.Lerp(0.35f, 1f, Mathf.PingPong(Time.unscaledTime * 4f, 1f)));
 
         void AddRect(Vector2 center, Vector2 size, Color color)
         {

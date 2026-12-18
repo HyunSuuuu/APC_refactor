@@ -5,6 +5,7 @@ using APC.Data;
 using APC.Site;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using VContainer;
 
 namespace APC.Debugging
 {
@@ -16,6 +17,13 @@ namespace APC.Debugging
     /// </summary>
     public sealed class DebugMenu : MonoBehaviour
     {
+        [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
+        [Inject] APC.UI.TutorialGuide tutorialGuide; // R2-5
+        [Inject] APC.Logistics.Warehouse warehouse; // R2-5
+        [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
+        [Inject] APC.Staff.StaffService staffService; // R2-5
+        [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         const float ReferenceHeight = 1080f;
         const float PanelWidth = 460f;
         static readonly float[] Speeds = { 1f, 2f, 4f };
@@ -162,7 +170,7 @@ namespace APC.Debugging
         }
 
         /// <summary>IMGUI 좌표(왼쪽 위 원점, 기준 해상도) → 화면 좌표(왼쪽 아래 원점, px)</summary>
-        static Rect ToScreenRect(Rect guiRect, float scale)
+        Rect ToScreenRect(Rect guiRect, float scale)
             => new(guiRect.x * scale, Screen.height - guiRect.yMax * scale, guiRect.width * scale, guiRect.height * scale);
 
         void Toggle(Tab target)
@@ -194,11 +202,11 @@ namespace APC.Debugging
 
             Header("Level");
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Level Up", buttonStyle)) level.LevelUpNow();
+            if (GUILayout.Button("Level Up", buttonStyle)) level.LevelUpNow(siteExpansion);
             if (GUILayout.Button("Earned +100", buttonStyle)) level.AddXp(100); // 누적 번 돈만 (지갑은 그대로)
             if (GUILayout.Button("Lv.5", buttonStyle)) // 목표 레벨 · 모든 보관 구역 건설 타일 (GDD 10.3)
             {
-                while (!level.IsMax) level.LevelUpNow();
+                while (!level.IsMax) level.LevelUpNow(siteExpansion);
             }
             GUILayout.EndHorizontal();
             if (GUILayout.Button(APC.Logistics.InboundQueue.ForceGoldenNext ? "[Golden next]" : "Golden truck", buttonStyle)) APC.Logistics.InboundQueue.ForceGoldenNext = true; // 다음 도착 = 황금 트럭 (GDD 6.4)
@@ -258,7 +266,7 @@ namespace APC.Debugging
                     save.DeleteAndRestart();
                 }
             }
-            var tutorial = APC.UI.TutorialGuide.Instance; // 튜토리얼 (GDD 13)
+            var tutorial = tutorialGuide; // 튜토리얼 (GDD 13)
             if (tutorial != null && tutorial.Running)
             {
                 GUILayout.BeginHorizontal();
@@ -325,12 +333,12 @@ namespace APC.Debugging
             GUILayout.EndHorizontal();
         }
 
-        static string FormatMinutes(int minutes) => minutes >= 60 ? $"{minutes / 60}h" : $"{minutes}m";
+        string FormatMinutes(int minutes) => minutes >= 60 ? $"{minutes / 60}h" : $"{minutes}m";
 
         /// <summary>무료 알바 (치트): 직무 지정 생성 · 100명 섞어 생성. 고용금 · 최대 인원 없음.</summary>
         void DrawStaffCheats()
         {
-            var staff = APC.Staff.StaffService.Instance;
+            var staff = staffService;
             if (staff == null) return;
 
             Header($"Staff ({staff.Workers.Count})");
@@ -367,7 +375,7 @@ namespace APC.Debugging
         /// <summary>알바 확인 (디버그): 코스튬 강제 · 판단 간격 A/B · 앞 12명 상태.</summary>
         void DrawStaff()
         {
-            var staff = APC.Staff.StaffService.Instance;
+            var staff = staffService;
             if (staff == null) return;
 
             Header($"Staff ({staff.Workers.Count})");
@@ -394,7 +402,7 @@ namespace APC.Debugging
         /// <summary>파트 테스트: 일차 · 남은 시간 · 밀린 공과금, 파트 즉시 종료 (새벽이면 영수증).</summary>
         void DrawPart()
         {
-            var parts = APC.Economy.PartService.Instance;
+            var parts = partService;
             if (parts == null) return;
 
             Header("Part");
@@ -407,7 +415,7 @@ namespace APC.Debugging
         /// <summary>부지 (디버그): 시작 순서 건너뛰기 · 제자리 복귀.</summary>
         void DrawSite()
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null) return;
             Header("Site");
             var start = DebugServices.Get<StartSequence>(); // 시작 순서 (GDD 9.6)
@@ -420,7 +428,7 @@ namespace APC.Debugging
             string[] times = { "Auto", "AM", "PM", "Night" };
             for (var i = 0; i < times.Length; i++)
                 if (GUILayout.Button(APC.Visuals.DayLighting.ForcePart == i ? $"[{times[i]}]" : times[i], buttonStyle)) APC.Visuals.DayLighting.ForcePart = i;
-            var parts = APC.Economy.PartService.Instance;
+            var parts = partService;
             if (parts != null && GUILayout.Button(parts.Bankrupt ? "[Bankrupt]" : "Bankrupt", buttonStyle)) parts.SetBankrupt(!parts.Bankrupt);
             GUILayout.EndHorizontal();
         }
@@ -428,7 +436,7 @@ namespace APC.Debugging
         /// <summary>모듈 해금 (치트). 해금 레벨이 낮은 잠긴 모듈부터 연다.</summary>
         void DrawUnlock(GameManager gm)
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null) return;
 
             string next = null;
@@ -442,7 +450,7 @@ namespace APC.Debugging
             }
 
             Header("Unlock");
-            var expansion = SiteExpansion.Instance; // 장 확장 (M28-1)
+            var expansion = siteExpansion; // 장 확장 (M28-1)
             if (expansion != null)
             {
                 GUI.enabled = !expansion.IsMaxStage;
@@ -460,16 +468,16 @@ namespace APC.Debugging
         /// </summary>
         IEnumerator FinalForm(GameManager gm)
         {
-            var tutorial = APC.UI.TutorialGuide.Instance;
+            var tutorial = tutorialGuide;
             if (tutorial != null) tutorial.Stop(); // 아직 안 놓은 사장실도 여기서 생긴다
             var level = gm.Level;
-            while (!level.IsMax) level.LevelUpNow();
+            while (!level.IsMax) level.LevelUpNow(siteExpansion);
             var player = gm.Database.Player;
             gm.Upgrades.Restore(player.CarrySteps.Length, player.SpeedSteps.Length);
             gm.Upgrades.RestoreTrucks(new[] { player.OutboundTruckMax[player.OutboundTruckMax.Length - 1], 18 }, new[] { player.TruckSteps.Length, 4 }); // 하차 18 = 엑셀 Lv.15 하차 트럭 최대 // 상차 트럭 최대 대수 · 단계 (M56-5)
 
-            var grid = SiteGrid.Instance;
-            var expansion = SiteExpansion.Instance;
+            var grid = siteGrid;
+            var expansion = siteExpansion;
             if (grid == null || expansion == null) yield break;
             while (!expansion.IsMaxStage) expansion.Expand();
             foreach (var zone in expansion.Catalog)
@@ -498,18 +506,18 @@ namespace APC.Debugging
             var placed = 0;
             foreach (var r in rows)
             {
-                if (gm.Database.Objects.Get(r.id).mount != APC.Data.WallMount.None && APC.UI.ObjectPlacer.DebugPlaceAt(r.id, r.center, r.yaw) != null) placed++;
+                if (gm.Database.Objects.Get(r.id).mount != APC.Data.WallMount.None && objectPlacer.DebugPlaceAt(r.id, r.center, r.yaw) != null) placed++;
             }
             var linked = PlaceSortStations();
             placed += linked.stations;
             foreach (var r in rows)
             {
-                if (gm.Database.Objects.Get(r.id).mount == APC.Data.WallMount.None && APC.UI.ObjectPlacer.DebugPlaceAt(r.id, r.center, r.yaw) != null) placed++;
+                if (gm.Database.Objects.Get(r.id).mount == APC.Data.WallMount.None && objectPlacer.DebugPlaceAt(r.id, r.center, r.yaw) != null) placed++;
             }
             var exact = placed;
             var ids = new List<string>(want.Keys);
-            placed += APC.UI.ObjectPlacer.DebugFill(ids, ids.ConvertAll(id => want[id]));
-            var staff = APC.Staff.StaffService.Instance;
+            placed += objectPlacer.DebugFill(ids, ids.ConvertAll(id => want[id]));
+            var staff = staffService;
             if (staff != null) HireFinalCrew(staff, expansion.Forklifts);
             grid.NotifyMoved(); // 벽 · 배경 · 알바 길찾기 다시 (세이브 불러오기와 같음)
 
@@ -518,9 +526,9 @@ namespace APC.Debugging
             var shelves = FindObjectsByType<APC.Logistics.Shelf>(FindObjectsSortMode.None);
             foreach (var shelf in shelves)
             {
-                while (shelf.Stage < maxStage) APC.Logistics.Warehouse.Instance.RaiseShelfStage(shelf);
+                while (shelf.Stage < maxStage) warehouse.RaiseShelfStage(shelf);
             }
-            Debug.Log($"[DebugMenu] 최종 형태: Lv.{level.Level.CurrentValue} · {expansion.Stage.CurrentValue}장 · 오브젝트 {placed}개 놓음(엑셀 자리 {exact}) · 분류 작업대 {linked.stations}개(벨트 {linked.belts}줄) · 선반 {shelves.Length}개 {maxStage}단계 · 지게차 {expansion.Forklifts}대 · 알바 {(staff != null ? staff.Workers.Count : 0)}명 · D 열림 {APC.Logistics.Warehouse.LargeOpen}");
+            Debug.Log($"[DebugMenu] 최종 형태: Lv.{level.Level.CurrentValue} · {expansion.Stage.CurrentValue}장 · 오브젝트 {placed}개 놓음(엑셀 자리 {exact}) · 분류 작업대 {linked.stations}개(벨트 {linked.belts}줄) · 선반 {shelves.Length}개 {maxStage}단계 · 지게차 {expansion.Forklifts}대 · 알바 {(staff != null ? staff.Workers.Count : 0)}명 · D 열림 {APC.Logistics.Warehouse.LargeOpen(warehouse)}");
         }
 
         // [최종 형태] 엑셀 자리 표(FinalFormLayout)에 없는 것 — 지게차 4 `임시`, 분류 작업대 9 = 엑셀 Lv.15 수(하차 팔레트 옆, PlaceSortStations)
@@ -538,7 +546,7 @@ namespace APC.Debugging
         /// M54: 하차 팔레트를 위에서부터 — 가까운 분류 작업대(벽 방향 5m 안)가 있으면 그 보관함에 벨트를 잇고, 없으면 바깥(입구 반대)으로 새 작업대를 놓고 잇는다.
         /// 작업대는 보관함 −x(왼쪽 틈)가 팔레트를 보게 돌리고, 열린 바닥 밖 · 다른 작업대 존과 겹치면 벽 따라 옮겨 본다. 다른 작업대를 가로지르는 벨트가 안 생기게 팔레트 2개에 1개.
         /// </summary>
-        static (int stations, int belts) PlaceSortStations()
+        (int stations, int belts) PlaceSortStations()
         {
             var pallets = new List<APC.Logistics.SharedStorage>();
             foreach (var storage in APC.Logistics.SharedStorage.All)
@@ -570,13 +578,13 @@ namespace APC.Debugging
             return (buffers.Count, belts);
         }
 
-        static APC.Logistics.SharedStorage PlaceSortStation(Transform pallet)
+        APC.Logistics.SharedStorage PlaceSortStation(Transform pallet)
         {
             var outward = pallet.right; // 하차 팔레트 −x = 벽(입구)
             var yaw = Quaternion.LookRotation(outward).eulerAngles.y - 90f; // 작업대 −x = 팔레트 쪽
             foreach (var shift in Shifts)
             {
-                var station = APC.UI.ObjectPlacer.DebugPlaceAt(APC.Staff.StaffService.SortStationId, pallet.position + outward * SortStationDistance + pallet.forward * shift, yaw);
+                var station = objectPlacer.DebugPlaceAt(APC.Staff.StaffService.SortStationId, pallet.position + outward * SortStationDistance + pallet.forward * shift, yaw);
                 if (station == null) continue;
                 foreach (var storage in station.GetComponentsInChildren<APC.Logistics.SharedStorage>(true))
                 {
@@ -596,10 +604,10 @@ namespace APC.Debugging
             { "", "", "", "", "" }, // 보관 · 지게차 구역 모듈 삭제 (M53-4), 하차 · 상차 모듈 삭제 (M53-7 · 8 — 왼쪽 · 오른쪽 벽 오브젝트)
         };
 
-        static Vector2Int FinalCell(int row, int col) => new(col + 1, row + 1);
+        Vector2Int FinalCell(int row, int col) => new(col + 1, row + 1);
 
         /// <summary>지은 구역을 FinalLayout 자리로 옮긴다 (남는 빈 공간 타일은 "" 칸으로). 벨트는 자리가 어긋나므로 먼저 전액 환불, 플레이어는 사장실 문 앞으로.</summary>
-        static void ArrangeFinal(GameManager gm, SiteGrid grid)
+        void ArrangeFinal(GameManager gm, SiteGrid grid)
         {
             var belts = new List<APC.Logistics.ConveyorBelt>();
             var junctions = new List<APC.Logistics.BeltJunction>();
@@ -640,7 +648,7 @@ namespace APC.Debugging
         /// [최종 형태] 알바: 지금 알바를 모두 내보내고 파트(교대)마다 20명. 지게차 알바는 지게차 대수만큼 세 파트 모두 근무
         /// (지게차 알바 수 ≤ 지게차 대수 — 파트를 안 가림), 나머지는 그 파트만 근무. 고용금 · 최대 인원 없음 (StaffService.Spawn).
         /// </summary>
-        static void HireFinalCrew(APC.Staff.StaffService staff, int forklifts)
+        void HireFinalCrew(APC.Staff.StaffService staff, int forklifts)
         {
             foreach (var worker in new List<APC.Staff.StaffWorker>(staff.Workers)) staff.Fire(worker);
             const int parts = APC.Economy.PartService.PartsPerDay;
@@ -669,7 +677,7 @@ namespace APC.Debugging
         }
 
         /// <summary>플레이어를 가장 가까운 열린 칸 가운데로 순간이동 (CharacterController는 잠깐 꺼야 위치가 안 되돌아감).</summary>
-        static void ReturnToSite(SiteGrid grid)
+        void ReturnToSite(SiteGrid grid)
         {
             var mover = FindFirstObjectByType<APC.Characters.PlayerMover>();
             if (mover == null || grid.OpenedCells.Count == 0) return;
@@ -687,7 +695,7 @@ namespace APC.Debugging
             MovePlayer(best);
         }
 
-        static void MovePlayer(Vector3 point)
+        void MovePlayer(Vector3 point)
         {
             var mover = FindFirstObjectByType<APC.Characters.PlayerMover>();
             if (mover == null) return;

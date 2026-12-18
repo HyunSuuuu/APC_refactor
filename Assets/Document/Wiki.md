@@ -568,7 +568,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 [Core/ProjectLifetimeScope.cs](../Scripts/Core/ProjectLifetimeScope.cs) · [Core/GameLifetimeScope.cs](../Scripts/Core/GameLifetimeScope.cs)
 
-- **역할**: VContainer 컨테이너 (2026-12-18 R2-1). 루트 = `GameDatabase` 등록, Game = 상태 서비스 4개(`Wallet` · `LevelProgress` · `PlayerUpgrades` · `ObjectInventory`, R2-2, Scoped — 만들기 · Dispose) + `GameManager`(씬에서 찾아 `Construct`로 넘김) + 씬에 놓인 서비스 17개(`RegisterComponentInHierarchy`, 꺼진 오브젝트 포함 — `GameSave` · `SiteGrid` · `SiteExpansion` · `InboundQueue` · `CargoPool` · `Warehouse` · `OrderService` · `ContractService` · `StaffService` · `PartService` · `CameraRig` · `TutorialGuide` · `BeltPlacer` · `ObjectPlacer` · `CashFlyEffect` · `ContractPopup` · `SettingsPopup`, R2-3). R2-5: `StartSequence` 등록, `OfflineRewardService`는 스코프가 만들어 등록(세이브 있는 씬만), `ServerService`는 아직.
+- **역할**: VContainer 컨테이너 (2026-12-18 R2-1). 루트 = `GameDatabase` 등록, Game = 상태 서비스 4개(`Wallet` · `LevelProgress` · `PlayerUpgrades` · `ObjectInventory`, R2-2, Scoped — 만들기 · Dispose) + `GameManager`(씬에서 찾아 `Construct`로 넘김) + 씬에 놓인 서비스 17개(`Scene<T>` = 이 씬에서 찾아 함수 등록 `Register<T>(_ => found)` — R2-5: `RegisterInstance`는 서로 `[Inject]`로 가리키면 순환 검사 예외, 꺼진 오브젝트 포함 — `GameSave` · `SiteGrid` · `SiteExpansion` · `InboundQueue` · `CargoPool` · `Warehouse` · `OrderService` · `ContractService` · `StaffService` · `PartService` · `CameraRig` · `TutorialGuide` · `BeltPlacer` · `ObjectPlacer` · `CashFlyEffect` · `ContractPopup` · `SettingsPopup`, R2-3). R2-5: `StartSequence` 등록, `OfflineRewardService`는 스코프가 만들어 등록(세이브 있는 씬만), `ServerService`는 아직.
 - **연결**: 루트 프리팹 `Assets/Prefabs/ProjectLifetimeScope.prefab` ← `Assets/Settings/VContainerSettings.asset`(Preloaded). Game 스코프는 `Game.unity` 맨 위 `GameLifetimeScope` 오브젝트, 부모는 자동으로 루트.
 - **주의**: 규칙 TechStack 5.2b.
 
@@ -1875,7 +1875,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 [Staff/StaffNav.cs](../Scripts/Staff/StaffNav.cs)
 
-- **역할**: 알바 길찾기 = 방 단위 A* 하나 (2026-11-25 토글 → **2026-11-26 NavMesh 삭제, A*만**). DEBUG `Path A*` 토글 · `NavGridConfig.staffDefault`는 없앴다. 첫 알바(`StaffWorker.OnEnable`) · 첫 생성(`StaffService.Spawn`)이 `Ensure()`로 만든다.
+- **역할**: 알바 길찾기 = 방 단위 A* 하나 (2026-11-25 토글 → **2026-11-26 NavMesh 삭제, A*만**). DEBUG `Path A*` 토글 · `NavGridConfig.staffDefault`는 없앴다. 첫 알바(`StaffWorker.OnEnable`) · 첫 생성(`StaffService.Spawn`)이 `Ensure(siteGrid)`로 만든다 (R2-5: 꺼진 채 붙이고 격자를 넘긴 뒤 켬 — Awake가 격자를 씀).
 
 - **동작**: 부지 격자(`SiteNavGrid`)를 굽고 `NavCrowd`로 A* 알바를 한 Update에서 움직인다. `OnUnlocked` = 그 방만 · `OnMoved` = 전체를 팝 연출(`FacilityPopDuration` + 0.05초) 뒤 다시 굽고, 다시 구운 방을 지나던 알바만 `RefreshPath`. 열린 칸이 격자 범위를 넘으면 새로 굽는다.
 - **갇힌 알바 꺼내기** (2026-12-03, 사용자): 재배치로 전체를 다시 구운 뒤(`Finish(true)`) `RescueTrapped` — 출입구(`StaffSpawnPoint`) 칸에서 4방향 채우기(열린 방 · 걸을 수 있는 칸)로 닿는 칸을 구하고, 알바가 선 칸(길찾기처럼 `SnapCells` 안으로 붙임)이 거기 없으면 가장 가까운 닿는 칸으로 `StaffWorker.Rescue`(순간 이동 + `repathPending`).
@@ -3375,7 +3375,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 [Visuals/OutlinePasses.cs](../Scripts/Visuals/OutlinePasses.cs)
 
 - **역할**: 외곽선 셰이더(`APC/OutlineStencil` · `APC/Toon`)의 LightMode 패스 3개(Mask · Hull · Outer)를 카메라마다 넣는다 — 렌더러 에셋 수정 없음. Play 중에만(편집 화면엔 외곽선 없음).
-- **바뀜 (2026-12-11, 최적화 3차)**: 게임 카메라가 줌아웃(`CameraRig.ZoomedOut`, 40m 넘음)이면 Mask · Hull을 넣지 않는다 — 일반 외곽선이 모두(캐릭터 포함) 꺼지고 관찰 테두리(Outer)만 남음. 줌아웃 Batches 342 → 186 (Optimization.md 1.2i).
+- **바뀜 (2026-12-11, 최적화 3차)**: 게임 카메라가 줌아웃(`CameraRig.ZoomedOut`, 40m 넘음)이면 Mask · Hull을 넣지 않는다 — 일반 외곽선이 모두(캐릭터 포함) 꺼지고 관찰 테두리(Outer)만 남음. 줌아웃 Batches 342 → 186 (Optimization.md 1.2i). R2-5: 줌 값은 `CameraRig`가 `GameZoomedOut`에 넣는다(렌더 콜백이라 주입 못 받음).
 
 - **바뀜 (2026-12-15)**: 저사양 등급(`GraphicsTier.Low`)이면 Mask(안쪽 선)를 넣지 않는다 — 테두리(Hull)만.
 - **주의**: 렌더러 에셋에 같은 LightMode Render Objects 피처를 넣으면 두 번 그려진다. 에디터 `OutlineValidator`가 확인.

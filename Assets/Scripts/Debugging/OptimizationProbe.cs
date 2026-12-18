@@ -30,7 +30,7 @@ namespace APC.Debugging
             Core.GameSave.DebugBlockSave = true;
             var mobile = System.Array.IndexOf(QualitySettings.names, "Mobile");
             if (mobile >= 0) QualitySettings.SetQualityLevel(mobile, true);
-            var staff = Staff.StaffService.Instance;
+            var staff = Core.DebugServices.Get<Staff.StaffService>();
             if (staff == null) return;
             Random.InitState(1234);
             Data.StaffRole[] roles = { Data.StaffRole.Unload, Data.StaffRole.Sort, Data.StaffRole.Pick, Data.StaffRole.Scan };
@@ -40,7 +40,7 @@ namespace APC.Debugging
         /// <summary>최대 줌아웃 시점: 자유 모드 · 최대 거리 · 초점 (24, 0, −10) (CameraRig 비공개 값을 리플렉션으로 — 측정 전용, RenderingProbe와 같음).</summary>
         public static void ZoomOutView()
         {
-            var rig = Cameras.CameraRig.Instance;
+            var rig = Core.DebugServices.Get<Cameras.CameraRig>();
             if (rig == null) return;
             const System.Reflection.BindingFlags Flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
             var type = typeof(Cameras.CameraRig);

@@ -7,6 +7,7 @@ using APC.Orders;
 using DG.Tweening;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -21,6 +22,8 @@ namespace APC.Logistics
     /// </summary>
     public sealed class InboundQueue : MonoBehaviour
     {
+        [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] Warehouse warehouse; // R2-5
         const float AppearDuration = 0.25f;
 
         [SerializeField] InboundTruck truckPrefab;
@@ -125,11 +128,11 @@ namespace APC.Logistics
             fleet[at.slot] = FillAtOnce ? 0f : Time.time + GameManager.Instance.Database.Logistics.GetInboundReturn(GameManager.Instance.Upgrades.UnloadStage);
         }
 
-        static bool AnyShelf()
+        bool AnyShelf()
         {
             foreach (var c in GameManager.Instance.Database.Companies)
             {
-                if (!c.IsLarge && Warehouse.Instance.HasShelf(c.Items[0])) return true;
+                if (!c.IsLarge && warehouse.HasShelf(c.Items[0])) return true;
             }
             return false;
         }
@@ -187,7 +190,7 @@ namespace APC.Logistics
         }
 
         /// <summary>하차장에 넘겨도 되는가: 하차 파트 진행 중이고, 튜토리얼 구간이면 아직 한 대도 안 넘겼을 때 (2026-11-20).</summary>
-        bool CanDock => Economy.PartService.InboundOpen && !(docked > 0 && Economy.PartService.TutorialPhase);
+        bool CanDock => Economy.PartService.InboundOpen(partService) && !(docked > 0 && Economy.PartService.TutorialPhase(partService));
 
         void Dispatch(InboundBay bay)
         {

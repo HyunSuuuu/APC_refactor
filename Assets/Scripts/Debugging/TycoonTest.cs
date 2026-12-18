@@ -4,6 +4,7 @@ using APC.Data;
 using APC.Economy;
 using APC.Staff;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Debugging
 {
@@ -14,6 +15,8 @@ namespace APC.Debugging
     /// </summary>
     public sealed class TycoonTest : MonoBehaviour
     {
+        [Inject] APC.Staff.StaffService staffService; // R2-5
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [SerializeField, Min(1)] int targetLevel = 5;
         [SerializeField, Min(0), Tooltip("시작 때 지갑에 넣는 돈 — 고용 탭에서 직접 뽑기용")] int startCash = 100000;
         [SerializeField, Min(0)] int unload;
@@ -28,24 +31,24 @@ namespace APC.Debugging
             PartService.AlwaysOpen = true;
             Logistics.InboundQueue.FillAtOnce = true; // 줄(칸마다 5대)을 바로 채우고 빠지면 바로 보충 (2026-11-25)
             var level = GameManager.Instance.Level;
-            while (level.Level.CurrentValue < targetLevel && !level.IsMax) level.LevelUpNow();
+            while (level.Level.CurrentValue < targetLevel && !level.IsMax) level.LevelUpNow(DebugServices.Get<APC.Site.SiteExpansion>());
             GameManager.Instance.Wallet.Add(startCash);
             // 상차 트럭은 사야 온다 — 최대 대수 · 최대 단계 (DebugMenu [최종 형태]와 같음, M56-5)
             var player = GameManager.Instance.Database.Player;
             GameManager.Instance.Upgrades.RestoreTrucks(new[] { player.OutboundTruckMax[player.OutboundTruckMax.Length - 1], 18 }, new[] { player.TruckSteps.Length, 4 }); // 하차 18 = 엑셀 Lv.15 하차 트럭 최대
 
             // 알바 명단 · 부지가 생길 때까지 — 첫 생성이 A* 격자를 굽는다 (StaffNav.Ensure, 2026-11-26 NavMesh 삭제)
-            yield return new WaitUntil(() => StaffService.Instance != null && Site.SiteGrid.Instance != null);
+            yield return new WaitUntil(() => staffService != null && siteGrid != null);
             var wait = new WaitForSeconds(spawnInterval);
             foreach (var (role, count) in new[] { (StaffRole.Unload, unload), (StaffRole.Scan, scan), (StaffRole.Sort, sort), (StaffRole.Pick, pick), (StaffRole.Sort, forklift) }) // 지게차 = 열쇠 받은 보관 (M50-1)
             {
                 for (var i = 0; i < count; i++)
                 {
-                    StaffService.Instance.Spawn(role);
+                    staffService.Spawn(role);
                     yield return wait;
                 }
             }
-            if (StaffService.Instance.Workers.Count > 0) Debug.Log($"[TycoonTest] 알바 {StaffService.Instance.Workers.Count}명");
+            if (staffService.Workers.Count > 0) Debug.Log($"[TycoonTest] 알바 {staffService.Workers.Count}명");
         }
     }
 }

@@ -21,6 +21,7 @@ namespace APC.UI
     /// </summary>
     public sealed partial class ContractPopup : MonoBehaviour
     {
+        [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [Inject] BeltPlacer beltPlacer; // R2-5
         [SerializeField, Tooltip("가로 화면 한 벌 (판 · 탭 · 페이지, 2026-11-27). 화면 참조는 모두 여기에")] ContractPopupView landscapeView;
         [SerializeField, Tooltip("세로 화면 한 벌 (모양은 씬에서 따로). 비우면 세로에서도 가로 화면을 그대로 쓴다")] ContractPopupView portraitView;
@@ -74,26 +75,20 @@ namespace APC.UI
         float tabX;
         int current = -1;
 
-        /// <summary>계약 PC(사무실 모듈 프리팹 안)가 씬의 팝업을 찾을 때 쓴다.</summary>
-        public static ContractPopup Instance { get; private set; }
-
         public bool IsOpen { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            Instance = null;
             TutorialTab = null;
         }
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
         }
 
         void Awake()
         {
-            Instance = this;
             if (portraitView != null)
             {
                 view = portraitView;
@@ -133,7 +128,7 @@ namespace APC.UI
             {
                 view.ObjectsButton.onClick.AddListener(() => CloseThen(() =>
                 {
-                    if (ObjectPlacer.Instance != null) ObjectPlacer.Instance.Begin(); // 칸 지도 → 3D 오브젝트 배치 (M31-5)
+                    if (objectPlacer != null) objectPlacer.Begin(); // 칸 지도 → 3D 오브젝트 배치 (M31-5)
                 }));
             }
             view.TabColors = new Color[tabs.Length];

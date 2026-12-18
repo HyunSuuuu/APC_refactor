@@ -3,6 +3,7 @@ using APC.Staff;
 using UnityEngine;
 using UnityEngine.UI;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+using VContainer;
 
 namespace APC.UI
 {
@@ -13,6 +14,8 @@ namespace APC.UI
     /// </summary>
     public sealed class StaffInfoSheet : MonoBehaviour
     {
+        [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
+        [Inject] APC.Economy.PartService partService; // R2-5
         static StaffInfoSheet instance;
         StaffWorker worker;
         TMPro.TextMeshProUGUI label;
@@ -44,7 +47,7 @@ namespace APC.UI
             instance.panel.SetActive(false);
             instance.closedTime = Time.unscaledTime;
             instance.closedWorker = instance.worker;
-            var rig = Cameras.CameraRig.Instance;
+            var rig = instance.cameraRig;
             if (rig != null && rig.Watching != null) rig.Watch(null);
         }
 
@@ -83,7 +86,7 @@ namespace APC.UI
             var landscape = Screen.width > Screen.height; // 화면 회전 — 가로는 1920 × 1080 기준
             scaler.referenceResolution = landscape ? new Vector2(1920f, 1080f) : new Vector2(1080f, 1920f);
             var rules = GameManager.Instance.Database.Staff;
-            var part = Economy.PartService.Instance != null ? Mathf.Max(1, Economy.PartService.Instance.Part.CurrentValue) : 1;
+            var part = partService != null ? Mathf.Max(1, partService.Part.CurrentValue) : 1;
             var role = worker.GetRoleForPart(part);
             var stats = worker.Stats;
             var head = role is { } r ? $"<color=#{ColorUtility.ToHtmlStringRGB(rules.GetRoleColor(r))}>{HireCard.RoleName(r)}</color>" : "<color=#AAAAAA>대기 명단</color>";
@@ -134,6 +137,7 @@ namespace APC.UI
             label.raycastTarget = false;
 
             var sheet = root.AddComponent<StaffInfoSheet>();
+            Spawn.Inject(root); // R2-5 (Awake는 주입값을 안 씀)
             sheet.panel = panelGo;
             sheet.scaler = scaler;
             sheet.label = label;

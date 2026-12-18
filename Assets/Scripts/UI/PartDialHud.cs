@@ -4,6 +4,7 @@ using R3;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -13,6 +14,7 @@ namespace APC.UI
     /// </summary>
     public sealed class PartDialHud : MonoBehaviour
     {
+        [Inject] APC.Economy.PartService partService; // R2-5
         [SerializeField] GameObject root;
         [SerializeField] Image panelBg;
         [SerializeField] TMP_Text dayLabel;
@@ -35,14 +37,14 @@ namespace APC.UI
         void Update()
         {
             // 파트 0일 때 튜토리얼 여부(StartSequence.OfficeBuilt)는 파트 변경 없이 바뀔 수 있다
-            var parts = PartService.Instance;
+            var parts = partService;
             if (parts == null || parts.Part.CurrentValue > 0) return;
-            if (PartService.TutorialPhase != shownIdle) OnPartChanged(parts, 0);
+            if (PartService.TutorialPhase(partService) != shownIdle) OnPartChanged(parts, 0);
         }
 
         void Start()
         {
-            var parts = PartService.Instance;
+            var parts = partService;
             if (parts == null)
             {
                 if (root != null) root.SetActive(false);
@@ -56,7 +58,7 @@ namespace APC.UI
         void OnPartChanged(PartService parts, int number)
         {
             // 튜토리얼 동안은 파트 0(시작 전)이어도 시계 없이 '튜토리얼'로 띄워 둔다 (2026-12-14 사용자)
-            shownIdle = number <= 0 && PartService.TutorialPhase;
+            shownIdle = number <= 0 && PartService.TutorialPhase(partService);
             if (shownIdle) number = PartService.InboundPart;
             var tutorial = parts.Tutorial || shownIdle;
             if (root != null) root.SetActive(number > 0);

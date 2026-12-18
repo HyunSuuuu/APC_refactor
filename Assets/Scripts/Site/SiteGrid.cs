@@ -4,6 +4,7 @@ using APC.Core;
 using APC.Data;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Site
 {
@@ -14,14 +15,13 @@ namespace APC.Site
     /// </summary>
     public sealed class SiteGrid : MonoBehaviour
     {
+        [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Serializable]
         public sealed class Entry
         {
             public string id;
             [Tooltip("붙어 있는 모듈. 잠겨 있으면 비어 있다")] public SiteModule instance;
         }
-
-        public static SiteGrid Instance { get; private set; }
 
         [SerializeField] List<Entry> entries = new();
 
@@ -40,20 +40,10 @@ namespace APC.Site
         /// <summary>모듈 재배치가 적용될 때 (네비메시 재굽기 · 알바 길 다시 찾기 · 발판 자리, GDD 4.4).</summary>
         public Observable<Unit> OnMoved => movedSubject;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
-
         void Awake()
         {
-            if (Instance != null)
-            {
-                Debug.LogError("[SiteGrid] 씬에 SiteGrid가 두 개 있습니다.", this);
-                Destroy(this);
-                return;
-            }
-            Instance = this;
             layout = GameManager.Instance.Database.Site;
-            gameObject.AddComponent<Visuals.BakedShadows>(); // 메인 라이트 그림자 대신 부지가 바뀔 때만 굽는 그림자 (2026-11-27)
+            Spawn.Resolver?.Inject(gameObject.AddComponent<Visuals.BakedShadows>()); // R2-5 주입 (Awake는 주입값을 안 씀). 메인 라이트 그림자 대신 부지가 바뀔 때만 굽는 그림자 (2026-11-27)
 
             foreach (var entry in entries)
             {
@@ -67,7 +57,6 @@ namespace APC.Site
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             unlocked.Dispose();
             movedSubject.Dispose();
         }
@@ -196,7 +185,7 @@ namespace APC.Site
 
             RestoreEmptyTile(cell);
 
-            var shop = SiteExpansion.Instance;
+            var shop = siteExpansion;
             if (shop != null)
             {
                 shop.EnsureOwned(targetEntry.id);

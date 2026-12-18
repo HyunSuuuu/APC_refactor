@@ -5,6 +5,7 @@ using APC.Economy;
 using APC.Staff;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Offline
 {
@@ -16,6 +17,9 @@ namespace APC.Offline
     /// </summary>
     public sealed class OfflineRewardService : MonoBehaviour
     {
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
+        [Inject] StaffService staffService; // R2-5
+        [Inject] APC.Economy.PartService partService; // R2-5
         const string SnapshotKey = "APC.Offline.Snapshot";
 
         /// <summary>임시 오프라인 이윤율 (2026-12-02): 지급 = Σ(알바 하루 월급 × 이 값). EconomyConfig는 다른 담당 파일이라 여기 둠.</summary>
@@ -99,7 +103,7 @@ namespace APC.Offline
         /// <summary>지금 상태로 종료 스냅샷을 저장한다. 계약 전(파트 0) 또는 튜토리얼 중에는 저장하지 않는다.</summary>
         public bool SaveSnapshot()
         {
-            if (PartService.Instance == null || PartService.Instance.Part.CurrentValue <= 0 || PartService.Instance.Tutorial)
+            if (partService == null || partService.Part.CurrentValue <= 0 || partService.Tutorial)
                 return false;
 
             if (!ClockFor(mode).TryGetNow(out var now))
@@ -120,7 +124,7 @@ namespace APC.Offline
         public async Task ClaimAsync()
         {
             if (claiming || PendingResult.HasValue || !TryLoad(out var snapshot)) return;
-            if (PartService.Instance != null && (PartService.Instance.Part.CurrentValue <= 0 || PartService.Instance.Tutorial))
+            if (partService != null && (partService.Part.CurrentValue <= 0 || partService.Tutorial))
                 return;
 
             claiming = true;
@@ -225,12 +229,12 @@ namespace APC.Offline
         /// <summary>
         /// 현재 알바 명단 · 파트별 배치 · 부지/벨트/알바 공과금으로 하루 수익 · 3파트 월급 · 일평균 공과금을 스냅샷한다.
         /// </summary>
-        static OfflineSnapshot Capture(OfflineMode target, long exitUnixMs)
+        OfflineSnapshot Capture(OfflineMode target, long exitUnixMs)
         {
             var database = GameManager.Instance.Database;
             var economy = database.Economy;
             var snapshot = new OfflineSnapshot { mode = (int)target, exitUnixMs = exitUnixMs };
-            var staff = StaffService.Instance;
+            var staff = staffService;
             if (staff != null)
             {
                 // 간단 공식 (2026-12-02): 수익 = 월급 + 공과금 + 이윤, 이윤 = 알바 하루 월급 × 이윤율.
@@ -248,7 +252,7 @@ namespace APC.Offline
                 snapshot.grossPerDay = snapshot.wagePerDay + Mathf.FloorToInt(profit);
             }
 
-            var utilityPerCycle = PartService.EstimateUtilityPerCycle();
+            var utilityPerCycle = PartService.EstimateUtilityPerCycle(siteGrid, staffService);
             var intervalDays = Mathf.Max(1, economy.UtilityIntervalDays);
             snapshot.utilityPerDay = Mathf.RoundToInt((float)utilityPerCycle / intervalDays);
             if (snapshot.workerCount > 0) snapshot.grossPerDay += snapshot.utilityPerDay; // 공과금도 수익으로 상쇄 — 알바가 있으면 적자 없음

@@ -9,6 +9,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -26,6 +27,7 @@ namespace APC.UI
     /// </summary>
     public sealed class SettlementPopup : MonoBehaviour, IPointerClickHandler
     {
+        [Inject] APC.Economy.PartService partService; // R2-5
         [SerializeField] GameObject body;
         [SerializeField, Tooltip("배경 어둡게 + 출력 중 누르면 건너뛰기")] Button dim;
         [SerializeField, Range(0f, 1f)] float dimAlpha = 0.7f;
@@ -285,7 +287,7 @@ namespace APC.UI
 
         void Start()
         {
-            if (PartService.Instance != null) PartService.Instance.OnSettlementReady.Subscribe(Open).AddTo(this);
+            if (partService != null) partService.OnSettlementReady.Subscribe(Open).AddTo(this);
         }
 
         void Open(SettlementResult result)
@@ -343,7 +345,7 @@ namespace APC.UI
             ResetConfirmButton();
             confirmButton.gameObject.SetActive(true); // 처음부터 보임 — 출력 중 누르면 바로 완료 (M17-2)
 
-            var reliefDay = PartService.Instance != null ? PartService.Instance.Day : result.Day;
+            var reliefDay = partService != null ? partService.Day : result.Day;
             var showAdRelief = !result.Tutorial
                 && (result.Bankrupt || result.Arrears > 0)
                 && (AdService.Instance == null || AdService.Instance.CanUseReliefToday(reliefDay));
@@ -748,7 +750,7 @@ namespace APC.UI
         {
             if (!open || adShowing || currentResult == null || currentResult.Tutorial) return;
             if (!currentResult.Bankrupt && currentResult.Arrears <= 0) return;
-            var reliefDay = PartService.Instance != null ? PartService.Instance.Day : currentResult.Day;
+            var reliefDay = partService != null ? partService.Day : currentResult.Day;
             var ads = AdService.Instance;
             if (ads == null || ads.IsShowing || !ads.CanUseReliefToday(reliefDay)) return;
 
@@ -848,7 +850,7 @@ namespace APC.UI
                         staffLabel.rectTransform.sizeDelta = new Vector2(staffLabel.rectTransform.sizeDelta.x, staffHomeHeight);
                     body.SetActive(false);
                     GameManager.Instance?.ClosePopup();
-                    PartService.Instance?.Confirm(); // 게임이 다시 흐를 때 HUD 카운트가 보이도록 닫은 뒤에
+                    partService?.Confirm(); // 게임이 다시 흐를 때 HUD 카운트가 보이도록 닫은 뒤에
                     if (pendingAdRelief > 0)
                     {
                         GameManager.Instance?.Wallet?.Add(pendingAdRelief);

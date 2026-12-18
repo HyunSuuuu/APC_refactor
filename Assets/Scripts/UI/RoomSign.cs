@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using VContainer;
 
 namespace APC.UI
 {
@@ -12,6 +13,7 @@ namespace APC.UI
     /// </summary>
     public sealed class RoomSign : MonoBehaviour
     {
+        [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [SerializeField, Tooltip("흔들리는 판 (피벗 = 위 가운데)")] Transform board;
         [SerializeField, Tooltip("방 반 크기 (m, 모듈 로컬) — 이 안이면 방 안")] float roomHalf = 4.65f;
         [SerializeField, Range(0f, 1f), Tooltip("방 안일 때 투명도 `임시`")] float insideAlpha = 0.15f;
@@ -62,7 +64,7 @@ namespace APC.UI
 
         void LateUpdate()
         {
-            var placing = ObjectPlacer.Instance != null && ObjectPlacer.Instance.IsActive;
+            var placing = objectPlacer != null && objectPlacer.IsActive;
             if (placing != hidden) SetShown(!(hidden = placing));
             if (hidden) return;
 

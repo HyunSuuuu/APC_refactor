@@ -6,6 +6,7 @@ using APC.Data;
 using APC.Logistics;
 using APC.Site;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Characters
 {
@@ -16,6 +17,7 @@ namespace APC.Characters
     [RequireComponent(typeof(CharacterController))]
     public sealed class PlayerMover : MonoBehaviour
     {
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         const float GroundedVelocity = -2f;
 
         [SerializeField] FloatingJoystick joystick;
@@ -86,7 +88,7 @@ namespace APC.Characters
         /// </summary>
         Vector3 ClampToSite(Vector3 move)
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             wallRadius = 0f;
             if (grid == null) return move;
 
@@ -110,7 +112,7 @@ namespace APC.Characters
         /// </summary>
         void KeepOffWalls(Vector3 before)
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null || wallRadius <= 0f) return;
             var after = transform.position;
             if (grid.IsAreaWalkable(after, wallRadius) || !grid.IsAreaWalkable(before, wallRadius)) return;

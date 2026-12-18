@@ -7,6 +7,7 @@ using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -22,6 +23,9 @@ namespace APC.UI
     [RequireComponent(typeof(CanvasGroup))]
     public sealed class ForkliftKeyHud : MonoBehaviour
     {
+        [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
+        [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
+        [Inject] APC.Staff.StaffService staffService; // R2-5
         /// <summary>가로 · 세로 패널 하나 (씬 오브젝트).</summary>
         [System.Serializable]
         sealed class View
@@ -86,9 +90,9 @@ namespace APC.UI
 
         void LateUpdate()
         {
-            var staff = StaffService.Instance;
-            var shop = SiteExpansion.Instance;
-            var placer = ObjectPlacer.Instance;
+            var staff = staffService;
+            var shop = siteExpansion;
+            var placer = objectPlacer;
             var show = staff != null && shop != null && shop.Forklifts > 0 && ForkliftYard.Open && Camera.main != null && GameManager.Instance != null
                        && GameManager.Instance.State.CurrentValue == GameState.Playing && (placer == null || !placer.IsActive);
             group.alpha = show ? 1f : 0f;
@@ -206,7 +210,7 @@ namespace APC.UI
         /// <summary>빈 박스 = 패널 → 박스로 열쇠가 날아가 안착한 뒤 지게차 직무. 열쇠 든 박스 = 바로 거두고 열쇠가 패널로 돌아감.</summary>
         void OnBoxClicked(StaffWorker worker, Head head)
         {
-            var staff = StaffService.Instance;
+            var staff = staffService;
             if (staff == null || worker == null || flying.Contains(worker)) return;
             var icon = Current.icon;
             var from = icon != null ? ToCanvas(icon.position) : ToCanvas(transform.position);

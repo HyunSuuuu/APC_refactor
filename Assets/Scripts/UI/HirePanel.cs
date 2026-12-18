@@ -6,6 +6,7 @@ using R3;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -17,6 +18,8 @@ namespace APC.UI
     /// </summary>
     public sealed class HirePanel : MonoBehaviour
     {
+        [Inject] APC.Staff.StaffService staffService; // R2-5
+        [Inject] APC.Economy.PartService partService; // R2-5
         [SerializeField] HireCard[] cards;
         [SerializeField, Tooltip("알바 n/최대 · 보유 재화 (분리 패널이 없을 때)")] TMP_Text headerLabel;
         [SerializeField] TMP_Text staffCountLabel;
@@ -47,7 +50,7 @@ namespace APC.UI
                 refreshLabel = refreshButton.GetComponentInChildren<TMP_Text>(true);
                 refreshButton.onClick.AddListener(() =>
                 {
-                    var staff = StaffService.Instance;
+                    var staff = staffService;
                     if (staff != null && staff.TryPost()) Refresh(); // 공고 (M50-5). 돈이 모자라면 버튼이 꺼져 있어 오지 않는다
                 });
             }
@@ -65,13 +68,13 @@ namespace APC.UI
 
         void Start()
         {
-            if (StaffService.Instance != null)
+            if (staffService != null)
             {
-                StaffService.Instance.OnCandidatesChanged.Subscribe(_ => Refresh()).AddTo(this);
-                StaffService.Instance.OnWorkersChanged.Subscribe(_ => Refresh()).AddTo(this);
+                staffService.OnCandidatesChanged.Subscribe(_ => Refresh()).AddTo(this);
+                staffService.OnWorkersChanged.Subscribe(_ => Refresh()).AddTo(this);
             }
-            if (PartService.Instance != null)
-                PartService.Instance.Part.Subscribe(_ => Refresh()).AddTo(this);
+            if (partService != null)
+                partService.Part.Subscribe(_ => Refresh()).AddTo(this);
             if (GameManager.Instance?.Wallet != null)
                 GameManager.Instance.Wallet.Cash.Subscribe(_ => Refresh()).AddTo(this);
         }
@@ -92,7 +95,7 @@ namespace APC.UI
         void Update()
         {
             if (timerLabel == null) return;
-            var staff = StaffService.Instance;
+            var staff = staffService;
             var posts = staff == null ? 0 : staff.PostsToday;
             if (posts == shownSeconds) return;
             shownSeconds = posts;
@@ -102,7 +105,7 @@ namespace APC.UI
         /// <summary>도장이 후보 카드에 찍혔다. 고용했으면 true.</summary>
         public bool TryHire(HireCard card)
         {
-            var staff = StaffService.Instance;
+            var staff = staffService;
             if (staff == null || card.Candidate == null) return false;
             if (staff.TryHire(card.Candidate, out var block))
             {
@@ -115,7 +118,7 @@ namespace APC.UI
 
         void OnAdReliefClicked()
         {
-            var parts = PartService.Instance;
+            var parts = partService;
             if (parts == null || !parts.Bankrupt) return;
             var ads = AdService.Instance;
             if (ads == null || ads.IsShowing || !ads.CanUseReliefToday(parts.Day)) return;
@@ -140,17 +143,17 @@ namespace APC.UI
 
         void Refresh()
         {
-            var staff = StaffService.Instance;
+            var staff = staffService;
             var gm = GameManager.Instance;
             if (staff == null || gm == null) return;
 
-            var parts = PartService.Instance;
+            var parts = partService;
             var cash = gm.Wallet.Cash.CurrentValue;
             var bankrupt = parts != null && parts.Bankrupt;
             var canUseAd = bankrupt && (AdService.Instance == null || AdService.Instance.CanUseReliefToday(parts.Day));
             var showAdRelief = canUseAd && adReliefButton != null;
 
-            var limit = StaffService.HireLimit;
+            var limit = staffService.HireLimit;
             var countText = limit == int.MaxValue ? $"{staff.Workers.Count}" : $"{staff.Workers.Count}/{limit}"; // 뽑기 한도 = 자리 × 3 (M50-4, 옛 M46-1 제한 없음)
             if (staffCountLabel != null) staffCountLabel.text = countText;
             if (cashLabel != null) cashLabel.text = bankrupt ? $"<color=#D92626>-₩{Mathf.Max(0, -cash):N0}</color>" : $"{cash:N0}";

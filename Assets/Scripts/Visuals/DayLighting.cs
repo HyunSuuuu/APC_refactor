@@ -3,6 +3,7 @@ using APC.Logistics;
 using APC.Site;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Visuals
 {
@@ -19,6 +20,8 @@ namespace APC.Visuals
     /// </summary>
     public sealed class DayLighting : MonoBehaviour
     {
+        [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         /// <summary>디버그: 0 = 파트 따름, 1 · 2 · 3 = 그 시간대로 고정.</summary>
         public static int ForcePart;
 
@@ -57,7 +60,7 @@ namespace APC.Visuals
             night = CurrentPart() == NightPart ? 1f : 0f;
             BuildMask();
             SetupSky();
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid != null) grid.OnUnlocked.Subscribe(_ => BuildMask()).AddTo(this);
         }
 
@@ -66,7 +69,7 @@ namespace APC.Visuals
             var target = ExteriorTarget();
             var step = transitionSeconds > 0f ? Time.deltaTime / transitionSeconds : 1f;
             exterior = new Color(Mathf.MoveTowards(exterior.r, target.r, step), Mathf.MoveTowards(exterior.g, target.g, step), Mathf.MoveTowards(exterior.b, target.b, step), 1f);
-            var parts = PartService.Instance;
+            var parts = partService;
             var interior = parts != null && parts.Bankrupt ? Color.white * Core.GameManager.Instance.Database.Economy.BankruptLight : Color.white;
             Shader.SetGlobalColor(ExteriorId, Color.white - exterior.linear); // 전역 색은 linear로 (TechStack 5.7b)
             Shader.SetGlobalColor(InteriorId, Color.white - interior); // 파산 배율은 색이 아니라 밝기 배율 — 그대로
@@ -77,7 +80,7 @@ namespace APC.Visuals
 
         void UpdateDoorLights(float strength)
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null || cellSize <= 0f) strength = 0f;
             Shader.SetGlobalFloat(DoorStrengthId, strength);
             if (strength <= 0f) return;
@@ -99,9 +102,9 @@ namespace APC.Visuals
             doors[count++] = new Vector4(door.x, door.y, door.z, Mathf.Atan2(outward.z, outward.x));
         }
 
-        static int CurrentPart()
+        int CurrentPart()
         {
-            var parts = PartService.Instance;
+            var parts = partService;
             var part = ForcePart > 0 ? ForcePart : parts != null ? parts.Part.CurrentValue : 1;
             return Mathf.Clamp(part, 1, 3); // 0(시작 전) = 오전
         }
@@ -111,7 +114,7 @@ namespace APC.Visuals
         /// <summary>열린 칸 = 1인 마스크 (칸 1개 = 텍셀 1개, 둘레 1칸 여백 = 0).</summary>
         void BuildMask()
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null || grid.OpenedCells.Count == 0) return;
             int minCol = int.MaxValue, minRow = int.MaxValue, maxCol = int.MinValue, maxRow = int.MinValue;
             foreach (var c in grid.OpenedCells)

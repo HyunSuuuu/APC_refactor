@@ -722,7 +722,7 @@ namespace APC.UI
             else Render();
         }
 
-        static Sprite GridSprite()
+        Sprite GridSprite()
         {
             const int size = 43;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Point };
@@ -739,7 +739,7 @@ namespace APC.UI
         }
 
         /// <summary>왼쪽 진함 → 오른쪽 투명 (가장자리 그늘).</summary>
-        static Sprite FadeSprite()
+        Sprite FadeSprite()
         {
             var texture = new Texture2D(32, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             for (var x = 0; x < 32; x++) texture.SetPixel(x, 0, new Color(1f, 1f, 1f, 1f - x / 31f));
@@ -750,14 +750,14 @@ namespace APC.UI
         // ── 도우미 ───────────────────────────────────────────
 
         /// <summary>버튼 바탕 · 글자 색 + 테두리.</summary>
-        static void Style(Button button, Color fill, Color text, Color line)
+        void Style(Button button, Color fill, Color text, Color line)
         {
             button.image.color = fill;
             if (button.GetComponentInChildren<TMP_Text>(true) is { } label) label.color = text;
             AddLine(button.image, line, 3f);
         }
 
-        static void AddLine(Graphic graphic, Color color, float width)
+        void AddLine(Graphic graphic, Color color, float width)
         {
             if (!graphic.TryGetComponent(out Outline outline)) outline = graphic.gameObject.AddComponent<Outline>();
             outline.enabled = true;
@@ -767,14 +767,14 @@ namespace APC.UI
         }
 
         /// <summary>환불 배지처럼 글자 너비에 맞춰 늘어나는 알약.</summary>
-        static void FitBadge(TMP_Text label, float padding)
+        void FitBadge(TMP_Text label, float padding)
         {
             var rect = (RectTransform)label.transform.parent;
             rect.sizeDelta = new Vector2(label.GetPreferredValues(label.text).x + padding * 2f, 44f);
         }
 
         /// <summary>부모를 채우되 좌 · 우 · 위 · 아래 여백.</summary>
-        static void Stretch(RectTransform r, float left, float right, float top = 0f, float bottom = 0f)
+        void Stretch(RectTransform r, float left, float right, float top = 0f, float bottom = 0f)
         {
             r.anchorMin = Vector2.zero;
             r.anchorMax = Vector2.one;
@@ -783,7 +783,7 @@ namespace APC.UI
         }
 
         /// <summary>부모 왼쪽 가운데 기준: 왼쪽 x, 너비 · 높이.</summary>
-        static void SetLeftMiddle(RectTransform r, float x, float width, float height)
+        void SetLeftMiddle(RectTransform r, float x, float width, float height)
         {
             r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 0.5f);
             r.anchoredPosition = new Vector2(x, 0f);
@@ -791,7 +791,7 @@ namespace APC.UI
         }
 
         /// <summary>부모 왼쪽 위 기준: 왼쪽 x, 위에서 y, 너비 · 높이.</summary>
-        static void SetLeftTop(RectTransform r, float x, float y, float width, float height)
+        void SetLeftTop(RectTransform r, float x, float y, float width, float height)
         {
             r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
             r.anchoredPosition = new Vector2(x, -y);
@@ -799,9 +799,9 @@ namespace APC.UI
         }
 
         /// <summary>페이지 왼쪽 아래 기준 가운데 자리 · 크기.</summary>
-        static void Put(RectTransform r, Vector2 center, Vector2 size) => Put(r, Vector2.zero, center, size);
+        void Put(RectTransform r, Vector2 center, Vector2 size) => Put(r, Vector2.zero, center, size);
 
-        static void Put(RectTransform r, Vector2 anchor, Vector2 position, Vector2 size)
+        void Put(RectTransform r, Vector2 anchor, Vector2 position, Vector2 size)
         {
             r.anchorMin = r.anchorMax = anchor;
             r.pivot = new Vector2(0.5f, 0.5f);
@@ -809,16 +809,16 @@ namespace APC.UI
             r.sizeDelta = size;
         }
 
-        static string FormatCardDesc(string desc)
+        string FormatCardDesc(string desc)
         {
             if (string.IsNullOrEmpty(desc)) return string.Empty;
             return desc.Replace(". ", ".\n").TrimEnd();
         }
 
-        static void PlaceButton(Button button, Vector2 center, Vector2 size) => PlaceButton(button, Vector2.zero, center, size);
+        void PlaceButton(Button button, Vector2 center, Vector2 size) => PlaceButton(button, Vector2.zero, center, size);
 
         /// <summary>버튼 자리 · 크기 + 글자 칸도 버튼 크기에 맞춤 (DialogButton 글자는 240 × 80 고정).</summary>
-        static void PlaceButton(Button button, Vector2 anchor, Vector2 position, Vector2 size)
+        void PlaceButton(Button button, Vector2 anchor, Vector2 position, Vector2 size)
         {
             Put((RectTransform)button.transform, anchor, position, size);
             if (button.GetComponentInChildren<TMP_Text>(true) is { } label) label.rectTransform.sizeDelta = size - new Vector2(16f, 8f);

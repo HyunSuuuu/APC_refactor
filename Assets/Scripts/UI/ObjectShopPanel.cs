@@ -7,6 +7,7 @@ using R3;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -18,6 +19,8 @@ namespace APC.UI
     /// </summary>
     public sealed class ObjectShopPanel : MonoBehaviour
     {
+        [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
+        [Inject] APC.UI.ContractPopup contractPopup; // R2-5
         [Header("레이아웃 · 참조")]
         [SerializeField, Tooltip("카드 원본 (꺼진 채)")] RectTransform cardTemplate;
         [SerializeField, Tooltip("[기능 | 꾸미기] 리퀴드 알약 토글")] PlacementModeToggle kindToggle;
@@ -574,15 +577,15 @@ namespace APC.UI
         }
 
         /// <summary>첫 튜토리얼 (M56-12, 사용자 2026-12-16 '튜토리얼만 바로 놓기'): 보관함에 든 무료 시작 세트를 카드로 바로 놓는다.</summary>
-        static bool TutorialPlace(string id, ObjectInventory inventory)
-            => ObjectPlacer.HintRect != null && ObjectPlacer.HintId == id && inventory.Count(id, 1) > 0 && ObjectPlacer.Instance != null;
+        bool TutorialPlace(string id, ObjectInventory inventory)
+            => ObjectPlacer.HintRect != null && ObjectPlacer.HintId == id && inventory.Count(id, 1) > 0 && objectPlacer != null;
 
         void Buy(string id)
         {
             var inventory = GameManager.Instance.Objects;
             if (inventory != null && TutorialPlace(id, inventory))
             {
-                ContractPopup.Instance.CloseThen(() => ObjectPlacer.Instance.BeginWith(id, () => ContractPopup.Instance.Open(ContractPopup.Desk.Phone))); // 놓고 닫으면 전화기로
+                contractPopup.CloseThen(() => objectPlacer.BeginWith(id, () => contractPopup.Open(ContractPopup.Desk.Phone))); // 놓고 닫으면 전화기로
                 return;
             }
             if (inventory == null || !inventory.Buy(id)) return;

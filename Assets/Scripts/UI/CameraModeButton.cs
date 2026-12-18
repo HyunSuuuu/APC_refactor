@@ -5,6 +5,7 @@ using R3;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -15,6 +16,7 @@ namespace APC.UI
     [RequireComponent(typeof(Button))]
     public sealed class CameraModeButton : MonoBehaviour
     {
+        [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [SerializeField] CameraRig cameraRig;
         [SerializeField] FloatingJoystick joystick;
         [SerializeField] TMP_Text label;
@@ -43,7 +45,7 @@ namespace APC.UI
                 GameManager.Instance.State
                     .Subscribe(state =>
                     {
-                        var show = state == GameState.Playing && (ObjectPlacer.Instance == null || !ObjectPlacer.Instance.IsActive);
+                        var show = state == GameState.Playing && (objectPlacer == null || !objectPlacer.IsActive);
                         gameObject.SetActive(show);
                     })
                     .AddTo(this);

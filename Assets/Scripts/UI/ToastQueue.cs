@@ -3,6 +3,7 @@ using APC.Core;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -16,6 +17,7 @@ namespace APC.UI
     /// </summary>
     public sealed class ToastQueue : MonoBehaviour
     {
+        [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         const float ShowSeconds = 2.5f;  // `임시` (Toast_Time)
         const int QueueMax = 3;          // `임시` (Toast_Queue_Max)
         const float ArrowSeconds = 5f;   // `임시`
@@ -114,8 +116,8 @@ namespace APC.UI
 
         void OnTap()
         {
-            if (current.at is not { } at || Cameras.CameraRig.Instance == null) return;
-            Cameras.CameraRig.Instance.LookAt(at);
+            if (current.at is not { } at || cameraRig == null) return;
+            cameraRig.LookAt(at);
         }
 
         static bool OnScreen(Vector3 world)
@@ -190,6 +192,7 @@ namespace APC.UI
             arrowLabel.outlineColor = Color.black;
 
             var queue = root.AddComponent<ToastQueue>();
+            Spawn.Inject(root); // R2-5 (Awake는 주입값을 안 씀)
             queue.scaler = scaler;
             queue.toast = toast;
             queue.toastBg = bg;

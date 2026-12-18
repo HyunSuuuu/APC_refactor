@@ -3,6 +3,7 @@ using APC.Cameras;
 using APC.Characters;
 using APC.Staff;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Visuals
 {
@@ -14,6 +15,7 @@ namespace APC.Visuals
     [RequireComponent(typeof(ParticleSystem))]
     public sealed class Footprints : MonoBehaviour
     {
+        [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         const float Lift = 0.15f; // 바닥 타일 윗면(0.117) · 블롭 그림자(0.14) 위
 
         [SerializeField] PlayerMover player;
@@ -34,7 +36,7 @@ namespace APC.Visuals
 
         void LateUpdate()
         {
-            var rig = CameraRig.Instance;
+            var rig = cameraRig;
             if (view == null) view = Camera.main;
             if (view == null || (rig != null && rig.ZoomedOut.CurrentValue))
             {

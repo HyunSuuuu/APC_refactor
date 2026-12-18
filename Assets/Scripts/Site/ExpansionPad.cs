@@ -1,5 +1,6 @@
 using System;
 using APC.Interaction;
+using VContainer;
 
 namespace APC.Site
 {
@@ -9,6 +10,7 @@ namespace APC.Site
     /// </summary>
     public sealed class ExpansionPad : PurchasePad
     {
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         /// <summary>해금할 배치 (묶음의 대표 id). null이면 해금하지 않는다.</summary>
         public string PlacementId { get; private set; }
 
@@ -34,7 +36,7 @@ namespace APC.Site
 
         protected override void OnPurchased(Interactor who)
         {
-            if (!string.IsNullOrEmpty(PlacementId)) SiteGrid.Instance.Unlock(PlacementId);
+            if (!string.IsNullOrEmpty(PlacementId)) siteGrid.Unlock(PlacementId);
             Purchased?.Invoke();
         }
     }

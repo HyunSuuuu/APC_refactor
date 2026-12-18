@@ -3,6 +3,7 @@ using APC.Interaction;
 using APC.UI;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Contracts
 {
@@ -14,6 +15,7 @@ namespace APC.Contracts
     /// </summary>
     public sealed class ContractPC : GaugeZone
     {
+        [Inject] APC.UI.ContractPopup contractPopup; // R2-5
         [SerializeField, Tooltip("어느 방 컴퓨터인가 — 여는 탭이 다르다 (M30-2)")] ContractPopup.Desk room;
         [SerializeField, Min(1), Tooltip("컴퓨터가 올라오는 레벨 (GDD 10.3). 1 = 처음부터")] int unlockLevel = 1;
 
@@ -45,7 +47,7 @@ namespace APC.Contracts
 
         protected override void OnCompleted(Interactor who)
         {
-            if (ContractPopup.Instance != null) ContractPopup.Instance.Open(room);
+            if (contractPopup != null) contractPopup.Open(room);
         }
 
         protected override void OnExit(Interactor who) => ResetGauge();

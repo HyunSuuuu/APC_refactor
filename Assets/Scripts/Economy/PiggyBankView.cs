@@ -4,6 +4,7 @@ using R3;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.Economy
 {
@@ -14,6 +15,7 @@ namespace APC.Economy
     /// </summary>
     public sealed class PiggyBankView : MonoBehaviour
     {
+        [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [SerializeField, Tooltip("동전 층 (y 크기로 높이 조절, 피벗은 바닥). layers가 있으면 쓰지 않는다")] Transform fill;
         [SerializeField, Tooltip("지폐 층 (아래부터, 단계 수만큼). 있으면 단계만큼 켠다 (모델이 찌그러지지 않게)")] GameObject[] layers;
         [SerializeField, Tooltip("튀는 대상 (유리 통)")] Transform jar;
@@ -46,7 +48,7 @@ namespace APC.Economy
 
         void Update()
         {
-            var pad = Site.SiteExpansion.Instance != null ? Site.SiteExpansion.Instance.Pad : null;
+            var pad = siteExpansion != null ? siteExpansion.Pad : null;
             var amount = pad != null ? pad.Paid : 0;
             if (amount != lastAmount) Refresh(amount, pad != null ? Mathf.Max(1, pad.Cost) : 1);
             UpdateHint(pad != null);
@@ -110,7 +112,7 @@ namespace APC.Economy
         /// <summary>말풍선 마지막 줄 '다음 확장 Lv.N' (M43-4 — M46-1부터 레벨 = 장이라 지금 레벨 + 1). 누적 조건이 되면 초록. 바뀔 때만 글자를 다시 짠다.</summary>
         void UpdateHintLevel()
         {
-            var expansion = Site.SiteExpansion.Instance;
+            var expansion = siteExpansion;
             if (expansion == null || expansion.IsMaxStage) return;
             var need = GameManager.Instance.Level.Level.CurrentValue + 1;
             var ready = expansion.EarnedReady;

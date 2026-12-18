@@ -5,6 +5,7 @@ using DG.Tweening;
 using R3;
 using UnityEngine;
 using UnityEngine.Rendering;
+using VContainer;
 
 namespace APC.Visuals
 {
@@ -25,6 +26,7 @@ namespace APC.Visuals
     /// </summary>
     public sealed class BakedShadows : MonoBehaviour
     {
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         const float RebakeWindow = 2f;   // 변화 뒤 마지막으로 다시 찾고 굽는 때 — 늦게 생기는 선반 · 시작 연출을 따라감
         const float PopMargin = 0.1f;    // 팝 연출(FacilityPop)이 끝나고 이만큼 뒤에 굽는다
         const float FloorHeight = 0.13f; // 바닥 타일 윗면(0.117) 위
@@ -63,7 +65,7 @@ namespace APC.Visuals
 
         void Start()
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid != null)
             {
                 grid.OnUnlocked.Subscribe(_ => Schedule()).AddTo(this);
@@ -122,8 +124,8 @@ namespace APC.Visuals
             var wallRoots = new List<Transform>();
             if (wallsComponent != null && wallsComponent.Root != null) wallRoots.Add(wallsComponent.Root); // SiteWalls는 부지 루트에 붙어 있어 부모 검사로는 전부 걸린다
             // 사무실 방 벽(모듈 `Walls`)도 벽 채널 — 빛은 건물 · 방 한가운데 천장에 있어 벽 그림자가 안쪽으로 지지 않는다 (2026-12-07, 사용자)
-            if (SiteGrid.Instance != null)
-                foreach (var entry in SiteGrid.Instance.Entries)
+            if (siteGrid != null)
+                foreach (var entry in siteGrid.Entries)
                 {
                     var room = entry.instance != null ? entry.instance.transform.Find("Walls") : null;
                     if (room != null) wallRoots.Add(room);

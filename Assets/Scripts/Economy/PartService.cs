@@ -82,9 +82,9 @@ namespace APC.Economy
     /// </summary>
     public sealed class PartService : MonoBehaviour
     {
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
+        [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] Contracts.ContractService contracts; // R2-5
-        public static PartService Instance { get; private set; }
-
         /// <summary>하루 파트 수 (오전 · 오후 · 새벽).</summary>
         public const int PartsPerDay = 3;
 
@@ -108,7 +108,7 @@ namespace APC.Economy
         public const int TutorialBoxes = 8;
 
         /// <summary>사무실 전 튜토리얼 구간 (파트 0 또는 튜토리얼 파트): 하차 트럭은 첫 대만 받는다.</summary>
-        public static bool TutorialPhase => Instance != null && !Site.StartSequence.OfficeBuilt && (Instance.Tutorial || Instance.part.Value == 0);
+        public static bool TutorialPhase(PartService parts) => parts != null && !Site.StartSequence.OfficeBuilt && (parts.Tutorial || parts.part.Value == 0); // R2-5: 옛 정적 속성 — 서비스를 인자로
 
         /// <summary>현재 파트 번호 (1 오전 · 2 오후 · 3 새벽). 0이면 아직 시작 전 (사무실 전).</summary>
         public ReadOnlyReactiveProperty<int> Part => part;
@@ -172,12 +172,12 @@ namespace APC.Economy
         public const int OutboundPart = 2;
 
         /// <summary>줄의 하차 트럭이 하차장에 들어가도 되는가: 사무실 전, 파트 진행 중 (튜토리얼은 하차 파트만).</summary>
-        public static bool InboundOpen => IsOpen(InboundPart);
+        public static bool InboundOpen(PartService parts) => IsOpen(parts, InboundPart);
 
         /// <summary>새 상차 트럭이 들어와도 되는가: 사무실 전, 파트 진행 중 (튜토리얼은 상차 파트만).</summary>
-        public static bool OutboundOpen => IsOpen(OutboundPart);
+        public static bool OutboundOpen(PartService parts) => IsOpen(parts, OutboundPart);
 
-        static bool IsOpen(int number) => AlwaysOpen || Instance == null || Instance.part.Value == 0 || (Instance.IsRunning && (!Instance.Tutorial || Instance.part.Value == number));
+        static bool IsOpen(PartService parts, int number) => AlwaysOpen || parts == null || parts.part.Value == 0 || (parts.IsRunning && (!parts.Tutorial || parts.part.Value == number));
 
         /// <summary>타이쿤 시험 씬(TycoonTest): 하차 · 상차를 둘 다 열고 파트 시간도 흐르지 않는다 (정산 없음).</summary>
         public static bool AlwaysOpen;
@@ -201,20 +201,12 @@ namespace APC.Economy
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            Instance = null;
             AlwaysOpen = false;
         }
 
         void Awake()
         {
-            if (Instance != null)
-            {
-                Debug.LogError("[PartService] 씬에 PartService가 두 개 있습니다.", this);
-                Destroy(this);
-                return;
-            }
-            Instance = this;
-            if (FindAnyObjectByType<Visuals.DayLighting>() == null) gameObject.AddComponent<Visuals.DayLighting>(); // 시간대 조명 — 씬에 따로 두면 그쪽 값
+            if (FindAnyObjectByType<Visuals.DayLighting>() == null) Spawn.Resolver?.Inject(gameObject.AddComponent<Visuals.DayLighting>()); // R2-5 주입 (Start부터 씀) // 시간대 조명 — 씬에 따로 두면 그쪽 값
         }
 
         void Start()
@@ -242,7 +234,6 @@ namespace APC.Economy
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             part.Dispose();
             remaining.Dispose();
             settlementReady.Dispose();
@@ -265,7 +256,7 @@ namespace APC.Economy
                 ShiftTutorial(); // 디버그 'End Part'
                 return;
             }
-            if (StaffService.Instance != null) StaffService.Instance.CountPartWorked(); // 이 파트 근무 = 알바비 1파트 몫
+            if (staffService != null) staffService.CountPartWorked(); // 이 파트 근무 = 알바비 1파트 몫
             if (!Tutorial && part.Value < PartsPerDay)
             {
                 BeginPart(part.Value + 1);
@@ -284,7 +275,7 @@ namespace APC.Economy
         {
             var economy = GameManager.Instance.Database.Economy;
             var wallet = GameManager.Instance.Wallet;
-            var staff = StaffService.Instance;
+            var staff = staffService;
             var result = new SettlementResult
             {
                 Day = Day,
@@ -299,9 +290,9 @@ namespace APC.Economy
             var utilityDay = !Tutorial && !Bankrupt && Day % economy.UtilityIntervalDays == 0;
             if (utilityDay)
             {
-                result.Land = UtilityLand();
+                result.Land = UtilityLand(siteGrid);
                 result.Electricity = UtilityElectricity();
-                result.Water = UtilityWater(); // 공과금이 먼저라 오늘 탈주할 알바도 수도 낸다
+                result.Water = UtilityWater(staffService); // 공과금이 먼저라 오늘 탈주할 알바도 수도 낸다
             }
             var interest = Mathf.CeilToInt(arrears * economy.ArrearsInterest);
             var utilityCharge = arrears + interest + result.UtilityToday;
@@ -342,14 +333,14 @@ namespace APC.Economy
             var interval = economy.UtilityIntervalDays;
             result.NextUtilityDays = interval - Day % interval;
             var staffLeft = result.GoBankrupt || staff == null ? 0 : staff.Workers.Count; // 미납 알바도 남는다 (M44-2)
-            result.NextUtilityAmount = UtilityLand() + UtilityElectricity() + staffLeft * economy.WaterPerStaff;
+            result.NextUtilityAmount = UtilityLand(siteGrid) + UtilityElectricity() + staffLeft * economy.WaterPerStaff;
             if (result.Arrears > 0)
                 result.DaysToBankrupt = (economy.BankruptMisses - result.Misses - 1) * interval + result.NextUtilityDays;
             return result;
         }
 
-        static int UtilityLand()
-            => Site.SiteGrid.Instance != null ? Site.SiteGrid.Instance.OpenedCells.Count * GameManager.Instance.Database.Economy.LandTaxPerCell : 0;
+        static int UtilityLand(Site.SiteGrid siteGrid)
+            => siteGrid != null ? siteGrid.OpenedCells.Count * GameManager.Instance.Database.Economy.LandTaxPerCell : 0;
 
         static int UtilityElectricity()
         {
@@ -359,11 +350,11 @@ namespace APC.Economy
             return tiles * economy.ElectricityPerBeltTile;
         }
 
-        static int UtilityWater()
-            => StaffService.Instance != null ? StaffService.Instance.Workers.Count * GameManager.Instance.Database.Economy.WaterPerStaff : 0;
+        static int UtilityWater(StaffService staffService)
+            => staffService != null ? staffService.Workers.Count * GameManager.Instance.Database.Economy.WaterPerStaff : 0;
 
         /// <summary>현재 부지 · 벨트 · 알바 기준 1회 공과금 총액 (오프라인 일평균 공과금 계산용).</summary>
-        public static int EstimateUtilityPerCycle() => UtilityLand() + UtilityElectricity() + UtilityWater();
+        public static int EstimateUtilityPerCycle(Site.SiteGrid siteGrid, StaffService staffService) => UtilityLand(siteGrid) + UtilityElectricity() + UtilityWater(staffService); // R2-5: 부지 · 알바를 인자로
 
         /// <summary>영수증 [확인]: 계산한 대로 지갑 · 알바 · 미납 · 파산을 적용하고 다음 날 오전을 시작한다.</summary>
         public void Confirm()
@@ -372,7 +363,7 @@ namespace APC.Economy
             var result = pending;
             pending = null;
 
-            var staff = StaffService.Instance;
+            var staff = staffService;
             if (staff != null)
             {
                 foreach (var worker in staff.Workers) // 다 받은 알바는 0, 못 받은 알바는 밀린 일급 · 날 수 +1 (M50-11)

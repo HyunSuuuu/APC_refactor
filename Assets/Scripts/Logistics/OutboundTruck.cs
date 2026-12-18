@@ -4,6 +4,7 @@ using DG.Tweening;
 using R3;
 using TMPro;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -13,6 +14,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class OutboundTruck : MonoBehaviour, IPooledTruck
     {
+        [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [SerializeField, Tooltip("상자가 들어가는 위치 (뒷문)")] Transform cargoEntry;
         [SerializeField] TMP_Text orderLabel;
         [SerializeField, Tooltip("모델 갈아 끼우기 · 문 · 바퀴 (M36-2). 상차 트럭 = 무작위 색 × 트럭 단계")] TruckRig rig;
@@ -61,7 +63,7 @@ namespace APC.Logistics
             }
         }
 
-        void Start() => Cameras.CameraRig.HideWhenZoomedOut(Bubble.Canvas, this); // 줌아웃하면 주문 말풍선 숨김 (2026-11-30)
+        void Start() { if (cameraRig != null) cameraRig.HideWhenZoomedOut(Bubble.Canvas, this); } // 줌아웃하면 주문 말풍선 숨김 (2026-11-30)
 
         void OnDestroy() => orderSubscription?.Dispose();
 

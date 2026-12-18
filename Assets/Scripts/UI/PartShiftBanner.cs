@@ -4,6 +4,7 @@ using R3;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -15,6 +16,7 @@ namespace APC.UI
     /// </summary>
     public sealed class PartShiftBanner : MonoBehaviour
     {
+        [Inject] APC.Economy.PartService partService; // R2-5
         [Header("기존 배너 참조")]
         [SerializeField] RectTransform banner;
         [SerializeField] CanvasGroup group;
@@ -48,8 +50,8 @@ namespace APC.UI
 
         void Start()
         {
-            if (PartService.Instance != null)
-                PartService.Instance.OnShift.Subscribe(_ => Request()).AddTo(this);
+            if (partService != null)
+                partService.OnShift.Subscribe(_ => Request()).AddTo(this);
         }
 
         void Request()
@@ -73,7 +75,7 @@ namespace APC.UI
 
         void Show()
         {
-            var parts = PartService.Instance;
+            var parts = partService;
             if (parts == null) return;
             var toPart = Mathf.Clamp(parts.Part.CurrentValue, 1, PartService.PartsPerDay);
             var fromPart = toPart > 1 ? toPart - 1 : PartService.PartsPerDay;
@@ -99,7 +101,7 @@ namespace APC.UI
             var fromIdx = Mathf.Clamp(fromPart - 1, 0, 2);
             var toIdx = Mathf.Clamp(toPart - 1, 0, 2);
 
-            if (detailLabel != null && (PartService.Instance == null || !PartService.Instance.Tutorial))
+            if (detailLabel != null && (partService == null || !partService.Tutorial))
                 detailLabel.text = $"{PartService.PartName(fromIdx + 1)} → {PartService.PartName(toIdx + 1)}";
 
             // Unity Z 양수 = 반시계 회전 (오전 0° → 오후 +120° → 새벽 +240° → 다음날 오전 +360°)

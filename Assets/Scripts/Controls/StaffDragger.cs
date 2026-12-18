@@ -5,6 +5,7 @@ using APC.Logistics;
 using APC.Staff;
 using UnityEngine;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+using VContainer;
 
 namespace APC.Controls
 {
@@ -18,6 +19,9 @@ namespace APC.Controls
     [DefaultExecutionOrder(-50)] // 조이스틱(같은 프레임 Began)보다 먼저 손가락을 잡는다
     public sealed class StaffDragger : MonoBehaviour
     {
+        [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
+        [Inject] APC.Staff.StaffService staffService; // R2-5
         const int NoPointer = int.MinValue;
         const float PickRadiusPx = 60f; // 알바 화면 위치(가슴 높이)에서 이 반경 안을 누르면 잡는다 `임시`
         const float HoldSeconds = 0.35f; // 꾹 누르기 (2026-12-01 — 화면 이동 · 조이스틱과 겹치지 않게) `임시`
@@ -63,6 +67,7 @@ namespace APC.Controls
         {
             if (instance != null || GameManager.Instance == null) return;
             instance = new GameObject(nameof(StaffDragger)).AddComponent<StaffDragger>();
+            Spawn.Inject(instance.gameObject); // R2-5 (Awake는 주입값을 안 씀)
         }
 
         void OnDestroy()
@@ -95,7 +100,7 @@ namespace APC.Controls
                 if (!APC.UI.StaffInfoSheet.JustClosed(holdWorker))
                 {
                     APC.UI.StaffInfoSheet.Show(holdWorker);
-                    var rig = Cameras.CameraRig.Instance;
+                    var rig = cameraRig;
                     if (rig != null) rig.Watch(holdWorker.transform); // 시트 + 카메라가 그 알바를 따라감
                 }
                 CancelHold();
@@ -226,10 +231,10 @@ namespace APC.Controls
         static readonly Color FullColor = new(1f, 0.35f, 0.3f, 0.95f);
 
         /// <summary>지금 파트(사무실 전이면 오전)에 그 직무 빈자리가 있는가.</summary>
-        static bool HasSlotNow(StaffRole role)
+        bool HasSlotNow(StaffRole role)
         {
-            var part = APC.Economy.PartService.Instance != null ? Mathf.Max(1, APC.Economy.PartService.Instance.Part.CurrentValue) : 1;
-            return StaffService.Instance.HasSlot(role, part);
+            var part = partService != null ? Mathf.Max(1, partService.Part.CurrentValue) : 1;
+            return staffService.HasSlot(role, part);
         }
 
         /// <summary>끄는 동안: 지금 놓으면 일할 작업 존 위면 알바 머리 위에 초록 직무 이름, 아니면 숨김.</summary>
@@ -254,8 +259,8 @@ namespace APC.Controls
         }
 
         /// <summary>주차 지게차 위에 놓으면 열쇠를 받을 수 있는가 (M38-3 → M50-1: 지금 보관 · 상차 알바이고 열쇠가 없고 빈 열쇠가 있을 때).</summary>
-        static bool CanBoardForklift(StaffWorker worker) =>
-            worker != null && StaffWorker.CanHoldKey(worker.Role) && !worker.HasKey && StaffService.Instance.HasFreeForklift;
+        bool CanBoardForklift(StaffWorker worker) =>
+            worker != null && StaffWorker.CanHoldKey(worker.Role) && !worker.HasKey && staffService.HasFreeForklift;
 
         static Sprite RingSprite()
         {
@@ -279,7 +284,7 @@ namespace APC.Controls
 
         void TryBegin()
         {
-            var staff = StaffService.Instance;
+            var staff = staffService;
             if (staff == null) return;
             var camera = Camera.main;
             foreach (var pointer in PointerInput.Active)
@@ -315,7 +320,7 @@ namespace APC.Controls
                 Drop();
                 return;
             }
-            if (Cameras.CameraRig.Instance != null) Cameras.CameraRig.Instance.DragEdgePan(pointer.Position); // 화면 가장자리면 화면을 민다 (2026-12-13 사용자)
+            if (cameraRig != null) cameraRig.DragEdgePan(pointer.Position); // 화면 가장자리면 화면을 민다 (2026-12-13 사용자)
             if (TryGround(pointer.Position, out var ground))
             {
                 lastGround = ground;
@@ -342,15 +347,15 @@ namespace APC.Controls
                 }
                 worker.EndDrag();
                 // 명부와 같은 길로 바꾼다 (명부 갱신 · 빈 지게차 확인). 같은 직무면 그대로 일하러 간다
-                var assigned = board ? StaffService.Instance.ToggleKey(worker)
-                    : role.HasValue && (role.Value == worker.Role || StaffService.Instance.Assign(worker, role.Value));
+                var assigned = board ? staffService.ToggleKey(worker)
+                    : role.HasValue && (role.Value == worker.Role || staffService.Assign(worker, role.Value));
                 if (!assigned) worker.DragTo(startPosition); // 작업 자리가 아니거나 못 바꾸면 제자리로
             }
             dragged = null;
             pointerId = NoPointer;
             HideRing();
             HideDropZones();
-            if (Cameras.CameraRig.Instance != null) Cameras.CameraRig.Instance.EndDragPan();
+            if (cameraRig != null) cameraRig.EndDragPan();
         }
 
         void Cancel()
@@ -358,7 +363,7 @@ namespace APC.Controls
             if (dragged == null) return;
             dragged.DragTo(startPosition);
             dragged.EndDrag();
-            if (Cameras.CameraRig.Instance != null) Cameras.CameraRig.Instance.EndDragPan();
+            if (cameraRig != null) cameraRig.EndDragPan();
             dragged = null;
             pointerId = NoPointer;
             HideRing();

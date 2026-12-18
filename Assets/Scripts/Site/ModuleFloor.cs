@@ -1,5 +1,6 @@
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Site
 {
@@ -11,6 +12,7 @@ namespace APC.Site
     [DisallowMultipleComponent, RequireComponent(typeof(SiteModule))]
     public sealed class ModuleFloor : MonoBehaviour
     {
+        [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         public const string ArtName = "FloorArt";
 
         [SerializeField, Min(0.1f), Tooltip("타일 한 변 (m). 모듈 칸 10m = 5 × 5장")] float tileSize = 2f;
@@ -45,7 +47,7 @@ namespace APC.Site
         void Start()
         {
             if (FarByBackground) return;
-            var rig = Cameras.CameraRig.Instance;
+            var rig = cameraRig;
             var art = transform.Find(ArtName);
             if (rig == null || art == null || !art.gameObject.activeSelf) return; // 방은 FloorArt를 끄고 RoomFloor를 쓴다
             var groups = new System.Collections.Generic.Dictionary<Material, System.Collections.Generic.List<CombineInstance>>();

@@ -4,6 +4,7 @@ using R3;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -14,6 +15,7 @@ namespace APC.UI
     /// </summary>
     public sealed class UpgradePanel : MonoBehaviour
     {
+        [Inject] APC.UI.ContractPopup contractPopup; // R2-5
         [System.Serializable]
         struct Row
         {
@@ -104,7 +106,7 @@ namespace APC.UI
         void RefreshTrucks(GameManager gm)
         {
             while (truckRows.Count < 3) truckRows.Add(MakeTruckRow(truckRows.Count));
-            var phone = ContractPopup.Instance != null && ContractPopup.Instance.OpenedDesk == ContractPopup.Desk.Phone;
+            var phone = contractPopup != null && contractPopup.OpenedDesk == ContractPopup.Desk.Phone;
             var u = gm.Upgrades;
             var config = gm.Database.Logistics;
             var brown = gm.Database.Companies[0];

@@ -5,6 +5,7 @@ using DG.Tweening;
 using R3;
 using TMPro;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -32,6 +33,8 @@ namespace APC.Logistics
     /// </summary>
     public sealed class SharedStorage : MonoBehaviour, IBeltStart, IBeltEnd, IOverflowStorage
     {
+        [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
+        [Inject] Warehouse warehouse; // R2-5
         [SerializeField] StorageKind kind = StorageKind.Pallet;
         [SerializeField, Tooltip("분류대(Sorted)가 받는 색 품목 (M24-2). 다른 종류는 비워 둔다")] ItemDefinition item;
         [SerializeField] Transform pileRoot;
@@ -156,7 +159,7 @@ namespace APC.Logistics
             if (kind == StorageKind.Scan) pile.VisibleMax = config.ScanTableVisibleMax; // 한 줄 탑이 너무 높아지지 않게 (2026-12-13 사용자)
             if (visibleMax > 0) pile.VisibleMax = visibleMax;
             count.Subscribe(n => countLabel.text = $"{n}/{capacity}").AddTo(this);
-            Cameras.CameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 용량 글자 숨김 (2026-11-30)
+            if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 용량 글자 숨김 (2026-11-30)
             if (!countLabel.TryGetComponent<UI.Billboard>(out var billboard)) return;
             billboard.KeepApart(countLabel);
             billboard.PullToCamera = Shelf.LabelPull; // 높이 쌓인 상자 · 앞에 놓인 선반에 안 가리게 (선반 글자와 같게, 2026-12-14 사용자 — 옛 4m)
@@ -399,9 +402,9 @@ namespace APC.Logistics
         /// 새 지역 조건 (M45-5): 지역이 열렸고(회사 해금 레벨) · 그 색 선반 · 그 색 상차 칸(`OutboundBay.HasBayFor`, 2026-12-11)이 있고 · 분류 모듈이 있어야. 첫 지역(갈색, 해금 Lv.1)만 분류 모듈 없이.
         /// 들어올 색이 하나도 없으면 첫 회사 색.
         /// </summary>
-        public static ItemDefinition PickInboundItem()
+        public static ItemDefinition PickInboundItem(Warehouse warehouse) // R2-5: 창고를 인자로
         {
-            CollectScanColors(ScanColors);
+            CollectScanColors(ScanColors, warehouse);
             var level = GameManager.Instance.Level.Level.CurrentValue;
             var sorting = HasSortTable;
             ScanColors.RemoveAll(c => c.UnlockLevel > level || (!sorting && c.UnlockLevel > 1) || !OutboundBay.HasBayFor(c)); // 그 색 상차 칸도 있어야 (2026-12-11)
@@ -411,12 +414,11 @@ namespace APC.Logistics
         }
 
         /// <summary>스캔 결과로 나올 수 있는 색 = 선반이 놓인 색. D 가구는 `Warehouse.LargeOpen`일 때만 (M31-8 — 옛: D 제외, D 전용 트럭).</summary>
-        static void CollectScanColors(List<CompanyDefinition> into)
+        static void CollectScanColors(List<CompanyDefinition> into, Warehouse warehouse)
         {
             into.Clear();
-            var warehouse = Warehouse.Instance;
             if (warehouse == null) return;
-            var largeOpen = Warehouse.LargeOpen;
+            var largeOpen = Warehouse.LargeOpen(warehouse);
             foreach (var company in GameManager.Instance.Database.Companies)
             {
                 if (company == null || (company.IsLarge && !largeOpen) || company.Items.Count == 0) continue;
@@ -431,9 +433,9 @@ namespace APC.Logistics
         /// 보관 알바 예약은 공간에 있는 상자를 예약한 것이라 따로 빼지 않는다 (두 번 빠지지 않게).
         /// </summary>
         /// <param name="station">스캔하는 작업대 — 분류대 빈자리는 그 작업대 모듈 것만 (2026-12-02, 스캔 구역 2개). null = 모든 분류대.</param>
-        public static int ScanRoom(ItemDefinition item, SharedStorage station = null)
+        public int ScanRoom(ItemDefinition item, SharedStorage station = null)
         {
-            var warehouse = Warehouse.Instance;
+            var warehouse = this.warehouse;
             if (warehouse == null) return 0;
             var room = warehouse.GetShelfFreeSpace(item) - Warehouse.CountCarried(item, CargoOrigin.Storage) - Warehouse.CountCarried(item, CargoOrigin.Shelf);
             foreach (var storage in Registered)
@@ -618,12 +620,12 @@ namespace APC.Logistics
         /// − 선반에서 꺼내 들고 있는 상차용 상자 수(회차하면 되돌릴 자리, M17-1).
         /// </summary>
         /// <summary>플레이어는 알바 예약(선반 자리)을 빼지 않는다 — 알바가 잡아 둔 자리 때문에 빈 선반을 두고 '선반 가득'이 떴음 (2026-12-12 사용자). 넘침 여유(1.5배)가 있어 조금 넘쳐도 됨.</summary>
-        static int ShelfAllowanceFor(APC.Interaction.Interactor who, ItemDefinition item)
-            => ShelfAllowance(item) + (who != null && !who.RestrictToTarget ? Warehouse.Instance.GetReservedShelfSpace(item) : 0);
+        int ShelfAllowanceFor(APC.Interaction.Interactor who, ItemDefinition item)
+            => ShelfAllowance(item) + (who != null && !who.RestrictToTarget ? warehouse.GetReservedShelfSpace(item) : 0);
 
-        public static int ShelfAllowance(ItemDefinition item)
+        public int ShelfAllowance(ItemDefinition item)
         {
-            var warehouse = Warehouse.Instance;
+            var warehouse = this.warehouse;
             return warehouse.GetShelfFreeSpace(item) - Warehouse.CountCarried(item, CargoOrigin.Storage) - Warehouse.CountCarried(item, CargoOrigin.Shelf) - warehouse.GetReservedShelfSpace(item);
         }
     }

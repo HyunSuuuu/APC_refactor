@@ -5,6 +5,7 @@ using APC.Site;
 using DG.Tweening;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Staff
 {
@@ -16,6 +17,7 @@ namespace APC.Staff
     /// </summary>
     public sealed class StaffNav : MonoBehaviour
     {
+        APC.Site.SiteGrid siteGrid; // R2-5: 만들 때 넘김 (Awake가 바로 씀)
         internal static StaffNav Shared { get; private set; }
 
         readonly NavCrowd crowd = new();
@@ -35,17 +37,23 @@ namespace APC.Staff
         /// 격자를 돌려준다. 없으면 만든다 (첫 알바 · 첫 생성). 부지(SiteGrid)가 없거나 아직 열린 칸이 없으면 null —
         /// Game 씬은 시작 연출이 끝나야 칸이 열린다 (그 전에 만들면 격자 범위를 못 정해 깨졌다, 2026-11-26).
         /// </summary>
-        internal static StaffNav Ensure()
+        internal static StaffNav Ensure(SiteGrid grid)
         {
-            var grid = SiteGrid.Instance;
-            if (Shared == null && grid != null && grid.OpenedCells.Count > 0) Shared = new GameObject("StaffNav").AddComponent<StaffNav>();
+            if (Shared == null && grid != null && grid.OpenedCells.Count > 0)
+            {
+                var go = new GameObject("StaffNav");
+                go.SetActive(false); // Awake 전에 격자를 넘긴다
+                Shared = go.AddComponent<StaffNav>();
+                Shared.siteGrid = grid;
+                go.SetActive(true);
+            }
             return Shared;
         }
 
         void Awake()
         {
             site = Build();
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             grid.OnUnlocked.Subscribe(id => Schedule(id)).AddTo(this);
             grid.OnMoved.Subscribe(_ => Schedule(null)).AddTo(this);
             Schedule(null); // 시작 직후 해금 팝 연출 중(크기 0)인 모듈은 장애물이 작게 잡힌다 → 연출이 끝난 뒤 한 번 더 전체
@@ -70,7 +78,7 @@ namespace APC.Staff
             return true;
         }
 
-        static SiteNavGrid Build() => new(SiteGrid.Instance, SiteGrid.Instance.transform, GameManager.Instance.Database.NavGrid);
+        SiteNavGrid Build() => new(siteGrid, siteGrid.transform, GameManager.Instance.Database.NavGrid);
 
         void Update() => crowd.Tick(Time.deltaTime);
 
@@ -127,7 +135,7 @@ namespace APC.Staff
         void Rebuild()
         {
             pending = null;
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             changedRooms.Clear();
             foreach (var cell in grid.OpenedCells)
             {

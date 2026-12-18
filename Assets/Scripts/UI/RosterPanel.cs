@@ -6,6 +6,7 @@ using R3;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -19,6 +20,8 @@ namespace APC.UI
     /// </summary>
     public sealed class RosterPanel : MonoBehaviour
     {
+        [Inject] APC.Staff.StaffService staffService; // R2-5
+        [Inject] APC.Economy.PartService partService; // R2-5
         [SerializeField, Tooltip("보관함 · 직군 칸")] RosterColumn[] columns;
         [SerializeField, Tooltip("카드 템플릿 (가로 · 세로 화면이 각자 다른 모양으로 씬에 둔다)")] RosterCard cardTemplate;
         [SerializeField, Tooltip("알바 n/최대")] TMP_Text headerLabel;
@@ -117,12 +120,12 @@ namespace APC.UI
 
         void Start()
         {
-            if (StaffService.Instance != null) StaffService.Instance.OnWorkersChanged.Subscribe(_ => Refresh()).AddTo(this);
+            if (staffService != null) staffService.OnWorkersChanged.Subscribe(_ => Refresh()).AddTo(this);
         }
 
         void OnEnable()
         {
-            var cur = Economy.PartService.Instance != null ? Economy.PartService.Instance.Part.CurrentValue : 1;
+            var cur = partService != null ? partService.Part.CurrentValue : 1;
             selectedPart = cur >= 1 && cur <= 3 ? cur : 1;
             selectedWorker = null;
             inspectingWorker = null;
@@ -204,7 +207,7 @@ namespace APC.UI
             if (card == null || card.Worker == null) return;
             if (!listMode && selectedRole == StaffRole.Forklift) // 열쇠 칸: 누르면 열쇠 주기 · 거두기 (M50-13)
             {
-                StaffService.Instance?.ToggleKey(card.Worker, selectedPart);
+                staffService?.ToggleKey(card.Worker, selectedPart);
                 Refresh();
                 return;
             }
@@ -232,7 +235,7 @@ namespace APC.UI
 
         internal void DropWorkerToRole(StaffWorker worker, StaffRole role)
         {
-            var staff = StaffService.Instance;
+            var staff = staffService;
             if (staff == null || worker == null) return;
             if (role == StaffRole.Forklift) // 열쇠 칸에 놓기 = 열쇠 주기 (직무는 그대로, M50-13)
             {
@@ -255,7 +258,7 @@ namespace APC.UI
 
         void Assign(StaffWorker worker, RosterColumn column)
         {
-            var staff = StaffService.Instance;
+            var staff = staffService;
             if (staff == null) return;
             if (column.IsReserve)
             {
@@ -298,10 +301,10 @@ namespace APC.UI
 
         void ConfirmFire()
         {
-            if (pendingFire != null && StaffService.Instance != null)
+            if (pendingFire != null && staffService != null)
             {
                 if (inspectingWorker == pendingFire) CloseInspect();
-                StaffService.Instance.Fire(pendingFire);
+                staffService.Fire(pendingFire);
             }
             CloseConfirm();
         }
@@ -314,7 +317,7 @@ namespace APC.UI
 
         void Refresh()
         {
-            var staff = StaffService.Instance;
+            var staff = staffService;
             var gm = GameManager.Instance;
             if (staff == null || gm == null) return;
 
@@ -351,7 +354,7 @@ namespace APC.UI
                 if (tab.Role == StaffRole.Forklift)
                     tab.Bind(rules.GetRoleColor(StaffRole.Forklift), staff.CountKeysForPart(selectedPart), staff.KeyCount, true, tab.Role == selectedRole);
                 else
-                    tab.Bind(rules.GetRoleColor(tab.Role), staff.CountRoleForPart(tab.Role, selectedPart), StaffService.SlotCount(tab.Role), staff.IsRoleOpen(tab.Role), tab.Role == selectedRole);
+                    tab.Bind(rules.GetRoleColor(tab.Role), staff.CountRoleForPart(tab.Role, selectedPart), staffService.SlotCount(tab.Role), staff.IsRoleOpen(tab.Role), tab.Role == selectedRole);
             }
 
             var activeColumn = listMode ? ListColumn() : ActiveRoleColumn();
@@ -370,7 +373,7 @@ namespace APC.UI
                     if (!isSelected) continue;
                     if (listMode) col.SetTitle($"알바 목록 <color=#8C6747>({staff.Workers.Count})</color>");
                     else if (col.Role == StaffRole.Forklift) col.SetCount(staff.CountKeysForPart(selectedPart), true, staff.KeyCount);
-                    else col.SetCount(staff.CountRoleForPart(col.Role, selectedPart), staff.IsRoleOpen(col.Role), StaffService.SlotCount(col.Role));
+                    else col.SetCount(staff.CountRoleForPart(col.Role, selectedPart), staff.IsRoleOpen(col.Role), staffService.SlotCount(col.Role));
                     if (activeRoleBar != null) activeRoleBar.color = listMode ? new Color(0.55f, 0.45f, 0.35f) : rules.GetRoleColor(col.Role);
                 }
             }

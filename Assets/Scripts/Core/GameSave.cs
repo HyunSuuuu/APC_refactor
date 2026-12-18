@@ -8,6 +8,7 @@ using APC.Server;
 using APC.Site;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Core
 {
@@ -21,6 +22,10 @@ namespace APC.Core
     /// </summary>
     public sealed class GameSave : MonoBehaviour
     {
+        [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
+        [Inject] APC.Staff.StaffService staffService; // R2-5
+        [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         const int Version = 11; // 11 = 트럭 칸 [상차, 하차] 대수 · 단계 (M56-6, 2026-12-16), 10 = 15레벨 · 10 × 10 (M56-1, 2026-12-16), 9 = 분류 모듈 → 분류 작업대 오브젝트 (M54-1, 2026-12-15), 8 = 모듈 삭제 · 오브젝트화 시작 (M53-2, 2026-12-15), 7 = 최종 스키마 (User · Region · Staff · Module, 2026-12-15), 6 = 사무실 3 × 1 모듈 · 맨 위 행 (M52-3, 2026-12-15), 5 = 인사 담당실 · 사무실 모듈 삭제 (M51-2, 2026-12-14), 4 = 레벨 = 장 · 누적 번 돈 (M46-1) — 옛 세이브는 안 읽고 새로 시작 (사용자)
 
         [SerializeField, Tooltip("끄면 시작할 때 불러오지 않는다 (저장은 그대로)")] bool loadOnStart = true;
@@ -81,9 +86,9 @@ namespace APC.Core
                 LoadStaff(data); // 구역 · 길찾기 다음 (알바는 인사 담당실에서 나옴)
             }
             ready = true;
-            Metrics.Log(MetricEvents.SessionStart, ("level", GameManager.Instance.Level.Level.CurrentValue), ("day", PartService.Instance != null ? PartService.Instance.Day : 0));
-            if (PartService.Instance != null)
-                PartService.Instance.Part.Skip(1).Subscribe(_ => Save(reconnect: true)).AddTo(this); // 파트가 바뀔 때마다 (교대 · 다음 날). 오프라인이면 다시 연결도 시도
+            Metrics.Log(MetricEvents.SessionStart, ("level", GameManager.Instance.Level.Level.CurrentValue), ("day", partService != null ? partService.Day : 0));
+            if (partService != null)
+                partService.Part.Skip(1).Subscribe(_ => Save(reconnect: true)).AddTo(this); // 파트가 바뀔 때마다 (교대 · 다음 날). 오프라인이면 다시 연결도 시도
         }
 
         void OnApplicationPause(bool paused)
@@ -111,7 +116,7 @@ namespace APC.Core
         public System.Threading.Tasks.Task Save(bool reconnect = false, bool sync = false)
         {
             var gm = GameManager.Instance;
-            if (!ready || blocked || DebugBlockSave || gm == null || PartService.Instance == null || PartService.Instance.Part.CurrentValue <= 0) return System.Threading.Tasks.Task.CompletedTask; // 파트 시작 전(튜토리얼 · 시작 연출)은 저장 안 함
+            if (!ready || blocked || DebugBlockSave || gm == null || partService == null || partService.Part.CurrentValue <= 0) return System.Threading.Tasks.Task.CompletedTask; // 파트 시작 전(튜토리얼 · 시작 연출)은 저장 안 함
             if (ServerService.IsOnline) uid = ServerService.Server.UserId ?? uid;
             var data = new SaveDto { user = CaptureUser(gm), staff = CaptureStaff(), modules = CaptureModules() };
             data.region = CaptureRegion(gm, data);
@@ -122,8 +127,8 @@ namespace APC.Core
 
         UserDto CaptureUser(GameManager gm)
         {
-            var part = PartService.Instance.Capture();
-            var expansion = SiteExpansion.Instance;
+            var part = partService.Capture();
+            var expansion = siteExpansion;
             var user = new UserDto
             {
                 id = 1,
@@ -154,7 +159,7 @@ namespace APC.Core
                 candidates = Array.Empty<CandidateDto>(),
                 postDay = -1,
             };
-            var service = Staff.StaffService.Instance;
+            var service = staffService;
             if (service == null) return user;
             (user.posts, user.postDay) = service.SavePosts();
             user.candidates = service.Candidates.Select(c => new CandidateDto
@@ -179,9 +184,9 @@ namespace APC.Core
         };
 
         /// <summary>모듈 자리 + 그 모듈에 놓인 오브젝트.</summary>
-        static ModuleDto[] CaptureModules()
+        ModuleDto[] CaptureModules()
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null) return Array.Empty<ModuleDto>();
             var objects = new Dictionary<string, List<PlacedObjectDto>>();
             foreach (var placed in PlacedObject.All)
@@ -235,9 +240,9 @@ namespace APC.Core
             };
         }
 
-        static StaffDto[] CaptureStaff()
+        StaffDto[] CaptureStaff()
         {
-            var service = Staff.StaffService.Instance;
+            var service = staffService;
             var staff = new List<StaffDto>();
             if (service == null) return staff.ToArray();
             foreach (var w in service.Workers)
@@ -271,18 +276,18 @@ namespace APC.Core
             => new(moveSpeed, strength, accuracy, stressMax) { personalities = personalities ?? Array.Empty<Personality>() };
 
         /// <summary>강화 · 지원자 목록 · 알바(인사 담당실에서 나옴 — Spawn, 근무 파트가 아니면 퇴근 상태).</summary>
-        static void LoadStaff(SaveDto data)
+        void LoadStaff(SaveDto data)
         {
             var user = data.user;
             var upgrades = GameManager.Instance.Upgrades;
             upgrades.Restore(user.strength, user.moveSpeed);
             upgrades.RestoreTrucks(user.truckCounts, user.truckStages);
             UI.TutorialGuide.RestoreGuides(new List<string>(user.guides));
-            var service = Staff.StaffService.Instance;
+            var service = staffService;
             if (service == null) return;
             service.RestorePosts(user.posts, user.postDay); // M50-5
             service.RestoreCandidates(user.candidates.Select(c => new Staff.StaffCandidate(c.role, StatsOf(c.moveSpeed, c.strength, c.accuracy, c.stressMax, c.personalities), c.costume, c.free) { Hired = c.hired }).ToList());
-            var now = PartService.Instance != null ? PartService.Instance.Part.CurrentValue : 0;
+            var now = partService != null ? partService.Part.CurrentValue : 0;
             foreach (var s in data.staff)
             {
                 var worker = service.Spawn(s.role, StatsOf(s.moveSpeed, s.strength, s.accuracy, s.stressMax, s.personalities), s.costume);
@@ -399,8 +404,8 @@ namespace APC.Core
             gm.Wallet.SettleDay(region.cash);
             gm.Level.Restore(region.level, region.xp);
             if (gm.Objects != null) gm.Objects.Import(region.inventory);
-            if (PartService.Instance != null)
-                PartService.Instance.Restore(new PartService.State
+            if (partService != null)
+                partService.Restore(new PartService.State
                 {
                     settled = user.day, part = user.part, remaining = user.remaining, arrears = user.arrears, misses = user.utilityMisses,
                     dayIncome = user.dayIncome, dayTrucks = user.dayTrucks, dayBoxes = user.dayBoxes, lastSettlement = user.lastSettlement, bankrupt = user.bankrupt,
@@ -412,8 +417,8 @@ namespace APC.Core
         /// <summary>장 → 구역 자리 → 오브젝트(지금 것을 지우고 저장대로) → 발판 · 길찾기.</summary>
         void LoadStructure(SaveDto data)
         {
-            var grid = SiteGrid.Instance;
-            var expansion = SiteExpansion.Instance;
+            var grid = siteGrid;
+            var expansion = siteExpansion;
             if (expansion != null) expansion.Restore(data.region.level, data.user.ownedAreas, data.user.forklifts, data.user.padPaid); // 레벨 = 장 (M46-1)
             if (grid == null) return;
             foreach (var m in data.modules) grid.RestoreModule(m.id, new Vector2Int(m.col, m.row), m.yaw, m.placed);

@@ -16,9 +16,12 @@ namespace APC.Core
         readonly ReactiveProperty<int> xp = new(0);
         readonly Subject<int> leveledUp = new();
 
-        public LevelProgress(SiteLayout site)
+        readonly Func<int> dayOf; // 지표 `level_up`의 day (R2-5: 옛 PartService.Instance)
+
+        public LevelProgress(SiteLayout site, Func<int> dayOf = null)
         {
             this.site = site ? site : throw new ArgumentNullException(nameof(site));
+            this.dayOf = dayOf;
         }
 
         public ReadOnlyReactiveProperty<int> Level => level;
@@ -58,7 +61,7 @@ namespace APC.Core
             {
                 level.Value = l;
                 leveledUp.OnNext(l);
-                Server.Metrics.Log(Server.MetricEvents.LevelUp, ("level", l), ("day", Economy.PartService.Instance != null ? Economy.PartService.Instance.Day : 0));
+                Server.Metrics.Log(Server.MetricEvents.LevelUp, ("level", l), ("day", dayOf != null ? dayOf() : 0));
             }
         }
 
@@ -70,11 +73,10 @@ namespace APC.Core
         }
 
         /// <summary>디버그용: 다음 장 조건만큼 벌고 넓힌다 (부지가 없으면 레벨만).</summary>
-        public void LevelUpNow()
+        public void LevelUpNow(Site.SiteExpansion expansion)
         {
             if (IsMax) return;
             AddXp(NextLevelXp - TotalXp);
-            var expansion = Site.SiteExpansion.Instance;
             if (expansion != null) expansion.Expand();
             else ReachLevel(level.Value + 1);
         }

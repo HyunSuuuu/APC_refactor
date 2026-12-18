@@ -37,7 +37,7 @@ namespace APC.UI
 
         void Start()
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null) return;
             grid.OnMoved.Subscribe(_ => ScheduleWallPush()).AddTo(this);
             grid.OnUnlocked.Subscribe(_ => ScheduleWallPush()).AddTo(this);
@@ -120,7 +120,7 @@ namespace APC.UI
         }
 
         /// <summary>벽과 겹치면 안쪽 격자로 옮긴다. 옮겼으면 true. 모듈 밖으로 나가게 되면 그 자리에서 멈춘다.</summary>
-        static bool PushOut(PlacedObject placed, List<Wall> walls)
+        bool PushOut(PlacedObject placed, List<Wall> walls)
         {
             var definition = Catalog.Get(placed.Id);
             var module = placed.GetComponentInParent<SiteModule>();
@@ -201,7 +201,7 @@ namespace APC.UI
         static int frameWallsAt = -1;
 
         /// <summary>definition 모델을 center · yaw에 놓으면 켜진 벽과 겹치나 (TryFindOverlap과 같은 기준). 벽 목록은 프레임마다 한 번 모음.</summary>
-        static bool OverlapsWall(ObjectDefinition definition, Vector3 center, float yaw, out Bounds wall)
+        bool OverlapsWall(ObjectDefinition definition, Vector3 center, float yaw, out Bounds wall)
         {
             wall = default;
             if (definition == null || definition.prefab == null) return false;
@@ -223,7 +223,7 @@ namespace APC.UI
             return TryFindOverlap(world, frameWalls, out wall);
         }
 
-        static Bounds LocalVisual(Transform root)
+        Bounds LocalVisual(Transform root)
         {
             var has = false;
             var result = default(Bounds);
@@ -244,10 +244,10 @@ namespace APC.UI
         }
 
         /// <summary>글자(TMP) · 그림(SpriteRenderer) 표시 — 모델이 아니다. 쓰레기통 머리 위 글자(3.2m)가 방 모서리 벽에 닿아 쓰레기통이 밀리던 것 (2026-12-11).</summary>
-        static bool IsLabel(Renderer r) => r is SpriteRenderer || r.TryGetComponent<TMPro.TMP_Text>(out _);
+        bool IsLabel(Renderer r) => r is SpriteRenderer || r.TryGetComponent<TMPro.TMP_Text>(out _);
 
         /// <summary>모델(렌더러) 범위. 바닥에 붙은 납작한 표시(작업 자리 등) · 글자 · 그림은 뺀다.</summary>
-        static bool TryVisualBounds(PlacedObject placed, out Bounds bounds)
+        bool TryVisualBounds(PlacedObject placed, out Bounds bounds)
         {
             bounds = default;
             var has = false;
@@ -260,7 +260,7 @@ namespace APC.UI
             return has;
         }
 
-        static bool TryFindOverlap(Bounds visual, List<Wall> walls, out Bounds hit)
+        bool TryFindOverlap(Bounds visual, List<Wall> walls, out Bounds hit)
         {
             var best = 0f;
             hit = default;
@@ -286,7 +286,7 @@ namespace APC.UI
 
         static readonly Collider[] curveHits = new Collider[16];
 
-        static bool TouchesCurve(Bounds visual, Collider curve)
+        bool TouchesCurve(Bounds visual, Collider curve)
         {
             var half = visual.extents - new Vector3(WallOverlapEpsilon, 0f, WallOverlapEpsilon);
             var count = Physics.OverlapBoxNonAlloc(visual.center, half, curveHits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
@@ -296,12 +296,12 @@ namespace APC.UI
         }
 
         /// <summary>지금 서 있는 벽: 부지 바깥 벽(SiteWalls.Root) + 열린 모듈의 사무실 방 벽(`Walls`, 켜진 것만).</summary>
-        static List<Wall> WallBounds()
+        List<Wall> WallBounds()
         {
             var result = new List<Wall>();
             var siteWalls = FindFirstObjectByType<SiteWalls>();
             if (siteWalls != null) foreach (var b in siteWalls.PieceBounds) result.Add((b, null)); // 조각은 합쳐져 없을 수 있어 세울 때 잰 상자로 (D1)
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null) return result;
             foreach (var entry in grid.Entries)
             {
@@ -312,7 +312,7 @@ namespace APC.UI
             return result;
         }
 
-        static void AddWalls(Transform root, List<Wall> result)
+        void AddWalls(Transform root, List<Wall> result)
         {
             foreach (var r in root.GetComponentsInChildren<Renderer>())
             {

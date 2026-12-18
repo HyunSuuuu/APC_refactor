@@ -10,6 +10,7 @@ using Unity.AI.Navigation;
 using UnityEngine;
 using UnityEngine.Profiling;
 using Object = UnityEngine.Object;
+using VContainer;
 
 namespace APC.Debugging
 {
@@ -20,6 +21,8 @@ namespace APC.Debugging
     /// </summary>
     public sealed partial class NavBenchmark : MonoBehaviour
     {
+        [Inject] APC.Staff.StaffService staffService; // R2-5
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         NavBenchmarkConfig config;
         NavBenchRecorder recorder;
         SiteNavGrid siteNav;
@@ -59,8 +62,8 @@ namespace APC.Debugging
             speed = staff.GetMoveSpeed(staff.StatMin);
             repathInterval = config.DefaultRepathInterval;
             surface = Object.FindFirstObjectByType<NavMeshSurface>();
-            siteRoot = surface != null ? surface.transform : SiteGrid.Instance.transform; // NavMesh가 굽는 것과 같은 충돌체 묶음
-            siteNav = new SiteNavGrid(SiteGrid.Instance, siteRoot, config.Grid);
+            siteRoot = surface != null ? surface.transform : siteGrid.transform; // NavMesh가 굽는 것과 같은 충돌체 묶음
+            siteNav = new SiteNavGrid(siteGrid, siteRoot, config.Grid);
 
             if (config.Calibrate) yield return Calibrate();
             yield return Steady();

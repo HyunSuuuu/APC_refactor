@@ -1,6 +1,7 @@
 using APC.Interaction;
 using APC.Orders;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -12,6 +13,8 @@ namespace APC.Logistics
     /// </summary>
     public sealed class ShelfZone : CargoZone
     {
+        [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] APC.Orders.OrderService orderService; // R2-5
         [SerializeField] Shelf shelf;
 
         public Shelf Shelf => shelf;
@@ -31,14 +34,14 @@ namespace APC.Logistics
         public override bool HasCargoFor(Interactor who)
         {
             if (shelf.Item == null || !Warehouse.CanHandle(who, shelf.Item)) return false;
-            var orders = OrderService.Instance;
+            var orders = orderService;
             return orders != null && shelf.CountReady > 0 && orders.GetDemand(shelf.Item) + who.Reserved(this, shelf.Item) > 0;
         }
 
         protected override bool CanReceive(Cargo cargo, Interactor who)
             => cargo.Item == shelf.Item
                && (cargo.Origin == CargoOrigin.Storage // 분류대에서 온 상자 — D도 보라 분류대 → 지게차 (M31-8, 옛 M11-8: 트럭 → 랙 바로)
-                   || (cargo.Origin == CargoOrigin.Shelf && !Economy.PartService.OutboundOpen) // 상차 시간이 아니면 꺼낸 상자를 되돌림 (M17-1, GDD 7.6)
+                   || (cargo.Origin == CargoOrigin.Shelf && !Economy.PartService.OutboundOpen(partService)) // 상차 시간이 아니면 꺼낸 상자를 되돌림 (M17-1, GDD 7.6)
                    || (cargo.Origin == CargoOrigin.Shelf && !who.RestrictToTarget && ReferenceEquals(cargo.TakenFrom, shelf)) // 플레이어는 이 선반에서 집은 상자를 되돌려 놓음 (2026-12-02)
                    || (cargo.Origin == CargoOrigin.Unscanned && (!who.RestrictToTarget || !SharedStorage.HasSortTable))) // 플레이어는 분류를 건너뛰고 하차 상자를 바로 (M45-2), 분류 테이블이 없으면 알바도 (M45-3)
                && cargo.State == CargoState.Normal
@@ -77,7 +80,7 @@ namespace APC.Logistics
         {
             cargo = null;
             if (shelf.Item == null || !Warehouse.CanHandle(who, shelf.Item)) return false;
-            var orders = OrderService.Instance;
+            var orders = orderService;
             var demand = orders != null && orders.GetDemand(shelf.Item) + who.Reserved(this, shelf.Item)
                 - CarriedIndex.HeldByPlayer(who, shelf.Item, CargoOrigin.Shelf) > 0; // 플레이어 손 상자도 수요를 채운 것 (2026-12-02)
             if (demand) cargo = shelf.TakeReady(); // 출처는 Shelf 그대로 → 상차 존만 받는다

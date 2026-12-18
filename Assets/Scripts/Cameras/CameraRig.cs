@@ -7,6 +7,7 @@ using R3;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+using VContainer;
 
 namespace APC.Cameras
 {
@@ -28,6 +29,7 @@ namespace APC.Cameras
     [RequireComponent(typeof(Camera))]
     public sealed class CameraRig : MonoBehaviour
     {
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [SerializeField] Transform target;
         Transform watched; // 알바를 탭하면 그 알바를 따라감, 다시 탭하면 플레이어로 (2026-12-16 사용자)
 
@@ -84,23 +86,20 @@ namespace APC.Cameras
         /// <summary>단계만큼 돌린 각도 (도).</summary>
         public static float QuarterYaw => Quarter.Value * 90f;
 
-        /// <summary>Play 중인 메인 카메라 리그. 없으면 null.</summary>
-        public static CameraRig Instance { get; private set; }
-
         /// <summary>줌아웃해서 `LabelHideDistance`보다 멀다 (용량 글자 숨김, 2026-11-30).</summary>
         public ReadOnlyReactiveProperty<bool> ZoomedOut => zoomedOut;
 
         void Awake()
         {
             cam = GetComponent<Camera>();
-            if (Application.isPlaying) Instance = this;
+            if (Application.isPlaying) zoomedOut.Subscribe(far => Visuals.OutlinePasses.GameZoomedOut = far).AddTo(this); // 렌더 콜백(static)에 값만 넘김 (R2-5)
         }
 
         /// <summary>줌아웃하면 끄고 다시 다가가면 켠다 (선반 · 보관함 용량 글자). 꺼진 동안은 글자가 바뀌어도 메시를 다시 만들지 않는다.</summary>
-        public static void HideWhenZoomedOut(Behaviour target, Component owner)
+        public void HideWhenZoomedOut(Behaviour target, Component owner)
         {
-            if (Instance == null || target == null) return;
-            Instance.zoomedOut.Subscribe(far => target.enabled = !far).AddTo(owner);
+            if (target == null) return;
+            zoomedOut.Subscribe(far => target.enabled = !far).AddTo(owner);
         }
 
         void Start()
@@ -151,7 +150,7 @@ namespace APC.Cameras
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Application.isPlaying) Visuals.OutlinePasses.GameZoomedOut = false;
             mode.Dispose();
             zoomedOut.Dispose();
         }
@@ -376,7 +375,7 @@ namespace APC.Cameras
             var up = Vector3.ProjectOnPlane(transform.up, Vector3.up).normalized;
             var move = (right * push.x + up * push.y) * (EdgePanSpeed * distance / config.DefaultDistance * Time.unscaledDeltaTime);
             // 미는 쪽 화면 끝의 바닥 지점이 부지 + 반 칸 밖으로 나가지 않게
-            var grid = Site.SiteGrid.Instance;
+            var grid = siteGrid;
             var edgeScreen = new Vector2(push.x > 0f ? size.x : push.x < 0f ? 0f : pointer.x, push.y > 0f ? size.y : push.y < 0f ? 0f : pointer.y);
             if (grid != null && grid.TryGetOpenRect(out var site) && TryGroundPoint(edgeScreen, out var edge))
             {
@@ -454,7 +453,7 @@ namespace APC.Cameras
         /// </summary>
         void ClampFocusToSite()
         {
-            var grid = Site.SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null || !grid.TryGetOpenRect(out var site)) return;
             var margin = grid.CellSize * 0.5f;
             focus.x = Mathf.Clamp(focus.x, site.xMin - margin, site.xMax + margin);

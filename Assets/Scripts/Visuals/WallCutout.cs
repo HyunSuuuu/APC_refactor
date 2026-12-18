@@ -5,6 +5,7 @@ using APC.Interaction;
 using APC.Site;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Visuals
 {
@@ -17,6 +18,7 @@ namespace APC.Visuals
     /// </summary>
     public sealed class WallCutout : MonoBehaviour
     {
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         const string CutoutKeyword = "_WALL_CUTOUT";
         const string MatCapToonShader = "APC/MatCapToon"; // _WALL_CUTOUT이 multi_compile이라 빌드 변형은 재질 참조 없이도 들어간다
         const int MaxTargets = 8; // WallCutout.hlsl WALL_CUTOUT_MAX와 같아야 한다
@@ -173,7 +175,7 @@ namespace APC.Visuals
         void Start()
         {
             // 구조물은 해금(벽 다시 세움 · 모듈) · 모듈 이동 · 레벨업(공사 울타리) 때만 생긴다 — 모두 그 프레임 안에서 만들어지므로 LateUpdate에서 찾으면 된다
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid != null)
             {
                 grid.OnUnlocked.Subscribe(_ => dirty = true).AddTo(this);

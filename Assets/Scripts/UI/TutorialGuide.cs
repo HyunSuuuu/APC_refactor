@@ -30,6 +30,12 @@ namespace APC.UI
     /// </summary>
     public sealed partial class TutorialGuide : MonoBehaviour
     {
+        [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
+        [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] APC.UI.ContractPopup contractPopup; // R2-5
+        [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
+        [Inject] APC.Staff.StaffService staffService; // R2-5
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] BeltPlacer beltPlacer; // R2-5
         [Inject] Core.GameSave save; // R2-5
         sealed class Step
@@ -42,8 +48,6 @@ namespace APC.UI
             public bool NoSpotlight; // 줌인 강조 없이 화살표 · 배너만 (바로 앞 단계에 이어 하던 일을 끊지 않게)
         }
 
-        public static TutorialGuide Instance { get; private set; }
-
         /// <summary>디버그 메뉴: 시작할 때 튜토리얼을 건너뛴다.</summary>
         public static bool Disabled;
 
@@ -52,7 +56,7 @@ namespace APC.UI
 
         [SerializeField, Tooltip("끄면 튜토리얼 없이 시작")] bool runOnStart = true;
         // 강조(줌인) 시간 · 확대 · 건너뛰는 거리 = ControlsConfig `튜토리얼 강조` (2026-12-13 사용자 — 옛: 이 컴포넌트 씬 값)
-        static Data.ControlsConfig Spot => GameManager.Instance.Database.Controls;
+        Data.ControlsConfig Spot => GameManager.Instance.Database.Controls;
         [SerializeField, Tooltip("반짝이는 칸 색 (알파 = 가장 밝을 때)")] Color glowColor = new(1f, 0.85f, 0.2f, 0.6f);
 
         [Header("하이어라키 참조 — 배너")]
@@ -87,26 +91,23 @@ namespace APC.UI
         public bool Running => stepIndex >= 0;
 
         /// <summary>튜토리얼 · 열림 안내가 화면에 떠 있는가 — 그동안 보관함이 넘쳐도 안 터진다 (StorageOverflow, 2026-12-12 사용자: 수리비가 안내의 돈 계산을 깨지 않게).</summary>
-        public static bool Guiding => Instance != null && (Instance.stepIndex >= 0 || Instance.currentUnlock != null);
+        public bool Guiding => stepIndex >= 0 || currentUnlock != null;
         public int StepIndex => stepIndex;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            Instance = null;
             ReplayFirst = false;
             doneGuides.Clear();
         }
 
         void Awake()
         {
-            Instance = this;
             if (runOnStart && !Disabled) StartSequence.HoldForTutorial(); // 전화를 끊을 때까지 시계 · 트럭 멈춤 (세이브를 이어 하면 Start에서 풂)
         }
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             GuideArrow.TutorialTarget = null;
             if (glowMaterial != null) Destroy(glowMaterial);
         }
@@ -120,7 +121,7 @@ namespace APC.UI
                 tapGround = TapGround();
             }
             if (bannerRoot == null) return;
-            var inPc = ContractPopup.Instance != null && ContractPopup.Instance.IsOpen; // 컴퓨터 단계는 화면 아래에 띄운다 (팝업 머리를 가리지 않게)
+            var inPc = contractPopup != null && contractPopup.IsOpen; // 컴퓨터 단계는 화면 아래에 띄운다 (팝업 머리를 가리지 않게)
             if (IsPortrait() != portrait || inPc != atBottom) ApplyBannerLayout(IsPortrait(), inPc); // 화면 회전
             var show = bannerOn && (spotlighting || inPc || GameManager.Instance.State.CurrentValue != GameState.Popup);
             if (bannerRoot.activeSelf != show) bannerRoot.SetActive(show);
@@ -144,7 +145,7 @@ namespace APC.UI
             var loaded = save != null && save.Loaded;
             if (loaded || Disabled)
             {
-                if (loaded) StartSequence.ReleaseTutorial(); // 세이브를 이어 하면 튜토리얼 없음 (M31-9)
+                if (loaded) StartSequence.ReleaseTutorial(partService); // 세이브를 이어 하면 튜토리얼 없음 (M31-9)
                 yield return RunUnlocks(); // Disabled(디버그) 동안은 열림 안내도 쉰다 — 풀면 시작
                 yield break;
             }
@@ -242,15 +243,15 @@ namespace APC.UI
         void Finish()
         {
             stepIndex = -1;
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid != null && !grid.IsUnlocked(BossId)) grid.Unlock(BossId); // 디버그로 멈춰도 사장실은 있게
             ShowGlow(null);
             ModulePanel.ClearDragHint();
             ObjectPlacer.HintId = null;
             ObjectPlacer.HintRect = null;
-            if (ContractPopup.Instance != null) ContractPopup.Instance.SetTutorialTab(null);
+            if (contractPopup != null) contractPopup.SetTutorialTab(null);
             UnlockCameraButtons();
-            StartSequence.ReleaseTutorial(); // 이제 보통 게임 (파트 시계 · 하차 트럭)
+            StartSequence.ReleaseTutorial(partService); // 이제 보통 게임 (파트 시계 · 하차 트럭)
             GuideArrow.TutorialTarget = null;
             bannerOn = false;
         }
@@ -284,7 +285,7 @@ namespace APC.UI
             GameManager.Instance.ClosePopup(stopTime: false);
         }
 
-        static bool Tapped()
+        bool Tapped()
         {
             var pointer = Pointer.current;
             return pointer != null && pointer.press.wasPressedThisFrame;
@@ -292,7 +293,7 @@ namespace APC.UI
 
         List<Step> CreateSteps()
         {
-            var popup = ContractPopup.Instance;
+            var popup = contractPopup;
             var boxes = PartService.TutorialBoxes;
             var money = new Step { Message = "트럭이 떠나면 돈이 들어와요! (화면을 누르세요)", Done = () => tapped };
             money.Begin = () => money.Message = $"트럭이 떠나면 돈이 들어와요! +₩{GameManager.Instance.Wallet.Cash.CurrentValue:N0} (화면을 누르세요)";
@@ -397,10 +398,10 @@ namespace APC.UI
             Begin = () =>
             {
                 ObjectPlacer.HintRect = spot;
-                ContractPopup.Instance.SetTutorialTab(ContractPopup.Tab.Object);
+                contractPopup.SetTutorialTab(ContractPopup.Tab.Object);
                 GlowRect(spot);
             },
-            Target = () => Placing() || ContractPopup.Instance.IsOpen ? null : DeskPc(ContractPopup.Desk.Phone),
+            Target = () => Placing() || contractPopup.IsOpen ? null : DeskPc(ContractPopup.Desk.Phone),
             NoSpotlight = true, // 전화기 화면에서 이어서 — 줌인이 끊지 않게
             Done = () =>
             {
@@ -412,16 +413,16 @@ namespace APC.UI
         };
 
         /// <summary>주문 전화기 [트럭]에서 첫 트럭(₩0)을 받는다.</summary>
-        static Step TruckStep(string message, Func<bool> done) => new()
+        Step TruckStep(string message, Func<bool> done) => new()
         {
             Message = message,
-            Begin = () => ContractPopup.Instance.SetTutorialTab(ContractPopup.Tab.Truck),
-            Target = () => Placing() || ContractPopup.Instance.IsOpen ? null : DeskPc(ContractPopup.Desk.Phone),
+            Begin = () => contractPopup.SetTutorialTab(ContractPopup.Tab.Truck),
+            Target = () => Placing() || contractPopup.IsOpen ? null : DeskPc(ContractPopup.Desk.Phone),
             NoSpotlight = true,
             Done = done,
         };
 
-        static Rect Grow(Rect r, float by) => Rect.MinMaxRect(r.xMin - by, r.yMin - by, r.xMax + by, r.yMax + by);
+        Rect Grow(Rect r, float by) => Rect.MinMaxRect(r.xMin - by, r.yMin - by, r.xMax + by, r.yMax + by);
 
         void MovePlayer(Vector3 position)
         {
@@ -432,18 +433,18 @@ namespace APC.UI
             if (controller != null) controller.enabled = true;
         }
 
-        static bool Placing() => ObjectPlacer.Instance != null && ObjectPlacer.Instance.IsActive;
+        bool Placing() => objectPlacer != null && objectPlacer.IsActive;
 
         bool BeltPlacing() => beltPlacer != null && beltPlacer.IsActive;
 
         bool Carrying() => player != null && player.Stack != null && player.Stack.Items.Count > 0;
 
-        Vector2Int PlayerCell() => player == null || SiteGrid.Instance == null ? new Vector2Int(-99, -99) : SiteGrid.Instance.WorldToCell(player.transform.position);
+        Vector2Int PlayerCell() => player == null || siteGrid == null ? new Vector2Int(-99, -99) : siteGrid.WorldToCell(player.transform.position);
 
-        static bool Shipped() => OutboundBay.ShippedCount > 0;
+        bool Shipped() => OutboundBay.ShippedCount > 0;
 
         /// <summary>정차한 상차 트럭들에 실린 수.</summary>
-        static int Loaded()
+        int Loaded()
         {
             var n = 0;
             foreach (var bay in OutboundBay.All)
@@ -453,7 +454,7 @@ namespace APC.UI
             return n;
         }
 
-        static Vector3? TapGround()
+        Vector3? TapGround()
         {
             var cam = Camera.main;
             var pointer = Pointer.current;
@@ -471,7 +472,7 @@ namespace APC.UI
                 return;
             }
             var size = GameManager.Instance.Database.Site.CellSize - 0.2f;
-            var center = SiteGrid.Instance.CellCenter(cell.Value);
+            var center = siteGrid.CellCenter(cell.Value);
             GlowRect(new Rect(center.x - size * 0.5f, center.z - size * 0.5f, size, size));
         }
 
@@ -498,18 +499,18 @@ namespace APC.UI
             glow.transform.position = new Vector3(rect.center.x, 0.07f, rect.center.y);
         }
 
-        static Transform DeskPc(ContractPopup.Desk desk) => Find<ContractPC>(pc => pc.Room == desk);
+        Transform DeskPc(ContractPopup.Desk desk) => Find<ContractPC>(pc => pc.Room == desk);
 
-        static int ShelvedCount()
+        int ShelvedCount()
         {
             var n = 0;
             foreach (var shelf in FindObjectsByType<Shelf>(FindObjectsSortMode.None)) n += shelf.Count.CurrentValue;
             return n;
         }
 
-        static bool Built(string id) => SiteGrid.Instance == null || SiteGrid.Instance.IsUnlocked(id);
+        bool Built(string id) => siteGrid == null || siteGrid.IsUnlocked(id);
 
-        static Transform Find<T>(Predicate<T> match) where T : Component
+        Transform Find<T>(Predicate<T> match) where T : Component
         {
             foreach (var c in FindObjectsByType<T>(FindObjectsSortMode.None))
             {
@@ -525,7 +526,7 @@ namespace APC.UI
             bannerOn = true;
         }
 
-        static bool IsPortrait() => ScreenLayout.Portrait; // 화면 방향 플래그 (M21-1)
+        bool IsPortrait() => ScreenLayout.Portrait; // 화면 방향 플래그 (M21-1)
 
         /// <summary>
         /// 가로: 1920×1080 높이 기준, 가운데 고정 너비 1100.

@@ -5,6 +5,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -13,6 +14,7 @@ namespace APC.UI
     /// </summary>
     public sealed class RosterCard : MonoBehaviour, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
+        [Inject] APC.Staff.StaffService staffService; // R2-5
         [SerializeField] Image colorBar;
         [SerializeField] TMP_Text nameLabel;
         [SerializeField, Tooltip("시급")] TMP_Text statsLabel;
@@ -89,7 +91,7 @@ namespace APC.UI
             if (worker.StartsTomorrow && role != null) nameLabel.text += $"  <size=75%><color=#4A7BD0>{APC.Core.GameManager.Instance.Database.AlbaMessage("msg_tomorrow")}</color></size>"; // M50-3 · 16
             if (worker.HasKeyForPart(part) && role != null) nameLabel.text += "  <size=75%><color=#C9A227>열쇠</color></size>"; // M50-13
             if (worker.UnpaidWage > 0) nameLabel.text += $"  <size=75%><color=#E0662B>₩{worker.UnpaidWage:N0} 밀림</color></size>"; // M50-11
-            if (fireButton != null) fireButton.interactable = StaffService.Instance == null || StaffService.Instance.CanFire(worker); // 밀린 일급을 못 내면 회색 (M50-12)
+            if (fireButton != null) fireButton.interactable = staffService == null || staffService.CanFire(worker); // 밀린 일급을 못 내면 회색 (M50-12)
 
             var stats = worker.Stats;
             var forkliftCarry = worker.HasKeyForPart(part) && StaffWorker.CanHoldKey(role) ? $" (지게차 {rules.GetCarry(StaffRole.Forklift, stats.carry)}개)" : ""; // 열쇠 = 힘 × 배수 (M50-1)

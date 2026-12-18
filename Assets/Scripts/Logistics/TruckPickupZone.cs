@@ -16,6 +16,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class TruckPickupZone : CargoZone
     {
+        [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] UI.CashFlyEffect cashFly; // R2-5
         [SerializeField] InboundBay bay;
         CargoPile gold;
@@ -47,7 +48,7 @@ namespace APC.Logistics
             var own = who.Reserved(this, null); // 자기 예약은 남의 것이 아니다
             if (truck == null || truck.Company == null || Dumps(truck) || truck.Available + own <= 0) return false; // 금 · 일반 트럭은 스스로 쏟음 (황금 트럭은 Company 없음)
             var item = truck.Company.Items[0];
-            return who.Forklift && Warehouse.CanHandle(who, item) && Warehouse.Instance.LargeRoom(item) > 0; // D 트럭 = 지게차 알바만 (M11-8)
+            return who.Forklift && Warehouse.CanHandle(who, item) && warehouse.LargeRoom(item) > 0; // D 트럭 = 지게차 알바만 (M11-8)
         }
 
         /// <summary>그 트럭이 스스로 하차 팔레트에 쏟는가 = 일반 · 색 트럭 (금 · D 가구 제외).</summary>
@@ -60,7 +61,7 @@ namespace APC.Logistics
             if (truck == null || truck.Company == null || Dumps(truck) || !truck.HasCargo || !who.Forklift) return false; // 금 · 일반 트럭은 이 존이 쏟음 (황금 트럭은 Company 없음)
             var item = truck.Company.Items[0];
             // 지게차: 하차 칸 공간을 거치지 않고 팔레트 랙(또는 바로 상차)로 (GDD 11.3)
-            if (!Warehouse.CanHandle(who, item) || Warehouse.Instance.LargeRoom(item) <= 0) return false;
+            if (!Warehouse.CanHandle(who, item) || warehouse.LargeRoom(item) <= 0) return false;
             cargo = truck.TakeCargo();
             return cargo != null;
         }

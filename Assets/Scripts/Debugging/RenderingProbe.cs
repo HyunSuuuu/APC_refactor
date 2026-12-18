@@ -107,7 +107,7 @@ namespace APC.Debugging
         /// <summary>에디터 측정과 같은 시점 (CameraRig 비공개 값을 리플렉션으로 — 측정 전용).</summary>
         static void SetMeasureView()
         {
-            var rig = Cameras.CameraRig.Instance;
+            var rig = Core.DebugServices.Get<Cameras.CameraRig>();
             if (rig == null) return;
             const System.Reflection.BindingFlags Flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
             var type = typeof(Cameras.CameraRig);

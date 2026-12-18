@@ -16,9 +16,9 @@ namespace APC.Orders
     /// </summary>
     public sealed class OrderService : MonoBehaviour
     {
+        [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] Contracts.ContractService contractService; // R2-5
-        public static OrderService Instance { get; private set; }
-
         readonly List<Order> orders = new(); // 상차 칸에 붙은 주문
         readonly Dictionary<ItemDefinition, int> reserved = new();
         readonly Subject<Order> removed = new();
@@ -34,23 +34,12 @@ namespace APC.Orders
         /// <summary>출발해서 빠진 주문.</summary>
         public Observable<Order> OnRemoved => removed;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
-
         void Awake()
         {
-            if (Instance != null)
-            {
-                Debug.LogError("[OrderService] 씬에 OrderService가 두 개 있습니다.", this);
-                Destroy(this);
-                return;
-            }
-            Instance = this;
         }
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             removed.Dispose();
         }
 
@@ -60,7 +49,7 @@ namespace APC.Orders
         public bool CanCreateForTruck()
         {
             var contracts = contractService;
-            if (contracts == null || !contracts.HasAnyContract || Warehouse.Instance == null) return false;
+            if (contracts == null || !contracts.HasAnyContract || warehouse == null) return false;
             var upgrades = GameManager.Instance.Upgrades;
             var contracted = contracts.Contracted;
             for (var i = 0; i < contracted.Count; i++) // 1색만 (M45-5) — 한 색 여유가 그 색 싣는 수만큼
@@ -83,7 +72,7 @@ namespace APC.Orders
         public Order CreateForTruck(CompanyDefinition only = null)
         {
             var contracts = contractService;
-            if (contracts == null || !contracts.HasAnyContract || Warehouse.Instance == null) return null;
+            if (contracts == null || !contracts.HasAnyContract || warehouse == null) return null;
 
             var upgrades = GameManager.Instance.Upgrades;
             candidates.Clear();
@@ -110,7 +99,7 @@ namespace APC.Orders
             if (candidates.Count == 0) return null; // 선반에 아직 모자람
             var first = StockBalancer.PickByWeight(candidates);
             var total = first.GetOutboundCapacity(upgrades.LoadStage);
-            if (!firstOrderMade && Economy.PartService.TutorialPhase) total = Mathf.Min(total, Economy.PartService.TutorialBoxes); // 튜토리얼 첫 상차 트럭 8개 (튜토리얼_1 설정)
+            if (!firstOrderMade && Economy.PartService.TutorialPhase(partService)) total = Mathf.Min(total, Economy.PartService.TutorialBoxes); // 튜토리얼 첫 상차 트럭 8개 (튜토리얼_1 설정)
             var lines = new List<OrderLine> { new(first, total) };
             firstOrderMade = true;
 
@@ -170,6 +159,6 @@ namespace APC.Orders
         /// 새 주문에 그 색을 몇 개까지 넣을 수 있나: **선반 재고와 상관없이** 선반이 있는 색이면 주문 수량 전부 (2026-12-02 —
         /// 선반에 있을 때만 트럭이 와서 시스템이 답을 아는 것처럼 보였다). 튜토리얼 첫 주문도 같다 (M46-11 — 트럭을 사면 바로 옴).
         /// </summary>
-        int Free(ItemDefinition item, int total) => Warehouse.Instance.HasShelf(item) ? total : 0;
+        int Free(ItemDefinition item, int total) => warehouse.HasShelf(item) ? total : 0;
     }
 }

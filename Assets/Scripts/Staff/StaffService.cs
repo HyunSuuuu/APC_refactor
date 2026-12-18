@@ -5,6 +5,7 @@ using APC.Site;
 using APC.Economy;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Staff
 {
@@ -39,8 +40,10 @@ namespace APC.Staff
     /// </summary>
     public sealed class StaffService : MonoBehaviour
     {
-        public static StaffService Instance { get; private set; }
-
+        [Inject] APC.Logistics.Warehouse warehouse; // R2-5
+        [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
+        [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [SerializeField] StaffWorker workerPrefab;
 
         readonly List<StaffWorker> workers = new(); // 고용 순서
@@ -99,32 +102,22 @@ namespace APC.Staff
             postDay = day;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
-
         void Awake()
         {
-            if (Instance != null)
-            {
-                Debug.LogError("[StaffService] 씬에 StaffService가 두 개 있습니다.", this);
-                Destroy(this);
-                return;
-            }
-            Instance = this;
         }
 
         void Start()
         {
             RefreshCandidates(); // 새 게임 첫 후보 (튜토리얼 고용용, M50-5). 세이브가 있으면 불러오기가 덮어씀
-            if (PartService.Instance != null)
+            if (partService != null)
             {
-                postDay = PartService.Instance.Day; // 첫 후보를 바로 지우지 않게
-                PartService.Instance.Part.Subscribe(ApplyDuty).AddTo(this); // 근무 파트 교대 (M26-2)
-                PartService.Instance.Part.Subscribe(_ => OnDayChanged(PartService.Instance.Day)).AddTo(this); // 날이 바뀌면 공고 초기화 (M50-5)
+                postDay = partService.Day; // 첫 후보를 바로 지우지 않게
+                partService.Part.Subscribe(ApplyDuty).AddTo(this); // 근무 파트 교대 (M26-2)
+                partService.Part.Subscribe(_ => OnDayChanged(partService.Day)).AddTo(this); // 날이 바뀌면 공고 초기화 (M50-5)
             }
             // 모듈을 놓거나 보관함으로 치우면 자리 수가 바뀐다 → 넘친 알바는 대기 명단 (M50-2)
-            if (SiteGrid.Instance != null) SiteGrid.Instance.OnUnlocked.Subscribe(_ => EnforceSlots()).AddTo(this);
-            if (SiteExpansion.Instance != null) SiteExpansion.Instance.OnShopChanged.Subscribe(_ => EnforceSlots()).AddTo(this);
+            if (siteGrid != null) siteGrid.OnUnlocked.Subscribe(_ => EnforceSlots()).AddTo(this);
+            if (siteExpansion != null) siteExpansion.OnShopChanged.Subscribe(_ => EnforceSlots()).AddTo(this);
         }
 
         // ── 모듈별 알바 자리 (M50-2, 알바 기획서 v1.7 4.2): 파트마다 자리 1명. 일 범위는 같은 직무 존 어디서나 (자리 = 인원 한도) ──
@@ -133,21 +126,21 @@ namespace APC.Staff
         public const string SortStationId = "SortStation";
 
         /// <summary>그 직무의 자리 수 (한 파트). 하차 = 놓인 하차 오브젝트 수(M53-7) · 분류 = 놓인 분류 작업대 수(M54-1) · 보관 = 놓인 선반 수(M53-4) · 상차 = 놓인 상차 오브젝트 수(M53-8). 부지가 없는 씬은 제한 없음.</summary>
-        public static int SlotCount(StaffRole role)
+        public int SlotCount(StaffRole role)
         {
-            if (SiteGrid.Instance == null || GameManager.Instance == null) return int.MaxValue;
+            if (siteGrid == null || GameManager.Instance == null) return int.MaxValue;
             return role switch
             {
                 StaffRole.Unload => Logistics.InboundBay.All.Count, // 놓인 하차 오브젝트 수 (M53-7, 옛 하차 모듈 수)
                 StaffRole.Scan => PlacedObject.CountPlaced(SortStationId), // 분류 작업대 1개 = 1명 (M54-1, 옛: 분류 모듈이 있으면 하차 수 최대 3)
-                StaffRole.Sort => Logistics.Warehouse.Instance != null ? Logistics.Warehouse.Instance.Shelves.Count : 0, // 놓인 선반 수 (M53-4, 옛 보관 모듈 수)
+                StaffRole.Sort => warehouse != null ? warehouse.Shelves.Count : 0, // 놓인 선반 수 (M53-4, 옛 보관 모듈 수)
                 StaffRole.Pick => Logistics.OutboundBay.All.Count, // 놓인 상차 오브젝트 수 (M53-8)
                 _ => 0,
             };
         }
 
         /// <summary>뽑을 수 있는 수 = 알바 자리 수 × 3파트 (대기 명단 포함, M50-4). 부지가 없는 씬은 제한 없음.</summary>
-        public static int HireLimit
+        public int HireLimit
         {
             get
             {
@@ -238,8 +231,8 @@ namespace APC.Staff
 
         void TickArrivals()
         {
-            if (arrivals.Count == 0 || PartService.Instance == null) return;
-            var part = PartService.Instance.Part.CurrentValue;
+            if (arrivals.Count == 0 || partService == null) return;
+            var part = partService.Part.CurrentValue;
             for (var i = 0; i < ArrivalsPerFrame && arrivals.Count > 0; i++)
             {
                 var worker = arrivals.Dequeue();
@@ -271,7 +264,7 @@ namespace APC.Staff
                 // 출근: 사무실 생성 지점에서 다시 나타난다
                 var spawn = StaffSpawnPoint.Current;
                 var position = spawn != null ? spawn.transform.position : transform.position;
-                if (StaffNav.Ensure() is { } nav && nav.TrySnap(position, out var snapped)) position = snapped;
+                if (StaffNav.Ensure(siteGrid) is { } nav && nav.TrySnap(position, out var snapped)) position = snapped;
                 worker.transform.position = position;
             }
             worker.SetOffDuty(!onDuty);
@@ -299,7 +292,6 @@ namespace APC.Staff
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             candidatesChanged.Dispose();
             workersChanged.Dispose();
         }
@@ -363,7 +355,7 @@ namespace APC.Staff
         public bool IsRoleOpen(StaffRole role) => role != StaffRole.Forklift;
 
         /// <summary>열쇠를 줄 수 있는가: 지게차 구역이 있고(치우는 중 아님) 지게차를 한 대라도 샀다.</summary>
-        public bool KeysOpen => ForkliftYard.Open && (SiteExpansion.Instance == null || SiteExpansion.Instance.Forklifts > 0);
+        public bool KeysOpen => ForkliftYard.Open && (siteExpansion == null || siteExpansion.Forklifts > 0);
 
         /// <summary>명부에서 직무 칸에 배치한 횟수 (튜토리얼 '배치' 단계, M35-1 — 옛 StaffDragger.Assigned).</summary>
         public static int Assigned { get; private set; }
@@ -371,7 +363,7 @@ namespace APC.Staff
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetAssigned() => Assigned = 0;
 
-        static int CurrentPart => PartService.Instance != null ? PartService.Instance.Part.CurrentValue : 0;
+        int CurrentPart => partService != null ? partService.Part.CurrentValue : 0;
 
         /// <summary>
         /// 지금 파트의 직무를 바꾼다 (끌어서 배치 StaffDragger · 튜토리얼). 사무실 전(파트 0)이면 세 파트 모두.
@@ -384,7 +376,7 @@ namespace APC.Staff
         }
 
         /// <summary>열쇠 수 = 가진 지게차 대수 (열쇠, 2026-12-10).</summary>
-        public int KeyCount => SiteExpansion.Instance != null ? SiteExpansion.Instance.Forklifts : 0;
+        public int KeyCount => siteExpansion != null ? siteExpansion.Forklifts : 0;
 
         /// <summary>지금 파트에 더 줄 수 있는 열쇠 수 (HUD `n/전체`).</summary>
         public int FreeKeys => Mathf.Max(0, KeyCount - CountKeysForPart(CurrentPart));
@@ -554,7 +546,7 @@ namespace APC.Staff
         {
             var spawn = StaffSpawnPoint.Current;
             var position = spawn != null ? spawn.transform.position : transform.position;
-            var nav = StaffNav.Ensure();
+            var nav = StaffNav.Ensure(siteGrid);
             if (nav == null || !nav.TrySnap(position, out var snapped))
             {
                 Debug.LogWarning("[StaffService] 알바를 놓을 바닥(A* 격자)이 없습니다.", this);
@@ -566,7 +558,7 @@ namespace APC.Staff
             worker.name = $"Staff_{worker.Number}";
             worker.Setup(role, stats, costume);
             worker.PartShare = CurrentPartShare();
-            var parts = PartService.Instance;
+            var parts = partService;
             if (parts != null && parts.Part.CurrentValue > 0 && !parts.Tutorial) // 고용한 파트만 그 직무 (M26-2 → M37 파트별 직무). 대기(Idle)면 원래 보관함
             {
                 for (var p = 1; p <= PartService.PartsPerDay; p++)
@@ -620,9 +612,9 @@ namespace APC.Staff
             workersChanged.OnNext(Unit.Default);
         }
 
-        static float CurrentPartShare()
+        float CurrentPartShare()
         {
-            var parts = PartService.Instance;
+            var parts = partService;
             if (parts == null || !parts.IsRunning || parts.CurrentPartLength <= 0f) return 1f;
             return Mathf.Clamp01(parts.Remaining.CurrentValue / parts.CurrentPartLength);
         }

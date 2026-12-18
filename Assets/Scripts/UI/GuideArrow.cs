@@ -1,6 +1,7 @@
 using APC.Logistics;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -11,6 +12,7 @@ namespace APC.UI
     /// </summary>
     public sealed class GuideArrow : MonoBehaviour
     {
+        [Inject] APC.Logistics.Warehouse siteWarehouse; // R2-5
         [SerializeField] RectTransform arrow;
         [SerializeField] Image image;
         [SerializeField] CarryStack stack;
@@ -108,7 +110,7 @@ namespace APC.UI
                     // 들고 있는 품목 중 가장 가까운, 빈자리 있는 선반
                     Vector3? best = null;
                     var bestDistance = float.MaxValue;
-                    var warehouse = Warehouse.Instance;
+                    var warehouse = siteWarehouse;
                     if (warehouse == null) return null;
                     foreach (var item in stack.Items)
                     {

@@ -16,6 +16,8 @@ namespace APC.Logistics
     /// </summary>
     public sealed class Shelf : MonoBehaviour, IOverflowStorage
     {
+        [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
+        [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] CargoPool cargoPool; // R2-5
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
@@ -129,7 +131,7 @@ namespace APC.Logistics
         void OnDestroy()
         {
             count.Dispose();
-            if (Warehouse.Instance != null) Warehouse.Instance.Unregister(this);
+            if (warehouse != null) warehouse.Unregister(this);
         }
 
         /// <summary>1단계 용량 (랙 1개 = 선반 6 · 팔레트 랙 4, M31-2). 단계 용량은 `CapacityAt`.</summary>
@@ -209,7 +211,7 @@ namespace APC.Logistics
             }
 
             count.Subscribe(n => countLabel.text = $"{n}/{capacity}").AddTo(this);
-            Cameras.CameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 용량 글자 숨김 (2026-11-30)
+            if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 용량 글자 숨김 (2026-11-30)
             if (!countLabel.TryGetComponent<UI.Billboard>(out var billboard)) return;
             billboard.PullToCamera = LabelPull;
             billboard.KeepApart(countLabel);

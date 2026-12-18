@@ -22,10 +22,12 @@ namespace APC.UI
     /// </summary>
     public sealed partial class ObjectPlacer : MonoBehaviour
     {
+        [Inject] APC.UI.ContractPopup contractPopup; // R2-5
+        [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
+        [Inject] APC.Staff.StaffService staffService; // R2-5
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] Core.GameSave save; // R2-5
         [Inject] SettingsPopup settings; // R2-5
-        public static ObjectPlacer Instance { get; private set; }
-
         [SerializeField, Tooltip("위 버튼 줄 · 아래 카드 줄 묶음 (꺼진 채)")] GameObject ui;
         [SerializeField, Tooltip("[구역 배치] → 오브젝트 배치 종료 후 구역 배치 팝업으로")] Button zoneButton;
         [SerializeField] Button undoButton;
@@ -87,7 +89,6 @@ namespace APC.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            Instance = null;
             HintId = null;
             HintRect = null;
         }
@@ -131,7 +132,6 @@ namespace APC.UI
 
         void Awake()
         {
-            Instance = this;
             if (zoneButton != null) zoneButton.onClick.AddListener(() => ConfirmLeave(ToZones));
             closeButton.onClick.AddListener(() => ConfirmLeave(End));
             undoButton.onClick.AddListener(Revert);
@@ -162,7 +162,6 @@ namespace APC.UI
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             inventorySub?.Dispose();
         }
 
@@ -176,7 +175,7 @@ namespace APC.UI
             PlacementLabels.Enter(); // 용량 글자 숨김 (2026-12-15)
             GameManager.Instance.OpenPopup(); // 게임 멈춤 + 이동 · 상호작용 막음
             // 구역 배치 [적용]의 팝 연출(크기 0 → 1)은 멈춘 시간으로 돌아 이 화면에선 크기 0 = 빈 칸으로 보였다 → 멈춘 시간과 상관없이 다시 재생 (M42-2)
-            foreach (var entry in SiteGrid.Instance.Entries)
+            foreach (var entry in siteGrid.Entries)
             {
                 if (entry.instance != null && DOTween.IsTweening(entry.instance.transform)) FacilityPop.Play(entry.instance.transform).SetUpdate(true);
             }
@@ -237,13 +236,13 @@ namespace APC.UI
         void ToZones()
         {
             End();
-            if (ContractPopup.Instance != null) ContractPopup.Instance.OpenPlacement();
+            if (contractPopup != null) contractPopup.OpenPlacement();
         }
 
         /// <summary>그 지점이 든 모듈 칸 (없으면 그 지점 둘레 한 칸) — 카메라가 이 칸을 채운다.</summary>
-        static Bounds ZoneBounds(Vector3 point)
+        Bounds ZoneBounds(Vector3 point)
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             var size = GameManager.Instance.Database.Site.CellSize;
             if (grid != null)
             {

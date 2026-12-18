@@ -13,7 +13,11 @@ namespace APC.Core
         {
             // 상태 서비스 (R2-2): 컨테이너가 만들고 씬이 닫힐 때 Dispose한다. 설정은 루트의 GameDatabase에서
             builder.Register(r => new Wallet(r.Resolve<GameDatabase>().Economy.StartingCash), Lifetime.Scoped);
-            builder.Register(r => new LevelProgress(r.Resolve<GameDatabase>().Site), Lifetime.Scoped);
+            builder.Register(r => new LevelProgress(r.Resolve<GameDatabase>().Site, () =>
+            {
+                var parts = r.Resolve<Economy.PartService>(); // 씬 서비스라 부를 때 꺼냄 (없는 씬 = null)
+                return parts != null ? parts.Day : 0;
+            }), Lifetime.Scoped);
             builder.Register(r => new PlayerUpgrades(r.Resolve<GameDatabase>().Player, r.Resolve<GameDatabase>().Logistics, r.Resolve<Wallet>(), r.Resolve<LevelProgress>()), Lifetime.Scoped);
             builder.Register(r => r.Resolve<GameDatabase>().Objects is { } catalog ? new Site.ObjectInventory(catalog, r.Resolve<Wallet>(), r.Resolve<LevelProgress>()) : null, Lifetime.Scoped);
             Scene<GameManager>(builder);
@@ -39,7 +43,10 @@ namespace APC.Core
             Scene<Site.StartSequence>(builder);
             // 오프라인 수익 (R2-5): 세이브 있는 게임 씬에만 만들어 등록, 아니면 null
             if (Offline.OfflineRewardService.Enabled && Has<GameManager>() && Has<GameSave>())
-                builder.RegisterInstance(Offline.OfflineRewardService.CreateFor(gameObject.scene));
+            {
+                var offline = Offline.OfflineRewardService.CreateFor(gameObject.scene);
+                builder.Register(_ => offline, Lifetime.Scoped);
+            }
             else builder.Register<Offline.OfflineRewardService>(_ => null, Lifetime.Scoped);
 
             // R2-4: 씬의 모든 오브젝트에 한 번 주입(등록은 RegisterInstance라 따로 주입 안 함) + 런타임 생성 통로(Spawn)
@@ -56,7 +63,7 @@ namespace APC.Core
             foreach (var found in FindObjectsByType<T>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None))
             {
                 if (found.gameObject.scene != gameObject.scene) continue;
-                builder.RegisterInstance(found);
+                builder.Register<T>(_ => found, Lifetime.Scoped); // 함수 등록: 서로 [Inject] 필드로 가리켜도 순환 검사에 안 걸림 (주입은 빌드 콜백이 따로)
                 return;
             }
             builder.Register<T>(_ => null, Lifetime.Scoped);

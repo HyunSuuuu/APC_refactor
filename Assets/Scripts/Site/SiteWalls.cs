@@ -3,6 +3,7 @@ using APC.Core;
 using APC.Logistics;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Site
 {
@@ -14,6 +15,7 @@ namespace APC.Site
     /// </summary>
     public sealed class SiteWalls : MonoBehaviour
     {
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         static readonly Vector2Int[] Directions = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
 
         [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("highWall"), Tooltip("직선 벽 조각 (P4 Wall, 길이 1m — 구간 길이만큼 늘림)")] GameObject wall;
@@ -62,7 +64,7 @@ namespace APC.Site
 
         void Start()
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null || wall == null) return;
             ApplyGradient();
             Build();
@@ -117,7 +119,7 @@ namespace APC.Site
             root = new GameObject("Walls").transform;
             root.SetParent(transform, false);
 
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             var cellSize = GameManager.Instance.Database.Site.CellSize;
             var half = cellSize * 0.5f;
             var corners = new Dictionary<Vector2Int, (Vector3 position, Quaternion yaw)>(); // 볼록 모서리 (두 변이 같은 자리를 줌)
@@ -357,14 +359,14 @@ namespace APC.Site
             {
                 if (officeRooms[i].walls == null || (!force && officeCuts[i] == cuts[i])) continue;
                 officeCuts[i] = cuts[i];
-                ShowOfficeWalls(SiteGrid.Instance, officeRooms[i].module, officeRooms[i].walls, cuts[i]);
+                ShowOfficeWalls(siteGrid, officeRooms[i].module, officeRooms[i].walls, cuts[i]);
             }
         }
 
         /// <summary>붙은 방의 맞닿은 두 변은 한 벽으로 본다 — 한쪽 변을 뚫으면 옆 방의 마주 보는 변도 뚫는다 (2026-12-07 사용자).</summary>
         void LinkTouchingSides(int[] cuts)
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null) return;
             var linked = officeLinked; // 원래 컷만 보고 옮김 — 옮긴 것이 다시 번지지 않게
             System.Array.Copy(cuts, linked, cuts.Length);

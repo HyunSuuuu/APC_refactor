@@ -21,6 +21,8 @@ namespace APC.Logistics
     /// </summary>
     public sealed class OutboundBay : MonoBehaviour
     {
+        [Inject] APC.Orders.OrderService orderService; // R2-5
+        [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] UI.CashFlyEffect cashFly; // R2-5
         const float AppearDuration = 0.25f;
 
@@ -179,12 +181,12 @@ namespace APC.Logistics
                 {
                     SyncFleet();
                     ShowQueue();
-                    return Economy.PartService.OutboundOpen && OrderService.Instance != null && (slot = FirstReady()) >= 0
-                        && (order = OrderService.Instance.CreateForTruck(Company)) != null;
+                    return Economy.PartService.OutboundOpen(partService) && orderService != null && (slot = FirstReady()) >= 0
+                        && (order = orderService.CreateForTruck(Company)) != null;
                 });
                 readyAt[slot] = float.MaxValue; // 나감
                 ShowQueue();
-                var orders = OrderService.Instance;
+                var orders = orderService;
 
                 // 로컬 좌표로 움직인다 (확장 모듈이 커지는 중에 나와도 제자리로, InboundBay와 같음)
                 var truck = TruckPool.Get(truckPrefab, transform);
@@ -215,7 +217,7 @@ namespace APC.Logistics
                 // 마지막 상자가 뒷문에 들어갈 때까지 기다렸다가 출발한다. 출발하는 순간 출고 현금 (GDD 7.6).
                 yield return new WaitForSeconds(gm.Database.Carry.FlyDuration);
                 var reward = orders.Complete(order);
-                Economy.PartService.Instance?.CountShipment(order.LoadedCount, reward); // 영수증 집계
+                partService?.CountShipment(order.LoadedCount, reward); // 영수증 집계
                 Pay(gm.Wallet, reward, t.position);
                 if (rig != null) // 문을 닫고 나서 출발
                 {

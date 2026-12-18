@@ -9,6 +9,7 @@ using APC.Site;
 using DG.Tweening;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Staff
 {
@@ -26,6 +27,11 @@ namespace APC.Staff
     [RequireComponent(typeof(Interactor), typeof(CarryStack))]
     public sealed class StaffWorker : MonoBehaviour
     {
+        [Inject] APC.Logistics.Warehouse siteWarehouse; // R2-5
+        [Inject] APC.Orders.OrderService orderService; // R2-5
+        [Inject] APC.Staff.StaffService staffService; // R2-5
+        [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly List<StaffWorker> AllWorkers = new();
         // 대기 위치 후보 · 정렬 기준 재사용 (Park마다 List · 클로저 할당 → 알바 100명 GC, 2026-11-25). 메인 스레드 · 재진입 없음
@@ -209,7 +215,7 @@ namespace APC.Staff
         }
 
         /// <summary>지금 열쇠를 가졌다 (지금 직무가 보관 · 상차이고 지금 파트 열쇠).</summary>
-        public bool HasKey => CanHoldKey(Role) && HasKeyForPart(PartService.Instance != null ? PartService.Instance.Part.CurrentValue : 0);
+        public bool HasKey => CanHoldKey(Role) && HasKeyForPart(partService != null ? partService.Part.CurrentValue : 0);
 
         /// <summary>세이브용 열쇠 비트.</summary>
         internal int KeyParts => keyParts;
@@ -327,7 +333,7 @@ namespace APC.Staff
         {
             PathRequests++;
             destination = point;
-            if (!OnNav && StaffNav.Ensure() is { } nav) crowdId = nav.Register(transform, speed); // 켜질 때 격자가 아직 없었으면 (열린 칸 없음) 지금 등록
+            if (!OnNav && StaffNav.Ensure(siteGrid) is { } nav) crowdId = nav.Register(transform, speed); // 켜질 때 격자가 아직 없었으면 (열린 칸 없음) 지금 등록
             if (!OnNav) return pathFailed = false; // 격자가 아직 없음 — 다음 판단 때 다시
             pathFailed = !StaffNav.Shared.SetPath(crowdId, point, speed);
             return !pathFailed;
@@ -387,7 +393,7 @@ namespace APC.Staff
         void OnEnable()
         {
             AllWorkers.Add(this);
-            var nav = StaffNav.Ensure(); // 첫 알바가 부지 A* 격자를 굽는다
+            var nav = StaffNav.Ensure(siteGrid); // 첫 알바가 부지 A* 격자를 굽는다
             if (nav != null) crowdId = nav.Register(transform, speed);
         }
 
@@ -546,7 +552,7 @@ namespace APC.Staff
         {
             if (Fired) return;
             Fired = true;
-            if (StaffService.Instance != null) StaffService.Instance.Remove(this);
+            if (staffService != null) staffService.Remove(this);
             if (!gameObject.activeSelf) // 퇴근해 꺼진 알바 (M26-2)
             {
                 Destroy(gameObject);
@@ -557,7 +563,7 @@ namespace APC.Staff
 
         void Start()
         {
-            if (SiteGrid.Instance != null) SiteGrid.Instance.OnMoved.Subscribe(_ => Repath()).AddTo(this);
+            if (siteGrid != null) siteGrid.OnMoved.Subscribe(_ => Repath()).AddTo(this);
         }
 
         /// <summary>모듈 재배치 알림 (GDD 4.4). 옮긴 모듈은 팝 연출(크기 0 → 1) 중이라 바로 계산하지 않고, 연출이 끝난 뒤 판단 때 <see cref="ApplyRepath"/>.</summary>
@@ -614,7 +620,7 @@ namespace APC.Staff
             ReleaseAll();
             AllWorkers.Remove(this);
             thinkQueued = thinkTurn = false;
-            if (StaffService.Instance != null && !OffDuty) StaffService.Instance.Remove(this); // 퇴근해 꺼진 알바는 명단에 남는다 (M26-2)
+            if (staffService != null && !OffDuty) staffService.Remove(this); // 퇴근해 꺼진 알바는 명단에 남는다 (M26-2)
         }
 
         /// <summary>
@@ -1110,7 +1116,7 @@ namespace APC.Staff
             var best = ClampInside(target, target.transform.position);
             var bestCrowd = int.MaxValue;
             var bestDistance = float.MaxValue;
-            var site = APC.Site.SiteGrid.Instance;
+            var site = siteGrid;
             foreach (var slot in target.Slots)
             {
                 if (!slot.isActiveAndEnabled) continue;
@@ -1652,9 +1658,9 @@ namespace APC.Staff
                     reservedCount = count;
                     break;
                 }
-                case StorageZone storageZone when Warehouse.Instance != null:
+                case StorageZone storageZone when siteWarehouse != null:
                 {
-                    var warehouse = Warehouse.Instance;
+                    var warehouse = siteWarehouse;
                     storageZone.Storage.PlanForShelves(room, reservedPlan);
                     reservedStorage = storageZone.Storage;
                     foreach (var pair in reservedPlan)
@@ -1665,9 +1671,9 @@ namespace APC.Staff
                     reserved = Reservation.ShelfSpace;
                     break;
                 }
-                case ShelfZone shelfZone when OrderService.Instance != null && shelfZone.Shelf.Item != null:
+                case ShelfZone shelfZone when orderService != null && shelfZone.Shelf.Item != null:
                 {
-                    var orders = OrderService.Instance;
+                    var orders = orderService;
                     var item = shelfZone.Shelf.Item;
                     var count = Mathf.Min(room, orders.GetDemand(item));
                     if (count <= 0) return;
@@ -1707,11 +1713,11 @@ namespace APC.Staff
                         reservedCount--;
                         break;
                     case Reservation.Demand when reservedCount > 0 && items[i].Item == reservedItem:
-                        if (OrderService.Instance != null) OrderService.Instance.Unreserve(reservedItem, 1);
+                        if (orderService != null) orderService.Unreserve(reservedItem, 1);
                         reservedCount--;
                         break;
                     case Reservation.ShelfSpace when items[i].State == CargoState.Normal && items[i].Item != null && reservedPlan.TryGetValue(items[i].Item, out var n) && n > 0:
-                        if (Warehouse.Instance != null) Warehouse.Instance.UnreserveShelfSpace(items[i].Item, 1);
+                        if (siteWarehouse != null) siteWarehouse.UnreserveShelfSpace(items[i].Item, 1);
                         if (reservedStorage != null) reservedStorage.UnreserveBoxes(items[i].Item, 1);
                         reservedPlan[items[i].Item] = n - 1;
                         break;
@@ -1729,7 +1735,7 @@ namespace APC.Staff
                     if (reservedTruck != null) reservedTruck.Unreserve(reservedCount);
                     break;
                 case Reservation.ShelfSpace:
-                    var warehouse = Warehouse.Instance;
+                    var warehouse = siteWarehouse;
                     if (warehouse != null)
                     {
                         foreach (var pair in reservedPlan) warehouse.UnreserveShelfSpace(pair.Key, pair.Value);
@@ -1741,7 +1747,7 @@ namespace APC.Staff
                     reservedPlan.Clear();
                     break;
                 case Reservation.Demand:
-                    if (OrderService.Instance != null) OrderService.Instance.Unreserve(reservedItem, reservedCount);
+                    if (orderService != null) orderService.Unreserve(reservedItem, reservedCount);
                     break;
             }
             reservedTruck = null;

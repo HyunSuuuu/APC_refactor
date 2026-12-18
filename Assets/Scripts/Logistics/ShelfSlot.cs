@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using APC.Data;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -11,6 +12,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class ShelfSlot : MonoBehaviour
     {
+        [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         static readonly List<ShelfSlot> Registered = new();
 
         [SerializeField, Tooltip("이 자리 선반의 품목 (= 구역 색). 비우면 선반을 세우지 않음")] ItemDefinition item;
@@ -39,14 +41,14 @@ namespace APC.Logistics
 
         void Start()
         {
-            if (item == null || Occupant != null || Warehouse.Instance == null) return;
+            if (item == null || Occupant != null || warehouse == null) return;
             var shelf = GetComponentInChildren<Shelf>(true);
             if (shelf == null)
             {
                 Debug.LogWarning($"[ShelfSlot] {name}에 보관함(Shelf)이 없습니다.", this);
                 return;
             }
-            Warehouse.Instance.SetupShelf(this, shelf);
+            warehouse.SetupShelf(this, shelf);
         }
     }
 }

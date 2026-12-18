@@ -32,6 +32,8 @@ namespace APC.Logistics
     /// </summary>
     public sealed class StorageOverflow : MonoBehaviour
     {
+        [Inject] Warehouse warehouse; // R2-5
+        [Inject] APC.UI.TutorialGuide tutorialGuide; // R2-5
         [Inject] CargoPool cargoPool; // R2-5
         const float VanishDelay = 1.6f; // 흩어진 상자가 사라지기 시작할 때 (초)
         const float VanishTime = 0.3f;
@@ -142,7 +144,7 @@ namespace APC.Logistics
             {
                 var before = storage.Stored;
                 var cargo = cargoPool.Spawn(item, CargoState.Normal, null, transform.position + Vector3.up * 2f);
-                if (unsorted) cargo.MarkUnsorted(SharedStorage.PickInboundItem());
+                if (unsorted) cargo.MarkUnsorted(SharedStorage.PickInboundItem(warehouse));
                 if (storage is Shelf s)
                 {
                     cargo.Origin = CargoOrigin.Storage;
@@ -160,7 +162,7 @@ namespace APC.Logistics
             if (capacity <= 0) return; // 고장 중 (용량 0)
             var config = GameManager.Instance.Database.Logistics;
             var stored = storage.Stored;
-            var guiding = UI.TutorialGuide.Guiding; // 안내 중엔 시간 · 확률 판정을 멈춘다 (경고 흔들림은 그대로) — 2026-12-12 사용자
+            var guiding = tutorialGuide != null && tutorialGuide.Guiding; // 안내 중엔 시간 · 확률 판정을 멈춘다 (경고 흔들림은 그대로) — 2026-12-12 사용자
             var limit = storage is Shelf shelf ? shelf.Limit : storage is SharedStorage shared ? shared.Limit : capacity;
             if (limit > capacity)
             {

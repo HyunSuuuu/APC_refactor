@@ -3,6 +3,7 @@ using System.Linq;
 using APC.Core;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Site
 {
@@ -18,6 +19,9 @@ namespace APC.Site
     [DefaultExecutionOrder(-10)]
     public sealed class SiteBackground : MonoBehaviour
     {
+        [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
+        [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Header("장 확장 둘레 (M28-1)")]
         [SerializeField, Tooltip("주차장 바닥 (Module_BgParking_1)")] GameObject parking;
         [SerializeField, Tooltip("가로 직선 도로 (Module_BgRoad_1)")] GameObject road;
@@ -34,10 +38,10 @@ namespace APC.Site
         {
             Rebuild();
             // 하차 · 상차 구역을 옮기면 주차장 바닥도 따라간다
-            if (GameManager.Instance.Database.Site.Stages.Count > 0 && SiteGrid.Instance != null)
-                SiteGrid.Instance.OnMoved.Subscribe(_ => RequestRebuild()).AddTo(this);
-            if (GameManager.Instance.Database.Site.Stages.Count > 0 && SiteGrid.Instance != null)
-                SiteGrid.Instance.OnUnlocked.Subscribe(_ => RequestRebuild()).AddTo(this); // 구역을 지으면 (M28-2 배치)
+            if (GameManager.Instance.Database.Site.Stages.Count > 0 && siteGrid != null)
+                siteGrid.OnMoved.Subscribe(_ => RequestRebuild()).AddTo(this);
+            if (GameManager.Instance.Database.Site.Stages.Count > 0 && siteGrid != null)
+                siteGrid.OnUnlocked.Subscribe(_ => RequestRebuild()).AddTo(this); // 구역을 지으면 (M28-2 배치)
         }
 
         /// <summary>이번 프레임 끝(LateUpdate)에 한 번 다시 깐다. 한 프레임에 여러 번 불러도 한 번.</summary>
@@ -60,7 +64,7 @@ namespace APC.Site
             root = new GameObject("Background").transform;
             root.SetParent(transform, false);
 
-            var expansion = SiteExpansion.Instance;
+            var expansion = siteExpansion;
             if (layout.Stages.Count == 0 || expansion == null || parking == null || road == null || grass == null)
             {
                 foreach (var placement in layout.Background)
@@ -74,7 +78,7 @@ namespace APC.Site
 
             var bounds = layout.StageBounds(expansion.Stage.CurrentValue); // 오른쪽 · 아래로 넓어짐 (M52-4, 2026-12-11 ~ 12-15는 위 · 오른쪽)
             var lots = new System.Collections.Generic.Dictionary<Vector2Int, int>(); // 주차장 칸 → 회전
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             foreach (var entry in grid.Entries)
             {
                 var module = entry.instance;
@@ -139,7 +143,7 @@ namespace APC.Site
             }
             chunks.Clear();
 
-            var rig = Cameras.CameraRig.Instance;
+            var rig = cameraRig;
             if (rig == null) return; // 카메라가 없으면 합친 채로 둔다
             if (!zoomSubscribed)
             {

@@ -23,6 +23,9 @@ namespace APC.UI
     /// </summary>
     public sealed partial class ModulePanel : MonoBehaviour
     {
+        [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
+        [Inject] APC.Staff.StaffService staffService; // R2-5
+        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] Core.GameSave save; // R2-5
         // 칸 지도 범위 = 마지막 장까지 열리는 칸 (M28-2, 5 × 5 — 오른쪽 · 아래로 넓어져 행 1 ~ 5, M52-4). 장이 없으면 옛 6 × 4 (보관함은 독립 패널)
         static RectInt SiteRect
@@ -35,10 +38,10 @@ namespace APC.UI
             }
         }
 
-        static int Columns => SiteRect.xMax - 1;
-        static int MinRow => SiteRect.yMin;
-        static int MaxRow => SiteRect.yMax - 1;
-        static bool HasShop => SiteExpansion.Instance != null && GameManager.Instance.Database.Site.Stages.Count > 0;
+        int Columns => SiteRect.xMax - 1;
+        int MinRow => SiteRect.yMin;
+        int MaxRow => SiteRect.yMax - 1;
+        bool HasShop => siteExpansion != null && GameManager.Instance.Database.Site.Stages.Count > 0;
 
         [SerializeField, Tooltip("칸 템플릿 (꺼진 채). 위치 = (1,1) 칸")] ModuleCell cellTemplate;
         [SerializeField, Tooltip("칸 간격 (px)")] Vector2 cellStep = new(210f, 160f);
@@ -149,12 +152,12 @@ namespace APC.UI
         /// <summary>팝업을 열 때: 지금 부지 배치를 미니맵에 옮겨 둔다.</summary>
         public void Begin()
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null) return;
             Build();
             FlushPending(); // 닫히지 않고 다시 열린 경우에도 저장한 배치는 짓고 시작
             if (shopSub == null && HasShop)
-                shopSub = SiteExpansion.Instance.OnShopChanged.Subscribe(_ => SyncShopInventory());
+                shopSub = siteExpansion.OnShopChanged.Subscribe(_ => SyncShopInventory());
             EnsureCells();
             original.Clear();
             originalYaw.Clear();
@@ -181,7 +184,7 @@ namespace APC.UI
         {
             if (!HasShop || !gameObject.activeInHierarchy) return;
             var changed = false;
-            foreach (var id in SiteExpansion.Instance.Inventory())
+            foreach (var id in siteExpansion.Inventory())
             {
                 if (stagedInventory.Contains(id) || IsPlacing(id)) continue;
                 stagedInventory.Add(id);
@@ -308,7 +311,7 @@ namespace APC.UI
                 if (module != null && module.GetComponentInChildren<Staff.ForkliftYard>(true) != null) yardModule = module;
             }
             if (yardModule == null) return false;
-            Staff.StaffService.Instance?.ReturnAllKeys();
+            staffService?.ReturnAllKeys();
             if (Staff.StaffWorker.CountRiding() == 0) return false; // 탄 알바가 없으면 바로 적용
             Staff.ForkliftYard.Close(yardModule);
 
@@ -339,7 +342,7 @@ namespace APC.UI
             return true;
         }
 
-        static void Restore<TKey, TValue>(Dictionary<TKey, TValue> target, Dictionary<TKey, TValue> source)
+        void Restore<TKey, TValue>(Dictionary<TKey, TValue> target, Dictionary<TKey, TValue> source)
         {
             target.Clear();
             foreach (var pair in source) target[pair.Key] = pair.Value;
@@ -348,7 +351,7 @@ namespace APC.UI
         /// <summary>미니맵 배치를 실제 부지에 적용한다 (바뀐 모듈만 옮겨지거나 돌아감).</summary>
         void Apply()
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null || staged.Count == 0) return;
 
             // 옮기거나 회수하기 전에: 걸친 구간 + 끊기는 구간(M40-6), 위 물건은 처음 하차 팔레트로(모듈과 같이 옮겨짐), 지점 값까지 전액 환불
@@ -399,7 +402,7 @@ namespace APC.UI
             }
 
             grid.ApplyArrangement(arrangement);
-            var shop = SiteExpansion.Instance;
+            var shop = siteExpansion;
             foreach (var pair in placing) // 보관함 구역 짓기 (M28-2)
             {
                 if (grid.Place(pair.Value.id, pair.Key, pair.Value.yaw) && shop != null) shop.NotifyPlaced();
@@ -428,7 +431,7 @@ namespace APC.UI
         bool IsReturnableModule(SiteModule module)
         {
             if (!HasShop || module == null || module.Kind == SiteModule.ModuleKind.Empty) return false;
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             var id = grid != null ? grid.IdOf(module) : null;
             if (string.IsNullOrEmpty(id) || !GameManager.Instance.Database.Site.TryGetPlacement(id, out var placement)) return false;
             return !placement.isStartArea && !placement.IsLinked && (module.Kind != SiteModule.ModuleKind.Fixed || IsLot(module));
@@ -649,7 +652,7 @@ namespace APC.UI
                 selectedInventory = null;
             }
             RenderMarks();
-            RenderPanels(SiteGrid.Instance, GameManager.Instance.Database.Site);
+            RenderPanels(siteGrid, GameManager.Instance.Database.Site);
         }
 
         /// <summary>[취소]: 고르기 해제.</summary>
@@ -710,7 +713,7 @@ namespace APC.UI
         }
 
         /// <summary>돌린 칸 연출 횟수: 180°면 2(90°씩 두 번), 시계 · 반시계 90°면 1.</summary>
-        static int TurnQuarters(int from, int to) => ((to - from) % 360 + 360) % 360 == 180 ? 2 : 1;
+        int TurnQuarters(int from, int to) => ((to - from) % 360 + 360) % 360 == 180 ? 2 : 1;
 
         /// <summary>[보관함]: 배치 예정 칸은 즉시 보관함으로, 이미 지어진 구매 구역은 회수 예약 후 그리드에서 빈 칸으로 표시.</summary>
         void ReturnToInventory()
@@ -726,7 +729,7 @@ namespace APC.UI
                 return;
             }
             if (IsLockedAt(cell) || !staged.TryGetValue(cell, out var module) || !IsReturnableModule(module)) return;
-            var id = SiteGrid.Instance != null ? SiteGrid.Instance.IdOf(module) : null;
+            var id = siteGrid != null ? siteGrid.IdOf(module) : null;
             if (string.IsNullOrEmpty(id)) return;
             stagedReturn.Add(module);
             staged[cell] = null;
@@ -746,7 +749,7 @@ namespace APC.UI
             placing.Clear();
             stagedReturn.Clear();
             stagedInventory.Clear();
-            if (HasShop) stagedInventory.AddRange(SiteExpansion.Instance.Inventory());
+            if (HasShop) stagedInventory.AddRange(siteExpansion.Inventory());
             selected = null;
             selectedInventory = null;
             Render();
@@ -772,12 +775,12 @@ namespace APC.UI
         }
 
         /// <summary>끌 수 있는 모듈: 모두 (M28-2 — 사무실 칸도 따로). 장이 없으면 옛 규칙(보관 · 스캔 · 빈 공간 · 하차장).</summary>
-        static bool CanMove(SiteModule module) => module.Size == Vector2Int.one && (HasShop || module.Kind != SiteModule.ModuleKind.Fixed || IsInbound(module)); // 여러 칸 = 3 × 1 사무실, 못 옮기고 못 돌림 (M52-3)
+        bool CanMove(SiteModule module) => module.Size == Vector2Int.one && (HasShop || module.Kind != SiteModule.ModuleKind.Fixed || IsInbound(module)); // 여러 칸 = 3 × 1 사무실, 못 옮기고 못 돌림 (M52-3)
 
-        static bool IsInbound(SiteModule module) => module != null && module.GetComponentInChildren<InboundBay>(true) != null;
+        bool IsInbound(SiteModule module) => module != null && module.GetComponentInChildren<InboundBay>(true) != null;
 
         /// <summary>트럭이 서는 구역 (하차 · 상차): 트럭 쪽(로컬 −x)이 부지 바깥을 봐야 한다 (M28-2 — 옛: 하차만).</summary>
-        static bool IsLot(SiteModule module) => IsInbound(module) || (HasShop && module != null && module.GetComponentInChildren<OutboundBay>(true) != null);
+        bool IsLot(SiteModule module) => IsInbound(module) || (HasShop && module != null && module.GetComponentInChildren<OutboundBay>(true) != null);
 
         /// <summary>보관함 구역이 그 칸에 놓일 방향: 배치 기본 회전부터 시계 방향으로, 하차 · 상차면 트럭 쪽이 바깥인 첫 방향.</summary>
         bool TryFitNew(string id, Vector2Int cell, out int yaw)
@@ -825,11 +828,11 @@ namespace APC.UI
         bool TruckSideOutside(Vector2Int cell, int yaw)
         {
             var next = cell + TruckSide[yaw / 90 % 4];
-            return HasShop ? !SiteGrid.Instance.IsCellOpen(next) : !siteCells.Contains(next);
+            return HasShop ? !siteGrid.IsCellOpen(next) : !siteCells.Contains(next);
         }
 
         /// <summary>벽으로 둘러싼 방(사장실 · 사무실 · 인사 담당실 · 휴게실)인가 — 판정은 SiteWalls.IsRoom 하나.</summary>
-        static bool IsRoom(SiteModule module) => SiteWalls.IsRoom(module);
+        bool IsRoom(SiteModule module) => SiteWalls.IsRoom(module);
 
         /// <summary>그 칸 · 방향에 놓일 수 있는가: 하차 = 트럭 쪽이 오른쪽(동, 180) 바깥, 상차 = 왼쪽(서, 0) 바깥 (M46-2 엑셀 — 옛: 어느 쪽이든 바깥), 방 = 문 앞 칸이 열린 칸 (부지 밖 · 잠긴 칸 아님).
         /// 2026-12-12 사용자: 문 앞이 다른 방이어도 됨 — 방마다 둘레 복도가 있어 문이 자기 복도로 열린다 (옛 M36-2 D2 '다른 사무실 아님' 삭제).</summary>
@@ -859,7 +862,7 @@ namespace APC.UI
         }
 
         /// <summary>도면 칸 막대: 하차 · 상차 = 트럭 쪽, 사무실 = 문 쪽.</summary>
-        static Vector2Int? SideOf(SiteModule module, int yaw)
+        Vector2Int? SideOf(SiteModule module, int yaw)
             => IsLot(module) ? TruckSide[yaw / 90 % 4] : IsRoom(module) ? DoorSide[yaw / 90 % 4] : null;
 
         void WarnBelts()
@@ -913,7 +916,7 @@ namespace APC.UI
                 .SetLink(gameObject);
         }
 
-        static void KeepTextsUpright(RectTransform rect, TMP_Text[] texts)
+        void KeepTextsUpright(RectTransform rect, TMP_Text[] texts)
         {
             if (rect == null) return;
             var upright = rect.parent != null ? rect.parent.rotation : Quaternion.identity; // 칸이 돌기 전 화면 기준
@@ -951,7 +954,7 @@ namespace APC.UI
         List<ConveyorBelt> BeltsOnMoved()
         {
             var result = new List<ConveyorBelt>();
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             if (grid == null || ConveyorBelt.All.Count == 0) return result;
             var moved = new List<SiteModule>();
             foreach (var pair in staged)
@@ -1002,7 +1005,7 @@ namespace APC.UI
 
         void Render()
         {
-            var grid = SiteGrid.Instance;
+            var grid = siteGrid;
             var layout = GameManager.Instance.Database.Site;
             GetVisibleBounds(out var minCol, out var maxCol, out var minRow, out var maxRow);
             var barThickness = Mathf.Max(truckBarThickness, Mathf.Round(gridSize.x * 0.06f));

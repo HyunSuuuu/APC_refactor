@@ -30,8 +30,6 @@ namespace APC.Site
         [SerializeField, Min(0f), Tooltip("카메라가 새 칸까지 가는 시간 (초)")] float revealFly = 0.8f;
         [SerializeField, Min(0f), Tooltip("새 칸을 보여 주는 시간 (초, 탭하면 바로 돌아옴) `임시`")] float revealHold = 2.5f;
 
-        public static SiteExpansion Instance { get; private set; }
-
         readonly ReactiveProperty<int> stage = new(1);
         SiteGrid grid;
         SiteLayout layout;
@@ -51,9 +49,6 @@ namespace APC.Site
 
         /// <summary>누적 금액 조건이 됐나.</summary>
         public bool EarnedReady => !IsMaxStage && GameManager.Instance.Level.TotalXp >= NextStage.earnedRequired;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
 
         // ── 구역 보관함 (M28-2): 옛 `구역` 탭에서 산 구역 · [배치]에서 뺀 구역 (M55-1 — 사기는 삭제) ──
         readonly HashSet<string> owned = new();
@@ -126,7 +121,6 @@ namespace APC.Site
 
         void Awake()
         {
-            Instance = this;
             grid = GetComponent<SiteGrid>();
             layout = GameManager.Instance.Database.Site;
             foreach (var id in startOwned) owned.Add(id); // 세이브를 불러오면 Restore가 덮음
@@ -134,7 +128,6 @@ namespace APC.Site
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             stage.Dispose();
             shopChanged.Dispose();
         }

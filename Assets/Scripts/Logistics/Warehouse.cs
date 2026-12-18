@@ -4,35 +4,24 @@ using APC.Data;
 using APC.Interaction;
 using DG.Tweening;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
     /// <summary>창고 전체의 선반 목록과 재고 집계. 씬에 하나 둔다.</summary>
     public sealed class Warehouse : MonoBehaviour
     {
-        public static Warehouse Instance { get; private set; }
-
+        [Inject] APC.Orders.OrderService orderService; // R2-5
         readonly List<Shelf> shelves = new();
 
         public IReadOnlyList<Shelf> Shelves => shelves;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
-
         void Awake()
         {
-            if (Instance != null)
-            {
-                Debug.LogError("[Warehouse] 씬에 Warehouse가 두 개 있습니다.", this);
-                Destroy(this);
-                return;
-            }
-            Instance = this;
         }
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
         }
 
         /// <summary>그 품목 선반 중 빈자리가 있고 from에서 가장 가까운 것 (같은 색 선반이 여럿, GDD 7.3). 없으면 null.</summary>
@@ -143,19 +132,16 @@ namespace APC.Logistics
         /// D(가구) 물류가 열렸나: 보라 분류 칸 + 보라 선반이 있을 때 (2026-12-10 사용자, 옛 M31-8: 지게차 구역 + 지게차 1대도).
         /// 열리면 하차 트럭의 미분류 상자가 스캔에서 D로도 정해진다 (D 전용 트럭은 없음).
         /// </summary>
-        public static bool LargeOpen
+        public static bool LargeOpen(Warehouse warehouse) // R2-5: 옛 정적 속성 — 창고를 인자로
         {
-            get
+            if (warehouse == null) return false;
+            foreach (var company in GameManager.Instance.Database.Companies)
             {
-                if (Instance == null) return false;
-                foreach (var company in GameManager.Instance.Database.Companies)
-                {
-                    if (company == null || !company.IsLarge || company.Items.Count == 0) continue;
-                    var item = company.Items[0];
-                    if (Instance.HasShelf(item) && SharedStorage.HasSorted(item)) return true;
-                }
-                return false;
+                if (company == null || !company.IsLarge || company.Items.Count == 0) continue;
+                var item = company.Items[0];
+                if (warehouse.HasShelf(item) && SharedStorage.HasSorted(item)) return true;
             }
+            return false;
         }
 
         /// <summary>그 사람이 그 품목을 다룰 수 있는가: 모두 다룸 (2026-12-10, 사용자 — D도 일반 상자와 같음, 지게차는 적재량만 많음).</summary>
@@ -165,14 +151,14 @@ namespace APC.Logistics
         public int LargeRoom(ItemDefinition item)
         {
             var room = GetShelfFreeSpace(item) - CountCarried(item, CargoOrigin.Truck) - CountCarried(item, CargoOrigin.Shelf); // 꺼내 든 상차용 D는 되돌릴 자리 (M17-1)
-            if (DirectLoad(item)) room = Mathf.Max(room, Orders.OrderService.Instance.GetDemand(item) - CountCarried(item, CargoOrigin.Truck));
+            if (DirectLoad(item)) room = Mathf.Max(room, orderService.GetDemand(item) - CountCarried(item, CargoOrigin.Truck));
             return room;
         }
 
         /// <summary>예외: 팔레트 랙에 D가 없고 상차 트럭이 D를 요구 중 → 하차 트럭에서 꺼낸 D를 랙을 거치지 않고 바로 상차 (GDD 11.3).</summary>
         public bool DirectLoad(ItemDefinition item)
         {
-            var orders = Orders.OrderService.Instance;
+            var orders = orderService;
             return orders != null && GetStock(item) == 0 && orders.GetDemand(item) > 0;
         }
 

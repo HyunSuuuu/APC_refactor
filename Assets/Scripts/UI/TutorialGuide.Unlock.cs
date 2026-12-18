@@ -50,7 +50,7 @@ namespace APC.UI
         /// <summary>지금 열림 안내를 돌리는 중인가 (디버그 메뉴 표시).</summary>
         public string CurrentUnlock => currentUnlock;
 
-        static bool SeenBefore(string id)
+        bool SeenBefore(string id)
         {
             foreach (var key in doneGuides)
             {
@@ -66,9 +66,9 @@ namespace APC.UI
             while (true)
             {
                 yield return wait;
-                if (startStage == int.MaxValue && SiteExpansion.Instance != null)
+                if (startStage == int.MaxValue && siteExpansion != null)
                 {
-                    startStage = SiteExpansion.Instance.Stage.CurrentValue; // 세이브를 불러온 뒤
+                    startStage = siteExpansion.Stage.CurrentValue; // 세이브를 불러온 뒤
                     startLevel = Level();
                 }
                 if (Disabled || GameManager.Instance.State.CurrentValue != GameState.Playing) continue; // 팝업 · 연출 중엔 시작 안 함
@@ -106,8 +106,8 @@ namespace APC.UI
             ShowGlow(null);
             ModulePanel.ClearDragHint();
             ObjectPlacer.HintId = null;
-            if (ContractPopup.Instance != null)
-                ContractPopup.Instance.SetTutorialTab(null);
+            if (contractPopup != null)
+                contractPopup.SetTutorialTab(null);
             UnlockCameraButtons();
             GuideArrow.TutorialTarget = null;
             bannerOn = false;
@@ -118,16 +118,16 @@ namespace APC.UI
             // 목록 순서 = 같이 열릴 때 순서 (튜토리얼_1 `열림 목록` F칸: 넓히기 E10 · E11 → 그 레벨 안내 → E22 알림)
             // E01 상차 트럭 더 사기 · E09 상하차 설비는 뺌 (M46-5 · GDD 18장 99, 2026-12-11 사용자)
             var db = GameManager.Instance.Database;
-            var staff = Staff.StaffService.Instance;
+            var staff = staffService;
             return new List<Unlock>
             {
                 // ── Lv.1 (M48-2) ──
                 new()
                 {
                     Id = "E10", // 저금통 — 넓히기 조건(번 돈)이 된 순간, 장마다 (2번째부터 1단계)
-                    Key = () => SiteExpansion.Instance != null && SiteExpansion.Instance.Pad != null ? "E10@" + SiteExpansion.Instance.Stage.CurrentValue : null,
-                    Opened = () => SiteExpansion.Instance.EarnedReady,
-                    Owned = () => SiteExpansion.Instance.Pad.Paid > 0, // 이미 넣기 시작함 (옛 세이브)
+                    Key = () => siteExpansion != null && siteExpansion.Pad != null ? "E10@" + siteExpansion.Stage.CurrentValue : null,
+                    Opened = () => siteExpansion.EarnedReady,
+                    Owned = () => siteExpansion.Pad.Paid > 0, // 이미 넣기 시작함 (옛 세이브)
                     Steps = () => new List<Step>
                     {
                         TapStep("저금통이 켜졌어요! (화면을 누르세요)", Pad),
@@ -139,9 +139,9 @@ namespace APC.UI
                 new()
                 {
                     Id = "E11", // 넓히기 (레벨 업) — 저금통이 다 차서 장이 오른 직후 (넓히는 연출은 SiteExpansion이 먼저 함)
-                    Key = () => SiteExpansion.Instance != null && SiteExpansion.Instance.Stage.CurrentValue >= 2 ? "E11@" + SiteExpansion.Instance.Stage.CurrentValue : null,
-                    Opened = () => SiteExpansion.Instance != null && SiteExpansion.Instance.Stage.CurrentValue >= 2, // 1장에서 열리면 키 "E11"로 끝나 2장이 짧게 나옴
-                    Owned = () => SiteExpansion.Instance.Stage.CurrentValue <= startStage, // 이번 실행 전에 이미 넓힌 장 (옛 세이브)
+                    Key = () => siteExpansion != null && siteExpansion.Stage.CurrentValue >= 2 ? "E11@" + siteExpansion.Stage.CurrentValue : null,
+                    Opened = () => siteExpansion != null && siteExpansion.Stage.CurrentValue >= 2, // 1장에서 열리면 키 "E11"로 끝나 2장이 짧게 나옴
+                    Owned = () => siteExpansion.Stage.CurrentValue <= startStage, // 이번 실행 전에 이미 넓힌 장 (옛 세이브)
                     Steps = () => new List<Step>
                     {
                         TapStep("땅이 넓어졌어요! (화면을 누르세요)", null),
@@ -227,7 +227,7 @@ namespace APC.UI
                                 Begin = () =>
                                 {
                                     assigned = Staff.StaffService.Assigned;
-                                    ContractPopup.Instance.SetTutorialTab(ContractPopup.Tab.Roster);
+                                    contractPopup.SetTutorialTab(ContractPopup.Tab.Roster);
                                 },
                                 Done = () => Staff.StaffService.Assigned > assigned,
                             },
@@ -271,8 +271,8 @@ namespace APC.UI
                         new()
                         {
                             Message = "옮기는 건 무료예요 — 끌어서 옮기고 [적용] (안 옮기려면 닫기)",
-                            Begin = () => ContractPopup.Instance.SetTutorialTab(null),
-                            Done = () => !ContractPopup.Instance.IsOpen && !Placing(),
+                            Begin = () => contractPopup.SetTutorialTab(null),
+                            Done = () => !contractPopup.IsOpen && !Placing(),
                         },
                     },
                 },
@@ -299,7 +299,7 @@ namespace APC.UI
                         new()
                         {
                             Message = "하차 상자를 임시 보관함에 놓아요",
-                            Begin = () => ContractPopup.Instance.SetTutorialTab(null),
+                            Begin = () => contractPopup.SetTutorialTab(null),
                             Target = () => StorageOf(Logistics.StorageKind.Scan, _ => true),
                             Done = () => StorageOf(Logistics.StorageKind.Scan, s => s.Stored > 0) != null || SortedAny() != null,
                         },
@@ -324,7 +324,7 @@ namespace APC.UI
                         new()
                         {
                             Message = "같은 색만 같이 들어요 — 색 칸의 상자를 그 색 선반에",
-                            Begin = () => ContractPopup.Instance.SetTutorialTab(null),
+                            Begin = () => contractPopup.SetTutorialTab(null),
                             Target = () => Find<Logistics.Shelf>(s => s.Item == Region(1).Items[0]),
                             Done = () => Find<Logistics.Shelf>(s => s.Item == Region(1).Items[0] && s.Count.CurrentValue > 0) != null,
                         },
@@ -347,7 +347,7 @@ namespace APC.UI
                         new()
                         {
                             Message = "올리면 저절로 가요 — 벨트 시작점에 상자를 올려요",
-                            Begin = () => ContractPopup.Instance.SetTutorialTab(null),
+                            Begin = () => contractPopup.SetTutorialTab(null),
                             Target = () => Logistics.ConveyorBelt.All.Count > 0 ? Logistics.ConveyorBelt.All[0].transform : null,
                             Done = () => Logistics.ConveyorBelt.CountOnBelts(_ => true, _ => true) > 0,
                         },
@@ -376,8 +376,8 @@ namespace APC.UI
                         new()
                         {
                             Message = "보기만 하는 물건이에요 — 놓거나 닫아요",
-                            Begin = () => ContractPopup.Instance.SetTutorialTab(null),
-                            Done = () => !ContractPopup.Instance.IsOpen && !Placing(),
+                            Begin = () => contractPopup.SetTutorialTab(null),
+                            Done = () => !contractPopup.IsOpen && !Placing(),
                         },
                     },
                 },
@@ -388,7 +388,7 @@ namespace APC.UI
                 {
                     Id = "E21", // 지게차 (자세히) — M53-4: 지게차 = 주차 자리 오브젝트 1개 = 1대
                     Opened = () => Level() >= ObjectLevel(ForkliftId) && CanGet(ForkliftId),
-                    Owned = () => SiteExpansion.Instance.Forklifts > 0,
+                    Owned = () => siteExpansion.Forklifts > 0,
                     Steps = () => new List<Step>
                     {
                         // M56-8: 지게차는 주문 전화기 [트럭]에서 산다 → 보관함 → 모형 탁자 [배치]에서 놓기
@@ -447,7 +447,7 @@ namespace APC.UI
         };
 
         /// <summary>받침 있으면 a(을 · 이), 없으면 b(를 · 가) — 지역 이름(초록 · 파랑 · 보라)이 바뀌어도 맞게.</summary>
-        static string Josa(string word, string a, string b)
+        string Josa(string word, string a, string b)
         {
             var c = string.IsNullOrEmpty(word) ? ' ' : word[^1];
             return c >= '가' && c <= '힣' && (c - 0xAC00) % 28 != 0 ? a : b;
@@ -456,15 +456,15 @@ namespace APC.UI
         const string ForkliftId = "Forklift"; // 지게차 주차 자리 오브젝트 (M53-4)
         const string SortStationId = Staff.StaffService.SortStationId; // 분류 작업대 오브젝트 (M54-1)
 
-        static bool SortBuilt() => Site.PlacedObject.CountPlaced(SortStationId) > 0;
+        bool SortBuilt() => Site.PlacedObject.CountPlaced(SortStationId) > 0;
 
-        static int ObjectLevel(string id) => GameManager.Instance.Database.Objects.Get(id)?.unlockLevel ?? int.MaxValue;
+        int ObjectLevel(string id) => GameManager.Instance.Database.Objects.Get(id)?.unlockLevel ?? int.MaxValue;
 
-        static int ObjectPrice(string id) => GameManager.Instance.Objects.PriceOf(id); // 다음 1개 값 (M56-4)
+        int ObjectPrice(string id) => GameManager.Instance.Objects.PriceOf(id); // 다음 1개 값 (M56-4)
 
-        static bool ForkliftAssigned()
+        bool ForkliftAssigned()
         {
-            foreach (var w in Staff.StaffService.Instance.Workers)
+            foreach (var w in staffService.Workers)
             {
                 if (w != null && w.HasKey) return true; // 열쇠 (M50-1)
             }
@@ -475,7 +475,7 @@ namespace APC.UI
         /// E22 말풍선: 그 레벨에서 최대 개수 · 단계만 늘어난 것 (예 `보관 +2 · 휴게실 +1 · 선반 +2 · 상차 트럭 3단계`). 없으면 null.
         /// 따로 안내가 있는 것(상차 · 하차 · 지게차 구역 · 분류, 트럭 2단계)은 뺀다.
         /// </summary>
-        static string Gains(int level)
+        string Gains(int level)
         {
             var db = GameManager.Instance.Database;
             var parts = new List<string>();
@@ -500,21 +500,21 @@ namespace APC.UI
 
         const int BeltPrice = 200; // 벨트 몇 m 값쯤 (₩15/m, M56-4) — 실제는 길이마다라 대략 `임시`
 
-        static int Level() => GameManager.Instance.Level.Level.CurrentValue;
+        int Level() => GameManager.Instance.Level.Level.CurrentValue;
 
-        static Data.CompanyDefinition Region(int index) => GameManager.Instance.Database.Companies[index];
+        Data.CompanyDefinition Region(int index) => GameManager.Instance.Database.Companies[index];
 
-        static int ShelfPrice(int index) => ShelfOf(index) is { } d ? GameManager.Instance.Objects.PriceOf(d) : 0;
+        int ShelfPrice(int index) => ShelfOf(index) is { } d ? GameManager.Instance.Objects.PriceOf(d) : 0;
 
-        static int LoadPrice(int index) => LoadOf(index) is { unlockLevel: < int.MaxValue } d ? GameManager.Instance.Objects.PriceOf(d) : int.MaxValue / 2;
+        int LoadPrice(int index) => LoadOf(index) is { unlockLevel: < int.MaxValue } d ? GameManager.Instance.Objects.PriceOf(d) : int.MaxValue / 2;
 
         /// <summary>그 지역 색 선반 (선반 묶음 `Shelf`).</summary>
-        static Data.ObjectDefinition ShelfOf(int index) => ObjectOf(index, o => o.limitGroup == "Shelf");
+        Data.ObjectDefinition ShelfOf(int index) => ObjectOf(index, o => o.limitGroup == "Shelf");
 
         /// <summary>그 지역 색 상차 = 오른쪽 벽 오브젝트 (M53-8 색마다 카드). 없으면 못 여는 값.</summary>
-        static Data.ObjectDefinition LoadOf(int index) => ObjectOf(index, o => o.mount == Data.WallMount.Right) ?? new Data.ObjectDefinition { unlockLevel = int.MaxValue, price = int.MaxValue / 2 };
+        Data.ObjectDefinition LoadOf(int index) => ObjectOf(index, o => o.mount == Data.WallMount.Right) ?? new Data.ObjectDefinition { unlockLevel = int.MaxValue, price = int.MaxValue / 2 };
 
-        static Data.ObjectDefinition ObjectOf(int index, Predicate<Data.ObjectDefinition> match)
+        Data.ObjectDefinition ObjectOf(int index, Predicate<Data.ObjectDefinition> match)
         {
             foreach (var o in GameManager.Instance.Database.Objects.Objects)
             {
@@ -524,9 +524,9 @@ namespace APC.UI
         }
 
         /// <summary>그 지역이 다 갖춰졌나 = 그 색 상차 + 그 색 선반 (옛 세이브 건너뛰기).</summary>
-        static bool RegionReady(int index) => PlacedObject.CountPlaced(LoadOf(index).id) > 0 && Find<Logistics.Shelf>(s => s.Item == Region(index).Items[0]) != null;
+        bool RegionReady(int index) => PlacedObject.CountPlaced(LoadOf(index).id) > 0 && Find<Logistics.Shelf>(s => s.Item == Region(index).Items[0]) != null;
 
-        static bool AllDone(params string[] ids)
+        bool AllDone(params string[] ids)
         {
             foreach (var id in ids)
             {
@@ -536,7 +536,7 @@ namespace APC.UI
         }
 
 
-        static int CheapestDecor()
+        int CheapestDecor()
         {
             var min = int.MaxValue;
             foreach (var o in GameManager.Instance.Database.Objects.Objects)
@@ -546,7 +546,7 @@ namespace APC.UI
             return min;
         }
 
-        static bool DecorPlaced()
+        bool DecorPlaced()
         {
             foreach (var placed in PlacedObject.All)
             {
@@ -556,7 +556,7 @@ namespace APC.UI
             return false;
         }
 
-        static Transform StorageOf(Logistics.StorageKind kind, Predicate<Logistics.SharedStorage> match)
+        Transform StorageOf(Logistics.StorageKind kind, Predicate<Logistics.SharedStorage> match)
         {
             foreach (var s in Logistics.SharedStorage.All)
             {
@@ -565,18 +565,18 @@ namespace APC.UI
             return null;
         }
 
-        static Transform SortedAny() => StorageOf(Logistics.StorageKind.Sorted, s => s.Stored > 0);
+        Transform SortedAny() => StorageOf(Logistics.StorageKind.Sorted, s => s.Stored > 0);
 
         /// <summary>오브젝트 탭을 잠그고 그 오브젝트를 놓는다 (M53-10 — 옛 [구역] 사기 + [배치] 놓기 두 단계).</summary>
-        static bool RestObject(string id) => GameManager.Instance.Database.Objects.Get(id) is { } d && d.zones != Data.ObjectZone.All && (d.zones & Data.ObjectZone.Rest) != 0;
+        bool RestObject(string id) => GameManager.Instance.Database.Objects.Get(id) is { } d && d.zones != Data.ObjectZone.All && (d.zones & Data.ObjectZone.Rest) != 0;
 
-        static Step ObjectTabStep(string message, string id, int count = 1)
+        Step ObjectTabStep(string message, string id, int count = 1)
             => BuyPlaceStep(message, id, RestObject(id) ? ContractPopup.Tab.Rest : ContractPopup.Tab.Object, () => PlacedObject.CountPlaced(id) >= count); // 쉼 오브젝트는 [쉼] 탭 (M56-3 보충)
 
         /// <summary>
         /// 주문 전화기 buyTab에서 사서 → 센터 모형 탁자 [배치]에서 놓기 (M56-13). 보관함에 그 물건이 있으면(시작 세트 · 이미 삼) 화살표 · 탭 잠금이 모형 탁자 [배치]로, 없으면 전화기로.
         /// </summary>
-        static Step BuyPlaceStep(string message, string id, ContractPopup.Tab buyTab, Func<bool> placed)
+        Step BuyPlaceStep(string message, string id, ContractPopup.Tab buyTab, Func<bool> placed)
         {
             ContractPopup.Tab? locked = null;
             return new()
@@ -588,20 +588,20 @@ namespace APC.UI
                 {
                     var stored = InStorage(id);
                     var tab = stored ? ContractPopup.Tab.Module : buyTab;
-                    if (locked != tab) ContractPopup.Instance.SetTutorialTab(locked = tab);
+                    if (locked != tab) contractPopup.SetTutorialTab(locked = tab);
                     return Placing() ? null : DeskPc(stored ? ContractPopup.Desk.Office : ContractPopup.Desk.Phone);
                 },
                 Done = () => !Placing() && placed(),
             };
         }
 
-        static bool InStorage(string id) => id != null && GameManager.Instance.Objects.Count(id, 1) > 0;
+        bool InStorage(string id) => id != null && GameManager.Instance.Objects.Count(id, 1) > 0;
 
         /// <summary>보관함에 있거나(시작 세트 무료) 살 돈이 있다 (M56-13).</summary>
-        static bool CanGet(string id) => InStorage(id) || CashAtLeast(ObjectPrice(id));
+        bool CanGet(string id) => InStorage(id) || CashAtLeast(ObjectPrice(id));
 
         /// <summary>그 지역 색 상차를 사서 오른쪽 벽에 (M53-8).</summary>
-        static Step LoadStep(string message, int region) => ObjectTabStep(message, LoadOf(region).id);
+        Step LoadStep(string message, int region) => ObjectTabStep(message, LoadOf(region).id);
 
         /// <summary>그 지역 선반을 사서 놓는다 (주문 전화기 [물류], M56-3).</summary>
         Step ShelfStep(string message, int region)
@@ -613,9 +613,9 @@ namespace APC.UI
             Message = message,
             Begin = () =>
             {
-                ContractPopup.Instance.SetTutorialTab(null);
-                var boss = SiteGrid.Instance.IsUnlocked(BossId) ? SiteGrid.Instance.WorldToCell(DeskPc(ContractPopup.Desk.Boss)?.position ?? Vector3.zero) : Vector2Int.zero;
-                if (SiteGrid.Instance.TryFindEmptyCell(boss, out var cell)) ShowGlow(cell);
+                contractPopup.SetTutorialTab(null);
+                var boss = siteGrid.IsUnlocked(BossId) ? siteGrid.WorldToCell(DeskPc(ContractPopup.Desk.Boss)?.position ?? Vector3.zero) : Vector2Int.zero;
+                if (siteGrid.TryFindEmptyCell(boss, out var cell)) ShowGlow(cell);
             },
             Target = () => glow != null ? glow.transform : null,
             Done = () =>
@@ -626,21 +626,21 @@ namespace APC.UI
             },
         };
 
-        static Transform Pad() => SiteExpansion.Instance != null && SiteExpansion.Instance.Pad != null ? SiteExpansion.Instance.Pad.transform : null;
+        Transform Pad() => siteExpansion != null && siteExpansion.Pad != null ? siteExpansion.Pad.transform : null;
 
-        static Transform FullRestArea() => Staff.RestArea.Current is { } area ? Find<Staff.RestSeat>(s => s.TrashCount >= area.TrashPerSofa) : null; // 쓰레기 가득인 소파 (M53-6)
+        Transform FullRestArea() => Staff.RestArea.Current is { } area ? Find<Staff.RestSeat>(s => s.TrashCount >= area.TrashPerSofa) : null; // 쓰레기 가득인 소파 (M53-6)
 
-        static Transform UpgradedShelf() => Find<Logistics.Shelf>(s => s.Stage >= 2);
+        Transform UpgradedShelf() => Find<Logistics.Shelf>(s => s.Stage >= 2);
 
-        static bool BossUpgraded()
+        bool BossUpgraded()
         {
             var up = GameManager.Instance.Upgrades;
             return up.CarryStep.CurrentValue > 0 || up.SpeedStep.CurrentValue > 0;
         }
 
-        static Transform NewestWorker()
+        Transform NewestWorker()
         {
-            var workers = Staff.StaffService.Instance != null ? Staff.StaffService.Instance.Workers : null;
+            var workers = staffService != null ? staffService.Workers : null;
             for (var i = (workers?.Count ?? 0) - 1; i >= 0; i--)
                 if (workers[i] != null && workers[i].isActiveAndEnabled) return workers[i].transform; // 직무가 없는 알바는 화면에 없다
             return null;
@@ -648,14 +648,14 @@ namespace APC.UI
 
         // ── 안내 조각 ──
 
-        static bool CashAtLeast(int amount) => GameManager.Instance.Wallet.Cash.CurrentValue >= amount;
+        bool CashAtLeast(int amount) => GameManager.Instance.Wallet.Cash.CurrentValue >= amount;
 
 
         /// <summary>대상을 보여 주고 화면을 누르면 끝 (컴퓨터 탭 잠금을 푼다 — 컴퓨터를 닫고 볼 수 있게). target null = 화살표 없음.</summary>
         Step TapStep(string message, Func<Transform> target) => new()
         {
             Message = message,
-            Begin = () => ContractPopup.Instance.SetTutorialTab(null),
+            Begin = () => contractPopup.SetTutorialTab(null),
             Target = target,
             Done = () => tapped,
         };
@@ -667,9 +667,9 @@ namespace APC.UI
             return new()
             {
                 Message = message,
-                Begin = () => paid = SiteExpansion.Instance.Pad != null ? SiteExpansion.Instance.Pad.Paid : 0,
+                Begin = () => paid = siteExpansion.Pad != null ? siteExpansion.Pad.Paid : 0,
                 Target = Pad,
-                Done = () => SiteExpansion.Instance.Pad == null || SiteExpansion.Instance.Pad.Paid > paid,
+                Done = () => siteExpansion.Pad == null || siteExpansion.Pad.Paid > paid,
             };
         }
 
@@ -677,9 +677,9 @@ namespace APC.UI
         Step DeskStep(string message, ContractPopup.Desk desk, ContractPopup.Tab? tab = null) => new()
         {
             Message = message,
-            Begin = () => ContractPopup.Instance.SetTutorialTab(tab),
+            Begin = () => contractPopup.SetTutorialTab(tab),
             Target = () => DeskPc(desk),
-            Done = () => ContractPopup.Instance.IsOpen && ContractPopup.Instance.OpenedDesk == desk,
+            Done = () => contractPopup.IsOpen && contractPopup.OpenedDesk == desk,
         };
     }
 }
