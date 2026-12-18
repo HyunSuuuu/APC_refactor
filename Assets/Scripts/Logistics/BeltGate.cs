@@ -1,4 +1,5 @@
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -10,6 +11,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class BeltGate : MonoBehaviour
     {
+        [Inject] APC.Characters.PlayerMover playerMover; // R2-5
         const float Along = 0.5f;  // 벨트 방향 반 칸 (m)
         const float Margin = 0.6f; // 벨트 양옆 들어오는 여유 (m)
 
@@ -63,7 +65,7 @@ namespace APC.Logistics
         {
             if (player == null)
             {
-                var mover = FindFirstObjectByType<Characters.PlayerMover>();
+                var mover = playerMover; // R2-5: 옛 FindFirstObjectByType
                 if (mover == null) return;
                 player = mover.GetComponent<CharacterController>();
                 if (player == null) return;

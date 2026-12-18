@@ -15,6 +15,7 @@ namespace APC.Economy
     /// </summary>
     public sealed class PiggyBankView : MonoBehaviour
     {
+        [Inject] APC.Characters.PlayerMover playerMover; // R2-5
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
@@ -88,7 +89,7 @@ namespace APC.Economy
         {
             if (player == null && Time.frameCount % 30 == 0)
             {
-                var mover = FindFirstObjectByType<Characters.PlayerMover>();
+                var mover = playerMover; // R2-5: 옛 FindFirstObjectByType
                 if (mover != null) player = mover.transform;
             }
             var offset = player != null ? player.position - transform.position : Vector3.positiveInfinity;

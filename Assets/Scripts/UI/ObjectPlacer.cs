@@ -22,6 +22,8 @@ namespace APC.UI
     /// </summary>
     public sealed partial class ObjectPlacer : MonoBehaviour
     {
+        [Inject] APC.Site.SiteWalls siteWalls; // R2-5
+        [Inject] APC.UI.LevelUpBanner levelUpBanner; // R2-5
         [Inject] APC.Core.GameManager gameMgr; // R2-5
         [Inject] APC.Site.ObjectInventory inventoryService; // R2-5
         [Inject] APC.Data.GameDatabase gameDatabase; // R2-5
@@ -182,7 +184,7 @@ namespace APC.UI
             {
                 if (entry.instance != null && DOTween.IsTweening(entry.instance.transform)) FacilityPop.Play(entry.instance.transform, gameDatabase.Logistics.FacilityPopDuration).SetUpdate(true);
             }
-            var banner = FindFirstObjectByType<LevelUpBanner>();
+            var banner = levelUpBanner; // R2-5: 옛 FindFirstObjectByType
             if (banner != null) banner.Dismiss();
             hiddenWasActive.Clear();
             foreach (var go in hideWhileActive)

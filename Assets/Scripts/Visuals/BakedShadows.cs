@@ -26,6 +26,7 @@ namespace APC.Visuals
     /// </summary>
     public sealed class BakedShadows : MonoBehaviour
     {
+        [Inject] APC.Site.SiteWalls siteWalls; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
@@ -123,7 +124,7 @@ namespace APC.Visuals
             casters.Clear();
             subMeshes.Clear();
             walls.Clear();
-            var wallsComponent = FindFirstObjectByType<SiteWalls>();
+            var wallsComponent = siteWalls; // R2-5: 옛 FindFirstObjectByType
             var wallRoots = new List<Transform>();
             if (wallsComponent != null && wallsComponent.Root != null) wallRoots.Add(wallsComponent.Root); // SiteWalls는 부지 루트에 붙어 있어 부모 검사로는 전부 걸린다
             // 사무실 방 벽(모듈 `Walls`)도 벽 채널 — 빛은 건물 · 방 한가운데 천장에 있어 벽 그림자가 안쪽으로 지지 않는다 (2026-12-07, 사용자)

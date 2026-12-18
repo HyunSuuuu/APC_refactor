@@ -24,6 +24,7 @@ namespace APC.Site
     [DefaultExecutionOrder(-950)] // GameManager(-1000) 뒤, SiteGrid(0) 앞
     public sealed class StartSequence : MonoBehaviour
     {
+        [Inject] APC.Characters.PlayerMover playerMover; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
@@ -108,7 +109,7 @@ namespace APC.Site
 
         void Start()
         {
-            var mover = FindFirstObjectByType<PlayerMover>();
+            var mover = playerMover; // R2-5: 옛 FindFirstObjectByType
             if (mover != null)
             {
                 player = mover.transform;

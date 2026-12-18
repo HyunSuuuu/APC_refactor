@@ -299,7 +299,7 @@ namespace APC.UI
         List<Wall> WallBounds()
         {
             var result = new List<Wall>();
-            var siteWalls = FindFirstObjectByType<SiteWalls>();
+            var siteWalls = this.siteWalls; // R2-5: 옛 FindFirstObjectByType
             if (siteWalls != null) foreach (var b in siteWalls.PieceBounds) result.Add((b, null)); // 조각은 합쳐져 없을 수 있어 세울 때 잰 상자로 (D1)
             var grid = siteGrid;
             if (grid == null) return result;

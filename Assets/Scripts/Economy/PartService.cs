@@ -82,6 +82,7 @@ namespace APC.Economy
     /// </summary>
     public sealed class PartService : MonoBehaviour
     {
+        [Inject] APC.Visuals.DayLighting dayLighting; // R2-5
         [Inject] APC.Core.Wallet playerWallet; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
@@ -208,7 +209,7 @@ namespace APC.Economy
 
         void Awake()
         {
-            if (FindAnyObjectByType<Visuals.DayLighting>() == null) Spawn.Resolver?.Inject(gameObject.AddComponent<Visuals.DayLighting>()); // R2-5 주입 (Start부터 씀) // 시간대 조명 — 씬에 따로 두면 그쪽 값
+            if (dayLighting == null) Spawn.Resolver?.Inject(gameObject.AddComponent<Visuals.DayLighting>()); // R2-5 주입 (Start부터 씀) // 시간대 조명 — 씬에 따로 두면 그쪽 값
         }
 
         void Start()

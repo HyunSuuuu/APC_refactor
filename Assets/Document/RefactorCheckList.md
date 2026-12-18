@@ -20,6 +20,7 @@
 - **2026-12-18 (12)**: R2-5 진행 중 — **범위 = 전부 (사용자)**: `Instance` 586곳(99파일, GameManager 337 포함) + Find 33곳을 주입으로, `Instance` 삭제. 준비 커밋 `15808ad3`: `Spawn`이 Awake 전에 주입(프리팹을 잠깐 끄고 복제) · 씬 서비스는 `Scene<T>` — 이 씬에 있으면 `RegisterInstance`, 없으면 null 등록 · `GameVertical` · `RenderingTest` · `TycoonTest`에 `GameLifetimeScope`(R2-2부터 `GameManager`가 컨테이너를 요구해서 깨져 있었음) · `DebugServices.Get<T>()`(R2-6 일부). 진행 방식: 서비스 하나씩 — 받는 쪽을 `[Inject]` 필드로, static 함수는 인자로, 에디터 · 디버그는 `DebugServices`, 끝나면 그 `Instance` 삭제 → G2 · G5 → 커밋. 도우미 스크립트 `inst.py`(scratchpad, 사용 보고 · 바꾸기). 다음 = 작은 서비스부터(SettingsPopup · CargoPool · CashFlyEffect · GameSave · BeltPlacer · InboundQueue · ContractService …), GameManager는 마지막
 - **2026-12-18 (13)**: R2-5 1차 · 2차 끝 — 19개 서비스 `Instance` 삭제(아래 R2-5 메모). 3차: `AdService` 루트 등록 · `ServerService.Instance`(바깥 사용 0) 삭제. 남은 것: `GameManager`(342곳, 마지막), 다리 속성, Find 33곳. 도우미 `scan.py`(scratchpad: 사용처 분류 AUTO · STATIC · PLAIN · EDITOR, `apply`로 AUTO 자동 변환)
 - **2026-12-18 (14)**: R2-5 4차 끝 — `GameManager.Instance` 삭제 · 다리 속성 닫음(아래 R2-5 메모). 남은 것: Find 33곳(에디터 · 디버그는 예외 목록), 그다음 R2-6 · R2 완료 확인. MCP 테스트 코드는 `GameManager.Instance` 대신 `FindFirstObjectByType<GameManager>()` · `DebugServices.Get<Wallet/LevelProgress/…>()`
+- **2026-12-18 (15)**: **R2-5 끝** — 5차 Find 13곳 주입, 남긴 Find는 예외 목록(R2-5 메모). 다음 = R2-6 MCP 디버그 통로, 그다음 R2 완료 확인(G1 ~ G6 — G1 · G3은 사람 손)
 - **2026-12-18 (1)**: 계획 작성. 확인 필요 = 아래 6절
 
 ### 2. 정해진 것 (다시 묻지 않는다) `확정` (2026-12-18, 사용자)
@@ -90,7 +91,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 |---|---|---|
 | R0 복사 · 기준선 | 4 | 3 |
 | R1 테스트 · 순수 규칙 | 3 | 3 |
-| R2 VContainer 주입 ① | 6 | 4 |
+| R2 VContainer 주입 ① | 6 | 5 |
 | R3 등록소 · 기능 컴포넌트 ② | 3 | 0 |
 | R4 공간 · 기능 분리 ③ | 4 | 0 |
 | R5 asmdef 층 ⑥ | 2 | 0 |
@@ -102,7 +103,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **10** |
+| **합계** | **49** | **11** |
 
 ---
 
@@ -153,11 +154,12 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 - [x] **R2-4 런타임 생성** — 풀 · 배치 · 알바 생성을 `IObjectResolver.Instantiate` 또는 팩토리로. 풀은 만들 때 한 번만 주입
   - `Core/Spawn.cs`: `Object.Instantiate` 그대로 만든 뒤 컨테이너가 있으면 `InjectGameObject`(Unity 순서 유지 — Awake 뒤 주입, VContainer `Instantiate`는 프리팹을 잠깐 끄는 방식이라 안 씀). 게임 코드 43곳 교체(메시 복사 1곳 제외), `OfflineRewardService` 생성은 `Spawn.Inject`. 풀(`CargoPool` · `TruckPool` · `CashFlyEffect`)은 만들 때만 주입
   - `GameLifetimeScope` 빌드 콜백: `Spawn.Resolver` + 씬 루트 전부 주입. Play: G2 328 · 52 · G5 같음 · 에러 0. `ServerService`(DontDestroyOnLoad 자체 생성)는 루트 스코프 이동과 함께 R2-5
-- [ ] **R2-5 Find 제거** — 남은 `Find*ObjectByType`을 주입으로(예: 플레이어를 각자 찾던 `BeltGate` · `SiteWalls`). 에디터 · 디버그 도구는 예외로 두고 목록을 메모
+- [x] **R2-5 Find 제거** — 남은 `Find*ObjectByType`을 주입으로(예: 플레이어를 각자 찾던 `BeltGate` · `SiteWalls`). 에디터 · 디버그 도구는 예외로 두고 목록을 메모
   - **1차 (작은 서비스 9개)**: `SettingsPopup` · `CargoPool` · `CashFlyEffect` · `GameSave` · `BeltPlacer` · `InboundQueue` · `ContractService` · `StartSequence` · `OfflineRewardService`의 `Instance` 삭제. 받는 쪽 `[Inject]` 필드, `OutboundBay.Pay` · `TutorialGuide.BeltPlacing` static 해제, `GameSave.PlacementSaved(save, kind)` 인자로, `StorageOverflow.Attach`(AddComponent)는 `Spawn.Resolver?.Inject`, 디버그 메뉴는 `DebugServices`
   - **2차 (10개)**: `SiteGrid` · `PartService` · `StaffService` · `SiteExpansion` · `ContractPopup` · `Warehouse` · `CameraRig` · `OrderService` · `ObjectPlacer` · `TutorialGuide`의 `Instance` 삭제. 인스턴스 코드 약 280곳은 `scan.py apply`로 `[Inject]` 필드, `TutorialGuide` · `ObjectPlacer` · `ModulePanel` · `DebugMenu`의 private static 도우미는 인스턴스로. 정적 API는 서비스를 인자로: `PartService.InboundOpen(parts)` · `OutboundOpen` · `TutorialPhase` · `EstimateUtilityPerCycle(grid, staff)`, `Warehouse.LargeOpen(w)`, `SharedStorage.PickInboundItem(w)`, `StartSequence.ReleaseTutorial(parts)`, `LevelProgress.LevelUpNow(expansion)` · 지표 day는 생성자 `Func<int>`. `StaffService.SlotCount` · `HireLimit` · `CameraRig.HideWhenZoomedOut` · `TutorialGuide.Guiding`은 인스턴스로. `OutlinePasses`(렌더 콜백)는 `CameraRig`가 `GameZoomedOut` 값을 넣는다. `AddComponent`로 생기는 `StaffNav`(Awake에서 씀 → 꺼진 채 붙이고 격자 넘김) · `StaffDragger` · `StaffInfoSheet` · `ToastQueue` · `BakedShadows` · `DayLighting`은 만든 곳에서 주입
   - **3차**: `AdService`는 `ProjectLifetimeScope`가 만들어 등록(`AdService.Create`, 옛 지연 생성 · BeforeSceneLoad 생성 삭제 — 루트가 뜨는 첫 씬 스코프 Awake 때 생김), 받는 쪽 4파일 `[Inject]`, `AdMobProvider(owner)` 생성자로 메인 스레드 전달. `ServerService`는 `Instance`만 삭제, 정적 창구(`Server` · `IsOnline` · `LocalSave` · 이벤트)는 그대로 — 루트로 옮기려면 정적 `Metrics`(10여 곳)까지 바꿔야 해서 **확인 필요**. 자기만 쓰는 private 지연 싱글톤(`TruckPool` · `StaffDragger` · `ToastQueue` · `StaffInfoSheet` · `DecalBatch` · `ObserveOutlinePicker` · `StaffNav.Shared`)은 그대로. Play: G2 · G5 같음 · 재로드 뒤 광고 서비스 1개 · 에러 0
   - **4차 (`GameManager`)**: `GameManager.Instance` · `ResetStatics` · 두 개 검사 삭제, 다리 속성(`Wallet` · `Level` · `Upgrades` · `Objects`)은 private로 닫고 쓰던 9파일(`DebugMenu` · `GameSave` · `UpgradePanel` · `ObjectShopPanel` · `HirePanel` · `StaffService` · `TruckPickupZone` · `OutboundTruck` · `OutboundBay`)은 `[Inject]`로. 꺼질 때 `timeScale = 1`은 그대로(켜졌던 것만). `AdService`는 씬을 모르므로 `ShowStarted` · `ShowEnded` 이벤트 → `GameManager`가 받아 `OpenPopup` · `ClosePopup`(옛: 광고가 `GameManager.Instance` 호출). `ObserveOutlinePicker`(DontDestroyOnLoad)는 만들 때 · `sceneLoaded`마다 다시 주입. 정적 도우미는 인자로: `ConveyorBelt.BlockRects(path, width, …)`, `CargoPile`(일반 클래스 — 주입 못 받음)은 생성자 `Func<CarryConfig>`. Play: G2 328 · 52 · D 열림 · G5 같음 · 재로드 뒤 4배속 40초 에러 0 · 광고 서비스 1개 · 씬 오브젝트 `[Inject]` 필드 6303개 중 등록된 타입인데 null 0
+  - **5차 (Find)**: 씬에 하나뿐인 것을 찾던 13곳 → 주입. `GameLifetimeScope`에 `PlayerMover` · `LevelUpBanner` · `SiteWalls` · `DayLighting`(없으면 null — `PartService`가 붙임) 등록, 받는 쪽 `BeltGate` · `SiteWalls` ×2 · `StartSequence` · `PiggyBankView` · `DebugMenu` ×2(플레이어), `BeltPlacer` · `ObjectPlacer`(레벨업 배너), `ObjectPlacer.Walls` · `BakedShadows`(벽). **남긴 Find (예외 목록)**: ① 타입 목록 질의 → R3-1 `Registry<T>`로: `StorageOverflow` · `BeltPlacer`(Interactor · ShelfModel) · `FacilityPanel`(RestSeat) · `GuideArrow`(StorageZone · TruckLoadZone) · `PlacementLabels` · `TutorialGuide`(Shelf · CameraModeButton · `T`) · `SiteExpansion`(PiggyBankView — 놓는 오브젝트라 옮겨지고 바뀜) ② 엔진 객체 훑기: `BakedShadows`(MeshRenderer · Light) · `BlobShadow` · `WallCutout` · `BeltPlacer`(Collider) · `CameraRig`(PaletteShade) ③ 등록 자체: `GameLifetimeScope.Scene<T>` ④ 편집 화면(주입 전): `CameraRig.PreviewInEditor` · `ModulePanel.SiteRect` ⑤ 에디터 · 디버그: `Editor/*` · `DebugMenu`(Footprints · Shelf) · `NavBenchmark` · `OptimizationProbe` · `RenderingProbe` · `MockAdProvider`. Play: G2 328 · 52 · G5 같음 · 4배속 30초 에러 0
   - **바뀜 (4차에서 찾음)**: 부모 · 자식 클래스에 같은 이름 `[Inject]` 필드가 있으면 VContainer 예외(`Duplicate injection found for field`) → 부모 것을 `protected`로 하고 자식 것 삭제(`CargoZone` ← `ShelfZone` · `StorageZone` · `TruckPickupZone`). 광고 재생 중 멈춤은 에디터에서 못 봄(실기기 확인 필요)
   - **바뀜**: 씬 서비스 등록 `RegisterInstance` → `Register<T>(_ => found)` — 서로 `[Inject]`로 가리키면 VContainer 순환 검사 예외로 컨테이너가 안 만들어졌다(첫 Play가 우연히 지나가 재로드에서 발견). Play: G2 328 · 52 · D 열림 · 하차 6 · 상차 10 정차 · G5 같음 · 재로드 뒤 4배속 30초 · 에러 0
   - **바뀜**: `OfflineRewardService`는 `GameLifetimeScope`가 만든다(`CreateFor`, 옛 AfterSceneLoad · sceneLoaded 생성 삭제, `GameManager` · `GameSave` 있는 씬만). 같은 씬 두 개 경고(`CargoPool` · `ContractService`)는 삭제 — 등록은 처음 찾은 것. Play: G2 328 · 52 · 하차 6칸 · 상차 10칸 정차 · G5 같음 · 오프라인 서비스 1개 · 에러 0

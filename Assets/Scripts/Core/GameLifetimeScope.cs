@@ -41,6 +41,11 @@ namespace APC.Core
             Scene<UI.ContractPopup>(builder);
             Scene<UI.SettingsPopup>(builder);
             Scene<Site.StartSequence>(builder);
+            // R2-5 Find 제거: 각자 FindFirstObjectByType으로 찾던 씬 하나짜리
+            Scene<Characters.PlayerMover>(builder);
+            Scene<UI.LevelUpBanner>(builder);
+            Scene<Site.SiteWalls>(builder);
+            Scene<Visuals.DayLighting>(builder); // 씬에 따로 두면 그쪽 값 — 없으면 PartService가 붙인다
             // 오프라인 수익 (R2-5): 세이브 있는 게임 씬에만 만들어 등록, 아니면 null
             if (Offline.OfflineRewardService.Enabled && Has<GameManager>() && Has<GameSave>())
             {

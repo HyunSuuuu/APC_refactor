@@ -17,6 +17,7 @@ namespace APC.Debugging
     /// </summary>
     public sealed class DebugMenu : MonoBehaviour
     {
+        [Inject] APC.Characters.PlayerMover playerMover; // R2-5
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
@@ -683,7 +684,7 @@ namespace APC.Debugging
         /// <summary>플레이어를 가장 가까운 열린 칸 가운데로 순간이동 (CharacterController는 잠깐 꺼야 위치가 안 되돌아감).</summary>
         void ReturnToSite(SiteGrid grid)
         {
-            var mover = FindFirstObjectByType<APC.Characters.PlayerMover>();
+            var mover = playerMover; // R2-5
             if (mover == null || grid.OpenedCells.Count == 0) return;
             var player = mover.transform;
             var best = Vector3.zero;
@@ -701,7 +702,7 @@ namespace APC.Debugging
 
         void MovePlayer(Vector3 point)
         {
-            var mover = FindFirstObjectByType<APC.Characters.PlayerMover>();
+            var mover = playerMover; // R2-5
             if (mover == null) return;
             var controller = mover.GetComponent<CharacterController>();
             if (controller != null) controller.enabled = false;

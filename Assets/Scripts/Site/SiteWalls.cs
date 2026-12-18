@@ -15,6 +15,7 @@ namespace APC.Site
     /// </summary>
     public sealed class SiteWalls : MonoBehaviour
     {
+        [Inject] APC.Characters.PlayerMover playerMover; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
@@ -316,7 +317,7 @@ namespace APC.Site
             if (officeRooms.Count == 0) return;
             if (player == null && (force || Time.frameCount % 30 == 0))
             {
-                var mover = FindFirstObjectByType<Characters.PlayerMover>();
+                var mover = playerMover; // R2-5: 옛 FindFirstObjectByType
                 if (mover != null) { player = mover.transform; playerBody = mover.GetComponent<CharacterController>(); }
             }
             var cam = Camera.main;
@@ -673,7 +674,7 @@ namespace APC.Site
                 nextFadeCheck = Time.unscaledTime + config.CheckInterval;
                 if (player == null)
                 {
-                    var mover = FindFirstObjectByType<Characters.PlayerMover>();
+                    var mover = playerMover; // R2-5: 옛 FindFirstObjectByType
                     if (mover != null) player = mover.transform;
                 }
                 foreach (var target in WallFadeTarget.All)

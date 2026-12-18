@@ -30,6 +30,7 @@ namespace APC.UI
     /// </summary>
     public sealed class BeltPlacer : MonoBehaviour
     {
+        [Inject] APC.UI.LevelUpBanner levelUpBanner; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
@@ -158,7 +159,7 @@ namespace APC.UI
             if (rig == null) return;
             IsActive = true;
             gameManager.OpenPopup(); // 게임 멈춤 + 이동 · 상호작용 막음
-            var banner = FindFirstObjectByType<LevelUpBanner>();
+            var banner = levelUpBanner; // R2-5: 옛 FindFirstObjectByType
             if (banner != null) banner.Dismiss(); // 레벨업 배너는 게임 시간 연출 → 멈추면 화면에 남음
             hiddenWasActive.Clear();
             foreach (var go in hideWhileActive)
