@@ -2,6 +2,7 @@
     "name": "APC.Tests",
     "rootNamespace": "APC.Tests",
     "references": [
+        "APC.Rules",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
