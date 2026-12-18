@@ -17,6 +17,7 @@
 - **2026-12-18 (9)**: R2-2 끝 — 상태 서비스 4개를 컨테이너가 만듦, `GameManager` 속성은 다리. 다음 작업 = R2-3
 - **2026-12-18 (10)**: R2-3 끝 — 씬 서비스 17개 등록(다리 방식, 사용자 결정). 다음 작업 = R2-4
 - **2026-12-18 (11)**: R2-4 끝 — `Spawn` 통로 · 씬 전체 주입. 다음 작업 = R2-5
+- **2026-12-18 (12)**: R2-5 진행 중 — **범위 = 전부 (사용자)**: `Instance` 586곳(99파일, GameManager 337 포함) + Find 33곳을 주입으로, `Instance` 삭제. 준비 커밋 `15808ad3`: `Spawn`이 Awake 전에 주입(프리팹을 잠깐 끄고 복제) · 씬 서비스는 `Scene<T>` — 이 씬에 있으면 `RegisterInstance`, 없으면 null 등록 · `GameVertical` · `RenderingTest` · `TycoonTest`에 `GameLifetimeScope`(R2-2부터 `GameManager`가 컨테이너를 요구해서 깨져 있었음) · `DebugServices.Get<T>()`(R2-6 일부). 진행 방식: 서비스 하나씩 — 받는 쪽을 `[Inject]` 필드로, static 함수는 인자로, 에디터 · 디버그는 `DebugServices`, 끝나면 그 `Instance` 삭제 → G2 · G5 → 커밋. 도우미 스크립트 `inst.py`(scratchpad, 사용 보고 · 바꾸기). 다음 = 작은 서비스부터(SettingsPopup · CargoPool · CashFlyEffect · GameSave · BeltPlacer · InboundQueue · ContractService …), GameManager는 마지막
 - **2026-12-18 (1)**: 계획 작성. 확인 필요 = 아래 6절
 
 ### 2. 정해진 것 (다시 묻지 않는다) `확정` (2026-12-18, 사용자)
