@@ -204,14 +204,14 @@ namespace APC.Core
                 var module = placed.GetComponentInParent<SiteModule>();
                 var moduleId = module != null ? grid.IdOf(module) : null;
                 if (moduleId == null) continue;
-                var content = ContentOf(module);
                 if (!objects.TryGetValue(moduleId, out var list)) objects[moduleId] = list = new List<PlacedObjectDto>();
                 list.Add(new PlacedObjectDto
                 {
                     id = placed.Id,
-                    position = Round3(content.InverseTransformPoint(placed.transform.position)), // 다시 계산한 float 오차가 저장마다 쌓여 서버에 매번 다시 가던 것 (2026-12-10)
-                    yaw = Mathf.Round((placed.transform.eulerAngles.y - content.eulerAngles.y) / 90f) * 90f,
+                    position = Round3(placed.transform.position), // 월드 (R4-4). 반올림 = float 오차가 저장마다 쌓여 서버에 매번 다시 가던 것 (2026-12-10)
+                    yaw = Mathf.Round(placed.transform.eulerAngles.y / 90f) * 90f,
                     stage = placed.Stage,
+                    world = true,
                 });
             }
             var modules = new List<ModuleDto>();
@@ -444,6 +444,8 @@ namespace APC.Core
                 placed.gameObject.SetActive(false); // Destroy는 프레임 끝 — 바로 목록에서 빠지게
                 Destroy(placed.gameObject);
             }
+            // R4-4: 월드 좌표 세이브는 방 Content의 바깥 벽 옮김(SiteWalls.ShowOfficeWalls, 1m)이 끝난 뒤에 되돌려야 한다 — 모듈 자리를 바꾼 뒤 벽을 먼저 다시 세움
+            if (data.modules.Any(m => m.objects.Any(o => o.world))) grid.NotifyMoved();
             foreach (var m in data.modules)
             {
                 var module = FindModule(grid, m.id);
@@ -452,9 +454,20 @@ namespace APC.Core
                 {
                     var definition = catalog != null ? catalog.Get(o.id) : null;
                     if (definition == null || definition.prefab == null) continue;
-                    var go = Core.Spawn.Instantiate(definition.prefab, ContentOf(module));
-                    go.transform.localPosition = o.position;
-                    go.transform.localRotation = Quaternion.Euler(0f, o.yaw, 0f);
+                    var content = ContentOf(module);
+                    var go = Core.Spawn.Instantiate(definition.prefab, content);
+                    if (o.world)
+                    {
+                        // 회전 · 위치만으로 되돌린다 — 배치 팝 동안 모듈 크기가 0이면 InverseTransformPoint가 NaN (SiteWalls와 같은 까닭). 모듈 크기는 1
+                        var back = Quaternion.Inverse(content.rotation);
+                        go.transform.localPosition = back * (o.position - content.position);
+                        go.transform.localRotation = back * Quaternion.Euler(0f, o.yaw, 0f);
+                    }
+                    else
+                    {
+                        go.transform.localPosition = o.position; // 옛 세이브: Content 기준
+                        go.transform.localRotation = Quaternion.Euler(0f, o.yaw, 0f);
+                    }
                     KeepRestSeatInRoom(go.transform, module, m.id, o.id);
                     if (o.stage > 1 && go.TryGetComponent<Logistics.Shelf>(out var shelf)) StartCoroutine(ApplyStage(shelf, o.stage));
                     if (o.stage > 1 && go.TryGetComponent<Staff.RestSeat>(out var seat)) seat.Stage = o.stage; // M46-8

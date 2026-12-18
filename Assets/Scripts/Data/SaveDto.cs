@@ -71,8 +71,9 @@ namespace APC.Data
     public sealed class PlacedObjectDto
     {
         public string id;        // ObjectCatalog id
-        public Vector3 position; // 모듈 Content 기준
-        public float yaw;
+        public Vector3 position; // 월드 좌표 (R4-4). world = false인 옛 세이브는 모듈 Content 기준
+        public float yaw;        // 월드 (옛: Content 기준)
         public int stage;
+        public bool world;       // R4-4 (2026-12-18): true = position · yaw가 월드. 옛 세이브(필드 없음 = false)는 불러올 때 Content 기준으로 읽는다
     }
 }
