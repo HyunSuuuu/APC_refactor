@@ -28,6 +28,7 @@
 | Visual Studio Editor | 2.0.26 | Unity 레지스트리 | VS Code 연동 |
 | 2D Sprite | 1.0.0 | Unity 레지스트리 | Sprite Editor — `Art/Temp` UI 그림 자르기(Multiple, 2026-11-18). 에디터 전용 |
 | Test Framework (`com.unity.test-framework`, 2026-12-18 R1-1) | 1.6.0 | Unity 레지스트리 (직접 의존으로 올림 — 전에는 다른 패키지 의존) | EditMode 테스트 `APC.Tests` (`Assets/Tests/EditMode`), 에디터 Test Runner · MCP `run_tests`로 실행. 에디터 전용 |
+| VContainer (`jp.hadashikick.vcontainer`, 2026-12-18 R2-1) | 1.20.0 | Git UPM (태그 고정) | 의존성 주입 — 루트 `ProjectLifetimeScope`(프리팹, `VContainerSettings`가 띄움) · 씬 `GameLifetimeScope`. 규칙 5.2b |
 | 뒤끝 SDK (TheBackend) | - | `Assets/TheBackend` (`Plugins/Backend.dll`, 키는 `Resources/TheBackendSettings.asset`) | 서버 — 초기화 · 게스트 로그인 · 서버 시각 (`BackendServer`) |
 | Firebase Unity SDK (`app` · `auth` · `firestore` · **`analytics`** 2026-12-10) | 13.16.0 | `Packages/Firebase/*.tgz` (Git LFS, `file:` UPM) · 컴파일 심볼 `APC_FIREBASE` | 서브 서버 — 익명 로그인 · 세이브(`FirebaseSaveDao`) · 유저 지표(`FirebaseMetrics`, Android · iOS만 전송) |
 | Editor Colors (`com.banyuhan.editorcolors`, 2026-12-10) | 1.0.0 | `Packages/` 로컬 (`file:` UPM) | 에디터 전용 — 폴더 색 · 영역 그라데이션 · 메모 · 즐겨찾기 바(Project 창 위), Hierarchy 아이콘 · 구분선 · 활성 토글 · 컴포넌트 아이콘, 씬 전환 · 최근 씬 · Play 시작 씬. 기능 켜고 끄기 `Tools/Editor Colors/기능 선택…`. 팀 설정 `ProjectSettings/EditorColors.asset` |
@@ -125,6 +126,13 @@ Git UPM 패키지는 모두 **태그로 버전을 고정**했다 (`Packages/mani
 - R3 구독은 `.AddTo(this)`로 오브젝트 수명에 묶는다.
 - 코루틴은 실행한 오브젝트가 꺼지면 함께 멈춘다. `Awaitable`을 쓸 때는 `destroyCancellationToken`을 넘겨서 오브젝트가 사라지면 취소되게 한다.
 - 풀링하는 오브젝트(상자, 현금)의 트윈은 반환할 때 `Kill()`, 일반 오브젝트는 `SetLink(gameObject)`.
+
+### 5.2b 의존성 주입 (VContainer, 2026-12-18 R2-1)
+
+- 컨테이너 2층: 루트 `ProjectLifetimeScope`(`Assets/Prefabs/ProjectLifetimeScope.prefab`, `DontDestroyOnLoad` — 씬을 다시 열어도 하나) → `Game.unity`의 `GameLifetimeScope`(맨 위 오브젝트). 루트는 `Assets/Settings/VContainerSettings.asset`(Preloaded Assets에 등록)이 띄운다.
+- 씬과 무관한 것(설정 SO · 서버 · 광고 · 지표)은 루트에, 씬 서비스는 Game 스코프에 등록한다. `static Instance`는 R2에서 하나씩 등록으로 바꾼다 (리팩터링 CL R2).
+- `VContainerSettings.DisableScriptModifier = true` — 켜 두면 VContainer가 새로 만든 `*LifetimeScope.cs` 파일을 자기 템플릿으로 덮어쓴다(2026-12-18 실제로 덮임).
+- `LifetimeScope` 실행 순서 −5000 → `GameManager`(−1000)보다 먼저 컨테이너가 만들어진다.
 
 ### 5.3 일시정지
 

@@ -564,6 +564,14 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 
+#### ProjectLifetimeScope · GameLifetimeScope
+
+[Core/ProjectLifetimeScope.cs](../Scripts/Core/ProjectLifetimeScope.cs) · [Core/GameLifetimeScope.cs](../Scripts/Core/GameLifetimeScope.cs)
+
+- **역할**: VContainer 컨테이너 (2026-12-18 R2-1). 루트 = `GameDatabase` 등록, Game = `GameManager`(씬에서 찾아) 등록. 서비스는 R2-2 · R2-3에서 옮겨 온다.
+- **연결**: 루트 프리팹 `Assets/Prefabs/ProjectLifetimeScope.prefab` ← `Assets/Settings/VContainerSettings.asset`(Preloaded). Game 스코프는 `Game.unity` 맨 위 `GameLifetimeScope` 오브젝트, 부모는 자동으로 루트.
+- **주의**: 규칙 TechStack 5.2b.
+
 #### GameManager
 
 [Core/GameManager.cs](../Scripts/Core/GameManager.cs)
