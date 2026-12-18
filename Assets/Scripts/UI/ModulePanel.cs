@@ -317,7 +317,7 @@ namespace APC.UI
             SiteModule yardModule = null;
             foreach (var module in stagedReturn)
             {
-                if (module != null && module.GetComponentInChildren<Staff.ForkliftYard>(true) != null) yardModule = module;
+                if (module != null && module.Yard != null) yardModule = module;
             }
             if (yardModule == null) return false;
             staffService?.ReturnAllKeys();
@@ -786,10 +786,10 @@ namespace APC.UI
         /// <summary>끌 수 있는 모듈: 모두 (M28-2 — 사무실 칸도 따로). 장이 없으면 옛 규칙(보관 · 스캔 · 빈 공간 · 하차장).</summary>
         bool CanMove(SiteModule module) => module.Size == Vector2Int.one && (HasShop || module.Kind != SiteModule.ModuleKind.Fixed || IsInbound(module)); // 여러 칸 = 3 × 1 사무실, 못 옮기고 못 돌림 (M52-3)
 
-        bool IsInbound(SiteModule module) => module != null && module.GetComponentInChildren<InboundBay>(true) != null;
+        bool IsInbound(SiteModule module) => module != null && module.Inbound != null;
 
         /// <summary>트럭이 서는 구역 (하차 · 상차): 트럭 쪽(로컬 −x)이 부지 바깥을 봐야 한다 (M28-2 — 옛: 하차만).</summary>
-        bool IsLot(SiteModule module) => IsInbound(module) || (HasShop && module != null && module.GetComponentInChildren<OutboundBay>(true) != null);
+        bool IsLot(SiteModule module) => IsInbound(module) || (HasShop && module != null && module.Outbound != null);
 
         /// <summary>보관함 구역이 그 칸에 놓일 방향: 배치 기본 회전부터 시계 방향으로, 하차 · 상차면 트럭 쪽이 바깥인 첫 방향.</summary>
         bool TryFitNew(string id, Vector2Int cell, out int yaw)

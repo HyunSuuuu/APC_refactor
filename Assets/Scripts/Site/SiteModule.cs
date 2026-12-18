@@ -21,6 +21,16 @@ namespace APC.Site
         public float CellSize => cellSize;
         public ModuleKind Kind => kind;
 
+        // R3-2: 모듈 안 기능 찾기를 한곳에. 캐시하지 않는다 — 하차 · 상차 칸 · 지게차 구역은 놓는 오브젝트라 런타임에 붙고 빠진다.
+        // 등록소(켜진 것만)로 바꾸지 않은 까닭: 잠긴(Park) · 꺼진 모듈도 물어서 (옛 GetComponentInChildren(true)와 같게)
+        public Logistics.InboundBay Inbound => GetComponentInChildren<Logistics.InboundBay>(true);
+        public Logistics.OutboundBay Outbound => GetComponentInChildren<Logistics.OutboundBay>(true);
+        public Staff.ForkliftYard Yard => GetComponentInChildren<Staff.ForkliftYard>(true);
+        public RoomFloor Floor => GetComponentInChildren<RoomFloor>(true);
+
+        /// <summary>하차 또는 상차 칸 (주차장이 붙는 모듈).</summary>
+        public bool HasBay => Inbound != null || Outbound != null;
+
         /// <summary>에디터 생성용.</summary>
         public void Configure(Vector2Int moduleSize, float moduleCellSize, ModuleKind moduleKind = ModuleKind.Fixed)
         {

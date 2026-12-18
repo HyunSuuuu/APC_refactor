@@ -447,7 +447,7 @@ namespace APC.Site
             var worldShift = walls.rotation * shift;
             if (content != null) PlaceShifted(content, Quaternion.Inverse(content.parent.rotation) * worldShift);
             // 바닥은 한 층 — 옮긴 방향에 맞게 구운 메시로 바꾼다 (2026-12-11 사용자, 옛 구역 바닥 켜고 끄기 삭제)
-            var floor = module.GetComponentInChildren<RoomFloor>(true);
+            var floor = module.Floor;
             if (floor != null) floor.Show(Quaternion.Inverse(floor.transform.parent.rotation) * worldShift);
             foreach (Transform child in walls)
             {
@@ -550,7 +550,7 @@ namespace APC.Site
         static bool IsTruckSide(SiteModule module, Vector3 outward)
         {
             if (module == null) return false;
-            var isLot = IsModuleBay(module.GetComponentInChildren<InboundBay>(true)) || IsModuleBay(module.GetComponentInChildren<OutboundBay>(true));
+            var isLot = IsModuleBay(module.Inbound) || IsModuleBay(module.Outbound);
             return isLot && Vector3.Dot(module.transform.rotation * Vector3.left, outward) > 0.7f;
         }
 

@@ -2146,6 +2146,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 [Site/SiteModule.cs](../Scripts/Site/SiteModule.cs)
 
 - **역할**: 모듈 프리팹의 루트. 크기(칸 수, 회전 0° 기준)와 칸 크기를 가지고, Scene 뷰에 칸 경계를 그린다.
+- **추가 (R3-2, 2026-12-18)**: 안의 기능 찾기 `Inbound` · `Outbound` · `Yard` · `Floor` · `HasBay`(하차 또는 상차 칸). 매번 `GetComponentInChildren(true)` — 칸 · 지게차 구역은 놓는 오브젝트라 붙고 빠지고, 잠긴(꺼진) 모듈도 물으므로 캐시 · 등록소를 쓰지 않는다
 
 - **구조**: `Module_이름` (SiteModule) → `Floor`(걷는 바닥, 충돌 있음) + `Content`(존 · 시설을 넣는 곳). 루트 위치 = 차지하는 칸들의 중심.
 

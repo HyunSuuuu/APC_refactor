@@ -34,9 +34,9 @@ namespace APC.Staff
         [Inject] ForkliftYards yards; // R3-1
 
         /// <summary>그 모듈 안의 지게차 구역을 치우는 중으로 표시 — 열쇠를 못 주고, 다 세우면 ModulePanel이 치운다. 구역이 없으면 false.</summary>
-        public static bool Close(Component module)
+        public static bool Close(Site.SiteModule module)
         {
-            var yard = module != null ? module.GetComponentInChildren<ForkliftYard>(true) : null;
+            var yard = module != null ? module.Yard : null;
             if (yard == null) return false;
             yard.closing = true;
             return true;

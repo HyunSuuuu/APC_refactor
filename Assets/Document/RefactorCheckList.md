@@ -22,6 +22,7 @@
 - **2026-12-18 (14)**: R2-5 4차 끝 — `GameManager.Instance` 삭제 · 다리 속성 닫음(아래 R2-5 메모). 남은 것: Find 33곳(에디터 · 디버그는 예외 목록), 그다음 R2-6 · R2 완료 확인. MCP 테스트 코드는 `GameManager.Instance` 대신 `FindFirstObjectByType<GameManager>()` · `DebugServices.Get<Wallet/LevelProgress/…>()`
 - **2026-12-18 (15)**: **R2-5 끝** — 5차 Find 13곳 주입, 남긴 Find는 예외 목록(R2-5 메모). 다음 = R2-6 MCP 디버그 통로, 그다음 R2 완료 확인(G1 ~ G6 — G1 · G3은 사람 손)
 - **2026-12-18 (16)**: **R2-6 끝** — MCP 팁을 `DebugServices.Get<T>()`로 고침(릴리즈에서 빼기는 R13으로). R2 6/6. 다음 = R2 완료 확인: G2 · G4 · G5 · G6은 MCP, **G1 · G3은 사람 손 테스트 필요** → 그다음 R3-1. 완료 확인 MCP 몫(G2 · G4 · G5 · G6) 끝 — R2 메모 아래 결과 줄
+- **2026-12-18 (18)**: **R3-2 끝** — 모듈 기능 찾기 8곳을 `SiteModule` 속성으로(등록소 아님 — 까닭은 R3-2 메모). 다음 = R3-3 기능 컴포넌트
 - **2026-12-18 (17)**: **R3-1 끝** — 정적 `All` 목록 17종 + `Interactor` → `Registry<T>`, 질의 서비스 `ForkliftYards` · `CarriedIndex`(아래 R3-1 메모). R2 완료 확인 MCP 몫 끝(G1 · G3 사람 손 = 아직). 다음 = R3-2 모듈 자식 찾기 제거
 - **2026-12-18 (1)**: 계획 작성. 확인 필요 = 아래 6절
 
@@ -94,7 +95,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R0 복사 · 기준선 | 4 | 3 |
 | R1 테스트 · 순수 규칙 | 3 | 3 |
 | R2 VContainer 주입 ① | 6 | 6 |
-| R3 등록소 · 기능 컴포넌트 ② | 3 | 1 |
+| R3 등록소 · 기능 컴포넌트 ② | 3 | 2 |
 | R4 공간 · 기능 분리 ③ | 4 | 0 |
 | R5 asmdef 층 ⑥ | 2 | 0 |
 | R6 큰 클래스 분할 ④ | 4 | 0 |
@@ -105,7 +106,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **13** |
+| **합계** | **49** | **14** |
 
 ---
 
@@ -180,7 +181,9 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
   - **3차**: `Interactor` 목록 + `CarriedIndex` 정적 클래스 → 씬 서비스(`[Inject] CarriedIndex`: `Warehouse` · `SharedStorage` · `TruckPickupZone`, `HeldByPlayer`는 목록을 안 써 정적 그대로). `TruckPickupZone` · `TutorialGuide` · `BeltPlacer.PushPeopleOff`(옛 Find)도 `Registry<Interactor>`. Play: G2 328 · 52 · G5 같음(죽은 벨트 3줄 지운 뒤) · 4배속 40초 에러 0 · 목록 21 = 켜진 21
   - **남김**: 상태 목록(`StorageRepair` 고장 목록 · `RestTrash.Held` · `Billboard`)은 '켜진 목록'이 아니라 정적 그대로. 타입 훑기 Find(`StorageOverflow` · `GuideArrow` · `PlacementLabels` · `TutorialGuide` Shelf · CameraModeButton · `BeltPlacer` ShelfModel · `SiteExpansion` PiggyBankView)는 드문 UI 경로라 그대로, `FacilityPanel` RestSeat는 `InstanceID` 순서가 화면 번호라 그대로
   - 테스트 주의: 세이브는 Play 중 `GameSave.Delete()`로 지운다 — 파일만 지우면 서버(뒤끝 게스트) 세이브가 다시 내려와, 이미 최종 형태인 세이브 위에 [최종 형태]를 또 돌려 에디터가 몇 분 멈췄다
-- [ ] **R3-2 모듈 자식 찾기 제거** — `module.GetComponentInChildren<InboundBay / ForkliftYard / RoomFloor …>` 8곳을 등록소 질의로
+- [x] **R3-2 모듈 자식 찾기 제거** — `module.GetComponentInChildren<InboundBay / ForkliftYard / RoomFloor …>` 8곳을 등록소 질의로
+  - **바뀜**: 등록소 질의 대신 `SiteModule` 속성(`Inbound` · `Outbound` · `Yard` · `Floor` · `HasBay`)으로 한곳에 모음 — 등록소는 켜진 것만 담는데 잠긴(Park) · 꺼진 모듈도 묻고(옛 `GetComponentInChildren(true)`), 하차 · 상차 칸 · 지게차 구역은 놓는 오브젝트라 런타임에 붙고 빠져 캐시도 못 함. 8곳: `SiteBackground` · `SiteExpansion` · `SiteWalls` ×2 · `ForkliftYard.Close(SiteModule)` · `ModulePanel` ×3
+  - Play: G2 328 · 52 · 주차장 모듈 16 = 옛 방식 16 · 4배속 30초 에러 0
 - [ ] **R3-3 기능 컴포넌트** — 모듈 · 칸 수로 세던 규칙을 기능이 직접 갖게: 알바 자리(`StaffSeat { role, count }`), 종류별 최대 개수, 휴게 효과. `StaffService`는 "자리를 가진 것"만 센다
 
 **완료 확인**: `SiteModule`을 묻는 코드가 Site 폴더 밖에 없다(목표), G1 · G2 · G5 같음.

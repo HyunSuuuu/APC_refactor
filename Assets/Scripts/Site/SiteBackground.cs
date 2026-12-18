@@ -84,7 +84,7 @@ namespace APC.Site
             {
                 var module = entry.instance;
                 if (module == null || !module.gameObject.activeSelf) continue;
-                if (module.GetComponentInChildren<Logistics.InboundBay>(true) == null && module.GetComponentInChildren<Logistics.OutboundBay>(true) == null) continue;
+                if (!module.HasBay) continue;
                 var yaw = SiteGrid.YawOf(module);
                 lots[grid.WorldToCell(module.transform.position) + Outward(yaw)] = yaw;
             }

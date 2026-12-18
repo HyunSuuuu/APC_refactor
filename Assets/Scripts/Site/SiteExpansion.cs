@@ -311,7 +311,7 @@ namespace APC.Site
             {
                 var module = entry.instance;
                 if (module == null || !module.gameObject.activeSelf || module.Kind == SiteModule.ModuleKind.Empty) continue;
-                if (SiteGrid.YawOf(module) != facing || module.GetComponentInChildren<Logistics.InboundBay>(true) == null && module.GetComponentInChildren<Logistics.OutboundBay>(true) == null) continue;
+                if (SiteGrid.YawOf(module) != facing || !module.HasBay) continue;
                 var cell = grid.WorldToCell(module.transform.position);
                 if (cell.x != before.x) continue;
                 var target = cell + Vector2Int.right;
