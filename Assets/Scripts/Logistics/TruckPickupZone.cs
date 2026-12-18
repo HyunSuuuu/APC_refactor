@@ -4,6 +4,7 @@ using APC.Data;
 using APC.Interaction;
 using DG.Tweening;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -15,6 +16,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class TruckPickupZone : CargoZone
     {
+        [Inject] UI.CashFlyEffect cashFly; // R2-5
         [SerializeField] InboundBay bay;
         CargoPile gold;
         float nextDump;
@@ -153,7 +155,7 @@ namespace APC.Logistics
                     .OnComplete(() =>
                     {
                         gm.Wallet.AddToPiggy(value); // 닿으면 바로 + 머리 위 +금액 (M41-9)
-                        if (who != null && UI.CashFlyEffect.Instance != null) UI.CashFlyEffect.Instance.PopAmount(who.transform, value);
+                        if (who != null && cashFly != null) cashFly.PopAmount(who.transform, value);
                         t.localScale = startScale; // 풀에 돌려줄 때 원래 크기
                         piece.Release();
                     });

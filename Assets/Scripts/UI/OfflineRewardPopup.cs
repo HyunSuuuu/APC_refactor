@@ -7,6 +7,7 @@ using R3;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -18,6 +19,7 @@ namespace APC.UI
     /// </summary>
     public sealed class OfflineRewardPopup : MonoBehaviour
     {
+        [Inject] Offline.OfflineRewardService offline; // R2-5
         const string AdPlacementId = "offline_double";
 
         [Serializable]
@@ -91,7 +93,7 @@ namespace APC.UI
 
         void Start()
         {
-            var svc = OfflineRewardService.Instance;
+            var svc = offline;
             if (svc == null) return;
             svc.OnRewardReady.Subscribe(Show).AddTo(this);
             if (svc.PendingResult is { } pending) Show(pending);
@@ -273,7 +275,7 @@ namespace APC.UI
             if (!isOpen || isClaiming) return;
             isClaiming = true;
             SetButtonsInteractable(false);
-            OfflineRewardService.Instance?.AcceptReward(1);
+            if (offline != null) offline.AcceptReward(1);
             CloseAnimated();
         }
 
@@ -296,7 +298,7 @@ namespace APC.UI
                 onRewarded: () =>
                 {
                     if (this == null) return;
-                    OfflineRewardService.Instance?.AcceptReward(2);
+                    if (offline != null) offline.AcceptReward(2);
                     CloseAnimated();
                 },
                 onFailed: reason =>

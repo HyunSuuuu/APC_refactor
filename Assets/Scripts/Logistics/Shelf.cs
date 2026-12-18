@@ -3,6 +3,7 @@ using DG.Tweening;
 using R3;
 using TMPro;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -15,6 +16,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class Shelf : MonoBehaviour, IOverflowStorage
     {
+        [Inject] CargoPool cargoPool; // R2-5
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         // 4단계 선반(12.55m)이 앞에 있어도 1단계 선반의 글자(4.6m)가 그 위로 나오는 거리: (12.55 − 4.6) × √2 = 11.3m (카메라 45°) + 여유 (2026-12-13 사용자)
@@ -256,7 +258,7 @@ namespace APC.Logistics
         {
             var p = packed[index];
             packed.RemoveAt(index);
-            var cargo = CargoPool.Instance.Spawn(p.item, CargoState.Normal, boxRoot, SlotPosition(naturalSlots - 1));
+            var cargo = cargoPool.Spawn(p.item, CargoState.Normal, boxRoot, SlotPosition(naturalSlots - 1));
             cargo.Restore(p.item);
             cargo.TakenFrom = this;
             return cargo;

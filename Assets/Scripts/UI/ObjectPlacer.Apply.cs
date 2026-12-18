@@ -72,7 +72,7 @@ namespace APC.UI
             reachableBefore = ReachableZones();
             Reshadow();
             Hint("적용했어요");
-            GameSave.PlacementSaved("object");
+            GameSave.PlacementSaved(save, "object");
             return true;
         }
 

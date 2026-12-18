@@ -14,6 +14,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -29,6 +30,8 @@ namespace APC.UI
     /// </summary>
     public sealed partial class TutorialGuide : MonoBehaviour
     {
+        [Inject] BeltPlacer beltPlacer; // R2-5
+        [Inject] Core.GameSave save; // R2-5
         sealed class Step
         {
             public string Message;
@@ -138,7 +141,7 @@ namespace APC.UI
             {
                 if (who.GetComponent<StaffWorker>() == null) player = who;
             }
-            var loaded = Core.GameSave.Instance != null && Core.GameSave.Instance.Loaded;
+            var loaded = save != null && save.Loaded;
             if (loaded || Disabled)
             {
                 if (loaded) StartSequence.ReleaseTutorial(); // 세이브를 이어 하면 튜토리얼 없음 (M31-9)
@@ -431,7 +434,7 @@ namespace APC.UI
 
         static bool Placing() => ObjectPlacer.Instance != null && ObjectPlacer.Instance.IsActive;
 
-        static bool BeltPlacing() => BeltPlacer.Instance != null && BeltPlacer.Instance.IsActive;
+        bool BeltPlacing() => beltPlacer != null && beltPlacer.IsActive;
 
         bool Carrying() => player != null && player.Stack != null && player.Stack.Items.Count > 0;
 

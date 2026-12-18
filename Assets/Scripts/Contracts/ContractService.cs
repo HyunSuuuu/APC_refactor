@@ -14,7 +14,6 @@ namespace APC.Contracts
     /// </summary>
     public sealed class ContractService : MonoBehaviour
     {
-        public static ContractService Instance { get; private set; }
 
         readonly List<CompanyDefinition> contracted = new();
         readonly Subject<CompanyDefinition> contractedSubject = new();
@@ -26,20 +25,6 @@ namespace APC.Contracts
         /// <summary>회사 입고가 시작될 때마다 그 회사를 보낸다.</summary>
         public Observable<CompanyDefinition> OnContracted => contractedSubject;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
-
-        void Awake()
-        {
-            if (Instance != null)
-            {
-                Debug.LogError("[ContractService] 씬에 ContractService가 두 개 있습니다.", this);
-                Destroy(this);
-                return;
-            }
-            Instance = this;
-        }
-
         IEnumerator Start()
         {
             // 한 프레임 기다린다: 구독자(OrderService · PartService)가 Start에서 OnContracted를 구독한 뒤에 Lv.1 회사를 보낸다.
@@ -49,7 +34,6 @@ namespace APC.Contracts
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             contractedSubject.Dispose();
         }
 

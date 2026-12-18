@@ -25,7 +25,6 @@ namespace APC.Core
 
         [SerializeField, Tooltip("끄면 시작할 때 불러오지 않는다 (저장은 그대로)")] bool loadOnStart = true;
 
-        public static GameSave Instance { get; private set; }
 
         /// <summary>이번 실행에서 세이브를 불러왔나.</summary>
         public bool Loaded { get; private set; }
@@ -40,19 +39,16 @@ namespace APC.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            Instance = null;
             DebugBlockSave = false;
         }
 
         void Awake()
         {
-            Instance = this;
             ServerService.OnServerSaveNewer += ReloadWithServerSave;
         }
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             ServerService.OnServerSaveNewer -= ReloadWithServerSave;
         }
 
@@ -103,10 +99,10 @@ namespace APC.Core
         /// 배치 비용으로 바뀐 cash도 같이 올라간다 — 따로 보내면 재설치 때 돈 안 낸 배치가 서버에 남을 수 있음.
         /// </summary>
         /// kind = 지표 이벤트 `place`의 종류 (object · module · belt · belt_remove · gate · gate_remove · expand).
-        public static void PlacementSaved(string kind)
+        public static void PlacementSaved(GameSave save, string kind)
         {
             Metrics.Log(MetricEvents.Place, ("kind", kind));
-            if (Instance != null) Instance.Save();
+            if (save != null) save.Save();
         }
 
         /// <summary>지금 상태를 저장한다 (로컬은 바로, 서버는 연결돼 있으면 Task가 끝날 때). 게임 종료 버튼만 Task를 기다린다.</summary>

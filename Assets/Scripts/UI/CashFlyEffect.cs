@@ -42,14 +42,9 @@ namespace APC.UI
         Canvas canvas;
         Camera worldCamera;
 
-        public static CashFlyEffect Instance { get; private set; }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
 
         void Awake()
         {
-            Instance = this;
             canvas = GetComponentInParent<Canvas>();
             iconTemplate.gameObject.SetActive(false);
             if (amountTemplate != null) amountTemplate.gameObject.SetActive(false);
@@ -109,11 +104,6 @@ namespace APC.UI
             var scale = canvas != null ? canvas.scaleFactor : 1f;
             p.text.rectTransform.position = (Vector2)screen + Vector2.up * (riseDistance * scale * (1f - (1f - t) * (1f - t)));
             p.text.alpha = screen.z > 0f ? Mathf.Clamp01((1f - t) / 0.4f) : 0f;
-        }
-
-        void OnDestroy()
-        {
-            if (Instance == this) Instance = null;
         }
 
         /// <summary>월드 위치에서 저금통 아이콘으로 날린다. 도착하면 onArrive.</summary>

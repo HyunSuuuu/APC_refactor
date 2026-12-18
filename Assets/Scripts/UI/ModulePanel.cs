@@ -8,6 +8,7 @@ using R3;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -22,6 +23,7 @@ namespace APC.UI
     /// </summary>
     public sealed partial class ModulePanel : MonoBehaviour
     {
+        [Inject] Core.GameSave save; // R2-5
         // 칸 지도 범위 = 마지막 장까지 열리는 칸 (M28-2, 5 × 5 — 오른쪽 · 아래로 넓어져 행 1 ~ 5, M52-4). 장이 없으면 옛 6 × 4 (보관함은 독립 패널)
         static RectInt SiteRect
         {
@@ -235,7 +237,7 @@ namespace APC.UI
             Restore(placing, pendingPlacing);
             ClearPending();
             Apply();
-            GameSave.PlacementSaved("module");
+            GameSave.PlacementSaved(save, "module");
         }
 
         void ClearPending()
@@ -331,7 +333,7 @@ namespace APC.UI
                         Begin();
                         ShowReason($"모듈 배치 {changes}건을 적용했어요", 1.5f);
                     }
-                    GameSave.PlacementSaved("module");
+                    GameSave.PlacementSaved(save, "module");
                 })
                 .AddTo(this);
             return true;

@@ -4,6 +4,7 @@ using APC.Core;
 using DG.Tweening;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -15,6 +16,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class InboundBay : MonoBehaviour
     {
+        [Inject] InboundQueue inboundQueue; // R2-5
         const float AppearDuration = 0.25f;
         const float TurnDuration = 0.35f;
 
@@ -64,19 +66,19 @@ namespace APC.Logistics
         void OnDisable()
         {
             Registered.Remove(this);
-            InboundQueue.Instance?.Cancel(this);
+            if (inboundQueue != null) inboundQueue.Cancel(this);
         }
 
         IEnumerator Start()
         {
             var config = GameManager.Instance.Database.Logistics;
-            yield return new WaitUntil(() => InboundQueue.Instance != null);
+            yield return new WaitUntil(() => inboundQueue != null);
 
             while (true)
             {
                 // 트럭 도착 · 색은 InboundQueue가 정한다 (GDD 7.1 차량 대기열)
                 received = null;
-                InboundQueue.Instance.Request(this);
+                inboundQueue.Request(this);
                 yield return new WaitUntil(() => received != null);
                 var truck = received;
 
@@ -108,7 +110,7 @@ namespace APC.Logistics
                 yield return new WaitUntil(() => !truck.HasCargo);
                 if (truck.Golden) yield return new WaitForSeconds(GameManager.Instance.Database.GoldenTruck.LeaveDelay);
                 DockedTruck = null;
-                InboundQueue.Instance?.Returned(truck); // 돌아오는 시간 시작 (M56-6)
+                if (inboundQueue != null) inboundQueue.Returned(truck); // 돌아오는 시간 시작 (M56-6)
                 if (rig != null) // 다 쏟으면 문을 닫고 나서 출발
                 {
                     rig.SetDoorsOpen(false);

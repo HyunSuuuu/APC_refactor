@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -19,6 +20,7 @@ namespace APC.UI
     /// </summary>
     public sealed class SettingsPopup : MonoBehaviour
     {
+        [Inject] Core.GameSave save; // R2-5
         [Serializable]
         public sealed class View
         {
@@ -45,7 +47,6 @@ namespace APC.UI
         [Tooltip("확인창에서 [종료]를 눌러 앱을 끄기 직전")] public UnityEvent onQuitConfirmed = new();
         [Tooltip("창이 열릴 때 · 닫힐 때")] public UnityEvent<bool> onOpenChanged = new();
 
-        public static SettingsPopup Instance { get; private set; }
 
         public bool IsOpen { get; private set; }
         /// <summary>게임 종료 확인창이 떠 있는가.</summary>
@@ -57,12 +58,8 @@ namespace APC.UI
         /// <summary>지금 화면 방향에 맞는 한 벌.</summary>
         public View Current => ScreenLayout.Portrait && portrait.root != null ? portrait : landscape;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
-
         void Awake()
         {
-            Instance = this;
             Hide(landscape);
             Hide(portrait);
 
@@ -79,7 +76,6 @@ namespace APC.UI
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             if (IsOpen && GameManager.Instance != null) GameManager.Instance.ClosePopup();
             IsOpen = false;
         }
@@ -130,8 +126,8 @@ namespace APC.UI
             if (quitting) return; // 기다리는 중 또 누름
             quitting = true;
             onQuitConfirmed.Invoke();
-            if (GameSave.Instance != null)
-                await System.Threading.Tasks.Task.WhenAny(GameSave.Instance.Save(), System.Threading.Tasks.Task.Delay(3000));
+            if (save != null)
+                await System.Threading.Tasks.Task.WhenAny(save.Save(), System.Threading.Tasks.Task.Delay(3000));
             if (this == null) return; // 기다리는 중 Play가 멈춤
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;

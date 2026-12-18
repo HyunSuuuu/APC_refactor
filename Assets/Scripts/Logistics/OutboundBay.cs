@@ -6,6 +6,7 @@ using APC.Orders;
 using DG.Tweening;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -20,6 +21,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class OutboundBay : MonoBehaviour
     {
+        [Inject] UI.CashFlyEffect cashFly; // R2-5
         const float AppearDuration = 0.25f;
 
         [SerializeField] OutboundTruck truckPrefab;
@@ -235,12 +237,12 @@ namespace APC.Logistics
         /// <summary>
         /// 출고 돈은 지갑에 바로 (M53-9, GDD 7.6). 금액은 바로 더하고(종료돼도 안 사라지게) 트럭에서 HUD 지갑으로 지폐 몇 장을 날린다.
         /// </summary>
-        static void Pay(Wallet wallet, int reward, Vector3 from)
+        void Pay(Wallet wallet, int reward, Vector3 from)
         {
             ShippedCount++;
             if (reward <= 0) return;
             wallet.AddToPiggy(reward); // DirectToCash = 지갑 · 번 돈(장 확장 조건)에도 셈
-            var fly = UI.CashFlyEffect.Instance;
+            var fly = cashFly;
             if (fly == null) return;
             var count = Mathf.Clamp(reward / 20, 1, 8);
             for (var i = 0; i < count; i++) fly.Fly(from + Vector3.up, null);

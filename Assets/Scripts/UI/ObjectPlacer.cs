@@ -9,6 +9,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -21,6 +22,8 @@ namespace APC.UI
     /// </summary>
     public sealed partial class ObjectPlacer : MonoBehaviour
     {
+        [Inject] Core.GameSave save; // R2-5
+        [Inject] SettingsPopup settings; // R2-5
         public static ObjectPlacer Instance { get; private set; }
 
         [SerializeField, Tooltip("위 버튼 줄 · 아래 카드 줄 묶음 (꺼진 채)")] GameObject ui;
@@ -186,7 +189,7 @@ namespace APC.UI
                 go.SetActive(false);
             }
             // 설정 버튼도 숨김 (2026-12-13 사용자) — 씬마다 hideWhileActive에 넣지 않게 코드로
-            hiddenSettings = SettingsPopup.Instance != null ? SettingsPopup.Instance.OpenButton : null;
+            hiddenSettings = settings != null ? settings.OpenButton : null;
             if (hiddenSettings != null && hiddenSettings.activeSelf) hiddenSettings.SetActive(false);
             else hiddenSettings = null;
 

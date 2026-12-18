@@ -36,6 +36,11 @@ namespace APC.Core
             Scene<UI.CashFlyEffect>(builder);
             Scene<UI.ContractPopup>(builder);
             Scene<UI.SettingsPopup>(builder);
+            Scene<Site.StartSequence>(builder);
+            // 오프라인 수익 (R2-5): 세이브 있는 게임 씬에만 만들어 등록, 아니면 null
+            if (Offline.OfflineRewardService.Enabled && Has<GameManager>() && Has<GameSave>())
+                builder.RegisterInstance(Offline.OfflineRewardService.CreateFor(gameObject.scene));
+            else builder.Register<Offline.OfflineRewardService>(_ => null, Lifetime.Scoped);
 
             // R2-4: 씬의 모든 오브젝트에 한 번 주입(등록은 RegisterInstance라 따로 주입 안 함) + 런타임 생성 통로(Spawn)
             builder.RegisterBuildCallback(resolver =>
@@ -55,6 +60,13 @@ namespace APC.Core
                 return;
             }
             builder.Register<T>(_ => null, Lifetime.Scoped);
+        }
+
+        bool Has<T>() where T : UnityEngine.Component
+        {
+            foreach (var found in FindObjectsByType<T>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None))
+                if (found.gameObject.scene == gameObject.scene) return true;
+            return false;
         }
 
         protected override void OnDestroy()

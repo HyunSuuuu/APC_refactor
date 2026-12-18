@@ -18,6 +18,7 @@
 - **2026-12-18 (10)**: R2-3 끝 — 씬 서비스 17개 등록(다리 방식, 사용자 결정). 다음 작업 = R2-4
 - **2026-12-18 (11)**: R2-4 끝 — `Spawn` 통로 · 씬 전체 주입. 다음 작업 = R2-5
 - **2026-12-18 (12)**: R2-5 진행 중 — **범위 = 전부 (사용자)**: `Instance` 586곳(99파일, GameManager 337 포함) + Find 33곳을 주입으로, `Instance` 삭제. 준비 커밋 `15808ad3`: `Spawn`이 Awake 전에 주입(프리팹을 잠깐 끄고 복제) · 씬 서비스는 `Scene<T>` — 이 씬에 있으면 `RegisterInstance`, 없으면 null 등록 · `GameVertical` · `RenderingTest` · `TycoonTest`에 `GameLifetimeScope`(R2-2부터 `GameManager`가 컨테이너를 요구해서 깨져 있었음) · `DebugServices.Get<T>()`(R2-6 일부). 진행 방식: 서비스 하나씩 — 받는 쪽을 `[Inject]` 필드로, static 함수는 인자로, 에디터 · 디버그는 `DebugServices`, 끝나면 그 `Instance` 삭제 → G2 · G5 → 커밋. 도우미 스크립트 `inst.py`(scratchpad, 사용 보고 · 바꾸기). 다음 = 작은 서비스부터(SettingsPopup · CargoPool · CashFlyEffect · GameSave · BeltPlacer · InboundQueue · ContractService …), GameManager는 마지막
+- **2026-12-18 (13)**: R2-5 1차 끝 — 9개 서비스 `Instance` 삭제(아래 R2-5 메모). 다음 = 2차(SiteGrid · SiteExpansion · Warehouse · OrderService · StaffService · PartService · CameraRig · TutorialGuide · ObjectPlacer · ContractPopup · AdService · ServerService), GameManager는 마지막
 - **2026-12-18 (1)**: 계획 작성. 확인 필요 = 아래 6절
 
 ### 2. 정해진 것 (다시 묻지 않는다) `확정` (2026-12-18, 사용자)
@@ -152,6 +153,8 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
   - `Core/Spawn.cs`: `Object.Instantiate` 그대로 만든 뒤 컨테이너가 있으면 `InjectGameObject`(Unity 순서 유지 — Awake 뒤 주입, VContainer `Instantiate`는 프리팹을 잠깐 끄는 방식이라 안 씀). 게임 코드 43곳 교체(메시 복사 1곳 제외), `OfflineRewardService` 생성은 `Spawn.Inject`. 풀(`CargoPool` · `TruckPool` · `CashFlyEffect`)은 만들 때만 주입
   - `GameLifetimeScope` 빌드 콜백: `Spawn.Resolver` + 씬 루트 전부 주입. Play: G2 328 · 52 · G5 같음 · 에러 0. `ServerService`(DontDestroyOnLoad 자체 생성)는 루트 스코프 이동과 함께 R2-5
 - [ ] **R2-5 Find 제거** — 남은 `Find*ObjectByType`을 주입으로(예: 플레이어를 각자 찾던 `BeltGate` · `SiteWalls`). 에디터 · 디버그 도구는 예외로 두고 목록을 메모
+  - **1차 (작은 서비스 9개)**: `SettingsPopup` · `CargoPool` · `CashFlyEffect` · `GameSave` · `BeltPlacer` · `InboundQueue` · `ContractService` · `StartSequence` · `OfflineRewardService`의 `Instance` 삭제. 받는 쪽 `[Inject]` 필드, `OutboundBay.Pay` · `TutorialGuide.BeltPlacing` static 해제, `GameSave.PlacementSaved(save, kind)` 인자로, `StorageOverflow.Attach`(AddComponent)는 `Spawn.Resolver?.Inject`, 디버그 메뉴는 `DebugServices`
+  - **바뀜**: `OfflineRewardService`는 `GameLifetimeScope`가 만든다(`CreateFor`, 옛 AfterSceneLoad · sceneLoaded 생성 삭제, `GameManager` · `GameSave` 있는 씬만). 같은 씬 두 개 경고(`CargoPool` · `ContractService`)는 삭제 — 등록은 처음 찾은 것. Play: G2 328 · 52 · 하차 6칸 · 상차 10칸 정차 · G5 같음 · 오프라인 서비스 1개 · 에러 0
 - [ ] **R2-6 MCP 디버그 통로** — 에디터 · 개발 빌드에서만 컨테이너 조회(`DebugServices.Get<T>()`), 원본 CL의 MCP 테스트 팁을 이 방식으로 고쳐 적는다. 릴리즈 빌드에서는 빠짐
 
 **완료 확인**: `Instance`는 `GameManager`(필요하면)와 디버그 통로만, `GameManager`의 상태 서비스 다리 속성(`Wallet` · `Level` · `Upgrades` · `Objects`) 삭제(R2-2 범위 조정), G1 ~ G6 같음.

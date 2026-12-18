@@ -5,6 +5,7 @@ using APC.Data;
 using APC.Logistics;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Orders
 {
@@ -15,6 +16,7 @@ namespace APC.Orders
     /// </summary>
     public sealed class OrderService : MonoBehaviour
     {
+        [Inject] Contracts.ContractService contractService; // R2-5
         public static OrderService Instance { get; private set; }
 
         readonly List<Order> orders = new(); // 상차 칸에 붙은 주문
@@ -57,7 +59,7 @@ namespace APC.Orders
         /// </summary>
         public bool CanCreateForTruck()
         {
-            var contracts = ContractService.Instance;
+            var contracts = contractService;
             if (contracts == null || !contracts.HasAnyContract || Warehouse.Instance == null) return false;
             var upgrades = GameManager.Instance.Upgrades;
             var contracted = contracts.Contracted;
@@ -80,7 +82,7 @@ namespace APC.Orders
         /// <param name="only">그 상차 칸의 색 (`OutboundBay.Company`) — 그 색만. null = 아무 색 (테스트 모듈).</param>
         public Order CreateForTruck(CompanyDefinition only = null)
         {
-            var contracts = ContractService.Instance;
+            var contracts = contractService;
             if (contracts == null || !contracts.HasAnyContract || Warehouse.Instance == null) return null;
 
             var upgrades = GameManager.Instance.Upgrades;

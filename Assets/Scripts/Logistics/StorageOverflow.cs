@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using APC.Core;
 using DG.Tweening;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -31,6 +32,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class StorageOverflow : MonoBehaviour
     {
+        [Inject] CargoPool cargoPool; // R2-5
         const float VanishDelay = 1.6f; // 흩어진 상자가 사라지기 시작할 때 (초)
         const float VanishTime = 0.3f;
         const float SmokeEmitTime = 1.2f;
@@ -60,6 +62,7 @@ namespace APC.Logistics
         public static StorageOverflow Attach(GameObject go, IOverflowStorage storage, Transform pileRoot, bool isShelf)
         {
             var overflow = go.AddComponent<StorageOverflow>();
+            Core.Spawn.Resolver?.Inject(overflow); // R2-5 코드로 붙임 — 주입 직접
             overflow.storage = storage;
             overflow.pileRoot = pileRoot != null ? pileRoot : go.transform;
             overflow.isShelf = isShelf;
@@ -138,7 +141,7 @@ namespace APC.Logistics
             for (var guard = storage.Capacity; storage.Stored < storage.Capacity && guard > 0; guard--)
             {
                 var before = storage.Stored;
-                var cargo = CargoPool.Instance.Spawn(item, CargoState.Normal, null, transform.position + Vector3.up * 2f);
+                var cargo = cargoPool.Spawn(item, CargoState.Normal, null, transform.position + Vector3.up * 2f);
                 if (unsorted) cargo.MarkUnsorted(SharedStorage.PickInboundItem());
                 if (storage is Shelf s)
                 {

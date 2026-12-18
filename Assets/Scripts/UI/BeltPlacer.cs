@@ -11,6 +11,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+using VContainer;
 
 namespace APC.UI
 {
@@ -29,6 +30,7 @@ namespace APC.UI
     /// </summary>
     public sealed class BeltPlacer : MonoBehaviour
     {
+        [Inject] Core.GameSave save; // R2-5
         [SerializeField, Tooltip("저장 · 취소 · 안내 · 비용 묶음 (꺼진 채)")] GameObject ui;
         [SerializeField] Button saveButton;
         [SerializeField] Button cancelButton;
@@ -63,7 +65,6 @@ namespace APC.UI
         const float OverlayHeight = 0.04f;
         const float PathHeight = 0.08f;
 
-        public static BeltPlacer Instance { get; private set; }
 
         public bool IsActive { get; private set; }
 
@@ -128,14 +129,10 @@ namespace APC.UI
 
         bool Started => start != null || startTap != null;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
-
         static Data.LogisticsConfig Config => GameManager.Instance.Database.Logistics;
 
         void Awake()
         {
-            Instance = this;
             saveButton.onClick.AddListener(Save);
             cancelButton.onClick.AddListener(Finish);
             undoButton.onClick.AddListener(Undo);
@@ -146,11 +143,6 @@ namespace APC.UI
             if (removeModeButton != null) removeModeButton.onClick.AddListener(() => SetMode(false, true));
             removePanel.SetActive(false);
             ui.SetActive(false);
-        }
-
-        void OnDestroy()
-        {
-            if (Instance == this) Instance = null;
         }
 
         /// <summary>설치 상태 시작 (B책상 `벨트` 탭 [설치]).</summary>
@@ -232,7 +224,7 @@ namespace APC.UI
             CollectArea(out siteArea); // 새 벨트가 막는 자리 · 교차 금지에 들어감
             BuildGrid();
             Hint("저장했어요 · 이어서 설치하거나 [나가기]");
-            GameSave.PlacementSaved("belt");
+            GameSave.PlacementSaved(save, "belt");
         }
 
         /// <summary>
@@ -585,7 +577,7 @@ namespace APC.UI
             CloseRemove();
             CollectArea(out siteArea); // 철거한 벨트 자리가 다시 비었음
             BuildGrid();
-            GameSave.PlacementSaved("belt_remove");
+            GameSave.PlacementSaved(save, "belt_remove");
         }
 
         void CloseRemove()
@@ -626,7 +618,7 @@ namespace APC.UI
                     b.Cost = Mathf.Max(0, b.Cost - Config.BeltGateCost);
                     Destroy(gate.gameObject);
                     Hint($"게이트를 철거했어요 (₩{refund:N0} 돌려받음)");
-                    GameSave.PlacementSaved("gate_remove");
+                    GameSave.PlacementSaved(save, "gate_remove");
                     return;
                 }
             }
@@ -646,7 +638,7 @@ namespace APC.UI
             BeltGate.Create(belt, distance);
             belt.Cost += Config.BeltGateCost; // 벨트 철거 · 재배치 환불에 같이 들어감
             Hint("게이트를 설치했어요 — 플레이어만 지나갈 수 있어요");
-            GameSave.PlacementSaved("gate");
+            GameSave.PlacementSaved(save, "gate");
         }
 
         void UpdatePreview(Vector3 ground)

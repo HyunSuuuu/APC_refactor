@@ -4,6 +4,7 @@ using APC.Core;
 using APC.Staff;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Economy
 {
@@ -81,6 +82,7 @@ namespace APC.Economy
     /// </summary>
     public sealed class PartService : MonoBehaviour
     {
+        [Inject] Contracts.ContractService contracts; // R2-5
         public static PartService Instance { get; private set; }
 
         /// <summary>하루 파트 수 (오전 · 오후 · 새벽).</summary>
@@ -218,7 +220,7 @@ namespace APC.Economy
         void Start()
         {
             // 첫 회사(A사) 입고가 시작되는 순간 = 게임 시작에 1파트 시작 (GDD 11.7)
-            ContractService.Instance.OnContracted
+            contracts.OnContracted
                 .Subscribe(_ =>
                 {
                     if ((part.Value == 0 || Tutorial) && Site.StartSequence.OfficeBuilt) BeginPart(1);
@@ -235,7 +237,7 @@ namespace APC.Economy
         /// <summary>사무실을 지었을 때 (StartSequence, GDD 9.6): 파트 시계가 멈춰 있었으면 1파트를 시작한다.</summary>
         public void BeginFirstPart()
         {
-            if ((part.Value == 0 || Tutorial) && ContractService.Instance != null && ContractService.Instance.HasAnyContract) BeginPart(1);
+            if ((part.Value == 0 || Tutorial) && contracts != null && contracts.HasAnyContract) BeginPart(1);
         }
 
         void OnDestroy()

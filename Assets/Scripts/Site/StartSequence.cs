@@ -32,7 +32,6 @@ namespace APC.Site
         [SerializeField, Tooltip("건물 발판 위치: 입구 안쪽 칸 중심에서 (m)")] Vector3 firstPadOffset = new(-2f, 0f, 0f);
         [SerializeField, Min(0.1f), Tooltip("건물 팝 전체 시간 (초)")] float buildDuration = 1f;
 
-        public static StartSequence Instance { get; private set; }
 
         /// <summary>사무실까지 다 지었는가. 시작 순서가 없으면 처음부터 true.</summary>
         public static bool OfficeBuilt { get; private set; } = true;
@@ -54,7 +53,7 @@ namespace APC.Site
         Quaternion playerHomeRotation;
         int step = -1;
 
-        public bool Running => Instance == this && !OfficeBuilt;
+        public bool Running => this != null && !OfficeBuilt;
 
         /// <summary>
         /// 튜토리얼(M29-1, 시작 발판 없이 사무실만 지은 채 시작): 구역 · 선반을 다 놓을 때까지 파트 시계 · 트럭을 멈춘다.
@@ -81,14 +80,12 @@ namespace APC.Site
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            Instance = null;
             OfficeBuilt = true;
             TrucksOpen = true;
         }
 
         void Awake()
         {
-            Instance = this;
             grid = GetComponent<SiteGrid>();
             unlocker = GetComponent<SiteUnlocker>();
             layout = GameManager.Instance.Database.Site;
@@ -103,11 +100,6 @@ namespace APC.Site
             TrucksOpen = false;
             GameManager.Instance.Wallet.DirectToCash = true;
             grid.SetExtraWalkable(new HashSet<Vector2Int>(siteCells) { entranceCell });
-        }
-
-        void OnDestroy()
-        {
-            if (Instance == this) Instance = null;
         }
 
         void Start()

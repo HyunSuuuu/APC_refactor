@@ -27,7 +27,6 @@ namespace APC.Logistics
         [SerializeField, Min(1f), Tooltip("대기 자리 간격 (m)")] float spacing = 7f;
         [SerializeField, Tooltip("대기 자리 표시 재질 (반투명, M_TruckWaitSlot). 빌드에서 Shader.Find는 셰이더가 빠져 null — 에셋으로 둔다")] Material markerMaterial;
 
-        public static InboundQueue Instance { get; private set; }
 
         readonly Dictionary<InboundBay, List<InboundTruck>> lines = new(); // 하차 칸 → 그 칸 앞 대기 줄 (0 = 맨 앞)
         readonly Dictionary<InboundBay, int> markers = new(); // 하차 칸 → 만든 대기 자리 표시 수
@@ -42,8 +41,6 @@ namespace APC.Logistics
 
         /// <summary>타이쿤 시험: 돌아오는 시간 없이 바로 다시 온다 (TycoonTest가 켬, 이 오브젝트가 사라지면 꺼짐).</summary>
         public static bool FillAtOnce;
-
-        void Awake() => Instance = this;
 
         List<InboundTruck> LineOf(InboundBay bay)
         {
@@ -78,7 +75,6 @@ namespace APC.Logistics
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             FillAtOnce = false;
         }
 

@@ -245,7 +245,7 @@ namespace APC.Debugging
             if (GUILayout.Button(gm.IsPaused ? "Resume" : "Pause", buttonStyle)) gm.SetPaused(!gm.IsPaused);
             var footprints = FindAnyObjectByType<APC.Visuals.Footprints>(); // 발자국 켜고 끄기 — Game 씬에만 있음 (2026-12-15)
             if (footprints != null && GUILayout.Button(footprints.enabled ? "[Footprints on]" : "Footprints off", buttonStyle)) footprints.enabled = !footprints.enabled;
-            var save = GameSave.Instance; // 게임 세이브 (M31-9)
+            var save = DebugServices.Get<GameSave>(); // 게임 세이브 (M31-9)
             if (save != null)
             {
                 GUILayout.BeginHorizontal();
@@ -290,7 +290,7 @@ namespace APC.Debugging
         /// <summary>오프라인 수익 (GDD 9.7, 디버그): 다음 종료에 쓸 모드 · 1 · 2번 비교(로그만) · 서버 시간 · 종료 저장.</summary>
         void DrawOffline()
         {
-            var offline = APC.Offline.OfflineRewardService.Instance;
+            var offline = DebugServices.Get<APC.Offline.OfflineRewardService>();
             if (offline == null) return;
             Header("Offline");
             GUILayout.Label($"Mode {(int)offline.Mode + 1}.{offline.Mode}   ServerTime {(offline.HasServerTime ? "ok" : "none")}   Saved {(offline.HasPendingSnapshot ? "yes" : "no")}", labelStyle);
@@ -313,7 +313,7 @@ namespace APC.Debugging
         /// <summary>오프라인 수익 지급 (치트): N분 경과 시뮬 · 받기.</summary>
         void DrawOfflineCheats()
         {
-            var offline = APC.Offline.OfflineRewardService.Instance;
+            var offline = DebugServices.Get<APC.Offline.OfflineRewardService>();
             if (offline == null) return;
             Header("Offline");
             GUILayout.BeginHorizontal();
@@ -410,7 +410,7 @@ namespace APC.Debugging
             var grid = SiteGrid.Instance;
             if (grid == null) return;
             Header("Site");
-            var start = StartSequence.Instance; // 시작 순서 (GDD 9.6)
+            var start = DebugServices.Get<StartSequence>(); // 시작 순서 (GDD 9.6)
             if (start != null && start.Running && GUILayout.Button("Skip start", buttonStyle)) start.Skip();
             // 임시: 고저차 모듈 사이 벽에 비비면 칸 밖으로 빠지는 문제(2026-11-19) — 가장 가까운 열린 칸 가운데로
             if (GUILayout.Button("Return to site", buttonStyle)) ReturnToSite(grid);
@@ -551,7 +551,7 @@ namespace APC.Debugging
             {
                 if (id == APC.Staff.StaffService.SortStationId) max = count;
             }
-            var placer = APC.UI.BeltPlacer.Instance;
+            var placer = DebugServices.Get<APC.UI.BeltPlacer>();
             var buffers = new List<APC.Logistics.SharedStorage>();
             var belts = 0;
             foreach (var pallet in pallets)

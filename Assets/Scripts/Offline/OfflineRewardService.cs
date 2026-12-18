@@ -22,8 +22,6 @@ namespace APC.Offline
         const float TempProfitRate = 0.5f;
         const string ModeKey = "APC.Offline.Mode.v2"; // 2026-12-04 기본값을 ServerTime으로 바꾸며 키 교체 — 예전 키(Local 선택)는 무시
 
-        public static OfflineRewardService Instance { get; private set; }
-
         readonly Subject<OfflineResult> rewardReady = new();
         readonly Subject<OfflineResult> granted = new();
         readonly DeviceClock deviceClock = new();
@@ -61,39 +59,19 @@ namespace APC.Offline
         public bool HasServerTime => serverClock != null && serverClock.HasAnchor;
         public bool HasPendingSnapshot => PlayerPrefs.HasKey(SnapshotKey);
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
-
         /// <summary>활성화 (2026-12-02: 3파트 · 공과금 차감 · 월급 봉투 팝업 · 광고 2배 반영).</summary>
         public static bool Enabled = true;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Bootstrap()
+        /// <summary>씬마다 `GameLifetimeScope`가 만든다 (R2-5: 옛 AfterSceneLoad · sceneLoaded 생성 대신). 세이브 없는 시험 씬(TycoonTest)에는 안 만든다 — 시험 알바 수가 Game의 부재중 정산으로 새지 않게 (2026-12-14 사용자)</summary>
+        public static OfflineRewardService CreateFor(UnityEngine.SceneManagement.Scene scene)
         {
-            // 씬을 다시 열면(세이브 지우고 다시 시작 · Firebase 세이브 받은 뒤 다시 열기) 옛 씬과 함께 지워지고
-            // AfterSceneLoad는 다시 안 불린다 — 씬이 열릴 때마다 만든다 (2026-12-04, StaffDragger와 같은 방식)
-            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
-            UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
-            Create();
-        }
-
-        static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode) => Create();
-
-        static void Create()
-        {
-            if (!Enabled || Instance != null || GameManager.Instance == null) return;
-            if (FindAnyObjectByType<GameSave>() == null) return; // 세이브 없는 시험 씬(TycoonTest) — 시험 알바 수가 Game의 부재중 정산으로 새지 않게 (2026-12-14 사용자)
-            Spawn.Inject(new GameObject(nameof(OfflineRewardService), typeof(OfflineRewardService))); // R2-4 주입
+            var go = new GameObject(nameof(OfflineRewardService), typeof(OfflineRewardService));
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, scene);
+            return go.GetComponent<OfflineRewardService>();
         }
 
         void Awake()
         {
-            if (Instance != null)
-            {
-                Destroy(gameObject);
-                return;
-            }
-            Instance = this;
             mode = (OfflineMode)PlayerPrefs.GetInt(ModeKey, (int)OfflineMode.ServerTime);
             serverClock = new GameServerClock(); // 게임 서버(뒤끝) 시각 (2026-12-04, 예전 google Date 헤더 · EconomyConfig.offlineTimeUrl 삭제)
         }
@@ -106,7 +84,6 @@ namespace APC.Offline
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             rewardReady.Dispose();
             granted.Dispose();
         }

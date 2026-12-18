@@ -4,12 +4,14 @@ using DG.Tweening;
 using R3;
 using TMPro;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
     /// <summary>입고 트럭 1대 (GDD 7.1). 실은 화물 목록과 남은 수량 표시만 가진다. 이동은 InboundBay가 한다.</summary>
     public sealed class InboundTruck : MonoBehaviour, IPooledTruck
     {
+        [Inject] CargoPool cargoPool; // R2-5
         [SerializeField, Tooltip("화물이 튀어나오는 위치 (픽업 존 쪽 옆면)")] Transform cargoExit;
         [SerializeField] TMP_Text countLabel;
 
@@ -189,7 +191,7 @@ namespace APC.Logistics
             countLabel.transform.DOPunchScale(Vector3.one * 0.25f, 0.2f, 6, 0.5f);
 
             // 일반 트럭 = 분류 전 상자 — 색은 하차 때 정한다 (M45-2 — 옛: 스캔할 때, GDD 7.2a)
-            var cargo = CargoPool.Instance.Spawn(item, Golden ? CargoState.Gold : CargoState.Normal, null, cargoExit.position);
+            var cargo = cargoPool.Spawn(item, Golden ? CargoState.Gold : CargoState.Normal, null, cargoExit.position);
             cargo.Origin = CargoOrigin.Truck;
             if (Company == null && !Golden) cargo.MarkUnsorted(SharedStorage.PickInboundItem());
             return cargo;

@@ -6,6 +6,7 @@ using APC.Data;
 using R3;
 using DG.Tweening;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Site
 {
@@ -21,6 +22,7 @@ namespace APC.Site
     /// </summary>
     public sealed class SiteExpansion : MonoBehaviour
     {
+        [Inject] Core.GameSave save; // R2-5
         [SerializeField, Tooltip("저금통 발판 위치: 사무실 저금통(PiggyBankView) 로컬 (m, −z = 앞)")] Vector3 padOffset = new(0f, 0f, -2.2f);
         [Header("새 칸 보여 주기")]
         [SerializeField, Tooltip("새 칸 빛 색 (알파 = 가장 밝을 때) `임시`")] Color revealColor = new(1f, 0.9f, 0.35f, 0.55f);
@@ -223,7 +225,7 @@ namespace APC.Site
             var fresh = OpenCells();
             fresh.ExceptWith(before);
             if (fresh.Count > 0) StartCoroutine(Reveal(fresh));
-            GameSave.PlacementSaved("expand");
+            GameSave.PlacementSaved(save, "expand");
         }
 
         HashSet<Vector2Int> OpenCells()
