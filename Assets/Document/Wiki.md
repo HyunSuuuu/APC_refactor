@@ -1846,7 +1846,17 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 
+#### StaffSeat
+
+[Staff/StaffSeat.cs](../Scripts/Staff/StaffSeat.cs)
+
+- **역할**: 알바 자리 (R3-3, 2026-12-18) — `role` 직무 자리를 파트마다 `count`개 준다. `Registry<StaffSeat>`에 들고 남.
+- **붙은 곳**: 하차 칸 `InboundBay`(하차) · 상차 칸 `OutboundBay`(상차) · 선반 `Shelf`(보관)와 같은 오브젝트, `SortStation` 루트(분류). 프리팹: `Objects/UnloadDock` · `LoadDock_*`(Blue는 Brown 변형이라 물려받음) · `Shelf_*` · `SortStation`, `Modules/Module_Lot*` · `Module_ShelfArea_*`.
+- **주의**: 자리를 주는 새 오브젝트는 이 컴포넌트만 붙이면 된다 (`StaffService` 고칠 필요 없음).
+
 #### StaffService
+
+- **바뀜 (R3-3, 2026-12-18)**: `SlotCount(role)` = 켜진 `StaffSeat` 중 그 직무의 `count` 합 (옛: 직무마다 하차 칸 · 분류 작업대 id · `Warehouse.Shelves` · 상차 칸을 따로 셈)
 
 [Staff/StaffService.cs](../Scripts/Staff/StaffService.cs)
 

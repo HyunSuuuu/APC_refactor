@@ -41,13 +41,10 @@ namespace APC.Staff
     public sealed class StaffService : MonoBehaviour
     {
         [Inject] APC.Staff.ForkliftYards forkliftYards; // R3-1
-        [Inject] APC.Core.Registry<APC.Logistics.OutboundBay> outboundBays; // R3-1
-        [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
-        [Inject] APC.Core.Registry<APC.Logistics.InboundBay> inboundBays; // R3-1
+        [Inject] APC.Core.Registry<StaffSeat> staffSeats; // R3-3
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
-        [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
@@ -132,18 +129,16 @@ namespace APC.Staff
         /// <summary>분류 작업대 오브젝트 id (M54-1, `ObjectCatalog`).</summary>
         public const string SortStationId = "SortStation";
 
-        /// <summary>그 직무의 자리 수 (한 파트). 하차 = 놓인 하차 오브젝트 수(M53-7) · 분류 = 놓인 분류 작업대 수(M54-1) · 보관 = 놓인 선반 수(M53-4) · 상차 = 놓인 상차 오브젝트 수(M53-8). 부지가 없는 씬은 제한 없음.</summary>
+        /// <summary>그 직무의 자리 수 (한 파트) = 켜진 `StaffSeat` 합 (R3-3). 하차 칸(M53-7) · 분류 작업대(M54-1) · 선반(M53-4) · 상차 칸(M53-8)이 1개씩 준다. 부지가 없는 씬은 제한 없음.</summary>
         public int SlotCount(StaffRole role)
         {
             if (siteGrid == null || gameManager == null) return int.MaxValue;
-            return role switch
+            var n = 0;
+            foreach (var seat in staffSeats)
             {
-                StaffRole.Unload => inboundBays.Count, // 놓인 하차 오브젝트 수 (M53-7, 옛 하차 모듈 수)
-                StaffRole.Scan => placedObjects.CountPlaced(SortStationId), // 분류 작업대 1개 = 1명 (M54-1, 옛: 분류 모듈이 있으면 하차 수 최대 3)
-                StaffRole.Sort => warehouse != null ? warehouse.Shelves.Count : 0, // 놓인 선반 수 (M53-4, 옛 보관 모듈 수)
-                StaffRole.Pick => outboundBays.Count, // 놓인 상차 오브젝트 수 (M53-8)
-                _ => 0,
-            };
+                if (seat.Role == role) n += seat.Count;
+            }
+            return n;
         }
 
         /// <summary>뽑을 수 있는 수 = 알바 자리 수 × 3파트 (대기 명단 포함, M50-4). 부지가 없는 씬은 제한 없음.</summary>

@@ -839,6 +839,7 @@ GameObject:
   - component: {fileID: 3626187827974059206}
   - component: {fileID: 6943707276756573739}
   - component: {fileID: 3737086620089800130}
+  - component: {fileID: 8515478852058446540}
   m_Layer: 0
   m_Name: ShelfArea
   m_TagString: Untagged
@@ -904,6 +905,20 @@ MonoBehaviour:
   stageLevels: 
   labelHeights: []
   shakeRoot: {fileID: 0}
+--- !u!114 &8515478852058446540
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5051680400955922028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d53bf219ad5265a459c9b62937922c31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Staff.StaffSeat
+  role: 1
+  count: 1
 --- !u!1 &8342392013339905594
 GameObject:
   m_ObjectHideFlags: 0

@@ -440,6 +440,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8425343755874185924}
   - component: {fileID: 8740727209289345898}
+  - component: {fileID: 1464764392184863200}
   m_Layer: 0
   m_Name: OutboundBay
   m_TagString: Untagged
@@ -479,4 +480,17 @@ MonoBehaviour:
   truckPrefab: {fileID: 3863250031001945943, guid: 990cb0756f5b54f48a620dae3b49d9b0, type: 3}
   parkPoint: {fileID: 8612953173154561510}
   spawnPoint: {fileID: 6101759605509621046}
-  cashZone: {fileID: 0}
+--- !u!114 &1464764392184863200
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9098702956782506276}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d53bf219ad5265a459c9b62937922c31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Staff.StaffSeat
+  role: 2
+  count: 1

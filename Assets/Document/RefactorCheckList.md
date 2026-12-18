@@ -22,6 +22,7 @@
 - **2026-12-18 (14)**: R2-5 4차 끝 — `GameManager.Instance` 삭제 · 다리 속성 닫음(아래 R2-5 메모). 남은 것: Find 33곳(에디터 · 디버그는 예외 목록), 그다음 R2-6 · R2 완료 확인. MCP 테스트 코드는 `GameManager.Instance` 대신 `FindFirstObjectByType<GameManager>()` · `DebugServices.Get<Wallet/LevelProgress/…>()`
 - **2026-12-18 (15)**: **R2-5 끝** — 5차 Find 13곳 주입, 남긴 Find는 예외 목록(R2-5 메모). 다음 = R2-6 MCP 디버그 통로, 그다음 R2 완료 확인(G1 ~ G6 — G1 · G3은 사람 손)
 - **2026-12-18 (16)**: **R2-6 끝** — MCP 팁을 `DebugServices.Get<T>()`로 고침(릴리즈에서 빼기는 R13으로). R2 6/6. 다음 = R2 완료 확인: G2 · G4 · G5 · G6은 MCP, **G1 · G3은 사람 손 테스트 필요** → 그다음 R3-1. 완료 확인 MCP 몫(G2 · G4 · G5 · G6) 끝 — R2 메모 아래 결과 줄
+- **2026-12-18 (19)**: **R3-3 끝 · R3 3/3** — `StaffSeat` 기능 컴포넌트(아래 R3-3 메모). R3 완료 확인: G2 · G5 MCP 같음, G1 사람 손 = 아직. `SiteModule`을 묻는 코드는 Site 밖에 아직 15파일(모듈 화면 · 배치 · 세이브 — 목표, R4 이후). 다음 = R4
 - **2026-12-18 (18)**: **R3-2 끝** — 모듈 기능 찾기 8곳을 `SiteModule` 속성으로(등록소 아님 — 까닭은 R3-2 메모). 다음 = R3-3 기능 컴포넌트
 - **2026-12-18 (17)**: **R3-1 끝** — 정적 `All` 목록 17종 + `Interactor` → `Registry<T>`, 질의 서비스 `ForkliftYards` · `CarriedIndex`(아래 R3-1 메모). R2 완료 확인 MCP 몫 끝(G1 · G3 사람 손 = 아직). 다음 = R3-2 모듈 자식 찾기 제거
 - **2026-12-18 (1)**: 계획 작성. 확인 필요 = 아래 6절
@@ -95,7 +96,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R0 복사 · 기준선 | 4 | 3 |
 | R1 테스트 · 순수 규칙 | 3 | 3 |
 | R2 VContainer 주입 ① | 6 | 6 |
-| R3 등록소 · 기능 컴포넌트 ② | 3 | 2 |
+| R3 등록소 · 기능 컴포넌트 ② | 3 | 3 |
 | R4 공간 · 기능 분리 ③ | 4 | 0 |
 | R5 asmdef 층 ⑥ | 2 | 0 |
 | R6 큰 클래스 분할 ④ | 4 | 0 |
@@ -106,7 +107,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **14** |
+| **합계** | **49** | **15** |
 
 ---
 
@@ -184,7 +185,10 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 - [x] **R3-2 모듈 자식 찾기 제거** — `module.GetComponentInChildren<InboundBay / ForkliftYard / RoomFloor …>` 8곳을 등록소 질의로
   - **바뀜**: 등록소 질의 대신 `SiteModule` 속성(`Inbound` · `Outbound` · `Yard` · `Floor` · `HasBay`)으로 한곳에 모음 — 등록소는 켜진 것만 담는데 잠긴(Park) · 꺼진 모듈도 묻고(옛 `GetComponentInChildren(true)`), 하차 · 상차 칸 · 지게차 구역은 놓는 오브젝트라 런타임에 붙고 빠져 캐시도 못 함. 8곳: `SiteBackground` · `SiteExpansion` · `SiteWalls` ×2 · `ForkliftYard.Close(SiteModule)` · `ModulePanel` ×3
   - Play: G2 328 · 52 · 주차장 모듈 16 = 옛 방식 16 · 4배속 30초 에러 0
-- [ ] **R3-3 기능 컴포넌트** — 모듈 · 칸 수로 세던 규칙을 기능이 직접 갖게: 알바 자리(`StaffSeat { role, count }`), 종류별 최대 개수, 휴게 효과. `StaffService`는 "자리를 가진 것"만 센다
+- [x] **R3-3 기능 컴포넌트** — 모듈 · 칸 수로 세던 규칙을 기능이 직접 갖게: 알바 자리(`StaffSeat { role, count }`), 종류별 최대 개수, 휴게 효과. `StaffService`는 "자리를 가진 것"만 센다
+  - `Staff/StaffSeat { role, count }` + `Registry<StaffSeat>`, `StaffService.SlotCount` = 켜진 자리 합 (사용자 선택: 만들기). 프리팹 16개에 붙임(하차 · 상차 칸 · 선반 · 분류 작업대 + 옛 모듈 `Module_Lot*` · `Module_ShelfArea_*`), `LoadDock_Blue`는 Brown 변형이라 물려받음. 저장 때 빠진 옛 필드(`cashZone`)도 같이 지워짐
+  - **남김**: 종류별 최대 개수는 이미 데이터(`ObjectCatalog.maxCount` · `maxPerLevel`, M46-10), 휴게 효과는 R4 이후로. 다른 프리팹이 SaveAssets로 다시 써진 것(옛 필드 정리)은 되돌림
+  - Play: 자리 하차/분류/보관/상차 = 6/9/265/10 = 옛 식 · 뽑기 한도 870 · G2 328 · 52 · G5 같음 · 4배속 35초 에러 0
 
 **완료 확인**: `SiteModule`을 묻는 코드가 Site 폴더 밖에 없다(목표), G1 · G2 · G5 같음.
 

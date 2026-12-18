@@ -309,6 +309,8 @@ MonoBehaviour:
     layerHeight: 0.8
     rowSpacing: 0
   countLabel: {fileID: 7350186334795138795}
+  bench: {fileID: 0}
+  visibleMax: 0
 --- !u!1 &3079095420272130177
 GameObject:
   m_ObjectHideFlags: 0
@@ -1324,6 +1326,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4065246791389528757}
   - component: {fileID: 1653025399264254830}
+  - component: {fileID: 5040720634650685467}
   m_Layer: 0
   m_Name: InboundBay
   m_TagString: Untagged
@@ -1366,6 +1369,20 @@ MonoBehaviour:
   roadOffset: 4.8
   lineOffset: 12
   exitDistance: 15
+--- !u!114 &5040720634650685467
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6915418241898348886}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d53bf219ad5265a459c9b62937922c31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Staff.StaffSeat
+  role: 0
+  count: 1
 --- !u!1 &7307575222150492873
 GameObject:
   m_ObjectHideFlags: 0

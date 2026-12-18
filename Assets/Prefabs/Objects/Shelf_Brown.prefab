@@ -144,6 +144,7 @@ GameObject:
   - component: {fileID: 524956004609007442}
   - component: {fileID: 7368989241993482830}
   - component: {fileID: 6762257595807388714}
+  - component: {fileID: 7803419602749288791}
   m_Layer: 0
   m_Name: Shelf_Brown
   m_TagString: Untagged
@@ -223,6 +224,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.Site.PlacedObject
   id: ShelfBrown
+--- !u!114 &7803419602749288791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4487216312243251542}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d53bf219ad5265a459c9b62937922c31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Staff.StaffSeat
+  role: 1
+  count: 1
 --- !u!1 &4577545443746851272
 GameObject:
   m_ObjectHideFlags: 0

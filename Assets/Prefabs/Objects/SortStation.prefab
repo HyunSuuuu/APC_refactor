@@ -1248,6 +1248,7 @@ GameObject:
   - component: {fileID: 5476172155177496909}
   - component: {fileID: 548983130222711692}
   - component: {fileID: 2448180482073101638}
+  - component: {fileID: 473931123894089039}
   m_Layer: 0
   m_Name: SortStation
   m_TagString: Untagged
@@ -1303,6 +1304,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.Logistics.SortColorCells
   lockedColor: {r: 0.55, g: 0.55, b: 0.55, a: 1}
+--- !u!114 &473931123894089039
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4139685689469022320}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d53bf219ad5265a459c9b62937922c31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Staff.StaffSeat
+  role: 5
+  count: 1
 --- !u!1 &4381009054766226688
 GameObject:
   m_ObjectHideFlags: 0
