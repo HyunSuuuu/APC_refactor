@@ -8,6 +8,7 @@
 
 ### 1. 지금 상태
 - **2026-12-18 (2)**: R0-1 복사 끝 — `d:\Git\APC_refactor`. 새 원격 저장소는 아직 없음(사용자가 만들면 `origin`으로 연결). 다음 작업 = R0-2
+- **2026-12-18 (3)**: R0-2 끝 — 사본 `productName` = `APC_refactor`(세이브 · PlayerPrefs · 뒤끝 게스트 분리). 다음 작업 = R0-3
 - **2026-12-18 (1)**: 계획 작성. 확인 필요 = 아래 6절
 
 ### 2. 정해진 것 (다시 묻지 않는다) `확정` (2026-12-18, 사용자)
@@ -22,6 +23,7 @@
 ### 3. 작업 방식
 - 원본 CL 5절 규칙을 그대로 따른다(한국어 · 항목마다 커밋 · MCP Play 테스트 · 문서 갱신 · push는 지시할 때만 · 덮어쓰기 금지 메뉴).
 - **동작이 바뀌면 실패**: 항목이 끝날 때마다 [회귀 기준](#4-회귀-기준)의 해당 줄을 다시 확인하고, 결과를 메모에 남긴다. 숫자가 바뀌면 원인을 찾기 전에는 체크하지 않는다.
+- **커밋 금지 (R0-2)**: 추적 안 된 것은 `.gitignore`가 막는다(엑셀 · docx · `_Recovery` · `screenshot-*` · `~$`). 이미 추적 중이라 손으로 빼야 하는 것: `ProjectSettings/{ProjectSettings,GraphicsSettings,TimeManager,EditorColors,ExternalDependencyManagerResolverSettings}.asset` · `Assets/Settings/{Mobile_RPAsset,UniversalRenderPipelineGlobalSettings}.asset` · `Assets/Data/AlbaMessageTable.asset` · `Assets/Scripts/Data/Generated/*Dto.cs` · `Assets/Plugins/Android/gradleTemplate.properties` · `Assets/Art/Temp/ui_rounded_frame.png.meta` · `.claude/settings.json` · `.vscode/settings.json` · FolderColor · `PerformanceTestRun*` 삭제. 커밋 전 `git checkout -- "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset"`, 파일은 하나씩 `git add`. 리팩터링으로 꼭 바꿔야 하는 설정 파일은 그 항목 메모에 이유를 적고 넣는다
 - **한 항목 = 한 종류의 변경**: 구조를 바꾸는 커밋에 기능 수정 · 밸런스 수정을 섞지 않는다.
 - **원본 버그 반영**: 원본에 버그 수정 커밋이 생기면 새 프로젝트에 `cherry-pick`(R0-1에서 git 이력을 유지하는 이유). 리팩터링으로 파일이 갈라져 충돌하면 손으로 옮기고 메모에 원본 커밋 해시를 적는다.
 - **Unity 에디터 한 개만**: MCP는 한 에디터에만 붙는다. 원본과 새 프로젝트를 동시에 열지 않는다.
@@ -75,7 +77,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 
 | 마일스톤 | 항목 | 끝남 |
 |---|---|---|
-| R0 복사 · 기준선 | 4 | 1 |
+| R0 복사 · 기준선 | 4 | 2 |
 | R1 테스트 · 순수 규칙 | 3 | 0 |
 | R2 VContainer 주입 ① | 6 | 0 |
 | R3 등록소 · 기능 컴포넌트 ② | 3 | 0 |
@@ -89,7 +91,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **1** |
+| **합계** | **49** | **2** |
 
 ---
 
@@ -98,7 +100,9 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 - [x] **R0-1 프로젝트 복사** — 원본을 `git clone`으로 새 폴더에 받아 이력을 유지한다(원본 버그 수정을 `cherry-pick`하려고). `Library` · `Temp` · `Logs`는 복사하지 않는다. 새 원격 저장소를 연결하고 원본 원격은 `upstream`으로 둔다
   - 로컬 `git clone --no-hardlinks` + `git lfs pull`(11개). `upstream` = GitHub 원본. 무시 파일 중 옮길 것 없음(`.claude/settings.local.json` 뿐)
   - 남음: 새 원격 `origin` — 저장소를 사용자가 만들면 연결
-- [ ] **R0-2 열기 · 첫 Play** — 6000.3.26f1로 열어 컴파일 에러 0, MCP 연결, 새 게임 Play 확인. 커밋 금지 파일 목록(원본 CL 5절 · 메모)을 새 `.gitignore` · 규칙에 옮긴다
+- [x] **R0-2 열기 · 첫 Play** — 6000.3.26f1로 열어 컴파일 에러 0, MCP 연결, 새 게임 Play 확인. 커밋 금지 파일 목록(원본 CL 5절 · 메모)을 새 `.gitignore` · 규칙에 옮긴다
+  - 컴파일 에러 0 · MCP 연결 · Play 에러 0. **바뀜**: `productName` `prototype` → `APC_refactor` — 원본과 같은 `LocalLow/DefaultCompany/prototype` 세이브 · PlayerPrefs를 공유해서 분리(번들 ID는 R13). 새 게임 Lv.1 · 현금 0 확인
+  - `.gitignore`에 추적 안 된 금지 파일, 3절에 추적 중인 금지 파일 목록. 처음 열 때 `google-services-desktop.json.meta` GUID가 바뀌는데 커밋하지 않는다
 - [ ] **R0-3 기준선 기록** — 원본에서 [회귀 기준](#4-회귀-기준) G1 ~ G7을 재서 표에 적는다. 세이브 JSON 1개 · `PriceOf` 표를 `Assets/Tests/Fixtures/`에 저장(R1 · R8 테스트 재료)
 - [ ] **R0-4 문서 · 규칙 옮기기** — GDD · Wiki · TechStack · 이 CL을 새 프로젝트로, `CLAUDE.md`에 "기획 동결 · 동작 동일이 기준" 한 줄. 원본 CL은 마지막 상태로 닫는다(인수인계에 "리팩터링 프로젝트로 이동")
 

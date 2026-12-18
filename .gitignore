@@ -90,3 +90,14 @@ crashlytics-build.properties
 
 # 팔레트 셰이딩 비교 씬 (APC > APC_Test Tool [전체 적용]이 다시 만듦)
 /Assets/Lab/PaletteShade/PaletteShade_Compare.unity*
+
+# 리팩터링 프로젝트(R0-2): 원본에서 "커밋 금지"였던 추적 안 된 파일
+~$*
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
+/[Aa]ssets/Screenshots/screenshot-*
+/[Aa]ssets/Document/*.xlsx
+/[Aa]ssets/Document/*.xlsx.meta
+/[Aa]ssets/Document/*.docx
+/[Aa]ssets/Document/*.docx.meta
+/[Aa]ssets/Resources/PerformanceTestRun*
