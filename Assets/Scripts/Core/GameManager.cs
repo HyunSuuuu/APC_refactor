@@ -1,6 +1,7 @@
 using APC.Data;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Core
 {
@@ -34,12 +35,23 @@ namespace APC.Core
         /// <summary>조이스틱 · 존 상호작용을 막아야 하는 상태인가.</summary>
         public bool IsGameplayInputBlocked => state.Value != GameState.Playing;
 
+        // 상태 서비스 = 컨테이너 것 (R2-2, GameLifetimeScope). 이 속성들은 옮기는 동안의 다리 — 받는 쪽이 주입받게 되면 R2 끝에 지운다
         public Wallet Wallet { get; private set; }
         public LevelProgress Level { get; private set; }
         public PlayerUpgrades Upgrades { get; private set; }
 
         /// <summary>오브젝트 보관함 (M31-3). 목록(`GameDatabase.Objects`)이 비면 null.</summary>
         public Site.ObjectInventory Objects { get; private set; }
+
+        /// <summary>컨테이너가 Awake 전에 부른다 (스코프 실행 순서 −5000).</summary>
+        [Inject]
+        void Construct(Wallet wallet, LevelProgress level, PlayerUpgrades upgrades, Site.ObjectInventory objects)
+        {
+            Wallet = wallet;
+            Level = level;
+            Upgrades = upgrades;
+            Objects = objects;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Instance = null;
@@ -66,11 +78,7 @@ namespace APC.Core
             }
 
             Instance = this;
-            Wallet = new Wallet(database.Economy.StartingCash);
-            Level = new LevelProgress(database.Site);
             Wallet.Earned.Subscribe(Level.AddXp).AddTo(this); // 누적 번 돈 = 장 확장 조건 (M46-1, 레벨은 장)
-            Upgrades = new PlayerUpgrades(database.Player, database.Logistics, Wallet, Level);
-            if (database.Objects != null) Objects = new Site.ObjectInventory(database.Objects, Wallet, Level);
             ApplyState();
         }
 
@@ -82,10 +90,7 @@ namespace APC.Core
                 Time.timeScale = 1f;
             }
 
-            Wallet?.Dispose();
-            Level?.Dispose();
-            Upgrades?.Dispose();
-            Objects?.Dispose();
+            // Wallet · Level · Upgrades · Objects는 컨테이너가 Dispose (R2-2)
             state.Dispose();
             gameSpeed.Dispose();
         }

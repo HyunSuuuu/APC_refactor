@@ -14,6 +14,7 @@
 - **2026-12-18 (6)**: R1-2 끝 — `APC.Rules`(가격 · 가중치 · 레벨 표 · 오프라인 공식). 다음 작업 = R1-3
 - **2026-12-18 (7)**: R1-3 끝 — 테스트 8개 통과, G2 개수 같음. R1 완료 확인 남음 = G1(사람 손). 다음 작업 = R2-1
 - **2026-12-18 (8)**: R2-1 끝 — VContainer 1.20.0 · 루트 / Game 스코프. 다음 작업 = R2-2
+- **2026-12-18 (9)**: R2-2 끝 — 상태 서비스 4개를 컨테이너가 만듦, `GameManager` 속성은 다리. 다음 작업 = R2-3
 - **2026-12-18 (1)**: 계획 작성. 확인 필요 = 아래 6절
 
 ### 2. 정해진 것 (다시 묻지 않는다) `확정` (2026-12-18, 사용자)
@@ -84,7 +85,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 |---|---|---|
 | R0 복사 · 기준선 | 4 | 3 |
 | R1 테스트 · 순수 규칙 | 3 | 3 |
-| R2 VContainer 주입 ① | 6 | 1 |
+| R2 VContainer 주입 ① | 6 | 2 |
 | R3 등록소 · 기능 컴포넌트 ② | 3 | 0 |
 | R4 공간 · 기능 분리 ③ | 4 | 0 |
 | R5 asmdef 층 ⑥ | 2 | 0 |
@@ -96,7 +97,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **7** |
+| **합계** | **49** | **8** |
 
 ---
 
@@ -138,13 +139,15 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 - [x] **R2-1 설치 · 스코프** — VContainer(Unity 6 지원 버전) 설치. `ProjectLifetimeScope`(씬과 무관: 설정 SO · `ServerService` · 광고 · 지표) + `GameLifetimeScope`(Game 씬). TechStack 2절에 패키지 추가
   - `ProjectLifetimeScope`(`GameDatabase` 등록, 프리팹 ← `Assets/Settings/VContainerSettings.asset`, Preloaded) · `GameLifetimeScope`(`Game.unity` 맨 위, `GameManager` 등록). **바뀜**: `ProjectSettings.asset` preloaded 1줄 · `Game.unity`(스코프 오브젝트 + Unity 다시 저장으로 `vendingRange: 6`(코드 기본값) · 빈 프리팹 항목 정리)
   - Play: 부모 연결 · `GameDatabase`/`GameManager` 꺼냄 · 씬 다시 열어도 루트 1개 · 에러 0. VContainer가 새 `*LifetimeScope.cs`를 템플릿으로 덮어써서 `DisableScriptModifier` 켬
-- [ ] **R2-2 상태 서비스** — `Wallet` · `LevelProgress` · `PlayerUpgrades` · `ObjectInventory`를 `GameManager` 속성에서 컨테이너 등록으로. 받는 쪽은 `[Inject] void Construct(...)`. `GameManager`는 팝업 · 시간 상태만 남긴다
+- [x] **R2-2 상태 서비스** — `Wallet` · `LevelProgress` · `PlayerUpgrades` · `ObjectInventory`를 `GameManager` 속성에서 컨테이너 등록으로. 받는 쪽은 `[Inject] void Construct(...)`. `GameManager`는 팝업 · 시간 상태만 남긴다
+  - `GameLifetimeScope`가 4개를 `Lifetime.Scoped` 팩토리로 만들고(설정은 루트 `GameDatabase`) 씬이 닫힐 때 Dispose. `GameManager.Construct([Inject])`가 받아 속성에 둠 — `Earned → AddXp` 구독은 `Awake` 그대로, Dispose 4줄 삭제
+  - **범위 조정**: 받는 쪽 140곳(약 50파일, 정적 도우미 · 런타임 생성 포함)은 지금 바꾸지 않고 `GameManager` 속성을 다리로 둠 → 각 클래스가 주입받게 되는 R2-3 ~ R2-5에서 옮기고, 다리 삭제는 R2 완료 확인에 넣는다. Play: 컨테이너 = `GameManager` 같은 객체 · 번 돈 → XP · 씬 다시 열면 옛 객체 Dispose · G2 328 · 52 · G5 같음 · 에러 0
 - [ ] **R2-3 씬 서비스** — `SiteGrid` · `Warehouse` · `OrderService` · `ContractService` · `StaffService` · `InboundQueue` · `TruckPool` · `CargoPool` 등 `Instance`를 하나씩 없앤다. 한 커밋에 서비스 2 ~ 4개, 커밋마다 G1 · G5
 - [ ] **R2-4 런타임 생성** — 풀 · 배치 · 알바 생성을 `IObjectResolver.Instantiate` 또는 팩토리로. 풀은 만들 때 한 번만 주입
 - [ ] **R2-5 Find 제거** — 남은 `Find*ObjectByType`을 주입으로(예: 플레이어를 각자 찾던 `BeltGate` · `SiteWalls`). 에디터 · 디버그 도구는 예외로 두고 목록을 메모
 - [ ] **R2-6 MCP 디버그 통로** — 에디터 · 개발 빌드에서만 컨테이너 조회(`DebugServices.Get<T>()`), 원본 CL의 MCP 테스트 팁을 이 방식으로 고쳐 적는다. 릴리즈 빌드에서는 빠짐
 
-**완료 확인**: `Instance`는 `GameManager`(필요하면)와 디버그 통로만, G1 ~ G6 같음.
+**완료 확인**: `Instance`는 `GameManager`(필요하면)와 디버그 통로만, `GameManager`의 상태 서비스 다리 속성(`Wallet` · `Level` · `Upgrades` · `Objects`) 삭제(R2-2 범위 조정), G1 ~ G6 같음.
 
 ## R3. 등록소 · 기능 컴포넌트 (②)
 

@@ -133,6 +133,7 @@ Git UPM 패키지는 모두 **태그로 버전을 고정**했다 (`Packages/mani
 - 씬과 무관한 것(설정 SO · 서버 · 광고 · 지표)은 루트에, 씬 서비스는 Game 스코프에 등록한다. `static Instance`는 R2에서 하나씩 등록으로 바꾼다 (리팩터링 CL R2).
 - `VContainerSettings.DisableScriptModifier = true` — 켜 두면 VContainer가 새로 만든 `*LifetimeScope.cs` 파일을 자기 템플릿으로 덮어쓴다(2026-12-18 실제로 덮임).
 - `LifetimeScope` 실행 순서 −5000 → `GameManager`(−1000)보다 먼저 컨테이너가 만들어진다.
+- 상태 서비스(`Wallet` · `LevelProgress` · `PlayerUpgrades` · `ObjectInventory`)는 Game 스코프가 `Lifetime.Scoped`로 만들고 씬이 닫힐 때 Dispose한다(R2-2). `GameManager.Instance.Wallet` 등은 옮기는 동안의 다리 — 새 코드는 `[Inject]`로 받는다.
 
 ### 5.3 일시정지
 
