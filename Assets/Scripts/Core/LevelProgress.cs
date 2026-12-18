@@ -34,7 +34,7 @@ namespace APC.Core
         public bool IsMax => level.Value >= MaxLevel;
 
         /// <summary>그 레벨(장)이 되는 누적 번 돈 조건.</summary>
-        int EarnedFor(int lv) => lv >= 1 && lv <= site.Stages.Count ? site.Stages[lv - 1].earnedRequired : 0;
+        int EarnedFor(int lv) => Rules.LevelTable.EarnedFor(site.Stages, s => s.earnedRequired, lv);
 
         /// <summary>지금 레벨이 시작된 누적 조건.</summary>
         public int LevelStartXp => EarnedFor(level.Value);

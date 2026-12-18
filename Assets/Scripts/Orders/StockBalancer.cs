@@ -46,17 +46,6 @@ namespace APC.Orders
 
         /// <summary>회사 가중치 비율로 무작위 (하차 트럭 색 · 상차 주문 색, GDD 6.3 · 8.1).</summary>
         public static CompanyDefinition PickByWeight(IReadOnlyList<CompanyDefinition> companies)
-        {
-            var total = 0f;
-            foreach (var company in companies) total += company.Weight;
-
-            var roll = Random.value * total;
-            foreach (var company in companies)
-            {
-                roll -= company.Weight;
-                if (roll < 0f) return company;
-            }
-            return companies[^1];
-        }
+            => Rules.WeightedPick.Pick(companies, c => c.Weight, Random.value);
     }
 }

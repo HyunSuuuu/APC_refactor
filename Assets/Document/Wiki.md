@@ -121,6 +121,7 @@
 | `UI` | 팝업, 월드 글자 정렬, HUD 초기화 (`UiBootstrap`) |
 
 | `Offline` | 오프라인 수익 — 종료 상태 저장 · 복귀 정산 (GDD 9.7, 방식 1 · 2) |
+| `Rules` (`APC.Rules`, 2026-12-18 R1-2) | Unity를 안 쓰는 순수 계산 — 가격 · 가중치 무작위 · 레벨 표 · 오프라인 공식. 테스트 `APC.Tests`가 이것만 부른다 (4.8c) |
 | `Server` | 서버 연결 — 뒤끝(메인) · Firebase(서브) 구현을 `ServerConfig`로 바꿔 끼움 (`ServerService`, 씬에 두지 않고 스스로 생김) |
 | `Debugging` | 치트 메뉴 (에디터 · 개발 빌드 전용) |
 
@@ -2048,7 +2049,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 #### OfflineFormula
 
-[Offline/OfflineFormula.cs](../Scripts/Offline/OfflineFormula.cs)
+[Rules/OfflineFormula.cs](../Scripts/Rules/OfflineFormula.cs) — 어셈블리 `APC.Rules`(R1-2에서 옮김, 네임스페이스는 `APC.Offline` 그대로)
 
 - **역할**: `OfflineMode`(Local · ServerTime) · `OfflineSnapshot` · `OfflineResult` · 공식. Unity 의존 없음 — 3번(서버 계산)을 만들 때 서버에 그대로 복사한다.
 
@@ -2466,6 +2467,34 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 - **역할**: Profiler 마커 이름. 자기 검사(테스트 프레임워크 대신) `NavSelfTest.Run()` → "OK 32" — MCP `execute_code`로 실행.
 
 
+
+### 4.8c Rules — 순수 계산 (2026-12-18, R1-2)
+
+어셈블리 `APC.Rules` (`Assets/Scripts/Rules/`, `noEngineReferences`). 게임 클래스는 값을 넘겨 부르기만 한다 — 결과는 옮기기 전과 같아야 한다(R0-3 기준선).
+
+#### Pricing
+
+[Rules/Pricing.cs](../Scripts/Rules/Pricing.cs)
+
+- **역할**: `NextPrice(price, rate, owned, free)` = price × rate^(owned − free, 0 아래 0). rate ≤ 1이면 price.
+- **연결**: `ObjectInventory.PriceOf`가 가진 수 · 무료 수를 세서 부른다.
+- **주의**: `Mathf.RoundToInt(float)`과 같게 곱을 `(float)`로 자른 뒤 `Math.Round`. 안 자르면 큰 값에서 1 차이(9만 경우 중 5천).
+
+#### WeightedPick
+
+[Rules/WeightedPick.cs](../Scripts/Rules/WeightedPick.cs)
+
+- **역할**: `Pick(items, weight, roll01)` — 합 × roll01에서 앞부터 가중치를 빼 0 아래가 된 것, 못 고르면 마지막.
+- **연결**: `StockBalancer.PickByWeight`가 `Random.value`를 넘긴다(하차 트럭 · 상차 주문 색).
+
+#### LevelTable
+
+[Rules/LevelTable.cs](../Scripts/Rules/LevelTable.cs)
+
+- **역할**: `EarnedFor(stages, earnedRequired, lv)` — 레벨 lv의 누적 번 돈, 표 밖 0.
+- **연결**: `LevelProgress.EarnedFor`.
+
+- `OfflineFormula`도 이 어셈블리에 있다 (설명은 4.7c).
 
 ### 4.9 UI
 

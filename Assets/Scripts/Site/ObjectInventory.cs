@@ -97,7 +97,7 @@ namespace APC.Site
                 owned += Owned(other.id);
                 free += other.startCount;
             }
-            return Mathf.RoundToInt(definition.price * Mathf.Pow(definition.priceRate, Mathf.Max(0, owned - free)));
+            return Rules.Pricing.NextPrice(definition.price, definition.priceRate, owned, free);
         }
 
         /// <summary>id로 다음 1개 값. 없으면 int.MaxValue.</summary>

@@ -11,6 +11,7 @@
 - **2026-12-18 (3)**: R0-2 끝 — 사본 `productName` = `APC_refactor`(세이브 · PlayerPrefs · 뒤끝 게스트 분리). 다음 작업 = R0-3
 - **2026-12-18 (4)**: R0-3 일부(G2 개수 · G4 · G5 · G6) · R0-4 끝. R0-3 남음 = G1 · G3(사람 손) · G2 포커스 프레임 · G7(나중). 다음 작업 = R1-1
 - **2026-12-18 (5)**: R1-1 끝 — `APC.Tests` EditMode 2개 통과. 다음 작업 = R1-2
+- **2026-12-18 (6)**: R1-2 끝 — `APC.Rules`(가격 · 가중치 · 레벨 표 · 오프라인 공식). 다음 작업 = R1-3
 - **2026-12-18 (1)**: 계획 작성. 확인 필요 = 아래 6절
 
 ### 2. 정해진 것 (다시 묻지 않는다) `확정` (2026-12-18, 사용자)
@@ -80,7 +81,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | 마일스톤 | 항목 | 끝남 |
 |---|---|---|
 | R0 복사 · 기준선 | 4 | 3 |
-| R1 테스트 · 순수 규칙 | 3 | 1 |
+| R1 테스트 · 순수 규칙 | 3 | 2 |
 | R2 VContainer 주입 ① | 6 | 0 |
 | R3 등록소 · 기능 컴포넌트 ② | 3 | 0 |
 | R4 공간 · 기능 분리 ③ | 4 | 0 |
@@ -93,7 +94,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **4** |
+| **합계** | **49** | **5** |
 
 ---
 
@@ -118,7 +119,9 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 
 - [x] **R1-1 Test Framework** — `com.unity.test-framework` EditMode 어셈블리 `APC.Tests`. CI 없이 에디터 Test Runner로 돌린다
   - `test-framework` 1.6.0을 `manifest.json` 직접 의존으로(이미 깔려 있던 버전). `Assets/Tests/EditMode/APC.Tests.asmdef` + `FixtureTests` 2개(기준선 파일 읽기) 통과. 게임 코드 안 바뀜 — Play 생략
-- [ ] **R1-2 순수 규칙 추출** — Unity를 쓰지 않는 계산만 `APC.Rules` asmdef로 옮긴다: `PriceOf` 공식, 오프라인 보상(`OfflineFormula`), 주문 수량 · 가중치(`StockBalancer`), 레벨 · XP 표 읽기. 원본 클래스는 이 함수를 부르기만 한다
+- [x] **R1-2 순수 규칙 추출** — Unity를 쓰지 않는 계산만 `APC.Rules` asmdef로 옮긴다: `PriceOf` 공식, 오프라인 보상(`OfflineFormula`), 주문 수량 · 가중치(`StockBalancer`), 레벨 · XP 표 읽기. 원본 클래스는 이 함수를 부르기만 한다
+  - `Assets/Scripts/Rules/APC.Rules.asmdef`(엔진 참조 없음): `Pricing.NextPrice` · `WeightedPick.Pick` · `LevelTable.EarnedFor` 새로, `OfflineFormula.cs`는 파일째 옮김(GUID · 네임스페이스 그대로). `ObjectInventory.PriceOf` · `StockBalancer.PickByWeight` · `LevelProgress.EarnedFor`는 부르기만
+  - 확인: 옛 `Mathf` 식과 9만 3,808경우 같음(처음엔 float 자르기 빠져 5,392경우 1 차이 → 고침). Play: 가격 = price_of.csv p1, 색 4,000번 40/30/20/10% 비율, 오프라인 G6 13,619, 에러 0. 주문 수량(`StockBalancer`의 연속 3대 제한 · 적재)은 상태 · `CompanyDefinition`에 묶여 그대로 둠
 - [ ] **R1-3 첫 테스트** — G3 · G4 · G6 값을 테스트로. 세이브 JSON 왕복(직렬화 → 역직렬화 같은 값) 1개
 
 **완료 확인**: 테스트 전부 통과, G1 · G2 변화 없음.
