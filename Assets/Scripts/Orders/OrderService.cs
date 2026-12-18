@@ -129,7 +129,7 @@ namespace APC.Orders
         public int GetDemand(ItemDefinition item)
         {
             reserved.TryGetValue(item, out var booked);
-            return GetDockedRemaining(item) - Warehouse.CountCarried(item, CargoOrigin.Shelf) - booked;
+            return GetDockedRemaining(item) - warehouse.CountCarried(item, CargoOrigin.Shelf) - booked;
         }
 
         /// <summary>정차한 상차 트럭들이 아직 받을 그 품목 수.</summary>

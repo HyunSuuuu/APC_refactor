@@ -30,6 +30,9 @@ namespace APC.UI
     /// </summary>
     public sealed partial class TutorialGuide : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
+        [Inject] APC.Core.Registry<APC.Logistics.InboundBay> inboundBays; // R3-1
+        [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
         [Inject] APC.Core.GameManager gameMgr; // R2-5
         [Inject] APC.Site.ObjectInventory objectInventory; // R2-5
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
@@ -411,7 +414,7 @@ namespace APC.UI
             NoSpotlight = true, // 전화기 화면에서 이어서 — 줌인이 끊지 않게
             Done = () =>
             {
-                if (Placing() || PlacedObject.CountPlaced(id) == 0) return false;
+                if (Placing() || placedObjects.CountPlaced(id) == 0) return false;
                 ObjectPlacer.HintRect = null;
                 ShowGlow(null);
                 return true;

@@ -26,6 +26,7 @@ namespace APC.Visuals
     /// </summary>
     public sealed class BakedShadows : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Site.WallFadeTarget> wallFadeTargets; // R3-1
         [Inject] APC.Site.SiteWalls siteWalls; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
@@ -135,7 +136,7 @@ namespace APC.Visuals
                     if (room != null) wallRoots.Add(room);
                 }
             // 하차 · 상차장 주차장(truck_parking · 기둥)도 벽 채널 — 그림자가 공장 안으로 들어오지 않게 (M42-5, 2026-12-08 사용자)
-            foreach (var target in Site.WallFadeTarget.All) wallRoots.Add(target.transform);
+            foreach (var target in wallFadeTargets) wallRoots.Add(target.transform);
             foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
             {
                 if (r.shadowCastingMode == ShadowCastingMode.Off) continue;

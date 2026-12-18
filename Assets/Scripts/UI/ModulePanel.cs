@@ -23,6 +23,9 @@ namespace APC.UI
     /// </summary>
     public sealed partial class ModulePanel : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
+        [Inject] APC.Core.Registry<APC.Logistics.BeltJunction> beltJunctions; // R3-1
+        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
@@ -361,7 +364,7 @@ namespace APC.UI
             // 옮기거나 회수하기 전에: 걸친 구간 + 끊기는 구간(M40-6), 위 물건은 처음 하차 팔레트로(모듈과 같이 옮겨짐), 지점 값까지 전액 환불
             var belts = new List<ConveyorBelt>();
             var junctions = new List<BeltJunction>();
-            ConveyorBelt.CollectRemoval(BeltsOnMoved(), belts, junctions);
+            ConveyorBelt.CollectRemoval(conveyorBelts, beltJunctions, BeltsOnMoved(), belts, junctions);
             wallet.Add(ConveyorBelt.Remove(belts, junctions, 1f));
 
             foreach (var module in stagedReturn)
@@ -872,7 +875,7 @@ namespace APC.UI
         void WarnBelts()
         {
             var list = new List<ConveyorBelt>();
-            ConveyorBelt.CollectRemoval(BeltsOnMoved(), list, new List<BeltJunction>()); // 끊기는 구간까지 (M40-6)
+            ConveyorBelt.CollectRemoval(conveyorBelts, beltJunctions, BeltsOnMoved(), list, new List<BeltJunction>()); // 끊기는 구간까지 (M40-6)
             var belts = list.Count;
             if (belts > 0) ShowReason($"연결된 벨트 {belts}개가 철거됩니다 (전액 환불)", 2.5f);
         }
@@ -959,7 +962,7 @@ namespace APC.UI
         {
             var result = new List<ConveyorBelt>();
             var grid = siteGrid;
-            if (grid == null || ConveyorBelt.All.Count == 0) return result;
+            if (grid == null || conveyorBelts.Count == 0) return result;
             var moved = new List<SiteModule>();
             foreach (var pair in staged)
             {
@@ -970,9 +973,9 @@ namespace APC.UI
             {
                 if (module != null) moved.Add(module);
             }
-            for (var i = 0; i < ConveyorBelt.All.Count; i++)
+            for (var i = 0; i < conveyorBelts.Count; i++)
             {
-                var belt = ConveyorBelt.All[i];
+                var belt = conveyorBelts[i];
                 for (var j = 0; j < moved.Count; j++)
                 {
                     if (!belt.Touches(moved[j])) continue;

@@ -15,6 +15,8 @@ namespace APC.Site
     /// </summary>
     public sealed class SiteWalls : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Site.WallFadeTarget> wallFadeTargets; // R3-1
+        [Inject] APC.Core.Registry<APC.Site.WallDoor> wallDoors; // R3-1
         [Inject] APC.Characters.PlayerMover playerMover; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
@@ -174,7 +176,7 @@ namespace APC.Site
 
             // 북쪽을 보는 하차 · 상차장 주차장(WallFadeTarget — truck_parking · 기둥)도 컷아웃 제외. 모듈 이동 · 회전 때 다시 정한다 (2026-12-02 사용자)
             var north = Quaternion.Euler(0f, Cameras.CameraRig.QuarterYaw, 0f) * (grid.CellCenter(Vector2Int.down) - grid.CellCenter(Vector2Int.zero)).normalized; // 화면 위쪽 (M38-1)
-            foreach (var target in WallFadeTarget.All)
+            foreach (var target in wallFadeTargets)
             {
                 var keep = IsTruckSide(target.GetComponentInParent<SiteModule>(), north);
                 foreach (var r in target.Renderers)
@@ -561,7 +563,7 @@ namespace APC.Site
         void SegmentAroundDoors(Vector3 middle, Vector3 along, Vector3 outward, Quaternion yaw, float from, float to, bool cutout)
         {
             doorGaps.Clear();
-            foreach (var door in WallDoor.All)
+            foreach (var door in wallDoors)
             {
                 if (door == null || Vector3.Dot(door.Outward, outward) < 0.9f) continue;
                 var offset = door.transform.position - middle;
@@ -677,7 +679,7 @@ namespace APC.Site
                     var mover = playerMover; // R2-5: 옛 FindFirstObjectByType
                     if (mover != null) player = mover.transform;
                 }
-                foreach (var target in WallFadeTarget.All)
+                foreach (var target in wallFadeTargets)
                 {
                     foreach (var r in target.Renderers)
                     {

@@ -36,11 +36,10 @@ namespace APC.Logistics
     /// </summary>
     public sealed class ConveyorBelt : MonoBehaviour
     {
+        APC.Core.Registration<ConveyorBelt> registration; // 켜진 동안 Registry<ConveyorBelt>에 (R3-1, 옛 정적 목록)
+        [Inject] void BindRegistry(APC.Core.Registry<ConveyorBelt> registry) => registration.Bind(registry, this);
         [Inject] APC.Data.GameDatabase database; // R2-5
-        static readonly List<ConveyorBelt> Registered = new();
 
-        /// <summary>있는 모든 벨트 ('찼다' 계산에서 벨트 위 수를 셀 때).</summary>
-        public static IReadOnlyList<ConveyorBelt> All => Registered;
 
         readonly List<Vector3> points = new();
         readonly List<Cargo> cargos = new();   // 0 = End에 가장 가까운 것
@@ -80,12 +79,14 @@ namespace APC.Logistics
         }
         float lastFeed; // 같은 Start의 벨트끼리 번갈아 올리기 (오래 못 받은 벨트 먼저)
         static int fedFrame = -1;
+        static readonly Core.Registry<ConveyorBelt> None = new(); // 컨테이너 없는 씬 = 빈 목록 (옛 정적 목록이 비었을 때와 같게)
+        static readonly Core.Registry<BeltJunction> NoJunctions = new();
 
         /// <summary>벨트 위 그 품목 · 출처 화물 수. 클로저 없이 — Warehouse.CountCarried가 빈 상차 칸마다 매 프레임 부른다 (2026-11-25 GC).</summary>
-        public static int CountOnBelts(Data.ItemDefinition item, CargoOrigin origin)
+        public static int CountOnBelts(Core.Registry<ConveyorBelt> all, Data.ItemDefinition item, CargoOrigin origin) // R3-1: 목록을 인자로
         {
             var n = 0;
-            foreach (var belt in Registered)
+            foreach (var belt in all ?? None)
             {
                 foreach (var cargo in belt.cargos)
                 {
@@ -96,10 +97,10 @@ namespace APC.Logistics
         }
 
         /// <summary>벨트 위 화물 중 조건에 맞는 수 (End가 맞는 벨트만). '찼다' 계산에 손에 든 수처럼 더한다 (GDD 7.10).</summary>
-        public static int CountOnBelts(System.Func<ConveyorBelt, bool> beltMatch, System.Func<Cargo, bool> cargoMatch)
+        public static int CountOnBelts(Core.Registry<ConveyorBelt> all, System.Func<ConveyorBelt, bool> beltMatch, System.Func<Cargo, bool> cargoMatch)
         {
             var n = 0;
-            foreach (var belt in Registered)
+            foreach (var belt in all ?? None)
             {
                 if (!beltMatch(belt)) continue;
                 foreach (var cargo in belt.cargos)
@@ -110,32 +111,30 @@ namespace APC.Logistics
             return n;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Registered.Clear();
 
         /// <summary>
         /// 이을 수 있는 Start → End: **하차 칸 공간 → 스캔 모듈 팔레트** 하나뿐 (2026-11-24 축소, 옛 7구간 삭제 — GDD 7.10).
         /// </summary>
-        public static bool CanConnect(IBeltStart start, IBeltEnd end)
+        public static bool CanConnect(Core.Registry<ConveyorBelt> all, IBeltStart start, IBeltEnd end)
             => (start is SharedStorage { Kind: StorageKind.Pallet } || start is BeltJunction) // 합류 · 분리 지점도 (M40, GDD 7.10a)
-            && (end is SharedStorage { Kind: StorageKind.Scan } && CanTakeBelt(end) || end is BeltJunction); // 그리기 규칙(벨트 → 벨트 금지 등)은 설치 화면 (M40-2)
+            && (end is SharedStorage { Kind: StorageKind.Scan } && CanTakeBelt(all, end) || end is BeltJunction); // 그리기 규칙(벨트 → 벨트 금지 등)은 설치 화면 (M40-2)
 
         /// <summary>그 끝으로 들어오는 벨트가 이미 있는가 — 스캔 작업대마다 1줄 (M28-3).</summary>
         /// <summary>벨트를 하나 더 받을 수 있나: 옛 분류 테이블 1줄 (M28-3), 분류 작업대 임시 보관함은 작업대 아닌 세 면에 1줄씩 (M54).</summary>
-        public static bool CanTakeBelt(IBeltEnd end)
+        public static bool CanTakeBelt(Core.Registry<ConveyorBelt> all, IBeltEnd end)
         {
-            if (end is not SharedStorage { Bench: not null }) return !HasBeltInto(end);
+            if (end is not SharedStorage { Bench: not null }) return !HasBeltInto(all, end);
             var n = 0;
-            foreach (var belt in Registered)
+            foreach (var belt in all ?? None)
             {
                 if (belt.End == end) n++;
             }
             return n < 3;
         }
 
-        public static bool HasBeltInto(IBeltEnd end)
+        public static bool HasBeltInto(Core.Registry<ConveyorBelt> all, IBeltEnd end)
         {
-            foreach (var belt in Registered)
+            foreach (var belt in all ?? None)
             {
                 if (belt.End == end) return true;
             }
@@ -290,7 +289,7 @@ namespace APC.Logistics
         /// 철거 묶음 (M40-6, GDD 7.10a): seeds + 그 바람에 하차 팔레트나 스캔 작업대에 안 닿게 된 구간(지점 너머로 이어 따라감).
         /// junctions = 남는 줄이 0개(없앰)이거나 들어옴 1 · 나감 1(한 줄로 이음)이 되어 값을 돌려줄 지점.
         /// </summary>
-        public static void CollectRemoval(IEnumerable<ConveyorBelt> seeds, List<ConveyorBelt> belts, List<BeltJunction> junctions)
+        public static void CollectRemoval(Core.Registry<ConveyorBelt> all, Core.Registry<BeltJunction> allJunctions, IEnumerable<ConveyorBelt> seeds, List<ConveyorBelt> belts, List<BeltJunction> junctions) // R3-1: 목록을 인자로
         {
             belts.Clear();
             junctions.Clear();
@@ -301,14 +300,14 @@ namespace APC.Logistics
             for (var changed = true; changed;)
             {
                 changed = false;
-                foreach (var belt in Registered)
+                foreach (var belt in all ?? None)
                 {
                     if (belts.Contains(belt) || (!Cut(belt.start, belts, true) && !Cut(belt.end, belts, false))) continue;
                     belts.Add(belt);
                     changed = true;
                 }
             }
-            foreach (var junction in BeltJunction.All)
+            foreach (var junction in allJunctions ?? NoJunctions)
             {
                 int inputs = Alive(junction.Inputs, belts), outputs = Alive(junction.Outputs, belts);
                 if (inputs + outputs == 0 || inputs == 1 && outputs == 1) junctions.Add(junction); // 성한 지점은 늘 3줄 이상 — 불러오기에서 줄이 빠진 지점도 잡힘 (M40-7)
@@ -428,9 +427,9 @@ namespace APC.Logistics
 
         static Site.SiteModule Owner(object part) => part is Component c && c != null ? c.GetComponentInParent<Site.SiteModule>() : null;
 
-        void OnEnable() => Registered.Add(this);
+        void OnEnable() => registration.Enable(this);
 
-        void OnDisable() => Registered.Remove(this);
+        void OnDisable() => registration.Disable(this);
 
         void Update()
         {
@@ -492,7 +491,7 @@ namespace APC.Logistics
         void FeedAll()
         {
             ready.Clear();
-            foreach (var belt in Registered)
+            foreach (var belt in registration.Registry ?? None)
             {
                 if (belt.ReadyToFeed && (belt.start as Object) != null && (belt.end as Object) != null) ready.Add(belt);
             }

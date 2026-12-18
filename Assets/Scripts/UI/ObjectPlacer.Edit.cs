@@ -157,7 +157,7 @@ namespace APC.UI
             if (selected != null && BodyOf(selected).Contains(point)) return selected;
             PlacedObject best = null;
             var bestArea = float.MaxValue;
-            foreach (var placed in PlacedObject.All)
+            foreach (var placed in placedObjects)
             {
                 var rect = BodyOf(placed);
                 if (!rect.Contains(point) || rect.width * rect.height >= bestArea) continue;
@@ -643,7 +643,7 @@ namespace APC.UI
                 return false;
             }
             var inner = Shrink(rect);
-            foreach (var other in PlacedObject.All)
+            foreach (var other in placedObjects)
             {
                 if (other == self || !inner.Overlaps(BodyOf(other))) continue;
                 why = "다른 오브젝트와 겹쳐요";
@@ -654,7 +654,7 @@ namespace APC.UI
             // 상 · 하차 입구 모델(6m)은 몸체(4m)보다 넓다 — 입구끼리 겹치면 겹쳐 그려져 깜빡인다 (2026-12-16 사용자)
             if (definition != null && definition.mount != WallMount.None && DoorRect(definition.prefab != null ? definition.prefab.transform : null, true, center, yaw, out var door))
             {
-                foreach (var other in PlacedObject.All)
+                foreach (var other in placedObjects)
                 {
                     if (other == self || Catalog.Get(other.Id) is not { mount: not WallMount.None }) continue;
                     // 딱 맞닿으면 끝 기둥 면이 같은 자리라 깜빡인다 — 사이에 벽 한 칸(DoorGap)이 들어가게
@@ -686,7 +686,7 @@ namespace APC.UI
             ZoneRects(self != null ? self.transform : definition?.prefab != null ? definition.prefab.transform : null, center, yaw, ownZones);
             foreach (var zoneRect in ownZones)
             {
-                foreach (var other in PlacedObject.All)
+                foreach (var other in placedObjects)
                 {
                     if (other == self || !zoneRect.Overlaps(Shrink(BodyOf(other)))) continue;
                     why = "작업 자리가 다른 오브젝트에 막혀요";
@@ -807,7 +807,7 @@ namespace APC.UI
         /// <summary>벨트 경로가 지나는 1m 칸과 겹치나 (경로를 0.25m씩 따라가며 칸을 본다).</summary>
         bool OverlapsBelt(Rect inner)
         {
-            foreach (var belt in ConveyorBelt.All)
+            foreach (var belt in conveyorBelts)
             {
                 var points = belt.Points;
                 for (var i = 1; i < points.Count; i++)

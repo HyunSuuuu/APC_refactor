@@ -28,8 +28,11 @@ namespace APC.Core
         readonly ReactiveProperty<int> speedStep = new(0);
         readonly ReactiveProperty<int> truckStep = new(0);
 
-        public PlayerUpgrades(PlayerConfig config, LogisticsConfig logistics, Wallet wallet, LevelProgress level)
+        readonly Registry<Logistics.InboundBay> inboundBays; // 하차장 수 = 하차 트럭 상한 (R3-1, 옛 정적 목록) — 없으면 0곳
+
+        public PlayerUpgrades(PlayerConfig config, LogisticsConfig logistics, Wallet wallet, LevelProgress level, Registry<Logistics.InboundBay> inboundBays = null)
         {
+            this.inboundBays = inboundBays;
             this.config = config;
             this.logistics = logistics;
             this.wallet = wallet;
@@ -113,7 +116,7 @@ namespace APC.Core
         public int UnloadStage => Math.Max(1, unloadStage);
 
         /// <summary>살 수 있는 최대 = max(1, 놓인 하차장 × 1곳 최대).</summary>
-        public int UnloadTruckCap => Math.Max(1, Logistics.InboundBay.All.Count * logistics.InboundTrucksPerDock);
+        public int UnloadTruckCap => Math.Max(1, (inboundBays?.Count ?? 0) * logistics.InboundTrucksPerDock);
 
         /// <summary>다음 1대 값: 첫 1대 무료, n번째 유료 = 기본 × 비율^(n−1).</summary>
         public int UnloadTruckCost => unloadTrucks == 0 ? 0 : (int)Math.Round(logistics.InboundTruckPrice * Math.Pow(logistics.InboundTruckRate, unloadTrucks - 1));

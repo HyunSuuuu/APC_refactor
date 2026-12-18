@@ -15,6 +15,7 @@ namespace APC.Visuals
     /// </summary>
     sealed class ObserveOutlinePicker : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Visuals.ObserveOutline> observeOutlines; // R3-1
         [Inject] APC.Core.GameManager gameManager; // R2-5
         const float MaxTapSeconds = 0.35f;
         const float MaxTapInches = 0.1f; // 이보다 많이 움직이면 드래그로 본다
@@ -64,7 +65,7 @@ namespace APC.Visuals
 
             ObserveOutline hit = null;
             var nearest = float.MaxValue;
-            foreach (var target in ObserveOutline.All)
+            foreach (var target in observeOutlines)
                 if (target.TryHit(ray, out var distance) && distance < nearest)
                 {
                     hit = target;

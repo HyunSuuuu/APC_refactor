@@ -19,6 +19,7 @@ namespace APC.Site
     /// </summary>
     public sealed class SiteUnlocker : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.ShelfSlot> shelfSlots; // R3-1
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         // 잠긴 칸에서 본 host(열린 칸)의 위치 — 위 · 왼쪽 · 오른쪽 · 아래 순으로 우선 (x = 열, y = 행)
@@ -251,7 +252,7 @@ namespace APC.Site
         {
             var rect = new Rect(center.x - padHalfExtents.x, center.z - padHalfExtents.y, padHalfExtents.x * 2f, padHalfExtents.y * 2f);
             if (InteractionZone.AnyOverlap(rect)) return true;
-            foreach (var slot in ShelfSlot.All)
+            foreach (var slot in shelfSlots)
             {
                 if (slot.Occupant != null && slot.WorldFootprint.Overlaps(rect)) return true;
             }

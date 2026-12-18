@@ -239,7 +239,7 @@ namespace APC.UI
                 {
                     Id = "E06", // 휴게 · 스트레스 (자세히) — M53-3: 휴게실 모듈 없음, 소파 = 부지 어디든
                     Opened = () => staff != null && staff.Workers.Count > 0 && CanGet("Sofa"), // 시작 세트에 소파 1 무료 (M56-11)
-                    Owned = () => PlacedObject.CountPlaced("Sofa") > 0,
+                    Owned = () => placedObjects.CountPlaced("Sofa") > 0,
                     Steps = () => new List<Step>
                     {
                         ObjectTabStep("알바가 쉬는 곳이에요 — 소파를 빈 바닥에 놓아요", "Sofa"),
@@ -334,7 +334,7 @@ namespace APC.UI
                 {
                     Id = "E16", // 컨베이어 벨트 (짧게)
                     Opened = () => SortBuilt() && Level() >= db.Logistics.BeltUnlockLevel && CashAtLeast(BeltPrice),
-                    Owned = () => Logistics.ConveyorBelt.All.Count > 0,
+                    Owned = () => conveyorBelts.Count > 0,
                     Steps = () => new List<Step>
                     {
                         DeskStep("상자를 나르는 벨트예요 — 센터 모형 탁자 앞에 서세요", ContractPopup.Desk.Office, ContractPopup.Tab.Belt),
@@ -342,14 +342,14 @@ namespace APC.UI
                         {
                             Message = "하차에서 분류 작업대 임시 보관함까지 이어요",
                             Target = () => Placing() ? null : DeskPc(ContractPopup.Desk.Office),
-                            Done = () => Logistics.ConveyorBelt.All.Count > 0 && !Placing(),
+                            Done = () => conveyorBelts.Count > 0 && !Placing(),
                         },
                         new()
                         {
                             Message = "올리면 저절로 가요 — 벨트 시작점에 상자를 올려요",
                             Begin = () => contractPopup.SetTutorialTab(null),
-                            Target = () => Logistics.ConveyorBelt.All.Count > 0 ? Logistics.ConveyorBelt.All[0].transform : null,
-                            Done = () => Logistics.ConveyorBelt.CountOnBelts(_ => true, _ => true) > 0,
+                            Target = () => conveyorBelts.Count > 0 ? conveyorBelts[0].transform : null,
+                            Done = () => Logistics.ConveyorBelt.CountOnBelts(conveyorBelts, _ => true, _ => true) > 0,
                         },
                     },
                 },
@@ -392,7 +392,7 @@ namespace APC.UI
                     Steps = () => new List<Step>
                     {
                         // M56-8: 지게차는 주문 전화기 [트럭]에서 산다 → 보관함 → 모형 탁자 [배치]에서 놓기
-                        BuyPlaceStep("지게차예요 — 전화기 [트럭]에서 사서 빈 바닥에", ForkliftId, ContractPopup.Tab.Truck, () => Site.PlacedObject.CountPlaced(ForkliftId) > 0),
+                        BuyPlaceStep("지게차예요 — 전화기 [트럭]에서 사서 빈 바닥에", ForkliftId, ContractPopup.Tab.Truck, () => placedObjects.CountPlaced(ForkliftId) > 0),
                         new()
                         {
                             // M50-1: 지게차 직무 없음 → 열쇠 HUD에서 보관 · 상차 알바에게 열쇠
@@ -438,11 +438,11 @@ namespace APC.UI
         {
             Id = "E20",
             Opened = () => Level() >= ObjectLevel(UnloadId) && CanGet(UnloadId),
-            Owned = () => PlacedObject.CountPlaced(UnloadId) >= 2,
+            Owned = () => placedObjects.CountPlaced(UnloadId) >= 2,
             Steps = () => new List<Step>
             {
                 ObjectTabStep("하차장을 하나 더 — 사서 왼쪽 벽에", UnloadId, 2),
-                TapStep("트럭 줄이 하나 더 생겨요 (화면을 누르세요)", () => Logistics.InboundBay.All.Count > 1 ? Logistics.InboundBay.All[^1].transform : null),
+                TapStep("트럭 줄이 하나 더 생겨요 (화면을 누르세요)", () => inboundBays.Count > 1 ? inboundBays[^1].transform : null),
             },
         };
 
@@ -456,7 +456,7 @@ namespace APC.UI
         const string ForkliftId = "Forklift"; // 지게차 주차 자리 오브젝트 (M53-4)
         const string SortStationId = Staff.StaffService.SortStationId; // 분류 작업대 오브젝트 (M54-1)
 
-        bool SortBuilt() => Site.PlacedObject.CountPlaced(SortStationId) > 0;
+        bool SortBuilt() => placedObjects.CountPlaced(SortStationId) > 0;
 
         int ObjectLevel(string id) => gameDatabase.Objects.Get(id)?.unlockLevel ?? int.MaxValue;
 
@@ -524,7 +524,7 @@ namespace APC.UI
         }
 
         /// <summary>그 지역이 다 갖춰졌나 = 그 색 상차 + 그 색 선반 (옛 세이브 건너뛰기).</summary>
-        bool RegionReady(int index) => PlacedObject.CountPlaced(LoadOf(index).id) > 0 && Find<Logistics.Shelf>(s => s.Item == Region(index).Items[0]) != null;
+        bool RegionReady(int index) => placedObjects.CountPlaced(LoadOf(index).id) > 0 && Find<Logistics.Shelf>(s => s.Item == Region(index).Items[0]) != null;
 
         bool AllDone(params string[] ids)
         {
@@ -548,7 +548,7 @@ namespace APC.UI
 
         bool DecorPlaced()
         {
-            foreach (var placed in PlacedObject.All)
+            foreach (var placed in placedObjects)
             {
                 var def = gameDatabase.Objects.Get(placed.Id);
                 if (def != null && def.kind == Data.ObjectKind.Decor) return true;
@@ -571,7 +571,7 @@ namespace APC.UI
         bool RestObject(string id) => gameDatabase.Objects.Get(id) is { } d && d.zones != Data.ObjectZone.All && (d.zones & Data.ObjectZone.Rest) != 0;
 
         Step ObjectTabStep(string message, string id, int count = 1)
-            => BuyPlaceStep(message, id, RestObject(id) ? ContractPopup.Tab.Rest : ContractPopup.Tab.Object, () => PlacedObject.CountPlaced(id) >= count); // 쉼 오브젝트는 [쉼] 탭 (M56-3 보충)
+            => BuyPlaceStep(message, id, RestObject(id) ? ContractPopup.Tab.Rest : ContractPopup.Tab.Object, () => placedObjects.CountPlaced(id) >= count); // 쉼 오브젝트는 [쉼] 탭 (M56-3 보충)
 
         /// <summary>
         /// 주문 전화기 buyTab에서 사서 → 센터 모형 탁자 [배치]에서 놓기 (M56-13). 보관함에 그 물건이 있으면(시작 세트 · 이미 삼) 화살표 · 탭 잠금이 모형 탁자 [배치]로, 없으면 전화기로.

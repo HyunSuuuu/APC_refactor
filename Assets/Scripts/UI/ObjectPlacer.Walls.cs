@@ -60,7 +60,7 @@ namespace APC.UI
             var walls = WallBounds();
             if (walls.Count == 0) return;
 
-            foreach (var placed in new List<PlacedObject>(PlacedObject.All))
+            foreach (var placed in new List<PlacedObject>(placedObjects))
             {
                 if (placed == null || !placed.gameObject.activeInHierarchy) continue;
                 var before = placed.transform.position;
@@ -83,7 +83,7 @@ namespace APC.UI
         void FollowWalls(List<Vector3> points)
         {
             var stored = 0;
-            foreach (var placed in new List<PlacedObject>(PlacedObject.All))
+            foreach (var placed in new List<PlacedObject>(placedObjects))
             {
                 if (placed == null || !placed.gameObject.activeInHierarchy) continue;
                 var definition = Catalog.Get(placed.Id);

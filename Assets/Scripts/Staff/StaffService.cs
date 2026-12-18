@@ -40,6 +40,8 @@ namespace APC.Staff
     /// </summary>
     public sealed class StaffService : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
+        [Inject] APC.Core.Registry<APC.Logistics.InboundBay> inboundBays; // R3-1
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
@@ -134,8 +136,8 @@ namespace APC.Staff
             if (siteGrid == null || gameManager == null) return int.MaxValue;
             return role switch
             {
-                StaffRole.Unload => Logistics.InboundBay.All.Count, // 놓인 하차 오브젝트 수 (M53-7, 옛 하차 모듈 수)
-                StaffRole.Scan => PlacedObject.CountPlaced(SortStationId), // 분류 작업대 1개 = 1명 (M54-1, 옛: 분류 모듈이 있으면 하차 수 최대 3)
+                StaffRole.Unload => inboundBays.Count, // 놓인 하차 오브젝트 수 (M53-7, 옛 하차 모듈 수)
+                StaffRole.Scan => placedObjects.CountPlaced(SortStationId), // 분류 작업대 1개 = 1명 (M54-1, 옛: 분류 모듈이 있으면 하차 수 최대 3)
                 StaffRole.Sort => warehouse != null ? warehouse.Shelves.Count : 0, // 놓인 선반 수 (M53-4, 옛 보관 모듈 수)
                 StaffRole.Pick => Logistics.OutboundBay.All.Count, // 놓인 상차 오브젝트 수 (M53-8)
                 _ => 0,

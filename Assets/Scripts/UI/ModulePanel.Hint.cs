@@ -78,7 +78,7 @@ namespace APC.UI
         /// <summary>오브젝트를 놓는 단계(ObjectPlacer.HintId)면 [오브젝트 배치] 버튼 (2026-12-14).</summary>
         RectTransform PlaceButton()
         {
-            if (ObjectPlacer.HintId == null || Site.PlacedObject.CountPlaced(ObjectPlacer.HintId) > 0) return null;
+            if (ObjectPlacer.HintId == null || Site.PlacedObjects.CountPlaced(placedObjects, ObjectPlacer.HintId) > 0) return null;
             var view = GetComponentInParent<ContractPopupView>();
             var button = view != null ? view.ObjectsButton : null;
             return button != null && button.gameObject.activeInHierarchy ? (RectTransform)button.transform : null;

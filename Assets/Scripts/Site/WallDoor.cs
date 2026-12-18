@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Site
 {
@@ -9,12 +10,11 @@ namespace APC.Site
     /// </summary>
     public sealed class WallDoor : MonoBehaviour
     {
+        APC.Core.Registration<WallDoor> registration; // 켜진 동안 Registry<WallDoor>에 (R3-1, 옛 정적 목록)
+        [Inject] void BindRegistry(APC.Core.Registry<WallDoor> registry) => registration.Bind(registry, this);
         [SerializeField, Min(0.5f), Tooltip("비우는 벽 폭 (m) = 입구 모델(P4 Exit) 폭 6m — 4m(몸체)면 양옆 1m씩 벽이 입구 기둥과 겹쳤다 (2026-12-16 사용자: 벽은 입구와 겹치면 안 됨)")] float width = 6f;
 
-        static readonly List<WallDoor> all = new();
 
-        /// <summary>켜진 벽 문 전부.</summary>
-        public static IReadOnlyList<WallDoor> All => all;
 
         /// <summary>벽 문이 바뀌었다 (SiteWalls가 읽고 지움).</summary>
         public static bool Dirty { get; private set; }
@@ -22,7 +22,6 @@ namespace APC.Site
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            all.Clear();
             Dirty = false;
         }
 
@@ -52,13 +51,13 @@ namespace APC.Site
 
         void OnEnable()
         {
-            all.Add(this);
+            registration.Enable(this);
             Dirty = true;
         }
 
         void OnDisable()
         {
-            all.Remove(this);
+            registration.Disable(this);
             Dirty = true;
         }
     }

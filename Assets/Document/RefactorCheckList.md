@@ -173,6 +173,9 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 ## R3. 등록소 · 기능 컴포넌트 (②)
 
 - [ ] **R3-1 `Registry<T>`** — 기능이 `OnEnable`에 등록 · `OnDisable`에 빠지는 목록 하나로 통일. static `All` · `Active` 목록 18개 파일을 이것으로(컨테이너에 등록해 주입)
+  - `Core/Registry.cs`: `Registry<T>`(읽기 전용 목록, `GameLifetimeScope`에 열린 제네릭 `Register(typeof(Registry<>), Scoped)` — 씬이 닫히면 같이 사라져 `ResetStatics` 필요 없음) + `Registration<T>`(컴포넌트 쪽: 주입이 먼저면 `OnEnable`에, `AddComponent`처럼 늦으면 주입 때 들어감 → 옛 정적 목록과 순서 같음). 정적 질의 함수는 목록을 인자로(`ConveyorBelt.CountOnBelts(belts, …)` · `CanTakeBelt` · `HasBeltInto` · `CollectRemoval(belts, junctions, …)`, 컨테이너 없으면 빈 목록), `PlacedObject.CountPlaced` → 확장 `placedObjects.CountPlaced(id)`(`PlacedObjects`), 일반 클래스 `PlayerUpgrades` · `ObjectInventory`는 생성자로
+  - **1차 (9종)**: `PlacedObject` · `ShelfSlot` · `WallDoor`(`Dirty` 플래그는 정적 그대로) · `WallFadeTarget` · `ObserveOutline` · `CashCollector` · `BeltJunction` · `InboundBay` · `ConveyorBelt`. `Warehouse.CountCarried` · `SharedStorage.ScanAllowance` · `BeltPlacer.ExitUsed`는 인스턴스로, `PartService.EstimateUtilityPerCycle`은 벨트 목록 인자 추가. Play: G2 328 · 52 · 작업대 9 · G5 같음 · 4배속 30초 에러 0 · 목록 개수 = 켜진 컴포넌트 수(9종 전부)
+  - 테스트 주의: 세이브는 Play 중 `GameSave.Delete()`로 지운다 — 파일만 지우면 서버(뒤끝 게스트) 세이브가 다시 내려와, 이미 최종 형태인 세이브 위에 [최종 형태]를 또 돌려 에디터가 몇 분 멈췄다
 - [ ] **R3-2 모듈 자식 찾기 제거** — `module.GetComponentInChildren<InboundBay / ForkliftYard / RoomFloor …>` 8곳을 등록소 질의로
 - [ ] **R3-3 기능 컴포넌트** — 모듈 · 칸 수로 세던 규칙을 기능이 직접 갖게: 알바 자리(`StaffSeat { role, count }`), 종류별 최대 개수, 휴게 효과. `StaffService`는 "자리를 가진 것"만 센다
 

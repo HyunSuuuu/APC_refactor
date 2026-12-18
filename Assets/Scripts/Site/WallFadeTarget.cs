@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Site
 {
@@ -9,19 +10,17 @@ namespace APC.Site
     /// </summary>
     public sealed class WallFadeTarget : MonoBehaviour
     {
-        static readonly List<WallFadeTarget> Registered = new();
+        APC.Core.Registration<WallFadeTarget> registration; // 켜진 동안 Registry<WallFadeTarget>에 (R3-1, 옛 정적 목록)
+        [Inject] void BindRegistry(APC.Core.Registry<WallFadeTarget> registry) => registration.Bind(registry, this);
 
         Renderer[] renderers;
 
-        public static IReadOnlyList<WallFadeTarget> All => Registered;
 
         public Renderer[] Renderers => renderers ??= GetComponentsInChildren<Renderer>(true);
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Registered.Clear();
 
-        void OnEnable() => Registered.Add(this);
+        void OnEnable() => registration.Enable(this);
 
-        void OnDisable() => Registered.Remove(this);
+        void OnDisable() => registration.Disable(this);
     }
 }

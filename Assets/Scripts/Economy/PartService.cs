@@ -82,6 +82,7 @@ namespace APC.Economy
     /// </summary>
     public sealed class PartService : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Visuals.DayLighting dayLighting; // R2-5
         [Inject] APC.Core.Wallet playerWallet; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
@@ -294,7 +295,7 @@ namespace APC.Economy
             if (utilityDay)
             {
                 result.Land = UtilityLand(database.Economy, siteGrid);
-                result.Electricity = UtilityElectricity(database.Economy);
+                result.Electricity = UtilityElectricity(database.Economy, conveyorBelts);
                 result.Water = UtilityWater(database.Economy, staffService); // 공과금이 먼저라 오늘 탈주할 알바도 수도 낸다
             }
             var interest = Mathf.CeilToInt(arrears * economy.ArrearsInterest);
@@ -336,7 +337,7 @@ namespace APC.Economy
             var interval = economy.UtilityIntervalDays;
             result.NextUtilityDays = interval - Day % interval;
             var staffLeft = result.GoBankrupt || staff == null ? 0 : staff.Workers.Count; // 미납 알바도 남는다 (M44-2)
-            result.NextUtilityAmount = UtilityLand(database.Economy, siteGrid) + UtilityElectricity(database.Economy) + staffLeft * economy.WaterPerStaff;
+            result.NextUtilityAmount = UtilityLand(database.Economy, siteGrid) + UtilityElectricity(database.Economy, conveyorBelts) + staffLeft * economy.WaterPerStaff;
             if (result.Arrears > 0)
                 result.DaysToBankrupt = (economy.BankruptMisses - result.Misses - 1) * interval + result.NextUtilityDays;
             return result;
@@ -345,10 +346,10 @@ namespace APC.Economy
         static int UtilityLand(Data.EconomyConfig economy, Site.SiteGrid siteGrid)
             => siteGrid != null ? siteGrid.OpenedCells.Count * economy.LandTaxPerCell : 0;
 
-        static int UtilityElectricity(Data.EconomyConfig economy)
+        static int UtilityElectricity(Data.EconomyConfig economy, Core.Registry<Logistics.ConveyorBelt> belts)
         {
             var tiles = 0;
-            foreach (var belt in Logistics.ConveyorBelt.All) tiles += Mathf.CeilToInt(belt.Length / economy.BeltTileLength - 0.01f);
+            if (belts != null) foreach (var belt in belts) tiles += Mathf.CeilToInt(belt.Length / economy.BeltTileLength - 0.01f);
             return tiles * economy.ElectricityPerBeltTile;
         }
 
@@ -356,7 +357,7 @@ namespace APC.Economy
             => staffService != null ? staffService.Workers.Count * economy.WaterPerStaff : 0;
 
         /// <summary>현재 부지 · 벨트 · 알바 기준 1회 공과금 총액 (오프라인 일평균 공과금 계산용).</summary>
-        public static int EstimateUtilityPerCycle(Data.EconomyConfig economy, Site.SiteGrid siteGrid, StaffService staffService) => UtilityLand(economy, siteGrid) + UtilityElectricity(economy) + UtilityWater(economy, staffService); // R2-5: 설정 · 부지 · 알바를 인자로
+        public static int EstimateUtilityPerCycle(Data.EconomyConfig economy, Site.SiteGrid siteGrid, StaffService staffService, Core.Registry<Logistics.ConveyorBelt> belts) => UtilityLand(economy, siteGrid) + UtilityElectricity(economy, belts) + UtilityWater(economy, staffService); // R2-5: 설정 · 부지 · 알바를 인자로
 
         /// <summary>영수증 [확인]: 계산한 대로 지갑 · 알바 · 미납 · 파산을 적용하고 다음 날 오전을 시작한다.</summary>
         public void Confirm()

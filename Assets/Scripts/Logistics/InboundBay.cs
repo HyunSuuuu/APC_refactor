@@ -16,6 +16,8 @@ namespace APC.Logistics
     /// </summary>
     public sealed class InboundBay : MonoBehaviour
     {
+        APC.Core.Registration<InboundBay> registration; // 켜진 동안 Registry<InboundBay>에 (R3-1, 옛 정적 목록)
+        [Inject] void BindRegistry(APC.Core.Registry<InboundBay> registry) => registration.Bind(registry, this);
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] InboundQueue inboundQueue; // R2-5
         const float AppearDuration = 0.25f;
@@ -46,27 +48,22 @@ namespace APC.Logistics
 
         void Awake() => Storage = GetComponentInParent<SharedStorage>();
 
-        static readonly List<InboundBay> Registered = new();
 
-        /// <summary>켜진 하차 칸 전부 (남은 시간 보너스 판단, M17-3).</summary>
-        public static IReadOnlyList<InboundBay> All => Registered;
 
         /// <summary>주차 위치 · 방향 (앞 = 바깥쪽). 밤 문 빛(DayLighting)이 문 자리를 잰다.</summary>
         public Transform ParkPoint => parkPoint;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Registered.Clear();
 
         InboundTruck received; // 파트가 바뀌어도 정차한 트럭은 그대로 일한다 (M26-1)
 
         /// <summary>InboundQueue가 이 칸에 트럭을 넘긴다 (도착 · 줄 맨 앞).</summary>
         public void Receive(InboundTruck truck) => received = truck;
 
-        void OnEnable() => Registered.Add(this);
+        void OnEnable() => registration.Enable(this);
 
         void OnDisable()
         {
-            Registered.Remove(this);
+            registration.Disable(this);
             if (inboundQueue != null) inboundQueue.Cancel(this);
         }
 

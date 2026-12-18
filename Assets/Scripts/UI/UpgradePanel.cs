@@ -15,6 +15,7 @@ namespace APC.UI
     /// </summary>
     public sealed class UpgradePanel : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.InboundBay> inboundBays; // R3-1
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
@@ -119,7 +120,7 @@ namespace APC.UI
                 u.LoadTrucks >= u.LoadTruckCap, u.LoadTrucks >= u.LoadTruckLevelMax, u.LoadTruckCost, u.CanBuyLoadTruck,
                 s => $"갈색 {brown.GetOutboundCapacity(s)}상자 · {brown.GetOutboundReturn(s):0}초 · 1개 {config.GetOutboundLoadSeconds(s):0.##}초",
                 u.TryGetNextLoadStage(out var nextLoad), nextLoad, u.CanUpgradeLoadTrucks);
-            FillTruck(truckRows[1], gm, phone, "하차 트럭", u.UnloadTrucks, u.UnloadStage, Logistics.InboundBay.All.Count, "하차장", config.InboundTrucksPerDock,
+            FillTruck(truckRows[1], gm, phone, "하차 트럭", u.UnloadTrucks, u.UnloadStage, inboundBays.Count, "하차장", config.InboundTrucksPerDock,
                 u.UnloadTrucks >= u.UnloadTruckCap, false, u.UnloadTruckCost, u.CanBuyUnloadTruck,
                 s => $"{config.GetNormalTruckCapacity(s - 1)}상자 · {config.GetInboundReturn(s):0}초",
                 u.TryGetNextUnloadStage(out var nextUnload), nextUnload, u.CanUpgradeUnloadTrucks);

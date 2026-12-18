@@ -23,8 +23,11 @@ namespace APC.Site
         readonly Dictionary<(string id, int stage), int> counts = new();
         readonly Subject<Unit> changed = new();
 
-        public ObjectInventory(ObjectCatalog catalog, Wallet wallet, LevelProgress level)
+        readonly Core.Registry<PlacedObject> placed; // 놓인 것 (R3-1, 옛 정적 목록) — 없으면 0개
+
+        public ObjectInventory(ObjectCatalog catalog, Wallet wallet, LevelProgress level, Core.Registry<PlacedObject> placed = null)
         {
+            this.placed = placed;
             this.catalog = catalog;
             this.wallet = wallet;
             this.level = level;
@@ -52,7 +55,7 @@ namespace APC.Site
         }
 
         /// <summary>가진 개수 = 보관함 + 놓인 것 (최대 개수 검사 기준).</summary>
-        public int Owned(string id) => CountAll(id) + PlacedObject.CountPlaced(id);
+        public int Owned(string id) => CountAll(id) + placed.CountPlaced(id);
 
         /// <summary>보관함 줄 (종류 · 단계 · 개수, 0개는 빠짐) — 배치 화면 카드용 (M31-5).</summary>
         public List<(ObjectDefinition definition, int stage, int count)> Entries()

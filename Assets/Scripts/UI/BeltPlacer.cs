@@ -30,6 +30,8 @@ namespace APC.UI
     /// </summary>
     public sealed class BeltPlacer : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
+        [Inject] APC.Core.Registry<APC.Logistics.BeltJunction> beltJunctions; // R3-1
         [Inject] APC.UI.LevelUpBanner levelUpBanner; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
@@ -244,7 +246,7 @@ namespace APC.UI
             CollectExits();
             var candidates = exits.FindAll(e => ReferenceEquals(AsStart(e.Zone), from));
             var targets = new List<Vector3>();
-            foreach (var belt in ConveyorBelt.All)
+            foreach (var belt in conveyorBelts)
             {
                 if (!ReferenceEquals(belt.End, to)) continue;
                 for (var i = 1; i < belt.Points.Count; i++) // 합류 자리 = 깔린 벨트 1m마다 (시작 · 끝 2m는 빼고)
@@ -549,7 +551,7 @@ namespace APC.UI
         {
             ConveyorBelt best = null;
             var bestDistance = pickDistance;
-            foreach (var belt in ConveyorBelt.All)
+            foreach (var belt in conveyorBelts)
             {
                 var distance = belt.DistanceTo(ground);
                 if (distance >= bestDistance) continue;
@@ -565,7 +567,7 @@ namespace APC.UI
         void SelectForRemoval(ConveyorBelt belt)
         {
             selected = belt;
-            ConveyorBelt.CollectRemoval(new[] { belt }, removalBelts, removalJunctions);
+            ConveyorBelt.CollectRemoval(conveyorBelts, beltJunctions, new[] { belt }, removalBelts, removalJunctions);
             var refund = 0;
             foreach (var b in removalBelts) refund += Mathf.FloorToInt(b.Cost * Config.BeltRefundRate); // 벨트 Cost에 게이트 값도 들어 있음 (같은 비율)
             foreach (var j in removalJunctions) refund += Mathf.FloorToInt(j.Cost * Config.BeltRefundRate);
@@ -577,7 +579,7 @@ namespace APC.UI
         void ConfirmRemove()
         {
             if (selected == null) return;
-            ConveyorBelt.CollectRemoval(new[] { selected }, removalBelts, removalJunctions); // 창을 띄운 뒤 바뀌었을 수 있음
+            ConveyorBelt.CollectRemoval(conveyorBelts, beltJunctions, new[] { selected }, removalBelts, removalJunctions); // 창을 띄운 뒤 바뀌었을 수 있음
             wallet.Add(ConveyorBelt.Remove(removalBelts, removalJunctions, Config.BeltRefundRate)); // 위 물건은 처음 하차 팔레트로 (바로 꺼져 아래 수집에서 빠짐)
             CloseRemove();
             CollectArea(out siteArea); // 철거한 벨트 자리가 다시 비었음
@@ -613,7 +615,7 @@ namespace APC.UI
         void GateClick(Vector3 ground)
         {
             lastGround = ground;
-            foreach (var b in ConveyorBelt.All)
+            foreach (var b in conveyorBelts)
             {
                 foreach (var gate in b.Gates)
                 {
@@ -673,7 +675,7 @@ namespace APC.UI
 
             var target = ZoneAt(ground, z => AsEnd(z) != null);
             var candidate = AsEnd(target);
-            if (candidate != null && target != startZone && ConveyorBelt.CanTakeBelt(candidate)) // 분류 테이블 1줄 (M28-3) · 분류 작업대 3줄 (M54)
+            if (candidate != null && target != startZone && ConveyorBelt.CanTakeBelt(conveyorBelts, candidate)) // 분류 테이블 1줄 (M28-3) · 분류 작업대 3줄 (M54)
             {
                 endZone = target;
                 string bent = null;
@@ -1202,7 +1204,7 @@ namespace APC.UI
 
         BeltJunction NearJunction(Vector3 ground)
         {
-            foreach (var junction in BeltJunction.All)
+            foreach (var junction in beltJunctions)
             {
                 var p = junction.transform.position;
                 if (Vector2.Distance(new Vector2(p.x, p.z), new Vector2(ground.x, ground.z)) < Config.BeltWidth * 0.75f) return junction;
@@ -1424,9 +1426,9 @@ namespace APC.UI
             }
         }
 
-        static bool ExitUsed(SharedStorage storage, Vector3 edge)
+        bool ExitUsed(SharedStorage storage, Vector3 edge)
         {
-            foreach (var belt in ConveyorBelt.All)
+            foreach (var belt in conveyorBelts)
             {
                 if (ReferenceEquals(belt.Start, storage) && belt.Points.Count > 0 && Flat(belt.Points[0] - edge).sqrMagnitude < 0.25f) return true;
             }
@@ -1455,7 +1457,7 @@ namespace APC.UI
         {
             foreach (var storage in SharedStorage.All)
             {
-                if (storage.Bench == null || !storage.isActiveAndEnabled || !ConveyorBelt.CanTakeBelt(storage)) continue;
+                if (storage.Bench == null || !storage.isActiveAndEnabled || !ConveyorBelt.CanTakeBelt(conveyorBelts, storage)) continue;
                 var zone = storage.GetComponentInChildren<StorageZone>();
                 if (zone == null) continue;
                 var rect = EndRect(zone, out var closed);

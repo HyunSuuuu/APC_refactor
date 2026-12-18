@@ -22,6 +22,9 @@ namespace APC.Core
     /// </summary>
     public sealed class GameSave : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
+        [Inject] APC.Core.Registry<APC.Logistics.BeltJunction> beltJunctions; // R3-1
+        [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
         [Inject] APC.Site.ObjectInventory objectInventory; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
@@ -195,7 +198,7 @@ namespace APC.Core
             var grid = siteGrid;
             if (grid == null) return Array.Empty<ModuleDto>();
             var objects = new Dictionary<string, List<PlacedObjectDto>>();
-            foreach (var placed in PlacedObject.All)
+            foreach (var placed in placedObjects)
             {
                 var module = placed.GetComponentInParent<SiteModule>();
                 var moduleId = module != null ? grid.IdOf(module) : null;
@@ -226,9 +229,9 @@ namespace APC.Core
 
         BeltsDto CaptureBelts()
         {
-            var junctions = new List<Logistics.BeltJunction>(Logistics.BeltJunction.All);
+            var junctions = new List<Logistics.BeltJunction>(beltJunctions);
             var belts = new List<BeltDto>();
-            foreach (var belt in Logistics.ConveyorBelt.All)
+            foreach (var belt in conveyorBelts)
             {
                 if (belt.Start is not Component start || belt.End is not Component end) continue;
                 belts.Add(new BeltDto
@@ -350,7 +353,7 @@ namespace APC.Core
             if (junctions.Count == 0) return;
             var cut = new List<Logistics.ConveyorBelt>();
             var loose = new List<Logistics.BeltJunction>();
-            Logistics.ConveyorBelt.CollectRemoval(new Logistics.ConveyorBelt[0], cut, loose);
+            Logistics.ConveyorBelt.CollectRemoval(conveyorBelts, beltJunctions, new Logistics.ConveyorBelt[0], cut, loose);
             if (cut.Count + loose.Count == 0) return;
             var refund = Logistics.ConveyorBelt.Remove(cut, loose, 1f);
             wallet.Add(refund);
@@ -432,7 +435,7 @@ namespace APC.Core
 
             var catalog = database.Objects;
             var saved = new HashSet<string>(data.modules.SelectMany(m => m.objects).Select(o => o.id));
-            foreach (var placed in new List<PlacedObject>(PlacedObject.All))
+            foreach (var placed in new List<PlacedObject>(placedObjects))
             {
                 // 필수 오브젝트가 세이브에 없으면 지금 것을 남긴다 (빠진 채로 불러오지 않게)
                 var definition = catalog != null ? catalog.Get(placed.Id) : null;

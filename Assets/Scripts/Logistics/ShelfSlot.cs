@@ -12,8 +12,9 @@ namespace APC.Logistics
     /// </summary>
     public sealed class ShelfSlot : MonoBehaviour
     {
+        APC.Core.Registration<ShelfSlot> registration; // 켜진 동안 Registry<ShelfSlot>에 (R3-1, 옛 정적 목록)
+        [Inject] void BindRegistry(APC.Core.Registry<ShelfSlot> registry) => registration.Bind(registry, this);
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
-        static readonly List<ShelfSlot> Registered = new();
 
         [SerializeField, Tooltip("이 자리 선반의 품목 (= 구역 색). 비우면 선반을 세우지 않음")] ItemDefinition item;
         [SerializeField, Min(0), Tooltip("선반 용량. 0이면 LogisticsConfig.shelfCapacity")] int capacity;
@@ -21,7 +22,6 @@ namespace APC.Logistics
         [SerializeField, Min(0), Tooltip("모듈 안 순서")] int order;
         [SerializeField, Tooltip("차지하는 바닥 반 길이 (m, 로컬). 선반 오브젝트 3 × 3칸 = 1.5 (M31-2), 옛 랙 4개 구역 3.6")] Vector2 footprintHalf = new(1.5f, 1.5f);
 
-        public static IReadOnlyList<ShelfSlot> All => Registered;
 
         /// <summary>선반 + 작업 줄이 차지할 바닥 (발판 자리 피하기).</summary>
         public Rect WorldFootprint => APC.Interaction.InteractionZone.FootprintRect(transform, footprintHalf);
@@ -32,12 +32,10 @@ namespace APC.Logistics
         public int Order => order;
         public Shelf Occupant { get; set; }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Registered.Clear();
 
-        void OnEnable() => Registered.Add(this);
+        void OnEnable() => registration.Enable(this);
 
-        void OnDisable() => Registered.Remove(this);
+        void OnDisable() => registration.Disable(this);
 
         void Start()
         {

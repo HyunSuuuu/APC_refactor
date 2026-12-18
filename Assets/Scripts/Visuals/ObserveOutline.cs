@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Visuals
 {
@@ -13,12 +14,12 @@ namespace APC.Visuals
     /// </summary>
     public sealed class ObserveOutline : MonoBehaviour
     {
+        APC.Core.Registration<ObserveOutline> registration; // 켜진 동안 Registry<ObserveOutline>에 (R3-1, 옛 정적 목록)
+        [Inject] void BindRegistry(APC.Core.Registry<ObserveOutline> registry) => registration.Bind(registry, this);
         [SerializeField, Tooltip("M_Outline_Observed (흰색, 그룹 255, OutlineOuter 켜짐) — 툰 재질의 관찰 사본도 이 값을 쓴다")] Material observedMaterial;
 
         static readonly int StencilGroupId = Shader.PropertyToID("_StencilGroup");
 
-        static readonly List<ObserveOutline> all = new();
-        internal static IReadOnlyList<ObserveOutline> All => all; // ObserveOutlinePicker가 탭 대상을 찾는다
 
         readonly List<(Renderer renderer, int slot, Material original, Material observed)> swapped = new();
         readonly Dictionary<Material, Material> observedCopies = new(); // 툰 재질 → 관찰 사본 (관찰 동안만)
@@ -26,7 +27,7 @@ namespace APC.Visuals
 
         public bool IsObserved => observed;
 
-        void OnEnable() => all.Add(this);
+        void OnEnable() => registration.Enable(this);
 
         /// <summary>켜진 SkinnedMeshRenderer 범위(AABB) 중 ray에 가장 가까이 닿는 거리.</summary>
         internal bool TryHit(Ray ray, out float distance)
@@ -109,7 +110,7 @@ namespace APC.Visuals
 
         void OnDisable()
         {
-            all.Remove(this);
+            registration.Disable(this);
             SetObserved(false);
         }
     }

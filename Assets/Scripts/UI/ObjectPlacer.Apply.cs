@@ -36,7 +36,7 @@ namespace APC.UI
             }
             foreach (var definition in Catalog.Objects)
             {
-                if (!definition.required || PlacedObject.CountPlaced(definition.id) > 0 || inventoryService.CountAll(definition.id) == 0) continue; // 빼서 보관함에 있을 때만 (방을 아직 안 지었으면 컴퓨터도 없음, M46-3)
+                if (!definition.required || placedObjects.CountPlaced(definition.id) > 0 || inventoryService.CountAll(definition.id) == 0) continue; // 빼서 보관함에 있을 때만 (방을 아직 안 지었으면 컴퓨터도 없음, M46-3)
                 Hint($"필수 오브젝트 {definition.displayName}이(가) 빠져 있어요", true);
                 return false;
             }
@@ -146,7 +146,7 @@ namespace APC.UI
             for (var i = 0; i < ids.Count; i++)
             {
                 definitions[i] = Catalog.Get(ids[i]);
-                left[i] = definitions[i] != null && definitions[i].prefab != null ? counts[i] - PlacedObject.CountPlaced(ids[i]) : 0;
+                left[i] = definitions[i] != null && definitions[i].prefab != null ? counts[i] - placedObjects.CountPlaced(ids[i]) : 0;
             }
             // 막 지은 구역은 팝(크기 0부터) 중 — 크기 0 부모 아래로는 놓을 수 없고 작업 자리 사각형도 틀어진다
             foreach (var entry in grid.Entries)
@@ -276,7 +276,7 @@ namespace APC.UI
 
             var radius = gameDatabase.Logistics.BeltWalkerRadius;
             var blockers = new List<Rect>();
-            foreach (var placed in PlacedObject.All)
+            foreach (var placed in placedObjects)
             {
                 if (Catalog.Get(placed.Id) is { mount: not WallMount.None }) continue; // 하차 · 상차 오브젝트는 옛 모듈처럼 팔레트 · 작업 자리 위를 걷는다 (M53-7)
                 var body = BodyOf(placed);
@@ -294,7 +294,7 @@ namespace APC.UI
                 }
                 if (body.width > 0f && body.height > 0f) blockers.Add(Rect.MinMaxRect(body.xMin - radius, body.yMin - radius, body.xMax + radius, body.yMax + radius));
             }
-            foreach (var belt in ConveyorBelt.All) ConveyorBelt.BlockRects(belt.Points, belt.Width, radius, blockers);
+            foreach (var belt in conveyorBelts) ConveyorBelt.BlockRects(belt.Points, belt.Width, radius, blockers);
 
             var nx = Mathf.CeilToInt(area.width / WalkStep);
             var nz = Mathf.CeilToInt(area.height / WalkStep);

@@ -33,6 +33,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class SharedStorage : MonoBehaviour, IBeltStart, IBeltEnd, IOverflowStorage
     {
+        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] Warehouse warehouse; // R2-5
@@ -195,7 +196,7 @@ namespace APC.Logistics
             get
             {
                 var room = Limit - pile.Count;
-                var belts = ConveyorBelt.All;
+                var belts = conveyorBelts;
                 for (var i = 0; i < belts.Count; i++) // 벨트 · 지점이 매 프레임 묻는다 — 람다 · foreach 박싱 없이
                 {
                     if (ReferenceEquals(belts[i].End, this)) room -= belts[i].Cargos.Count;
@@ -437,13 +438,13 @@ namespace APC.Logistics
         {
             var warehouse = this.warehouse;
             if (warehouse == null) return 0;
-            var room = warehouse.GetShelfFreeSpace(item) - Warehouse.CountCarried(item, CargoOrigin.Storage) - Warehouse.CountCarried(item, CargoOrigin.Shelf);
+            var room = warehouse.GetShelfFreeSpace(item) - warehouse.CountCarried(item, CargoOrigin.Storage) - warehouse.CountCarried(item, CargoOrigin.Shelf);
             foreach (var storage in Registered)
             {
                 if (storage.kind is StorageKind.Scan or StorageKind.Sorted) room -= storage.CountOf(item); // 작업대 · 분류대에 그 색으로 스캔돼 기다리는 상자
             }
             // 벨트 스캔 구역에서 색이 정해져 스캔 팔레트로 가는 중인 상자 (M20-5)
-            var onBelt = ConveyorBelt.CountOnBelts(_ => true, c => !c.Unsorted && c.Item == item && c.State == CargoState.Normal); // 벨트는 모두 스캔 작업대로 감 — 지점 앞 구간도 (M40-5)
+            var onBelt = ConveyorBelt.CountOnBelts(conveyorBelts, _ => true, c => !c.Unsorted && c.Item == item && c.State == CargoState.Normal); // 벨트는 모두 스캔 작업대로 감 — 지점 앞 구간도 (M40-5)
             room -= onBelt;
             return Mathf.Min(room, SortedFree(item, station) - onBelt); // 분류대 빈자리까지만 (M24-2)
         }
@@ -603,7 +604,7 @@ namespace APC.Logistics
         };
 
         /// <summary>스캔 팔레트에 더 보낼 수 있는 미분류 상자 수 = 스캔 팔레트 빈자리 합 − 들고 가는 · 벨트 위 미분류.</summary>
-        public static int ScanAllowance()
+        public int ScanAllowance() // R3-1: 인스턴스로 (벨트 목록 주입)
         {
             var free = 0;
             foreach (var storage in Registered)
@@ -611,7 +612,7 @@ namespace APC.Logistics
                 if (storage.kind == StorageKind.Scan) free += storage.capacity - storage.pile.Count;
             }
             if (free <= 0) return 0;
-            free -= ConveyorBelt.CountOnBelts(_ => true, c => c.Unsorted);
+            free -= ConveyorBelt.CountOnBelts(conveyorBelts, _ => true, c => c.Unsorted);
             return free - CarriedIndex.Unsorted;
         }
 
@@ -626,7 +627,7 @@ namespace APC.Logistics
         public int ShelfAllowance(ItemDefinition item)
         {
             var warehouse = this.warehouse;
-            return warehouse.GetShelfFreeSpace(item) - Warehouse.CountCarried(item, CargoOrigin.Storage) - Warehouse.CountCarried(item, CargoOrigin.Shelf) - warehouse.GetReservedShelfSpace(item);
+            return warehouse.GetShelfFreeSpace(item) - warehouse.CountCarried(item, CargoOrigin.Storage) - warehouse.CountCarried(item, CargoOrigin.Shelf) - warehouse.GetReservedShelfSpace(item);
         }
     }
 }

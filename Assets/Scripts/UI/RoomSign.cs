@@ -13,6 +13,7 @@ namespace APC.UI
     /// </summary>
     public sealed class RoomSign : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.CashCollector> cashCollectors; // R3-1
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [SerializeField, Tooltip("흔들리는 판 (피벗 = 위 가운데)")] Transform board;
         [SerializeField, Tooltip("방 반 크기 (m, 모듈 로컬) — 이 안이면 방 안")] float roomHalf = 4.65f;
@@ -117,14 +118,14 @@ namespace APC.UI
 
         bool PlayerInside()
         {
-            if (Logistics.CashCollector.All.Count == 0) return false;
+            if (cashCollectors.Count == 0) return false;
             if (module == null)
             {
                 var m = GetComponentInParent<Site.SiteModule>();
                 module = m != null ? m.transform : transform.parent;
             }
             // 판 자리 기준 — 3 × 1 사무실(M52-2)은 방마다 판이 가운데에서 ±12m
-            var local = module.InverseTransformPoint(Logistics.CashCollector.All[0].transform.position) - module.InverseTransformPoint(transform.position);
+            var local = module.InverseTransformPoint(cashCollectors[0].transform.position) - module.InverseTransformPoint(transform.position);
             return Mathf.Abs(local.x) <= roomHalf && Mathf.Abs(local.z) <= roomHalf;
         }
     }

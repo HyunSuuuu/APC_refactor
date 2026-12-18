@@ -1,6 +1,7 @@
 using APC.Logistics;
 using DG.Tweening;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Staff
 {
@@ -12,6 +13,7 @@ namespace APC.Staff
     /// </summary>
     public sealed class RestTrash : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.CashCollector> cashCollectors; // R3-1
         const float PickupRadius = 1.2f; // `임시`
         public const int MaxCarried = 10; // 플레이어가 한 번에 드는 쓰레기 `임시` (M44-5)
 
@@ -76,8 +78,8 @@ namespace APC.Staff
 
         void Update()
         {
-            if (picked || CashCollector.All.Count == 0) return;
-            var player = CashCollector.All[0];
+            if (picked || cashCollectors.Count == 0) return;
+            var player = cashCollectors[0];
             if (Carried >= MaxCarried) return;
             var offset = player.transform.position - transform.position;
             offset.y = 0f;

@@ -22,6 +22,8 @@ namespace APC.UI
     /// </summary>
     public sealed partial class ObjectPlacer : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
+        [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
         [Inject] APC.Site.SiteWalls siteWalls; // R2-5
         [Inject] APC.UI.LevelUpBanner levelUpBanner; // R2-5
         [Inject] APC.Core.GameManager gameMgr; // R2-5
@@ -130,7 +132,7 @@ namespace APC.UI
         RectTransform HintTarget()
         {
             if (HintId == null) return null;
-            if (PlacedObject.CountPlaced(HintId) == 0) return cards.Find(c => c.name.StartsWith(HintId + "_"));
+            if (placedObjects.CountPlaced(HintId) == 0) return cards.Find(c => c.name.StartsWith(HintId + "_"));
             if (!HasChanges) return (RectTransform)closeButton.transform;
             return selectPanel.activeInHierarchy ? (RectTransform)confirmButton.transform : null;
         }

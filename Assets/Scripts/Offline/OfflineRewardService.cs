@@ -17,6 +17,7 @@ namespace APC.Offline
     /// </summary>
     public sealed class OfflineRewardService : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Data.GameDatabase gameDatabase; // R2-5
@@ -255,7 +256,7 @@ namespace APC.Offline
                 snapshot.grossPerDay = snapshot.wagePerDay + Mathf.FloorToInt(profit);
             }
 
-            var utilityPerCycle = PartService.EstimateUtilityPerCycle(gameDatabase.Economy, siteGrid, staffService);
+            var utilityPerCycle = PartService.EstimateUtilityPerCycle(gameDatabase.Economy, siteGrid, staffService, conveyorBelts);
             var intervalDays = Mathf.Max(1, economy.UtilityIntervalDays);
             snapshot.utilityPerDay = Mathf.RoundToInt((float)utilityPerCycle / intervalDays);
             if (snapshot.workerCount > 0) snapshot.grossPerDay += snapshot.utilityPerDay; // 공과금도 수익으로 상쇄 — 알바가 있으면 적자 없음

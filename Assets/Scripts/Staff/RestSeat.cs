@@ -13,6 +13,7 @@ namespace APC.Staff
     /// </summary>
     public sealed class RestSeat : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.CashCollector> cashCollectors; // R3-1
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         const float RefillRadius = 1.6f; // `임시` (자리 점에서)
@@ -83,8 +84,8 @@ namespace APC.Staff
 
         void Update()
         {
-            if (!vending || Stock >= stockMax || Logistics.CashCollector.All.Count == 0 || points.Length == 0 || points[0] == null) return;
-            var offset = Logistics.CashCollector.All[0].transform.position - points[0].position;
+            if (!vending || Stock >= stockMax || cashCollectors.Count == 0 || points.Length == 0 || points[0] == null) return;
+            var offset = cashCollectors[0].transform.position - points[0].position;
             offset.y = 0f;
             if (offset.sqrMagnitude > RefillRadius * RefillRadius) return;
             Stock = stockMax; // 플레이어가 앞에 오면 무료로 가득 (M44-4)

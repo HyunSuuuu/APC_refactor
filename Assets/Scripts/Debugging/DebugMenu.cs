@@ -17,6 +17,8 @@ namespace APC.Debugging
     /// </summary>
     public sealed class DebugMenu : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.BeltJunction> beltJunctions; // R3-1
+        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Characters.PlayerMover playerMover; // R2-5
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
@@ -573,7 +575,7 @@ namespace APC.Debugging
                 APC.Logistics.SharedStorage target = null;
                 foreach (var buffer in buffers)
                 {
-                    if (Mathf.Abs(Vector3.Dot(buffer.transform.position - p.position, p.forward)) <= SortStationShare && APC.Logistics.ConveyorBelt.CanTakeBelt(buffer)) target = buffer;
+                    if (Mathf.Abs(Vector3.Dot(buffer.transform.position - p.position, p.forward)) <= SortStationShare && APC.Logistics.ConveyorBelt.CanTakeBelt(conveyorBelts, buffer)) target = buffer;
                 }
                 if (target == null && buffers.Count < max) target = PlaceSortStation(p);
                 if (target == null) continue;
@@ -616,7 +618,7 @@ namespace APC.Debugging
         {
             var belts = new List<APC.Logistics.ConveyorBelt>();
             var junctions = new List<APC.Logistics.BeltJunction>();
-            APC.Logistics.ConveyorBelt.CollectRemoval(new List<APC.Logistics.ConveyorBelt>(APC.Logistics.ConveyorBelt.All), belts, junctions);
+            APC.Logistics.ConveyorBelt.CollectRemoval(conveyorBelts, beltJunctions, new List<APC.Logistics.ConveyorBelt>(conveyorBelts), belts, junctions);
             wallet.Add(APC.Logistics.ConveyorBelt.Remove(belts, junctions, 1f));
 
             var modules = new Dictionary<string, SiteModule>();

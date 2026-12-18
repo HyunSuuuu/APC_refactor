@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using APC.Core;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -10,12 +11,12 @@ namespace APC.Logistics
     /// </summary>
     public sealed class BeltJunction : MonoBehaviour, IBeltStart, IBeltEnd
     {
+        APC.Core.Registration<BeltJunction> registration; // 켜진 동안 Registry<BeltJunction>에 (R3-1, 옛 정적 목록)
+        [Inject] void BindRegistry(APC.Core.Registry<BeltJunction> registry) => registration.Bind(registry, this);
         /// <summary>한 지점에 들어오는 줄 · 나가는 줄 최대 수 (T · + 모양, 사용자 2026-12-04).</summary>
         public const int MaxLines = 3;
 
-        static readonly List<BeltJunction> Registered = new();
 
-        public static IReadOnlyList<BeltJunction> All => Registered;
 
         readonly List<ConveyorBelt> inputs = new();
         readonly List<ConveyorBelt> outputs = new();
@@ -30,12 +31,10 @@ namespace APC.Logistics
         /// <summary>설치비 (지점이 새로 생길 때, 철거 환불 기준 — GDD 7.10a).</summary>
         public int Cost { get; set; }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Registered.Clear();
 
-        void OnEnable() => Registered.Add(this);
+        void OnEnable() => registration.Enable(this);
 
-        void OnDisable() => Registered.Remove(this);
+        void OnDisable() => registration.Disable(this);
 
         /// <summary>지점을 만든다 (바닥 점). 모양 = `beltJunction` 모델(Middle, M40-8) — 비었으면 벨트 색 사각판.</summary>
         public static BeltJunction Create(Vector3 point, Data.LogisticsConfig config) // R2-5: 설정을 인자로

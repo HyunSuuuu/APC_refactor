@@ -22,6 +22,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class InboundQueue : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.InboundBay> inboundBays; // R3-1
         [Inject] APC.Core.PlayerUpgrades upgrades; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
@@ -88,14 +89,14 @@ namespace APC.Logistics
             var config = database.Logistics;
             // 동시에 나오는 최대 = 줄 합계 + 칸마다 1대(주차 또는 떠나는 중). 트럭 TMP Awake 비용을 시작 때 (풀 최대 64에서 잘림)
             // shortcut: 시작 때 있는 칸만 센다 — 확장으로 칸이 늘면 그만큼은 도중에 만든다
-            if (truckPrefab != null) TruckPool.Prewarm(truckPrefab, config.InboundQueueSize + InboundBay.All.Count);
+            if (truckPrefab != null) TruckPool.Prewarm(truckPrefab, config.InboundQueueSize + inboundBays.Count);
 
             while (true)
             {
                 yield return null;
                 // 트럭 = 일반(선반이 하나라도 있을 때) · 황금 (GDD 6.3, 2026-11-24 — 색 뽑기 · 3대 연속 삭제).
                 if (truckPrefab == null || !Site.StartSequence.TrucksOpen || !AnyShelf()) continue; // 상차 1을 지어야 시작 (GDD 9.6)
-                var bays = InboundBay.All;
+                var bays = inboundBays;
                 if (bays.Count == 0) continue;
                 var perDock = config.InboundTrucksPerDock;
                 var total = Mathf.Min(upgrades.UnloadTrucks, bays.Count * perDock);
