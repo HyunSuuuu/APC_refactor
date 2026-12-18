@@ -154,7 +154,7 @@ namespace APC.Logistics
         {
             var keepScale = transform.localScale;
             transform.localScale = Vector3.one; // 풀에서 크기 0으로 돌아온 트럭이어도 뒷면을 잴 수 있게
-            var created = Instantiate(prefab, modelRoot);
+            var created = Core.Spawn.Instantiate(prefab, modelRoot);
             created.SetActive(true); // 깡통 템플릿은 꺼진 채 복제됨 → 켜야 아래 렌더러 검색에 잡힘 (fbx 모델은 이미 켜져 있어 그대로)
             var t = created.transform;
             t.localRotation = prefab.transform.localRotation;

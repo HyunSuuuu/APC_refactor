@@ -270,7 +270,7 @@ namespace APC.UI
             if (emptyLabel != null) emptyLabel.gameObject.SetActive(entries.Count == 0);
             foreach (var (definition, stage, count) in entries)
             {
-                var card = Instantiate(cardTemplate, cardTemplate.parent);
+                var card = Core.Spawn.Instantiate(cardTemplate, cardTemplate.parent);
                 card.gameObject.SetActive(true);
                 card.name = $"{definition.id}_{stage}";
                 card.Find("Frame").GetComponent<Image>().color = stageColors[Mathf.Clamp(stage - 1, 0, stageColors.Length - 1)];

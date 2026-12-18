@@ -278,7 +278,7 @@ namespace APC.UI
         PlacedObject Spawn(ObjectDefinition definition, int stage, Vector3 position)
         {
             var module = ModuleAt(position);
-            var go = Instantiate(definition.prefab, position, Quaternion.Euler(0f, MountYaw(definition), 0f), module != null ? ContentOf(module) : null);
+            var go = Core.Spawn.Instantiate(definition.prefab, position, Quaternion.Euler(0f, MountYaw(definition), 0f), module != null ? ContentOf(module) : null);
             var placed = go.GetComponent<PlacedObject>();
             Remember(placed, true, stage);
             if (stage > 1 && go.TryGetComponent<Shelf>(out var shelf)) StartCoroutine(ApplyStage(shelf, stage));

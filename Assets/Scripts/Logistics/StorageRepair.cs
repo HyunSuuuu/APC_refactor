@@ -442,7 +442,7 @@ namespace APC.Logistics
         {
             var prefab = GameManager.Instance.Database.Logistics.OverflowSmoke;
             if (prefab == null) return;
-            var smoke = Instantiate(prefab, position, Quaternion.identity);
+            var smoke = Core.Spawn.Instantiate(prefab, position, Quaternion.identity);
             smoke.transform.localScale = Vector3.one * scale;
             if (smoke.TryGetComponent<ParticleSystem>(out var puff)) puff.Emit(burst);
             DOVirtual.DelayedCall(emitTime, () =>

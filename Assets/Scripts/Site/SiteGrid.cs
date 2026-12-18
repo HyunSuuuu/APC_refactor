@@ -135,7 +135,7 @@ namespace APC.Site
                 }
 
                 HideEmptyTiles(cells);
-                module = Instantiate(placement.module, position, SiteLayout.GetRotation(placement), transform);
+                module = Core.Spawn.Instantiate(placement.module, position, SiteLayout.GetRotation(placement), transform);
                 module.name = $"Module_{id}";
             }
             entry.instance = module;
@@ -154,7 +154,7 @@ namespace APC.Site
             if (entry == null || entry.instance != null || !layout.TryGetPlacement(id, out var placement) || placement.module == null) return false;
             if (!IsEmptyTile(cell)) return false;
             HideEmptyTiles(new List<Vector2Int> { cell });
-            var module = Instantiate(placement.module, CellCenter(cell), Quaternion.Euler(0f, yaw, 0f), transform);
+            var module = Core.Spawn.Instantiate(placement.module, CellCenter(cell), Quaternion.Euler(0f, yaw, 0f), transform);
             module.name = $"Module_{id}";
             entry.instance = module;
             FacilityPop.Play(module.transform);
@@ -253,7 +253,7 @@ namespace APC.Site
             }
             if (emptyPrefab == null) return;
 
-            var tile = Instantiate(emptyPrefab, CellCenter(cell), Quaternion.identity, transform);
+            var tile = Core.Spawn.Instantiate(emptyPrefab, CellCenter(cell), Quaternion.identity, transform);
             tile.name = $"Module_{emptyId}";
             if (emptyEntry != null) emptyEntry.instance = tile;
             else entries.Add(new Entry { id = emptyId, instance = tile });
@@ -278,7 +278,7 @@ namespace APC.Site
             if (entry.instance == null)
             {
                 if (!layout.TryGetPlacement(id, out var placement) || placement.module == null) return;
-                var module = Instantiate(placement.module, position, rotation, transform);
+                var module = Core.Spawn.Instantiate(placement.module, position, rotation, transform);
                 module.name = $"Module_{id}";
                 entry.instance = module;
                 openCells.Add(cell);

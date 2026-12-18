@@ -45,7 +45,7 @@ namespace APC.Logistics
             var config = GameManager.Instance.Database.Logistics;
             if (config.BeltJunction.model != null)
             {
-                var model = Instantiate(config.BeltJunction.model, junction.transform, false);
+                var model = Core.Spawn.Instantiate(config.BeltJunction.model, junction.transform, false);
                 model.name = config.BeltJunction.model.name;
                 model.transform.localRotation = Quaternion.Euler(0f, config.BeltJunction.yaw, 0f);
                 return junction;

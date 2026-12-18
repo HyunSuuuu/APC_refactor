@@ -391,7 +391,7 @@ namespace APC.UI
                 }
                 else if (staff.IsInReserve(w))
                 {
-                    while (reserveChips.Count <= reserveCount) reserveChips.Add(Instantiate(reserveChipTemplate, reserveContent));
+                    while (reserveChips.Count <= reserveCount) reserveChips.Add(Core.Spawn.Instantiate(reserveChipTemplate, reserveContent));
                     var chip = reserveChips[reserveCount++];
                     chip.gameObject.SetActive(true);
                     chip.Bind(w, inspectingWorker == w);
@@ -435,7 +435,7 @@ namespace APC.UI
         void RefreshLegacy(StaffService staff, GameManager gm)
         {
             var workers = staff.Workers;
-            while (cards.Count < workers.Count) cards.Add(Instantiate(cardTemplate, cardTemplate.transform.parent));
+            while (cards.Count < workers.Count) cards.Add(Core.Spawn.Instantiate(cardTemplate, cardTemplate.transform.parent));
 
             for (var i = 0; i < cards.Count; i++)
             {
@@ -458,7 +458,7 @@ namespace APC.UI
 
         RosterCard NextCard(ref int used, RosterColumn column)
         {
-            while (cards.Count <= used) cards.Add(Instantiate(cardTemplate, column.Content));
+            while (cards.Count <= used) cards.Add(Core.Spawn.Instantiate(cardTemplate, column.Content));
             var card = cards[used++];
             card.gameObject.SetActive(true);
             card.transform.SetParent(column.Content, worldPositionStays: false);

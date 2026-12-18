@@ -158,7 +158,7 @@ namespace APC.Site
             }
             var id = StepIds[step];
             var position = id == null ? grid.CellCenter(doorCell) + firstPadOffset : CellOf(id);
-            pad = Instantiate(prefab, position, Quaternion.identity, transform);
+            pad = Core.Spawn.Instantiate(prefab, position, Quaternion.identity, transform);
             pad.name = $"StartPad_{step}";
             pad.Setup(id, StepTitles[step], GameManager.Instance.Database.Economy.StartBuildCost(step));
             pad.Purchased += OnPadPurchased;
@@ -222,7 +222,7 @@ namespace APC.Site
             var edge = layout.CellSize * 0.4f;
             foreach (var cell in siteCells)
             {
-                var fence = Instantiate(prefab, grid.CellCenter(cell), Quaternion.identity, transform);
+                var fence = Core.Spawn.Instantiate(prefab, grid.CellCenter(cell), Quaternion.identity, transform);
                 fence.name = "StartFence";
                 fence.SetLevel(0, false);
                 foreach (Transform part in fence.transform)
@@ -251,7 +251,7 @@ namespace APC.Site
             {
                 var id = StartIdAt(cell);
                 if (floor == null || id == null || placeholders.ContainsKey(id)) continue;
-                var tile = Instantiate(floor, grid.CellCenter(cell), Quaternion.identity, transform);
+                var tile = Core.Spawn.Instantiate(floor, grid.CellCenter(cell), Quaternion.identity, transform);
                 tile.name = $"StartFloor_{id}";
                 placeholders[id] = tile.gameObject;
             }

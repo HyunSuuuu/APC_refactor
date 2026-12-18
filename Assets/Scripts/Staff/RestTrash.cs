@@ -56,7 +56,7 @@ namespace APC.Staff
             }
             else
             {
-                go = Instantiate(model, position, rotation, parent);
+                go = Core.Spawn.Instantiate(model, position, rotation, parent);
                 go.name = "RestTrash";
                 foreach (var c in go.GetComponentsInChildren<Collider>()) Destroy(c);
                 foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

@@ -109,7 +109,7 @@ namespace APC.UI
             foreach (var label in moduleTab.GetComponentsInChildren<TMP_Text>(true)) label.text = "배치"; // [구역] 구매 탭은 삭제 (M55-1, 2026-12-16 — 살 구역이 없음)
             if (view.ListTab == null) // 인사 담당실 3탭 (M50-13): 공고 · 배치 · 목록
             {
-                view.ListTab = Instantiate(rosterTab, rosterTab.transform.parent);
+                view.ListTab = Core.Spawn.Instantiate(rosterTab, rosterTab.transform.parent);
                 view.ListTab.name = "ListTab";
                 foreach (var label in view.ListTab.GetComponentsInChildren<TMP_Text>(true)) label.text = "목록";
                 foreach (var label in rosterTab.GetComponentsInChildren<TMP_Text>(true)) label.text = "배치";
@@ -153,7 +153,7 @@ namespace APC.UI
 
         static Button CloneTab(Button source, string name, string text)
         {
-            var tab = Instantiate(source, source.transform.parent);
+            var tab = Core.Spawn.Instantiate(source, source.transform.parent);
             tab.name = name;
             foreach (var label in tab.GetComponentsInChildren<TMP_Text>(true)) label.text = text;
             return tab;

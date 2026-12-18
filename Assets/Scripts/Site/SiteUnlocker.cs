@@ -107,7 +107,7 @@ namespace APC.Site
                     if (!layout.TryGetPlacement(id, out var member)) continue;
                     foreach (var cell in SiteLayout.GetCells(member))
                     {
-                        var fence = Instantiate(fencePrefab, layout.CellCenter(cell.y, cell.x), Quaternion.identity, transform);
+                        var fence = Core.Spawn.Instantiate(fencePrefab, layout.CellCenter(cell.y, cell.x), Quaternion.identity, transform);
                         fence.name = $"Fence_{rootId}";
                         fence.SetLevel(root.unlockLevel, first); // 표지는 구역마다 한 곳에만
                         first = false;
@@ -157,7 +157,7 @@ namespace APC.Site
                 }
                 else if (!TryFindPadPosition(placement, out position)) continue;
 
-                pad = Instantiate(padPrefab, position, Quaternion.identity, transform);
+                pad = Core.Spawn.Instantiate(padPrefab, position, Quaternion.identity, transform);
                 pad.name = $"ExpansionPad_{placement.id}";
                 pad.Setup(placement.id, layout.GetDisplayName(placement.id), placement.cost);
                 pads[placement.id] = pad;

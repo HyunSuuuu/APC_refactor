@@ -195,7 +195,7 @@ namespace APC.UI
             var center = Snap(definition, point, RotatedSize(definition, yaw));
             var module = ModuleAt(center);
             if (module == null || !CanPlaceAt(definition, null, center, yaw, out _)) return null;
-            var go = Instantiate(definition.prefab, center, Quaternion.Euler(0f, yaw, 0f), ContentOf(module));
+            var go = Core.Spawn.Instantiate(definition.prefab, center, Quaternion.Euler(0f, yaw, 0f), ContentOf(module));
             if (ZonesOverlap(go.transform))
             {
                 go.SetActive(false); // Destroy는 프레임 끝 — 바로 목록에서 빠지게
@@ -236,7 +236,7 @@ namespace APC.UI
                     center = Snap(definition, point, RotatedSize(definition, yaw));
                     if (!CanPlaceAt(definition, null, center, yaw, out _)) continue;
                 }
-                var go = Instantiate(definition.prefab, center, Quaternion.Euler(0f, yaw, 0f), ContentOf(ModuleAt(center) ?? module));
+                var go = Core.Spawn.Instantiate(definition.prefab, center, Quaternion.Euler(0f, yaw, 0f), ContentOf(ModuleAt(center) ?? module));
                 var after = ReachableZones();
                 if (!LosesZone(reachable, after, go.transform))
                 {

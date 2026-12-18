@@ -347,7 +347,7 @@ namespace APC.UI
 
             while (invCells.Count < count)
             {
-                var created = Instantiate(cellTemplate, invContent);
+                var created = Core.Spawn.Instantiate(cellTemplate, invContent);
                 invCells.Add(created);
             }
 

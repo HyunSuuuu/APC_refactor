@@ -134,6 +134,8 @@ Git UPM 패키지는 모두 **태그로 버전을 고정**했다 (`Packages/mani
 - `VContainerSettings.DisableScriptModifier = true` — 켜 두면 VContainer가 새로 만든 `*LifetimeScope.cs` 파일을 자기 템플릿으로 덮어쓴다(2026-12-18 실제로 덮임).
 - `LifetimeScope` 실행 순서 −5000 → `GameManager`(−1000)보다 먼저 컨테이너가 만들어진다.
 - 상태 서비스(`Wallet` · `LevelProgress` · `PlayerUpgrades` · `ObjectInventory`)는 Game 스코프가 `Lifetime.Scoped`로 만들고 씬이 닫힐 때 Dispose한다(R2-2). `GameManager.Instance.Wallet` 등은 옮기는 동안의 다리 — 새 코드는 `[Inject]`로 받는다. 씬 서비스도 등록돼 있다(R2-3) — `static Instance`는 R2-5까지 다리.
+- **런타임 생성은 `Core.Spawn.Instantiate`** (R2-4) — `Object.Instantiate`와 인자 · 결과가 같고 만든 뒤 계층 전체에 주입. 메시 · 재질 복사는 `Object.Instantiate` 그대로. 코드로 만든 오브젝트는 `Spawn.Inject(go)`.
+- 주입 순서: Unity 생성(Awake · OnEnable) → 주입. 그래서 `[Inject]`로 받은 값은 Start 이후에 쓴다. 씬 오브젝트는 컨테이너 빌드 때(스코프 Awake, −5000) 전부 주입 — 등록된 컴포넌트는 두 번 주입되므로 `[Inject]` 메서드는 참조 저장만 한다(구독 · 생성 금지).
 
 ### 5.3 일시정지
 

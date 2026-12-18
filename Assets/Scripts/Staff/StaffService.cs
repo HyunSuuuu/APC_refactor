@@ -561,7 +561,7 @@ namespace APC.Staff
                 return null;
             }
 
-            var worker = Instantiate(workerPrefab, snapped, spawn != null ? spawn.transform.rotation : Quaternion.identity, transform);
+            var worker = Core.Spawn.Instantiate(workerPrefab, snapped, spawn != null ? spawn.transform.rotation : Quaternion.identity, transform);
             worker.Number = ++hireCount;
             worker.name = $"Staff_{worker.Number}";
             worker.Setup(role, stats, costume);

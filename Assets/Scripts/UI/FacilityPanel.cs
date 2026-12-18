@@ -107,7 +107,7 @@ namespace APC.UI
             for (var i = 0; i < shelves.Count; i++)
             {
                 var shelf = shelves[i];
-                var card = Instantiate(cardTemplate, cardTemplate.parent);
+                var card = Core.Spawn.Instantiate(cardTemplate, cardTemplate.parent);
                 card.gameObject.SetActive(true);
                 card.Find("Name").GetComponent<TMP_Text>().text = names[i];
                 var definition = catalog != null ? catalog.Get(shelf.GetComponentInParent<PlacedObject>().Id) : null;

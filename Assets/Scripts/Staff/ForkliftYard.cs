@@ -144,7 +144,7 @@ namespace APC.Staff
             var on = all.IndexOf(this) < FreeCount; // 서 있는 것 = 목록 앞쪽 (탄 알바 수만큼 빠짐)
             if (on && parked == null)
             {
-                parked = Instantiate(forkliftModel, Spot, false);
+                parked = Core.Spawn.Instantiate(forkliftModel, Spot, false);
                 foreach (var r in parked.GetComponentsInChildren<Renderer>())
                 {
                     if (material != null) r.sharedMaterial = material;

@@ -742,7 +742,7 @@ namespace APC.Logistics
         GameObject Place(Data.BeltPiece piece, Vector3 at, Vector3 forward)
         {
             if (piece.model == null) return null;
-            var tile = Instantiate(piece.model, at, Quaternion.LookRotation(forward) * Quaternion.Euler(0f, piece.yaw, 0f), transform);
+            var tile = Core.Spawn.Instantiate(piece.model, at, Quaternion.LookRotation(forward) * Quaternion.Euler(0f, piece.yaw, 0f), transform);
             tile.name = piece.model.name;
             if (GameManager.Instance.Database.Logistics.BeltArrowMaterial != null) // 멈춘 삼각형 대신 BuildArrows의 띠
             {

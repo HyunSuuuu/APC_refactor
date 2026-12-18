@@ -56,7 +56,7 @@ namespace APC.Logistics
 
         Cargo Create()
         {
-            var cargo = Instantiate(prefab, transform);
+            var cargo = Core.Spawn.Instantiate(prefab, transform);
             cargo.Pool = this;
             cargo.gameObject.SetActive(false);
             return cargo;

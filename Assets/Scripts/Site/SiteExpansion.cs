@@ -173,7 +173,7 @@ namespace APC.Site
                 Debug.LogWarning("[SiteExpansion] 발판 프리팹이나 사무실 저금통이 없어 장 확장 발판을 놓지 못했습니다.", this);
                 return;
             }
-            pad = Instantiate(unlocker.PadPrefab, Vector3.zero, Quaternion.identity, transform);
+            pad = Core.Spawn.Instantiate(unlocker.PadPrefab, Vector3.zero, Quaternion.identity, transform);
             MovePadToPiggy();
             pad.name = $"StagePad_{stage.Value + 1}";
             pad.Setup(null, $"{stage.Value + 1}장 확장", NextStage.cost);

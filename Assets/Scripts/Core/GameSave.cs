@@ -441,7 +441,7 @@ namespace APC.Core
                 {
                     var definition = catalog != null ? catalog.Get(o.id) : null;
                     if (definition == null || definition.prefab == null) continue;
-                    var go = Instantiate(definition.prefab, ContentOf(module));
+                    var go = Core.Spawn.Instantiate(definition.prefab, ContentOf(module));
                     go.transform.localPosition = o.position;
                     go.transform.localRotation = Quaternion.Euler(0f, o.yaw, 0f);
                     KeepRestSeatInRoom(go.transform, module, m.id, o.id);

@@ -589,7 +589,7 @@ namespace APC.Site
         /// <summary>조각을 놓고 경계 상자 가운데(xz)를 position에 맞춘다 (P4 피벗이 조각 가운데가 아님). stretch = 벽 길이 방향 배율.</summary>
         void Place(GameObject prefab, Vector3 position, Quaternion yaw, bool cutout, float stretch = 1f)
         {
-            var piece = Instantiate(prefab, position, yaw * prefab.transform.rotation, root);
+            var piece = Core.Spawn.Instantiate(prefab, position, yaw * prefab.transform.rotation, root);
             if (!Mathf.Approximately(stretch, 1f)) ScaleAlong(piece.transform, yaw * Vector3.right, stretch);
             CenterOn(piece.transform, position);
             SinkBelowFloor(piece.transform);

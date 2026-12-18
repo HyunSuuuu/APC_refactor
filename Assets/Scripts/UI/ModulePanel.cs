@@ -990,7 +990,7 @@ namespace APC.UI
             for (var row = MinRow; row <= MaxRow; row++)
             for (var column = 1; column <= Columns; column++)
             {
-                var cell = Instantiate(cellTemplate, gridParent);
+                var cell = Core.Spawn.Instantiate(cellTemplate, gridParent);
                 cell.name = $"Cell_R{row}C{column}";
                 cell.Cell = new Vector2Int(column, row);
                 cell.InventoryId = null;

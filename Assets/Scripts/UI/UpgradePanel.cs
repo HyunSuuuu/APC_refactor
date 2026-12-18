@@ -196,7 +196,7 @@ namespace APC.UI
                 if (index > 0)
                 {
                     var row1 = transform.Find("Row1" + suffix) as RectTransform;
-                    part = Instantiate(src, transform);
+                    part = Core.Spawn.Instantiate(src, transform);
                     part.name = $"Truck{index}{suffix}";
                     part.anchoredPosition = src.anchoredPosition + (row1 != null ? row1.anchoredPosition - src.anchoredPosition : new Vector2(0f, -150f)) * index;
                 }
@@ -207,7 +207,7 @@ namespace APC.UI
                 row.buy.buyButton = part.GetComponent<Button>();
                 row.buy.buyButton.onClick.RemoveAllListeners();
                 row.buy.buyLabel = part.GetComponentInChildren<TMP_Text>(true);
-                var copy = Instantiate(part, transform);
+                var copy = Core.Spawn.Instantiate(part, transform);
                 copy.name = $"Truck{index}Upgrade";
                 row.parts.Add(copy.gameObject);
                 copy.anchoredPosition = part.anchoredPosition - new Vector2(part.rect.width + 16f, 0f);

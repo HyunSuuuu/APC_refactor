@@ -113,7 +113,7 @@ namespace APC.Site
                 chunk.SetParent(root, false);
                 chunks[key] = chunk;
             }
-            Instantiate(prefab, GameManager.Instance.Database.Site.CellCenter(row, column), Quaternion.Euler(0f, yaw, 0f), chunk);
+            Core.Spawn.Instantiate(prefab, GameManager.Instance.Database.Site.CellCenter(row, column), Quaternion.Euler(0f, yaw, 0f), chunk);
         }
 
         readonly System.Collections.Generic.List<Renderer> mergedRenderers = new();

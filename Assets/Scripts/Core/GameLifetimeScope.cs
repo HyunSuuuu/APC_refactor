@@ -36,6 +36,19 @@ namespace APC.Core
             builder.RegisterComponentInHierarchy<UI.CashFlyEffect>();
             builder.RegisterComponentInHierarchy<UI.ContractPopup>();
             builder.RegisterComponentInHierarchy<UI.SettingsPopup>();
+
+            // R2-4: 씬의 모든 오브젝트에 주입 + 런타임 생성 통로(Spawn). 위에 등록한 컴포넌트는 두 번 주입되므로 [Inject] 메서드는 참조만 저장한다
+            builder.RegisterBuildCallback(resolver =>
+            {
+                Spawn.Resolver = resolver;
+                foreach (var root in gameObject.scene.GetRootGameObjects()) resolver.InjectGameObject(root);
+            });
+        }
+
+        protected override void OnDestroy()
+        {
+            if (Spawn.Resolver == Container) Spawn.Resolver = null;
+            base.OnDestroy();
         }
     }
 }

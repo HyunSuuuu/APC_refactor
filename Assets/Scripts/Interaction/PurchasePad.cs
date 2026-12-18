@@ -88,7 +88,7 @@ namespace APC.Interaction
                 bounceTarget.DOPunchScale(new Vector3(0.12f, 0.12f, 0.12f), 0.18f, 6, 0.6f);
             }
             if (moneyPrefab == null || who == null) return;
-            var money = Instantiate(moneyPrefab, who.transform.position + Vector3.up * 1f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+            var money = Core.Spawn.Instantiate(moneyPrefab, who.transform.position + Vector3.up * 1f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
             var t = money.transform;
             var end = (bounceTarget != null ? bounceTarget.position : transform.position) + Vector3.up * 0.05f;
             DOTween.Sequence()

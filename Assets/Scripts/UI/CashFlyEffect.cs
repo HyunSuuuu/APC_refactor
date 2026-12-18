@@ -72,7 +72,7 @@ namespace APC.UI
                 return;
             }
 
-            var text = textPool.Count > 0 ? textPool.Pop() : Instantiate(amountTemplate, amountTemplate.transform.parent);
+            var text = textPool.Count > 0 ? textPool.Pop() : Core.Spawn.Instantiate(amountTemplate, amountTemplate.transform.parent);
             text.gameObject.SetActive(true);
             text.transform.SetAsLastSibling();
             text.transform.localScale = Vector3.one;
@@ -160,7 +160,7 @@ namespace APC.UI
 
         Image Get()
         {
-            var icon = pool.Count > 0 ? pool.Pop() : Instantiate(iconTemplate, iconTemplate.transform.parent);
+            var icon = pool.Count > 0 ? pool.Pop() : Core.Spawn.Instantiate(iconTemplate, iconTemplate.transform.parent);
             icon.gameObject.SetActive(true);
             icon.transform.SetAsLastSibling();
             return icon;

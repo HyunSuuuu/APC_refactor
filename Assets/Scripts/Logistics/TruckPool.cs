@@ -89,7 +89,7 @@ namespace APC.Logistics
                 () =>
                 {
                     Created++;
-                    var truck = Instantiate(prefab, transform);
+                    var truck = Core.Spawn.Instantiate(prefab, transform);
                     truck.gameObject.SetActive(false);
                     return truck;
                 },

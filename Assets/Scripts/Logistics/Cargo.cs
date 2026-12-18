@@ -228,7 +228,7 @@ namespace APC.Logistics
             if (prefab == null) return;
             if (!models.TryGetValue(prefab, out var entry))
             {
-                var model = Instantiate(prefab, visual);
+                var model = Core.Spawn.Instantiate(prefab, visual);
                 var t = model.transform;
                 t.localRotation = prefab.transform.localRotation;
                 t.localScale = prefab.transform.localScale * scale;

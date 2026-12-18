@@ -16,6 +16,7 @@
 - **2026-12-18 (8)**: R2-1 끝 — VContainer 1.20.0 · 루트 / Game 스코프. 다음 작업 = R2-2
 - **2026-12-18 (9)**: R2-2 끝 — 상태 서비스 4개를 컨테이너가 만듦, `GameManager` 속성은 다리. 다음 작업 = R2-3
 - **2026-12-18 (10)**: R2-3 끝 — 씬 서비스 17개 등록(다리 방식, 사용자 결정). 다음 작업 = R2-4
+- **2026-12-18 (11)**: R2-4 끝 — `Spawn` 통로 · 씬 전체 주입. 다음 작업 = R2-5
 - **2026-12-18 (1)**: 계획 작성. 확인 필요 = 아래 6절
 
 ### 2. 정해진 것 (다시 묻지 않는다) `확정` (2026-12-18, 사용자)
@@ -86,7 +87,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 |---|---|---|
 | R0 복사 · 기준선 | 4 | 3 |
 | R1 테스트 · 순수 규칙 | 3 | 3 |
-| R2 VContainer 주입 ① | 6 | 3 |
+| R2 VContainer 주입 ① | 6 | 4 |
 | R3 등록소 · 기능 컴포넌트 ② | 3 | 0 |
 | R4 공간 · 기능 분리 ③ | 4 | 0 |
 | R5 asmdef 층 ⑥ | 2 | 0 |
@@ -98,7 +99,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **9** |
+| **합계** | **49** | **10** |
 
 ---
 
@@ -146,7 +147,9 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 - [x] **R2-3 씬 서비스** — `SiteGrid` · `Warehouse` · `OrderService` · `ContractService` · `StaffService` · `InboundQueue` · `TruckPool` · `CargoPool` 등 `Instance`를 하나씩 없앤다. 한 커밋에 서비스 2 ~ 4개, 커밋마다 G1 · G5
   - **방식 바뀜 (2026-12-18 사용자)**: "다리 먼저" — R2-3은 등록만, `Instance`는 다리로 두고 R2-4(생성) 뒤 R2-5에서 받는 쪽을 주입으로 바꾸며 지운다(런타임 생성 · static 함수가 R2-4 전에는 주입을 못 받아서)
   - `GameLifetimeScope`에 `RegisterComponentInHierarchy` 17개(`GameSave` 포함, 꺼진 UI 4개도 찾음). 등록만이라 한 커밋. Play: 17/17 컨테이너 = `Instance` 같은 객체 · G2 328 · 52 · G5 같음 · 에러 0. `OfflineRewardService` · `StartSequence`(스스로 생김)는 R2-4
-- [ ] **R2-4 런타임 생성** — 풀 · 배치 · 알바 생성을 `IObjectResolver.Instantiate` 또는 팩토리로. 풀은 만들 때 한 번만 주입
+- [x] **R2-4 런타임 생성** — 풀 · 배치 · 알바 생성을 `IObjectResolver.Instantiate` 또는 팩토리로. 풀은 만들 때 한 번만 주입
+  - `Core/Spawn.cs`: `Object.Instantiate` 그대로 만든 뒤 컨테이너가 있으면 `InjectGameObject`(Unity 순서 유지 — Awake 뒤 주입, VContainer `Instantiate`는 프리팹을 잠깐 끄는 방식이라 안 씀). 게임 코드 43곳 교체(메시 복사 1곳 제외), `OfflineRewardService` 생성은 `Spawn.Inject`. 풀(`CargoPool` · `TruckPool` · `CashFlyEffect`)은 만들 때만 주입
+  - `GameLifetimeScope` 빌드 콜백: `Spawn.Resolver` + 씬 루트 전부 주입. Play: G2 328 · 52 · G5 같음 · 에러 0. `ServerService`(DontDestroyOnLoad 자체 생성)는 루트 스코프 이동과 함께 R2-5
 - [ ] **R2-5 Find 제거** — 남은 `Find*ObjectByType`을 주입으로(예: 플레이어를 각자 찾던 `BeltGate` · `SiteWalls`). 에디터 · 디버그 도구는 예외로 두고 목록을 메모
 - [ ] **R2-6 MCP 디버그 통로** — 에디터 · 개발 빌드에서만 컨테이너 조회(`DebugServices.Get<T>()`), 원본 CL의 MCP 테스트 팁을 이 방식으로 고쳐 적는다. 릴리즈 빌드에서는 빠짐
 

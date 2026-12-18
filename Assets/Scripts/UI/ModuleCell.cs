@@ -283,7 +283,7 @@ namespace APC.UI
             dragging = true;
             panel = GetComponentInParent<ModulePanel>();
             group.blocksRaycasts = false; // 아래 칸이 레이캐스트에 잡히게
-            ghost = Instantiate(gameObject, transform.parent);
+            ghost = Core.Spawn.Instantiate(gameObject, transform.parent);
             ghost.name = name + "_Ghost";
             ghost.GetComponent<ModuleCell>().enabled = false; // 꺼진 컴포넌트는 끌기 이벤트를 받지 않는다
             var ghostGroup = ghost.GetComponent<CanvasGroup>();

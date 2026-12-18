@@ -524,7 +524,7 @@ namespace APC.UI
             for (var i = 0; i < group.Items.Count; i++)
             {
                 var definition = group.Items[i];
-                var card = Instantiate(cardTemplate, gridGo.transform);
+                var card = Core.Spawn.Instantiate(cardTemplate, gridGo.transform);
                 card.gameObject.SetActive(true);
                 card.name = definition.id;
 
