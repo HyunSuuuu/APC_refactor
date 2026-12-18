@@ -22,6 +22,9 @@ namespace APC.UI
     /// </summary>
     public sealed partial class ObjectPlacer : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameMgr; // R2-5
+        [Inject] APC.Site.ObjectInventory inventoryService; // R2-5
+        [Inject] APC.Data.GameDatabase gameDatabase; // R2-5
         [Inject] APC.UI.ContractPopup contractPopup; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
@@ -173,11 +176,11 @@ namespace APC.UI
             if (rig == null) return;
             IsActive = true;
             PlacementLabels.Enter(); // 용량 글자 숨김 (2026-12-15)
-            GameManager.Instance.OpenPopup(); // 게임 멈춤 + 이동 · 상호작용 막음
+            gameMgr.OpenPopup(); // 게임 멈춤 + 이동 · 상호작용 막음
             // 구역 배치 [적용]의 팝 연출(크기 0 → 1)은 멈춘 시간으로 돌아 이 화면에선 크기 0 = 빈 칸으로 보였다 → 멈춘 시간과 상관없이 다시 재생 (M42-2)
             foreach (var entry in siteGrid.Entries)
             {
-                if (entry.instance != null && DOTween.IsTweening(entry.instance.transform)) FacilityPop.Play(entry.instance.transform).SetUpdate(true);
+                if (entry.instance != null && DOTween.IsTweening(entry.instance.transform)) FacilityPop.Play(entry.instance.transform, gameDatabase.Logistics.FacilityPopDuration).SetUpdate(true);
             }
             var banner = FindFirstObjectByType<LevelUpBanner>();
             if (banner != null) banner.Dismiss();
@@ -192,14 +195,14 @@ namespace APC.UI
             if (hiddenSettings != null && hiddenSettings.activeSelf) hiddenSettings.SetActive(false);
             else hiddenSettings = null;
 
-            var config = GameManager.Instance.Database.PlacementCamera;
+            var config = gameDatabase.PlacementCamera;
             rig.ScreenToGround(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var center);
             if (HintRect is { } spot) center = new Vector3(spot.center.x, 0f, spot.center.y); // 튜토리얼 자리를 화면에 (M56-12)
             rig.BeginTopDown(ZoneBounds(center), config.MoveDuration, config.Pitch, config.Yaw, true);
 
             ui.SetActive(true);
             BeginEditing();
-            var inventory = GameManager.Instance.Objects;
+            var inventory = inventoryService;
             inventorySub = inventory?.Changed.Subscribe(_ => BuildCards());
             BuildCards();
             HideToast(); // 조작 방법은 왼쪽 위 안내 패널에 늘 보임
@@ -225,7 +228,7 @@ namespace APC.UI
             if (hiddenSettings != null) hiddenSettings.SetActive(true);
             hiddenSettings = null;
             rig.EndTopDown();
-            GameManager.Instance.ClosePopup();
+            gameMgr.ClosePopup();
             ScheduleWallPush(); // 벽에 박히게 놓은 것은 배치 화면을 나간 뒤 안쪽 격자로 (ObjectPlacer.Walls)
             var then = afterEnd;
             afterEnd = null;
@@ -243,7 +246,7 @@ namespace APC.UI
         Bounds ZoneBounds(Vector3 point)
         {
             var grid = siteGrid;
-            var size = GameManager.Instance.Database.Site.CellSize;
+            var size = gameDatabase.Site.CellSize;
             if (grid != null)
             {
                 SiteModule best = null;
@@ -258,7 +261,7 @@ namespace APC.UI
                 }
                 if (best != null) point = best.transform.position;
             }
-            size *= GameManager.Instance.Database.PlacementCamera.StartModules; // 줌아웃해서 시작 (2026-12-13 사용자)
+            size *= gameDatabase.PlacementCamera.StartModules; // 줌아웃해서 시작 (2026-12-13 사용자)
             return new Bounds(new Vector3(point.x, 0f, point.z), new Vector3(size, 0f, size));
         }
 
@@ -267,7 +270,7 @@ namespace APC.UI
             foreach (var card in cards) Destroy(card.gameObject);
             cards.Clear();
             cardTemplate.gameObject.SetActive(false);
-            var inventory = GameManager.Instance.Objects;
+            var inventory = inventoryService;
             var entries = inventory != null ? inventory.Entries() : new List<(Data.ObjectDefinition, int, int)>();
             if (emptyLabel != null) emptyLabel.gameObject.SetActive(entries.Count == 0);
             foreach (var (definition, stage, count) in entries)

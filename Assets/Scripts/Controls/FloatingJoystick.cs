@@ -1,6 +1,7 @@
 using APC.Core;
 using UnityEngine;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+using VContainer;
 
 namespace APC.Controls
 {
@@ -10,6 +11,8 @@ namespace APC.Controls
     /// </summary>
     public sealed class FloatingJoystick : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [SerializeField] Canvas canvas;
         [SerializeField, Tooltip("조이스틱 바탕. 처음엔 꺼 둔다")] RectTransform baseRect;
         [SerializeField] RectTransform knobRect;
@@ -30,7 +33,7 @@ namespace APC.Controls
 
         void Start()
         {
-            radius = GameManager.Instance.Database.Controls.JoystickRadius;
+            radius = database.Controls.JoystickRadius;
             baseRect.gameObject.SetActive(false);
         }
 
@@ -38,7 +41,7 @@ namespace APC.Controls
 
         void Update()
         {
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             if (!InputEnabled || gm == null || gm.IsGameplayInputBlocked)
             {
                 Release();

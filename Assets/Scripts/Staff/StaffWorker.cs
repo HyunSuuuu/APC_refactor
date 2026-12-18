@@ -27,6 +27,8 @@ namespace APC.Staff
     [RequireComponent(typeof(Interactor), typeof(CarryStack))]
     public sealed class StaffWorker : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Logistics.Warehouse siteWarehouse; // R2-5
         [Inject] APC.Orders.OrderService orderService; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
@@ -142,7 +144,7 @@ namespace APC.Staff
         public float Stress => stress;
 
         /// <summary>스트레스 최대치 = 스탯 (옛 저장 0이면 100).</summary>
-        public float StressMax => GameManager.Instance.Database.Staff.GetStressMax(Stats.stressMax); // 단계 1 ~ 5 → 60 ~ 100 (M46-9)
+        public float StressMax => database.Staff.GetStressMax(Stats.stressMax); // 단계 1 ~ 5 → 60 ~ 100 (M46-9)
 
         /// <summary>가득 차서 쉬어야 한다.</summary>
         public bool NeedsRest => stress >= StressMax;
@@ -258,7 +260,7 @@ namespace APC.Staff
             if (!gameObject.activeSelf)
             {
                 gameObject.SetActive(true);
-                FacilityPop.Play(transform);
+                FacilityPop.Play(transform, database.Logistics.FacilityPopDuration);
             }
             Abort();
         }
@@ -430,7 +432,7 @@ namespace APC.Staff
                 Costume = pick > 0;
                 Visuals.SkinnedCombine.Combine(models[pick]); // 스킨 메시 6개 → 재질별 하나 (드로 절반, 2026-11-27)
             }
-            rules = GameManager.Instance.Database.Staff;
+            rules = database.Staff;
             Stats = stats;
             interactor.Accuracy = rules.GetAccuracy(stats.accuracy); // 스캔 오분류 (M25-1). 단계 1 ~ 5 → 80 ~ 100% (M46-9)
             speed = rules.GetMoveSpeed(stats.moveSpeed);
@@ -529,7 +531,7 @@ namespace APC.Staff
                        && ForkliftYard.Open && ForkliftYard.FreeCount <= 0;
             if (!wait) waitingAtYard = false;
             wait &= waitingAtYard;
-            if (wait && waitBubble == null && GameManager.Instance != null) waitBubble = ForkliftWaitBubble.Create(transform);
+            if (wait && waitBubble == null && gameManager != null) waitBubble = ForkliftWaitBubble.Create(transform, database.Logistics);
             if (waitBubble != null) waitBubble.Show(wait);
         }
 
@@ -1598,7 +1600,7 @@ namespace APC.Staff
             }
             if (RunawayRemaining <= 0f)
             {
-                UI.ToastQueue.Show(UI.ToastKind.Runaway, GameManager.Instance.Database.AlbaMessage("msg_runaway", $"{Number}번", GameManager.Instance.Database.AlbaMessage("msg_runaway_no_rest")), transform.position, $"{Number}번"); // M50-15
+                UI.ToastQueue.Show(UI.ToastKind.Runaway, database.AlbaMessage("msg_runaway", $"{Number}번", database.AlbaMessage("msg_runaway_no_rest")), transform.position, $"{Number}번"); // M50-15
                 ReleaseAll();
                 blockedSince = -1f;
                 Quit();

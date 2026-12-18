@@ -30,6 +30,12 @@ namespace APC.UI
     /// </summary>
     public sealed partial class TutorialGuide : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameMgr; // R2-5
+        [Inject] APC.Site.ObjectInventory objectInventory; // R2-5
+        [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Core.Wallet wallet; // R2-5
+        [Inject] APC.Data.GameDatabase gameDatabase; // R2-5
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.UI.ContractPopup contractPopup; // R2-5
@@ -56,7 +62,7 @@ namespace APC.UI
 
         [SerializeField, Tooltip("끄면 튜토리얼 없이 시작")] bool runOnStart = true;
         // 강조(줌인) 시간 · 확대 · 건너뛰는 거리 = ControlsConfig `튜토리얼 강조` (2026-12-13 사용자 — 옛: 이 컴포넌트 씬 값)
-        Data.ControlsConfig Spot => GameManager.Instance.Database.Controls;
+        Data.ControlsConfig Spot => gameDatabase.Controls;
         [SerializeField, Tooltip("반짝이는 칸 색 (알파 = 가장 밝을 때)")] Color glowColor = new(1f, 0.85f, 0.2f, 0.6f);
 
         [Header("하이어라키 참조 — 배너")]
@@ -123,7 +129,7 @@ namespace APC.UI
             if (bannerRoot == null) return;
             var inPc = contractPopup != null && contractPopup.IsOpen; // 컴퓨터 단계는 화면 아래에 띄운다 (팝업 머리를 가리지 않게)
             if (IsPortrait() != portrait || inPc != atBottom) ApplyBannerLayout(IsPortrait(), inPc); // 화면 회전
-            var show = bannerOn && (spotlighting || inPc || GameManager.Instance.State.CurrentValue != GameState.Popup);
+            var show = bannerOn && (spotlighting || inPc || gameMgr.State.CurrentValue != GameState.Popup);
             if (bannerRoot.activeSelf != show) bannerRoot.SetActive(show);
             // 컴퓨터 화면 아래 배너는 잘 안 보여서 커졌다 작아졌다 (2026-12-11 사용자)
             bannerRoot.transform.localScale = Vector3.one * (inPc ? 1f + 0.06f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f)) : 1f);
@@ -220,7 +226,7 @@ namespace APC.UI
                 {
                     if (step.Target != null) target = step.Target() ?? target;
                     GuideArrow.TutorialTarget = Placing() || BeltPlacing() ? null : target; // 오브젝트 · 벨트를 놓는 동안엔 화살표 없음 (컴퓨터를 가리켜 거기 놓으라는 것처럼 보임)
-                    if (!spotlit && target != null && GameManager.Instance.State.CurrentValue == GameState.Playing
+                    if (!spotlit && target != null && gameMgr.State.CurrentValue == GameState.Playing
                         && Time.unscaledTime - stepStart >= Spot.SpotlightDelay)
                     {
                         if (NearPlayer(target.position))
@@ -269,7 +275,7 @@ namespace APC.UI
         {
             var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
             if (rig == null) yield break;
-            var gm = GameManager.Instance;
+            var gm = gameMgr;
             gm.OpenPopup(stopTime: false); // 입력만 막고 시간은 흐른다 (2026-12-14 사용자, 옛: 게임 멈춤)
             spotlighting = true;
             spotlightTween = rig.Spotlight(point, Spot.SpotlightZoom, Spot.SpotlightFlyDuration);
@@ -282,7 +288,7 @@ namespace APC.UI
         {
             rig.EndSpotlight();
             spotlighting = false;
-            GameManager.Instance.ClosePopup(stopTime: false);
+            gameMgr.ClosePopup(stopTime: false);
         }
 
         bool Tapped()
@@ -296,7 +302,7 @@ namespace APC.UI
             var popup = contractPopup;
             var boxes = PartService.TutorialBoxes;
             var money = new Step { Message = "트럭이 떠나면 돈이 들어와요! (화면을 누르세요)", Done = () => tapped };
-            money.Begin = () => money.Message = $"트럭이 떠나면 돈이 들어와요! +₩{GameManager.Instance.Wallet.Cash.CurrentValue:N0} (화면을 누르세요)";
+            money.Begin = () => money.Message = $"트럭이 떠나면 돈이 들어와요! +₩{wallet.Cash.CurrentValue:N0} (화면을 누르세요)";
             return new List<Step>
             {
                 // 1. 시작 — 사장실은 처음부터 있다
@@ -319,8 +325,8 @@ namespace APC.UI
                 PlaceStep("트럭이 상자를 내려 주는 곳", UnloadId, UnloadSpot),
                 PlaceStep("상자를 넣어 두는 선반이에요", ShelfId, ShelfSpot),
                 PlaceStep("트럭에 상자를 싣는 곳이에요", "LoadBrown", LoadSpot),
-                TruckStep("상자를 싣고 오는 트럭이에요", () => GameManager.Instance.Upgrades.UnloadTrucks > 0),
-                TruckStep("이 트럭도 선물이에요", () => GameManager.Instance.Upgrades.LoadTrucks > 0),
+                TruckStep("상자를 싣고 오는 트럭이에요", () => playerUpgrades.UnloadTrucks > 0),
+                TruckStep("이 트럭도 선물이에요", () => playerUpgrades.LoadTrucks > 0),
                 new()
                 {
                     Message = "준비 끝! 전화를 끊고 일을 시작해요",
@@ -341,7 +347,7 @@ namespace APC.UI
                 },
                 new()
                 {
-                    Message = $"발판을 밟으면 상자를 {GameManager.Instance.Upgrades.Capacity}개 들어요",
+                    Message = $"발판을 밟으면 상자를 {playerUpgrades.Capacity}개 들어요",
                     Target = () => Find<StorageZone>(z => z.Storage.Kind == StorageKind.Pallet),
                     Done = Carrying,
                 },
@@ -471,7 +477,7 @@ namespace APC.UI
                 GlowRect(null);
                 return;
             }
-            var size = GameManager.Instance.Database.Site.CellSize - 0.2f;
+            var size = gameDatabase.Site.CellSize - 0.2f;
             var center = siteGrid.CellCenter(cell.Value);
             GlowRect(new Rect(center.x - size * 0.5f, center.z - size * 0.5f, size, size));
         }
@@ -489,7 +495,7 @@ namespace APC.UI
                 mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
                 glow = new GameObject("TutorialGlow");
                 glow.AddComponent<MeshFilter>().sharedMesh = mesh;
-                if (glowMaterial == null) glowMaterial = new Material(GameManager.Instance.Database.Logistics.BeltOverlayMaterial) { color = glowColor };
+                if (glowMaterial == null) glowMaterial = new Material(gameDatabase.Logistics.BeltOverlayMaterial) { color = glowColor };
                 glow.AddComponent<MeshRenderer>().sharedMaterial = glowMaterial;
                 DOTween.Sequence()
                     .Append(glowMaterial.DOFade(glowColor.a * 0.3f, 0.45f).SetEase(Ease.InQuad))

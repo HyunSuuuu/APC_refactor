@@ -21,6 +21,7 @@ namespace APC.Debugging
     /// </summary>
     public sealed partial class NavBenchmark : MonoBehaviour
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         NavBenchmarkConfig config;
@@ -58,12 +59,12 @@ namespace APC.Debugging
 
             recorder = new NavBenchRecorder();
             foreach (var slot in Object.FindObjectsByType<WorkSlot>(FindObjectsSortMode.InstanceID)) targets.Add(slot.transform.position);
-            var staff = GameManager.Instance.Database.Staff;
+            var staff = database.Staff;
             speed = staff.GetMoveSpeed(staff.StatMin);
             repathInterval = config.DefaultRepathInterval;
             surface = Object.FindFirstObjectByType<NavMeshSurface>();
             siteRoot = surface != null ? surface.transform : siteGrid.transform; // NavMesh가 굽는 것과 같은 충돌체 묶음
-            siteNav = new SiteNavGrid(siteGrid, siteRoot, config.Grid);
+            siteNav = new SiteNavGrid(siteGrid, siteRoot, database.Site.CellSize, config.Grid);
 
             if (config.Calibrate) yield return Calibrate();
             yield return Steady();

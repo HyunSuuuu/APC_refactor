@@ -20,6 +20,8 @@ namespace APC.Logistics
     /// </summary>
     public sealed class StorageRepair : MonoBehaviour
     {
+        [Inject] APC.Core.Wallet wallet; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Ads.AdService adService; // R2-5
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Color BrokenTint = new(0.45f, 0.45f, 0.47f);
@@ -112,7 +114,7 @@ namespace APC.Logistics
             storage.SetBroken(true);
             if (cleanupOnly)
             {
-                SetLabel(CountdownText("수습 중", GameManager.Instance.Database.Logistics.RepairSeconds), new Color(1f, 0.6f, 0.2f));
+                SetLabel(CountdownText("수습 중", database.Logistics.RepairSeconds), new Color(1f, 0.6f, 0.2f));
                 return;
             }
             BrokenList.Add(this);
@@ -218,7 +220,7 @@ namespace APC.Logistics
             body.DOKill(true);
             body.DOPunchScale(Vector3.one * 0.2f, 0.4f, 6, 0.5f).SetLink(gameObject);
             if (paid) Sparkle(body.position + Vector3.up * 1.2f);
-            else Smoke(body.position + Vector3.up * 0.5f, 1.5f, 10, 0.3f);
+            else Smoke(database.Logistics.OverflowSmoke, body.position + Vector3.up * 0.5f, 1.5f, 10, 0.3f);
             ShowNotice(paid ? "뾰로롱~" : "수리 완료!");
         }
 
@@ -268,7 +270,7 @@ namespace APC.Logistics
             if (cleanupOnly)
             {
                 // 수리 중처럼 남은 초를 보여 준다 (2026-12-12 사용자 — 스캔구역 색라인 '수습 중...'은 얼마나 기다릴지 몰랐다)
-                var cleanup = GameManager.Instance.Database.Logistics.RepairSeconds;
+                var cleanup = database.Logistics.RepairSeconds;
                 progress += Time.deltaTime;
                 if (progress >= cleanup) Fix(paid: false);
                 else ShowCountdown("수습 중", cleanup);
@@ -283,8 +285,8 @@ namespace APC.Logistics
                     var cam = Camera.main;
                     // 선반 가운데 낮은 자리라 앞쪽 팔에 '직접 수리' 버튼이 통째로 가렸다 → 용량 글자처럼 카메라 쪽으로 (2026-12-13)
                     if (cam != null) prompt.transform.SetPositionAndRotation(body.position + Vector3.up * PromptHeight - cam.transform.forward * Shelf.LabelPull, cam.transform.rotation);
-                    var cash = GameManager.Instance.Wallet.Cash.CurrentValue;
-                    payButton.color = cash >= GameManager.Instance.Database.Logistics.RepairCost ? PayColor : Grey;
+                    var cash = wallet.Cash.CurrentValue;
+                    payButton.color = cash >= database.Logistics.RepairCost ? PayColor : Grey;
                     if (fixButton != null) fixButton.color = repairer == null ? FixColor : Grey; // 알바가 고치는 중이면 직접 수리 못 함
                     var ads = adService;
                     adButton.color = ads != null && !ads.IsShowing ? AdColor : Grey;
@@ -300,7 +302,7 @@ namespace APC.Logistics
                 StopRepair();
                 return;
             }
-            var seconds = GameManager.Instance.Database.Logistics.RepairSeconds;
+            var seconds = database.Logistics.RepairSeconds;
             progress += Time.deltaTime;
             knockTimer -= Time.deltaTime;
             if (knockTimer <= 0f)
@@ -333,7 +335,7 @@ namespace APC.Logistics
             target.DOPunchScale(new Vector3(0.06f, -0.08f, 0.06f), 0.25f, 4, 0.5f).SetLink(gameObject);
             if (knocks % 2 == 0) return;
             var hit = Vector3.Lerp(repairer.transform.position, body.position, 0.6f) + Vector3.up * 0.6f;
-            Smoke(hit, 0.8f, 6, 0.15f);
+            Smoke(database.Logistics.OverflowSmoke, hit, 0.8f, 6, 0.15f);
             ShowNotice(knocks % 4 == 1 ? "뚝딱" : "쾅");
         }
 
@@ -342,7 +344,7 @@ namespace APC.Logistics
         void ShowNotice(string text)
         {
             var label = storage.CountLabel;
-            if (label != null) UI.FloatingNotice.Show(label, label.transform.position + Vector3.up * 0.5f, text);
+            if (label != null) UI.FloatingNotice.Show(label, label.transform.position + Vector3.up * 0.5f, text, database.Carry.NoticeMaterial);
         }
 
         // ── 고르는 말풍선 (플레이어) ─────────────────────────
@@ -365,9 +367,9 @@ namespace APC.Logistics
 
         void OnPay()
         {
-            var cost = GameManager.Instance.Database.Logistics.RepairCost;
+            var cost = database.Logistics.RepairCost;
             if (!IsBroken) return;
-            if (!GameManager.Instance.Wallet.TrySpend(cost))
+            if (!wallet.TrySpend(cost))
             {
                 ShowNotice("돈이 모자라요");
                 return;
@@ -394,7 +396,7 @@ namespace APC.Logistics
 
         GameObject BuildPrompt()
         {
-            var config = GameManager.Instance.Database.Logistics;
+            var config = database.Logistics;
             var go = new GameObject("RepairPrompt", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster));
             go.transform.SetParent(transform, false);
             var canvas = go.GetComponent<Canvas>();
@@ -409,9 +411,9 @@ namespace APC.Logistics
             return go;
         }
 
-        static Image AddButton(Transform parent, string name, float x, string text, Color color, UnityEngine.Events.UnityAction onClick)
+        Image AddButton(Transform parent, string name, float x, string text, Color color, UnityEngine.Events.UnityAction onClick)
         {
-            var config = GameManager.Instance.Database.Logistics;
+            var config = database.Logistics;
             var image = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
             image.transform.SetParent(parent, false);
             image.rectTransform.anchoredPosition = new Vector2(x, 0f);
@@ -441,9 +443,8 @@ namespace APC.Logistics
         // ── 연출 ─────────────────────────
 
         /// <summary>작업 연기(VFX_WorkDust) 한 번 — 크기 배율 · 처음 뿜는 수 · 뿜는 시간.</summary>
-        public static void Smoke(Vector3 position, float scale, int burst, float emitTime)
+        public static void Smoke(GameObject prefab, Vector3 position, float scale, int burst, float emitTime) // R2-5: 연기 프리팹(LogisticsConfig.OverflowSmoke)을 인자로
         {
-            var prefab = GameManager.Instance.Database.Logistics.OverflowSmoke;
             if (prefab == null) return;
             var smoke = Core.Spawn.Instantiate(prefab, position, Quaternion.identity);
             smoke.transform.localScale = Vector3.one * scale;
@@ -456,9 +457,9 @@ namespace APC.Logistics
         }
 
         // 뾰로롱: 반짝이(황금 트럭 재질)가 한 번 터져 위로 흩어짐
-        static void Sparkle(Vector3 position)
+        void Sparkle(Vector3 position)
         {
-            var golden = GameManager.Instance.Database.GoldenTruck;
+            var golden = database.GoldenTruck;
             var go = new GameObject("RepairSparkle");
             go.transform.position = position;
             var ps = go.AddComponent<ParticleSystem>();

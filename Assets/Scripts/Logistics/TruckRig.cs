@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -11,6 +12,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class TruckRig : MonoBehaviour
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         /// <summary>렌더링 원인 가르기용 (2026-12-04, RenderingTest 씬의 `RenderingProbe`만 바꿈). Normal 외에는 측정 전용.</summary>
         public enum DebugMode { Normal, NoRig, Plain, Hidden }
         public static DebugMode DebugView = DebugMode.Normal;
@@ -163,7 +165,7 @@ namespace APC.Logistics
             var minZ = float.MaxValue;
             foreach (var r in created.GetComponentsInChildren<Renderer>())
             {
-                Visuals.PropPalette.Apply(r, modelMaterial, Core.GameManager.Instance.Database.Logistics.LegacyPropMaterial); // 옛 모델이면 옛 팔레트 (M22)
+                Visuals.PropPalette.Apply(r, modelMaterial, database.Logistics.LegacyPropMaterial); // 옛 모델이면 옛 팔레트 (M22)
                 var b = r.bounds;
                 foreach (var x in new[] { b.min.x, b.max.x })
                 foreach (var z in new[] { b.min.z, b.max.z })

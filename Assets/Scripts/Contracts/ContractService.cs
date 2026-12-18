@@ -4,6 +4,7 @@ using APC.Core;
 using APC.Data;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Contracts
 {
@@ -14,6 +15,8 @@ namespace APC.Contracts
     /// </summary>
     public sealed class ContractService : MonoBehaviour
     {
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
 
         readonly List<CompanyDefinition> contracted = new();
         readonly Subject<CompanyDefinition> contractedSubject = new();
@@ -29,7 +32,7 @@ namespace APC.Contracts
         {
             // 한 프레임 기다린다: 구독자(OrderService · PartService)가 Start에서 OnContracted를 구독한 뒤에 Lv.1 회사를 보낸다.
             yield return null;
-            GameManager.Instance.Level.Level.Subscribe(Activate).AddTo(this);
+            levelProgress.Level.Subscribe(Activate).AddTo(this);
         }
 
         void OnDestroy()
@@ -39,7 +42,7 @@ namespace APC.Contracts
 
         void Activate(int level)
         {
-            foreach (var company in GameManager.Instance.Database.Companies)
+            foreach (var company in database.Companies)
             {
                 if (company.UnlockLevel > level || contracted.Contains(company)) continue;
                 contracted.Add(company);

@@ -1,6 +1,7 @@
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Staff
 {
@@ -12,6 +13,8 @@ namespace APC.Staff
     /// </summary>
     public sealed class RestSeat : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         const float RefillRadius = 1.6f; // `임시` (자리 점에서)
         const float LabelHeight = 2.4f;
 
@@ -38,7 +41,7 @@ namespace APC.Staff
         public int Stage { get; set; } = 1;
 
         /// <summary>그 단계 회복 +비율 (0 = 처음, 단계마다 `EconomyConfig.restStageBonus`).</summary>
-        public float BonusAt(int stage) => Core.GameManager.Instance.Database.Economy.RestStageBonus * (stage - 1);
+        public float BonusAt(int stage) => database.Economy.RestStageBonus * (stage - 1);
 
         /// <summary>간식: 먹으면 바로 줄어드는 스트레스 (M50-8, 단계 10 · 12 · 14).</summary>
         public float SnackRelief => snackRelief * (1f + BonusAt(Stage));
@@ -102,7 +105,7 @@ namespace APC.Staff
             var text = new GameObject("StockLabel").AddComponent<TextMeshPro>();
             text.transform.SetParent(transform, false);
             text.transform.localPosition = Vector3.up * LabelHeight;
-            var font = Core.GameManager.Instance != null ? Core.GameManager.Instance.Database.Logistics.ScanFont : null;
+            var font = gameManager != null ? database.Logistics.ScanFont : null;
             if (font != null) text.font = font;
             text.fontSize = 4f;
             text.fontStyle = FontStyles.Bold;

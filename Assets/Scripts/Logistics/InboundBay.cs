@@ -16,6 +16,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class InboundBay : MonoBehaviour
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] InboundQueue inboundQueue; // R2-5
         const float AppearDuration = 0.25f;
         const float TurnDuration = 0.35f;
@@ -71,7 +72,7 @@ namespace APC.Logistics
 
         IEnumerator Start()
         {
-            var config = GameManager.Instance.Database.Logistics;
+            var config = database.Logistics;
             yield return new WaitUntil(() => inboundQueue != null);
 
             while (true)
@@ -108,7 +109,7 @@ namespace APC.Logistics
 
                 // 황금 트럭이면 TruckPickupZone이 금을 존 바닥에 쏟는다 (GDD 6.4)
                 yield return new WaitUntil(() => !truck.HasCargo);
-                if (truck.Golden) yield return new WaitForSeconds(GameManager.Instance.Database.GoldenTruck.LeaveDelay);
+                if (truck.Golden) yield return new WaitForSeconds(database.GoldenTruck.LeaveDelay);
                 DockedTruck = null;
                 if (inboundQueue != null) inboundQueue.Returned(truck); // 돌아오는 시간 시작 (M56-6)
                 if (rig != null) // 다 쏟으면 문을 닫고 나서 출발

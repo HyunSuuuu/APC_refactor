@@ -33,6 +33,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class SharedStorage : MonoBehaviour, IBeltStart, IBeltEnd, IOverflowStorage
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] Warehouse warehouse; // R2-5
         [SerializeField] StorageKind kind = StorageKind.Pallet;
@@ -75,7 +76,7 @@ namespace APC.Logistics
         public bool HasSpace => pile.Count < Limit;
 
         /// <summary>넣을 수 있는 최대 — 하차 팔레트(Pallet)는 정량 × `ShelfOverfillRatio`(1.5, 선반과 같음 · 2026-12-12 사용자), 그 밖은 정량. 고장(용량 0)이면 0.</summary>
-        public int Limit => kind == StorageKind.Pallet ? Mathf.FloorToInt(capacity * GameManager.Instance.Database.Logistics.ShelfOverfillRatio) : capacity;
+        public int Limit => kind == StorageKind.Pallet ? Mathf.FloorToInt(capacity * database.Logistics.ShelfOverfillRatio) : capacity;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Registered.Clear();
@@ -83,7 +84,7 @@ namespace APC.Logistics
         // 보라(D)도 일반 상자와 같은 격자 (2026-12-09 큰 상자 삭제 — 옛 M38-2 절반 크기 · 한 줄 쌓기 없앰)
         void Awake()
         {
-            pile = new CargoPile(pileRoot, layout.GetLocalPosition);
+            pile = new CargoPile(pileRoot, layout.GetLocalPosition, () => database.Carry);
             Repair = StorageOverflow.Attach(gameObject, this, pileRoot, isShelf: false).Repair; // 90% 휘청 · 가득 5초 뒤 넘어짐 → 고장 (2026-12-09 · 10)
         }
 
@@ -149,7 +150,7 @@ namespace APC.Logistics
 
         void Start()
         {
-            var config = GameManager.Instance.Database.Logistics;
+            var config = database.Logistics;
             capacity = kind switch
             {
                 StorageKind.Scan => config.ScanPalletCapacity,
@@ -215,7 +216,7 @@ namespace APC.Logistics
             for (var i = pile.Count - 1; i >= 0; i--)
             {
                 var candidate = pile.Items[i];
-                if (!CanGive(candidate) || !ConveyorBelt.Settled(candidate)) continue;
+                if (!CanGive(candidate) || !ConveyorBelt.Settled(candidate, database.Logistics)) continue;
                 var before = candidate.Origin;
                 candidate.Origin = OriginOnTake(candidate); // End는 출처로 받을지 정한다
                 var wanted = end.Wants(candidate);
@@ -402,24 +403,23 @@ namespace APC.Logistics
         /// 새 지역 조건 (M45-5): 지역이 열렸고(회사 해금 레벨) · 그 색 선반 · 그 색 상차 칸(`OutboundBay.HasBayFor`, 2026-12-11)이 있고 · 분류 모듈이 있어야. 첫 지역(갈색, 해금 Lv.1)만 분류 모듈 없이.
         /// 들어올 색이 하나도 없으면 첫 회사 색.
         /// </summary>
-        public static ItemDefinition PickInboundItem(Warehouse warehouse) // R2-5: 창고를 인자로
+        public static ItemDefinition PickInboundItem(Warehouse warehouse, GameDatabase database, int level) // R2-5: 창고 · 설정 · 레벨을 인자로
         {
-            CollectScanColors(ScanColors, warehouse);
-            var level = GameManager.Instance.Level.Level.CurrentValue;
+            CollectScanColors(ScanColors, warehouse, database);
             var sorting = HasSortTable;
             ScanColors.RemoveAll(c => c.UnlockLevel > level || (!sorting && c.UnlockLevel > 1) || !OutboundBay.HasBayFor(c)); // 그 색 상차 칸도 있어야 (2026-12-11)
             if (ScanColors.Count > 0) return PickColor(ScanColors, null).Items[0];
-            var companies = GameManager.Instance.Database.Companies;
+            var companies = database.Companies;
             return companies.Count > 0 && companies[0].Items.Count > 0 ? companies[0].Items[0] : null;
         }
 
         /// <summary>스캔 결과로 나올 수 있는 색 = 선반이 놓인 색. D 가구는 `Warehouse.LargeOpen`일 때만 (M31-8 — 옛: D 제외, D 전용 트럭).</summary>
-        static void CollectScanColors(List<CompanyDefinition> into, Warehouse warehouse)
+        static void CollectScanColors(List<CompanyDefinition> into, Warehouse warehouse, GameDatabase database)
         {
             into.Clear();
             if (warehouse == null) return;
             var largeOpen = Warehouse.LargeOpen(warehouse);
-            foreach (var company in GameManager.Instance.Database.Companies)
+            foreach (var company in database.Companies)
             {
                 if (company == null || (company.IsLarge && !largeOpen) || company.Items.Count == 0) continue;
                 if (warehouse.HasShelf(company.Items[0])) into.Add(company);
@@ -474,7 +474,7 @@ namespace APC.Logistics
             var i = NextSortable();
             if (i < 0) return;
             onBench = pile.Items[i];
-            var carry = GameManager.Instance.Database.Carry;
+            var carry = database.Carry;
             var t = onBench.transform;
             t.DOKill();
             onBench.Visual.gameObject.SetActive(true); // 보이는 수(VisibleMax)를 넘어 숨은 상자였을 수 있다

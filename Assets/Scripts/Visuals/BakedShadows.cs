@@ -26,6 +26,9 @@ namespace APC.Visuals
     /// </summary>
     public sealed class BakedShadows : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         const float RebakeWindow = 2f;   // 변화 뒤 마지막으로 다시 찾고 굽는 때 — 늦게 생기는 선반 · 시작 연출을 따라감
         const float PopMargin = 0.1f;    // 팝 연출(FacilityPop)이 끝나고 이만큼 뒤에 굽는다
@@ -71,7 +74,7 @@ namespace APC.Visuals
                 grid.OnUnlocked.Subscribe(_ => Schedule()).AddTo(this);
                 grid.OnMoved.Subscribe(_ => Schedule()).AddTo(this);
             }
-            if (GameManager.Instance != null) GameManager.Instance.Level.Level.Subscribe(_ => Schedule()).AddTo(this);
+            if (gameManager != null) levelProgress.Level.Subscribe(_ => Schedule()).AddTo(this);
             Cameras.CameraRig.Turning.Subscribe(t => BakeNow(t.sun, t.seconds)).AddTo(this); // 시점 회전 시작: 도착 방향으로 미리 굽고 도는 동안 섞음 (M41-4)
             Cameras.CameraRig.Quarter.Skip(1).Subscribe(_ => { BakeNextFrame(); nextFade = WallFadeSeconds; }).AddTo(this); // 다 돈 뒤 바깥 벽이 바뀜 (M38-1) — 한 번 더 굽고 짧게 섞음
             Schedule();
@@ -82,7 +85,7 @@ namespace APC.Visuals
         {
             var now = Time.unscaledTime; // 정산 팝업 등 시간 멈춤에도 굽는다
             scanFrame = Time.frameCount + 1; // 해금 프레임은 WallCutout 스캔 · 벽 다시 세우기로 이미 무겁다. 선반(ShelfSlot.Start)도 다음 프레임에 생김
-            var pop = GameManager.Instance != null ? GameManager.Instance.Database.Logistics.FacilityPopDuration : 0.4f;
+            var pop = gameManager != null ? database.Logistics.FacilityPopDuration : 0.4f;
             popBake = now + pop + PopMargin;
             windowBake = now + RebakeWindow;
         }

@@ -1,5 +1,6 @@
 using APC.Interaction;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -63,7 +64,7 @@ namespace APC.Logistics
         public int ScannerCount => scanner == null ? 0 : 1 + helpers.Count;
 
         public bool HasScanRoom(Interactor who)
-            => scanner == null || scanner == who || helpers.Contains(who) || ScannerCount < Core.GameManager.Instance.Database.Logistics.MaxScanners;
+            => scanner == null || scanner == who || helpers.Contains(who) || ScannerCount < database.Logistics.MaxScanners;
 
         /// <summary>스캔 게이지 0~1.</summary>
         public float ScanProgress => scanProgress;
@@ -107,7 +108,7 @@ namespace APC.Logistics
         {
             base.Update();
             if (!IsPallet) return;
-            var config = Core.GameManager.Instance.Database.Logistics;
+            var config = database.Logistics;
 
             // 스캔하던 사람이 움직이거나 떠나면 게이지 0 (GDD 7.2a)
             if (scanner != null && (!scanner.isActiveAndEnabled || !scanner.IsStill || !CanScanBy(scanner, needRoom: false)))
@@ -163,7 +164,7 @@ namespace APC.Logistics
                 }
             }
 
-            if (scanner != null && indicator == null) indicator = ScanIndicator.Create(transform);
+            if (scanner != null && indicator == null) indicator = ScanIndicator.Create(transform, database.Logistics);
             if (indicator != null) indicator.Show(scanner, scanProgress);
         }
 

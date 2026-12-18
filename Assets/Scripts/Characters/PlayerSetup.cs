@@ -3,6 +3,7 @@ using APC.Interaction;
 using APC.Logistics;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Characters
 {
@@ -10,6 +11,8 @@ namespace APC.Characters
     [RequireComponent(typeof(CarryStack), typeof(Interactor))]
     public sealed class PlayerSetup : MonoBehaviour
     {
+        [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [SerializeField, Tooltip("적재 도구 단계별 모델 ([0] = 구루마, [1] = 롤테이너). 자식 StackAnchor부터 상자를 쌓는다 (GDD 5.3)")]
         GameObject[] tools = new GameObject[0];
 
@@ -51,10 +54,10 @@ namespace APC.Characters
         void Start()
         {
             Visuals.BlobShadow.Attach(gameObject, 1.1f); // 메인 라이트 그림자 대신 (2026-11-26)
-            var config = GameManager.Instance.Database.Player;
+            var config = database.Player;
             var stack = GetComponent<CarryStack>();
             var handAnchor = stack.Anchor;
-            var upgrades = GameManager.Instance.Upgrades;
+            var upgrades = playerUpgrades;
             var animator = GetComponent<CharacterAnimator>();
             // 적재량 강화 (M32-1 · M33-2): 단계마다 손에 드는 수만 늘고, 구루마 · 롤테이너를 밀고 다니는 것은 삭제 — 도구 모델은 늘 끄고 손에 쌓는다
             foreach (var tool in tools)

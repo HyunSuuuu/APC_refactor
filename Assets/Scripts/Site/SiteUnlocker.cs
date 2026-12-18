@@ -6,6 +6,7 @@ using APC.Logistics;
 using DG.Tweening;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Site
 {
@@ -18,6 +19,8 @@ namespace APC.Site
     /// </summary>
     public sealed class SiteUnlocker : MonoBehaviour
     {
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         // 잠긴 칸에서 본 host(열린 칸)의 위치 — 위 · 왼쪽 · 오른쪽 · 아래 순으로 우선 (x = 열, y = 행)
         static readonly Vector2Int[] HostSides = { new(0, -1), new(-1, 0), new(1, 0), new(0, 1) };
         static readonly float[] EdgeOffsets = { 0f, -2.5f, 2.5f, -3.5f, 3.5f };
@@ -38,9 +41,9 @@ namespace APC.Site
         void Start()
         {
             grid = GetComponent<SiteGrid>();
-            layout = GameManager.Instance.Database.Site;
+            layout = database.Site;
 
-            GameManager.Instance.Level.Level.Subscribe(_ => Refresh()).AddTo(this); // 구독하자마자 한 번 불린다
+            levelProgress.Level.Subscribe(_ => Refresh()).AddTo(this); // 구독하자마자 한 번 불린다
             grid.OnUnlocked.Subscribe(_ => Refresh()).AddTo(this);                  // 발판 구매 · 디버그 해금
             grid.OnMoved.Subscribe(_ => Refresh()).AddTo(this);                     // 모듈 재배치 → 발판 자리 (GDD 4.4)
         }
@@ -49,7 +52,7 @@ namespace APC.Site
         {
             if (!StartSequence.OfficeBuilt) return; // 시작 순서 동안엔 그 순서의 발판만 (GDD 9.6)
             if (layout.Stages.Count > 0) return; // 장 확장(M28-2): 구역은 컴퓨터에서 사서 HUD로 놓는다 — 레벨 발판 없음
-            var level = GameManager.Instance.Level.Level.CurrentValue;
+            var level = levelProgress.Level.CurrentValue;
             var open = new List<SiteLayout.ModulePlacement>();
             var nextLevel = int.MaxValue;
             var staged = layout.Stages.Count > 0; // 장 확장(M28-1): 칸은 장으로만 열린다 — 열린 빈 공간에 놓이는 구역만 발판
@@ -112,7 +115,7 @@ namespace APC.Site
                         fence.SetLevel(root.unlockLevel, first); // 표지는 구역마다 한 곳에만
                         first = false;
                         list.Add(fence);
-                        FacilityPop.Play(fence.transform);
+                        FacilityPop.Play(fence.transform, database.Logistics.FacilityPopDuration);
                     }
                 }
                 fences[rootId] = list;
@@ -161,7 +164,7 @@ namespace APC.Site
                 pad.name = $"ExpansionPad_{placement.id}";
                 pad.Setup(placement.id, layout.GetDisplayName(placement.id), placement.cost);
                 pads[placement.id] = pad;
-                FacilityPop.Play(pad.transform);
+                FacilityPop.Play(pad.transform, database.Logistics.FacilityPopDuration);
             }
         }
 

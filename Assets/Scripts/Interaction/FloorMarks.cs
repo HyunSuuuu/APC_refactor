@@ -17,7 +17,7 @@ namespace APC.Interaction
         readonly List<int> tris = new();
         Mesh mesh;
 
-        public static FloorMarks Create(Transform parent)
+        public static FloorMarks Create(Transform parent, Material overlay) // R2-5: 재질(LogisticsConfig.BeltOverlayMaterial)을 인자로
         {
             var go = new GameObject(nameof(FloorMarks));
             go.transform.SetParent(parent, false);
@@ -26,7 +26,7 @@ namespace APC.Interaction
             marks.mesh.MarkDynamic();
             go.AddComponent<MeshFilter>().sharedMesh = marks.mesh;
             var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = Core.GameManager.Instance.Database.Logistics.BeltOverlayMaterial;
+            renderer.sharedMaterial = overlay;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             return marks;

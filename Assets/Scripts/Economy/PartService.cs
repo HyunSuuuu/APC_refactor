@@ -82,6 +82,8 @@ namespace APC.Economy
     /// </summary>
     public sealed class PartService : MonoBehaviour
     {
+        [Inject] APC.Core.Wallet playerWallet; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] Contracts.ContractService contracts; // R2-5
@@ -193,7 +195,7 @@ namespace APC.Economy
         {
             get
             {
-                var economy = GameManager.Instance.Database.Economy;
+                var economy = database.Economy;
                 return Mathf.Max(economy.PiggyFullMin, Mathf.RoundToInt(LastSettlement * economy.PiggyFullRatio));
             }
         }
@@ -218,9 +220,9 @@ namespace APC.Economy
                     if ((part.Value == 0 || Tutorial) && Site.StartSequence.OfficeBuilt) BeginPart(1);
                 })
                 .AddTo(this);
-            GameManager.Instance.Wallet.Earned.Subscribe(amount => dayIncome += amount).AddTo(this);
+            playerWallet.Earned.Subscribe(amount => dayIncome += amount).AddTo(this);
             // 파산 복구: 재화가 0 이상이 되면 불이 다시 켜진다 (M26-6)
-            GameManager.Instance.Wallet.Cash.Subscribe(cash =>
+            playerWallet.Cash.Subscribe(cash =>
             {
                 if (Bankrupt && cash >= 0) SetBankrupt(false);
             }).AddTo(this);
@@ -273,8 +275,8 @@ namespace APC.Economy
         /// </summary>
         SettlementResult BuildReceipt()
         {
-            var economy = GameManager.Instance.Database.Economy;
-            var wallet = GameManager.Instance.Wallet;
+            var economy = database.Economy;
+            var wallet = playerWallet;
             var staff = staffService;
             var result = new SettlementResult
             {
@@ -290,9 +292,9 @@ namespace APC.Economy
             var utilityDay = !Tutorial && !Bankrupt && Day % economy.UtilityIntervalDays == 0;
             if (utilityDay)
             {
-                result.Land = UtilityLand(siteGrid);
-                result.Electricity = UtilityElectricity();
-                result.Water = UtilityWater(staffService); // 공과금이 먼저라 오늘 탈주할 알바도 수도 낸다
+                result.Land = UtilityLand(database.Economy, siteGrid);
+                result.Electricity = UtilityElectricity(database.Economy);
+                result.Water = UtilityWater(database.Economy, staffService); // 공과금이 먼저라 오늘 탈주할 알바도 수도 낸다
             }
             var interest = Mathf.CeilToInt(arrears * economy.ArrearsInterest);
             var utilityCharge = arrears + interest + result.UtilityToday;
@@ -333,28 +335,27 @@ namespace APC.Economy
             var interval = economy.UtilityIntervalDays;
             result.NextUtilityDays = interval - Day % interval;
             var staffLeft = result.GoBankrupt || staff == null ? 0 : staff.Workers.Count; // 미납 알바도 남는다 (M44-2)
-            result.NextUtilityAmount = UtilityLand(siteGrid) + UtilityElectricity() + staffLeft * economy.WaterPerStaff;
+            result.NextUtilityAmount = UtilityLand(database.Economy, siteGrid) + UtilityElectricity(database.Economy) + staffLeft * economy.WaterPerStaff;
             if (result.Arrears > 0)
                 result.DaysToBankrupt = (economy.BankruptMisses - result.Misses - 1) * interval + result.NextUtilityDays;
             return result;
         }
 
-        static int UtilityLand(Site.SiteGrid siteGrid)
-            => siteGrid != null ? siteGrid.OpenedCells.Count * GameManager.Instance.Database.Economy.LandTaxPerCell : 0;
+        static int UtilityLand(Data.EconomyConfig economy, Site.SiteGrid siteGrid)
+            => siteGrid != null ? siteGrid.OpenedCells.Count * economy.LandTaxPerCell : 0;
 
-        static int UtilityElectricity()
+        static int UtilityElectricity(Data.EconomyConfig economy)
         {
-            var economy = GameManager.Instance.Database.Economy;
             var tiles = 0;
             foreach (var belt in Logistics.ConveyorBelt.All) tiles += Mathf.CeilToInt(belt.Length / economy.BeltTileLength - 0.01f);
             return tiles * economy.ElectricityPerBeltTile;
         }
 
-        static int UtilityWater(StaffService staffService)
-            => staffService != null ? staffService.Workers.Count * GameManager.Instance.Database.Economy.WaterPerStaff : 0;
+        static int UtilityWater(Data.EconomyConfig economy, StaffService staffService)
+            => staffService != null ? staffService.Workers.Count * economy.WaterPerStaff : 0;
 
         /// <summary>현재 부지 · 벨트 · 알바 기준 1회 공과금 총액 (오프라인 일평균 공과금 계산용).</summary>
-        public static int EstimateUtilityPerCycle(Site.SiteGrid siteGrid, StaffService staffService) => UtilityLand(siteGrid) + UtilityElectricity() + UtilityWater(staffService); // R2-5: 부지 · 알바를 인자로
+        public static int EstimateUtilityPerCycle(Data.EconomyConfig economy, Site.SiteGrid siteGrid, StaffService staffService) => UtilityLand(economy, siteGrid) + UtilityElectricity(economy) + UtilityWater(economy, staffService); // R2-5: 설정 · 부지 · 알바를 인자로
 
         /// <summary>영수증 [확인]: 계산한 대로 지갑 · 알바 · 미납 · 파산을 적용하고 다음 날 오전을 시작한다.</summary>
         public void Confirm()
@@ -376,7 +377,7 @@ namespace APC.Economy
                     worker.UnpaidWage = owed;
                     worker.UnpaidDays = owed > 0 ? worker.UnpaidDays + 1 : 0;
                 }
-                if (result.Unpaid.Count > 0 && !result.GoBankrupt) UI.ToastQueue.Show(UI.ToastKind.Unpaid, GameManager.Instance.Database.AlbaMessage("msg_unpaid", result.Unpaid.Count)); // 다음 날 시작 직후 (M50-15 · 16)
+                if (result.Unpaid.Count > 0 && !result.GoBankrupt) UI.ToastQueue.Show(UI.ToastKind.Unpaid, database.AlbaMessage("msg_unpaid", result.Unpaid.Count)); // 다음 날 시작 직후 (M50-15 · 16)
                 if (result.GoBankrupt)
                 {
                     foreach (var worker in new List<StaffWorker>(staff.Workers)) worker.Quit(); // 알바 0명 (M26-6)
@@ -385,7 +386,7 @@ namespace APC.Economy
             }
             arrears = result.Arrears;
             misses = result.Misses;
-            GameManager.Instance.Wallet.SettleDay(result.CashAfter);
+            playerWallet.SettleDay(result.CashAfter);
             if (result.GoBankrupt)
             {
                 SetBankrupt(true);
@@ -437,7 +438,7 @@ namespace APC.Economy
         void BeginPart(int number)
         {
             Tutorial = false;
-            CurrentPartLength = GameManager.Instance.Database.Economy.PartLengthSeconds;
+            CurrentPartLength = database.Economy.PartLengthSeconds;
             remaining.Value = CurrentPartLength;
             part.Value = number;
         }

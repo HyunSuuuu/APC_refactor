@@ -15,26 +15,28 @@ namespace APC.Contracts
     /// </summary>
     public sealed class ContractPC : GaugeZone
     {
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.UI.ContractPopup contractPopup; // R2-5
         [SerializeField, Tooltip("어느 방 컴퓨터인가 — 여는 탭이 다르다 (M30-2)")] ContractPopup.Desk room;
         [SerializeField, Min(1), Tooltip("컴퓨터가 올라오는 레벨 (GDD 10.3). 1 = 처음부터")] int unlockLevel = 1;
 
         public ContractPopup.Desk Room => room;
 
-        bool Unlocked => GameManager.Instance.Level.Level.CurrentValue >= unlockLevel;
+        bool Unlocked => levelProgress.Level.CurrentValue >= unlockLevel;
 
         void Start()
         {
-            Duration = GameManager.Instance.Database.Logistics.OfficeGaugeDuration;
+            Duration = database.Logistics.OfficeGaugeDuration;
             if (unlockLevel <= 1) return;
             var shown = Unlocked;
             SetModelShown(shown);
-            GameManager.Instance.Level.Level.Subscribe(_ =>
+            levelProgress.Level.Subscribe(_ =>
             {
                 if (shown || !Unlocked) return;
                 shown = true;
                 SetModelShown(true);
-                FacilityPop.Play(transform);
+                FacilityPop.Play(transform, database.Logistics.FacilityPopDuration);
             }).AddTo(this);
         }
 

@@ -19,6 +19,11 @@ namespace APC.UI
     /// </summary>
     public sealed class ObjectShopPanel : MonoBehaviour
     {
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Core.Wallet wallet; // R2-5
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Site.ObjectInventory objectInventory; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [Inject] APC.UI.ContractPopup contractPopup; // R2-5
         [Header("레이아웃 · 참조")]
@@ -98,10 +103,10 @@ namespace APC.UI
 
         void Start()
         {
-            var gm = GameManager.Instance;
-            gm.Wallet.Cash.Subscribe(_ => Refresh()).AddTo(this);
-            gm.Level.Level.Subscribe(_ => Refresh()).AddTo(this);
-            gm.Objects?.Changed.Subscribe(_ => Refresh()).AddTo(this);
+            var gm = gameManager;
+            wallet.Cash.Subscribe(_ => Refresh()).AddTo(this);
+            levelProgress.Level.Subscribe(_ => Refresh()).AddTo(this);
+            objectInventory?.Changed.Subscribe(_ => Refresh()).AddTo(this);
         }
 
         // 첫 튜토리얼 자리가 바뀌면 (전화기가 열린 채 다음 단계) 카드를 다시 — 놓을 물건만 · 무료 (M56-12)
@@ -218,7 +223,7 @@ namespace APC.UI
             ClearSpawned();
             if (cardTemplate != null) cardTemplate.gameObject.SetActive(false);
 
-            var catalog = GameManager.Instance != null ? GameManager.Instance.Database.Objects : null;
+            var catalog = gameManager != null ? database.Objects : null;
             if (catalog == null || contentRoot == null || cardTemplate == null) return;
 
             BuildGroups(catalog.Objects);
@@ -582,7 +587,7 @@ namespace APC.UI
 
         void Buy(string id)
         {
-            var inventory = GameManager.Instance.Objects;
+            var inventory = objectInventory;
             if (inventory != null && TutorialPlace(id, inventory))
             {
                 contractPopup.CloseThen(() => objectPlacer.BeginWith(id, () => contractPopup.Open(ContractPopup.Desk.Phone))); // 놓고 닫으면 전화기로
@@ -601,7 +606,7 @@ namespace APC.UI
 
         void Refresh()
         {
-            var inventory = GameManager.Instance != null ? GameManager.Instance.Objects : null;
+            var inventory = gameManager != null ? objectInventory : null;
             if (inventory == null) return;
             for (var i = 0; i < entries.Count; i++)
             {

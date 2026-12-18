@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using APC.Data;
 using DG.Tweening;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -44,6 +45,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class Cargo : MonoBehaviour
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         [SerializeField, Tooltip("상자 + 테이프. 흔들림·펀치는 여기에만 적용")] Transform visual;
@@ -99,7 +101,7 @@ namespace APC.Logistics
         {
             get
             {
-                if (activeModel != null) return activeHeight / Mathf.Max(0.01f, Core.GameManager.Instance.Database.Carry.BoxHeight);
+                if (activeModel != null) return activeHeight / Mathf.Max(0.01f, database.Carry.BoxHeight);
                 return 1f;
             }
         }
@@ -236,7 +238,7 @@ namespace APC.Logistics
                 foreach (var c in model.GetComponentsInChildren<Collider>()) Destroy(c);
                 foreach (var r in model.GetComponentsInChildren<Renderer>())
                 {
-                    Visuals.PropPalette.Apply(r, modelMaterial, Core.GameManager.Instance.Database.Logistics.LegacyPropMaterial); // 옛 모델(반품 · 미분류 상자)은 옛 팔레트 (M22)
+                    Visuals.PropPalette.Apply(r, modelMaterial, database.Logistics.LegacyPropMaterial); // 옛 모델(반품 · 미분류 상자)은 옛 팔레트 (M22)
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // 상자가 많다
                 }
                 // Visual 기준 경계 — 메시 꼭짓점 8개를 Visual 로컬로 (화물이 날아가는 중 · 회전된 곳이어도 같음)

@@ -14,6 +14,8 @@ namespace APC.UI
     /// </summary>
     public sealed class StaffInfoSheet : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         static StaffInfoSheet instance;
@@ -62,7 +64,7 @@ namespace APC.UI
         void Update()
         {
             if (!panel.activeSelf) return;
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             if (worker == null || worker.Fired || worker.OffDuty || gm == null || gm.IsGameplayInputBlocked)
             {
                 Hide();
@@ -85,7 +87,7 @@ namespace APC.UI
         {
             var landscape = Screen.width > Screen.height; // 화면 회전 — 가로는 1920 × 1080 기준
             scaler.referenceResolution = landscape ? new Vector2(1920f, 1080f) : new Vector2(1080f, 1920f);
-            var rules = GameManager.Instance.Database.Staff;
+            var rules = database.Staff;
             var part = partService != null ? Mathf.Max(1, partService.Part.CurrentValue) : 1;
             var role = worker.GetRoleForPart(part);
             var stats = worker.Stats;

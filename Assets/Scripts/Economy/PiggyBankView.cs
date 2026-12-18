@@ -15,6 +15,8 @@ namespace APC.Economy
     /// </summary>
     public sealed class PiggyBankView : MonoBehaviour
     {
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [SerializeField, Tooltip("동전 층 (y 크기로 높이 조절, 피벗은 바닥). layers가 있으면 쓰지 않는다")] Transform fill;
         [SerializeField, Tooltip("지폐 층 (아래부터, 단계 수만큼). 있으면 단계만큼 켠다 (모델이 찌그러지지 않게)")] GameObject[] layers;
@@ -114,7 +116,7 @@ namespace APC.Economy
         {
             var expansion = siteExpansion;
             if (expansion == null || expansion.IsMaxStage) return;
-            var need = GameManager.Instance.Level.Level.CurrentValue + 1;
+            var need = levelProgress.Level.CurrentValue + 1;
             var ready = expansion.EarnedReady;
             if (need == shownNeed && ready == shownReady) return;
             shownNeed = need;
@@ -127,7 +129,7 @@ namespace APC.Economy
         /// <summary>월드 캔버스 말풍선 — 스캔 말풍선(ScanIndicator)과 같은 스프라이트 · 글꼴 (LogisticsConfig).</summary>
         GameObject BuildHint()
         {
-            var config = GameManager.Instance.Database.Logistics;
+            var config = database.Logistics;
             var go = new GameObject("PiggyHint", typeof(RectTransform), typeof(Canvas));
             go.transform.SetParent(transform, false);
             var canvas = go.GetComponent<Canvas>();
@@ -172,7 +174,7 @@ namespace APC.Economy
         {
             if (amountLabel != null) amountLabel.text = amount > 0 ? amount.ToString("N0") : "";
 
-            var steps = GameManager.Instance.Database.Economy.PiggyStepCount;
+            var steps = database.Economy.PiggyStepCount;
             var step = amount <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt((float)amount / full * steps), 1, steps);
 
             if (step != lastStep)

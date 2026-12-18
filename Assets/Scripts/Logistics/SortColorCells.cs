@@ -1,6 +1,7 @@
 using R3;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -10,14 +11,16 @@ namespace APC.Logistics
     /// </summary>
     public sealed class SortColorCells : MonoBehaviour
     {
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Data.GameDatabase gameDatabase; // R2-5
         [SerializeField, Tooltip("잠긴 색 라인 바닥 선 색")] Color lockedColor = new(0.55f, 0.55f, 0.55f, 1f);
 
-        void Start() => Core.GameManager.Instance.Level.Level.Subscribe(_ => Refresh()).AddTo(this); // 구독하자마자 한 번 불린다
+        void Start() => levelProgress.Level.Subscribe(_ => Refresh()).AddTo(this); // 구독하자마자 한 번 불린다
 
         void Refresh()
         {
-            var database = Core.GameManager.Instance.Database;
-            var level = Core.GameManager.Instance.Level.Level.CurrentValue;
+            var database = gameDatabase;
+            var level = levelProgress.Level.CurrentValue;
             foreach (var storage in GetComponentsInChildren<SharedStorage>(true))
             {
                 if (storage.Kind != StorageKind.Sorted) continue;

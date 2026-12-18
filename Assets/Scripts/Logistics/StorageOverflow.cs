@@ -32,6 +32,8 @@ namespace APC.Logistics
     /// </summary>
     public sealed class StorageOverflow : MonoBehaviour
     {
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] Warehouse warehouse; // R2-5
         [Inject] APC.UI.TutorialGuide tutorialGuide; // R2-5
         [Inject] CargoPool cargoPool; // R2-5
@@ -138,13 +140,13 @@ namespace APC.Logistics
                 {
                     if (c.Item != null) { item = c.Item; break; }
                 }
-                if (item == null) item = GameManager.Instance.Database.Companies[0].Items[0];
+                if (item == null) item = database.Companies[0].Items[0];
             }
             for (var guard = storage.Capacity; storage.Stored < storage.Capacity && guard > 0; guard--)
             {
                 var before = storage.Stored;
                 var cargo = cargoPool.Spawn(item, CargoState.Normal, null, transform.position + Vector3.up * 2f);
-                if (unsorted) cargo.MarkUnsorted(SharedStorage.PickInboundItem(warehouse));
+                if (unsorted) cargo.MarkUnsorted(SharedStorage.PickInboundItem(warehouse, database, levelProgress.Level.CurrentValue));
                 if (storage is Shelf s)
                 {
                     cargo.Origin = CargoOrigin.Storage;
@@ -160,7 +162,7 @@ namespace APC.Logistics
         {
             var capacity = storage.Capacity;
             if (capacity <= 0) return; // 고장 중 (용량 0)
-            var config = GameManager.Instance.Database.Logistics;
+            var config = database.Logistics;
             var stored = storage.Stored;
             var guiding = tutorialGuide != null && tutorialGuide.Guiding; // 안내 중엔 시간 · 확률 판정을 멈춘다 (경고 흔들림은 그대로) — 2026-12-12 사용자
             var limit = storage is Shelf shelf ? shelf.Limit : storage is SharedStorage shared ? shared.Limit : capacity;
@@ -376,7 +378,7 @@ namespace APC.Logistics
         {
             transform.DOKill(true);
             transform.DOPunchScale(Vector3.one * 0.3f, 0.5f, 8, 0.6f).SetLink(gameObject);
-            StorageRepair.Smoke(transform.position + Vector3.up, 3f, 25, SmokeEmitTime); // 작업 구름은 초당 22개라 터지는 순간 한 번에 뭉게
+            StorageRepair.Smoke(database.Logistics.OverflowSmoke, transform.position + Vector3.up, 3f, 25, SmokeEmitTime); // 작업 구름은 초당 22개라 터지는 순간 한 번에 뭉게
         }
     }
 }

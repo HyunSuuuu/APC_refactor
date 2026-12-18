@@ -40,6 +40,9 @@ namespace APC.Staff
     /// </summary>
     public sealed class StaffService : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Core.Wallet wallet; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
@@ -71,12 +74,12 @@ namespace APC.Staff
         public int PostsToday => postsToday;
 
         /// <summary>지금 공고 가격: 하루 첫 공고 무료, 뒤로 ₩20 · 30 · 40 … (`StaffRules` 새로고침 값 `임시`).</summary>
-        public int PostCost => postsToday == 0 ? 0 : GameManager.Instance.Database.Staff.GetManualRefreshCost(postsToday - 1);
+        public int PostCost => postsToday == 0 ? 0 : database.Staff.GetManualRefreshCost(postsToday - 1);
 
         /// <summary>[공고 올리기] · [다시 공고]: 가격을 내고 후보 3명을 새로 뽑는다. 돈이 모자라면 false.</summary>
         public bool TryPost()
         {
-            if (!GameManager.Instance.Wallet.TrySpend(PostCost)) return false;
+            if (!wallet.TrySpend(PostCost)) return false;
             postsToday++;
             RefreshCandidates();
             return true;
@@ -128,7 +131,7 @@ namespace APC.Staff
         /// <summary>그 직무의 자리 수 (한 파트). 하차 = 놓인 하차 오브젝트 수(M53-7) · 분류 = 놓인 분류 작업대 수(M54-1) · 보관 = 놓인 선반 수(M53-4) · 상차 = 놓인 상차 오브젝트 수(M53-8). 부지가 없는 씬은 제한 없음.</summary>
         public int SlotCount(StaffRole role)
         {
-            if (siteGrid == null || GameManager.Instance == null) return int.MaxValue;
+            if (siteGrid == null || gameManager == null) return int.MaxValue;
             return role switch
             {
                 StaffRole.Unload => Logistics.InboundBay.All.Count, // 놓인 하차 오브젝트 수 (M53-7, 옛 하차 모듈 수)
@@ -198,7 +201,7 @@ namespace APC.Staff
         /// 파트가 바뀌면: 알바마다 그 파트 직무로 바꿔 출근, 그 파트 직무가 없으면 퇴근 (M37 — 옛 M26-2 근무 파트 비트). 파트 0(사무실 전)은 첫 직무로 모두 근무.
         /// 꺼져 있던 알바의 출근(켜기 · 팝 · 첫 판단)은 줄을 세워 프레임마다 <see cref="ArrivalsPerFrame"/>명씩 (최적화 2차 4.5, 2026-12-05 — 교대 프레임에 몰려 끊겼다). 퇴근은 바로.
         /// </summary>
-        static string Msg(string key, params object[] args) => GameManager.Instance.Database.AlbaMessage(key, args); // M50-16 메시지 표
+        string Msg(string key, params object[] args) => database.AlbaMessage(key, args); // M50-16 메시지 표
 
         int dutyPart = -1; // 교대 Toast용 지난 파트 (처음 구독 = −1 → 안 띄움)
 
@@ -299,14 +302,14 @@ namespace APC.Staff
         /// <summary>후보를 모두 새로 뽑는다 (자동 교체 · 수동 새로고침 · 디버그, 돈은 부르는 쪽이 낸다).</summary>
         public void RefreshCandidates()
         {
-            var rules = GameManager.Instance.Database.Staff;
+            var rules = database.Staff;
             candidates.Clear();
             // 고정 직무 없음 (2026-12-02): 후보는 직무 없음(고용금 계산용 Unload), 고용하면 대기실 → 명부에서 배치 (M35-1)
             for (var i = 0; i < rules.CandidateCount; i++) candidates.Add(new StaffCandidate(StaffRole.Unload, rules.RollStats(), rules.RollCostume()));
             candidatesChanged.OnNext(Unit.Default);
         }
 
-        public int GetHireCost(StaffCandidate candidate) => candidate.Free ? 0 : GameManager.Instance.Database.Staff.GetHireCost(candidate.Stats.Total);
+        public int GetHireCost(StaffCandidate candidate) => candidate.Free ? 0 : database.Staff.GetHireCost(candidate.Stats.Total);
 
         /// <summary>튜토리얼 첫 고용 (GDD 13): 첫 후보 자리를 무료 고정 알바로 바꾼다. 이미 있으면 그대로.</summary>
         public void OfferFreeCandidate(StaffRole role, StaffStats stats)
@@ -325,7 +328,7 @@ namespace APC.Staff
         {
             if (candidate.Hired) return HireBlock.Hired;
             if (HireFull) return HireBlock.Full;
-            return GameManager.Instance.Wallet.Cash.CurrentValue < GetHireCost(candidate) ? HireBlock.Cash : HireBlock.None;
+            return wallet.Cash.CurrentValue < GetHireCost(candidate) ? HireBlock.Cash : HireBlock.None;
         }
 
         /// <summary>
@@ -336,14 +339,14 @@ namespace APC.Staff
             block = GetBlock(candidate);
             if (block != HireBlock.None) return false;
 
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             var worker = Spawn(StaffRole.Idle, candidate.Stats, candidate.Costume); // 새 알바는 대기 명단으로 → 배치 (M35-1 → M50-4)
             if (worker == null) return false;
             worker.gameObject.SetActive(false); // 대기 명단 = 맵에 없음 (M50-4) — 놓으면 생성 지점에서 나온다
             ApplyPart(worker, CurrentPart);
 
             var cost = GetHireCost(candidate);
-            gm.Wallet.TrySpend(cost);
+            wallet.TrySpend(cost);
             candidate.Hired = true;
             UI.ToastQueue.Show(UI.ToastKind.Info, Msg("msg_alba_hired", $"{worker.Number}번")); // M50-15
             Server.Metrics.Log(Server.MetricEvents.Hire, ("role", candidate.Role.ToString()), ("cost", cost));
@@ -537,7 +540,7 @@ namespace APC.Staff
 
         public StaffWorker Spawn(StaffRole role)
         {
-            var rules = GameManager.Instance.Database.Staff;
+            var rules = database.Staff;
             return Spawn(role, rules.RollStats(), rules.RollCostume());
         }
 
@@ -566,7 +569,7 @@ namespace APC.Staff
             }
             workers.Add(worker);
             if (worker.InReserve) worker.HideInReserve(); // 직무를 받을 때까지 화면에 없다 (2026-12-14)
-            else FacilityPop.Play(worker.transform);
+            else FacilityPop.Play(worker.transform, database.Logistics.FacilityPopDuration);
             workersChanged.OnNext(Unit.Default);
             return worker;
         }
@@ -575,18 +578,18 @@ namespace APC.Staff
         public bool Fire(StaffWorker worker)
         {
             if (worker == null || !CanFire(worker)) return false;
-            if (worker.UnpaidWage > 0) GameManager.Instance.Wallet.TrySpend(worker.UnpaidWage);
+            if (worker.UnpaidWage > 0) wallet.TrySpend(worker.UnpaidWage);
             worker.Fire(); // Remove가 명단에서 뺀다
             return true;
         }
 
         /// <summary>해고할 수 있다 = 밀린 일급을 낼 재화가 있다 (M50-12, 해고 버튼 회색).</summary>
         public bool CanFire(StaffWorker worker)
-            => worker != null && (worker.UnpaidWage <= 0 || GameManager.Instance.Wallet.Cash.CurrentValue >= worker.UnpaidWage);
+            => worker != null && (worker.UnpaidWage <= 0 || wallet.Cash.CurrentValue >= worker.UnpaidWage);
 
         /// <summary>오늘 알바비 = 일급 × (오늘 일했으면 1) (M50-3, 옛 M26-4: 파트 수 × 남은 시간 비율). 밀린 일급(`UnpaidWage`)은 따로.</summary>
         public int GetDayWage(StaffWorker worker)
-            => Mathf.CeilToInt(GameManager.Instance.Database.Staff.GetWage(worker.Stats.Total) * worker.DayShare - 0.001f);
+            => Mathf.CeilToInt(database.Staff.GetWage(worker.Stats.Total) * worker.DayShare - 0.001f);
 
         /// <summary>파트가 끝날 때 (PartService): 근무 중인 알바는 이 파트 몫을 오늘 근무에 더한다.</summary>
         public void CountPartWorked()

@@ -60,8 +60,8 @@ namespace APC.UI
         readonly List<Color> colors = new();
         readonly List<int> tris = new();
 
-        ObjectCatalog Catalog => GameManager.Instance.Database.Objects;
-        float CellSize => GameManager.Instance.Database.Site.CellSize;
+        ObjectCatalog Catalog => gameDatabase.Objects;
+        float CellSize => gameDatabase.Site.CellSize;
 
         void BeginEditing()
         {
@@ -69,7 +69,7 @@ namespace APC.UI
             selected = null;
             draggingObject = false;
             overlayRoot = new GameObject("ObjectPlacerOverlay");
-            overlayMaterial = new Material(GameManager.Instance.Database.Logistics.BeltOverlayMaterial);
+            overlayMaterial = new Material(gameDatabase.Logistics.BeltOverlayMaterial);
             overlayRoot.AddComponent<MeshRenderer>().sharedMaterial = overlayMaterial;
             overlayMesh = new Mesh();
             overlayMesh.MarkDynamic();
@@ -212,7 +212,7 @@ namespace APC.UI
         void PickCard(string id, int stage)
         {
             var definition = Catalog.Get(id);
-            var inventory = GameManager.Instance.Objects;
+            var inventory = inventoryService;
             if (definition == null || definition.prefab == null || inventory == null) return;
             if (!rig.ScreenToGround(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var center)) return;
             if (id == HintId && HintRect is { } hint) center = new Vector3(hint.center.x, 0f, hint.center.y); // 튜토리얼 자리 (M56-12)
@@ -248,7 +248,7 @@ namespace APC.UI
             else Select(null);
             if (!chain || HintRect != null) return; // 첫 튜토리얼은 하나씩 (M56-12)
             var definition = Catalog.Get(id);
-            var inventory = GameManager.Instance.Objects;
+            var inventory = inventoryService;
             if (definition == null || inventory == null || inventory.Count(id, stage) == 0) return;
             if (!NextSpot(definition, position, out var next))
             {
@@ -384,7 +384,7 @@ namespace APC.UI
             var boxes = (selected.TryGetComponent<Shelf>(out var shelf) ? shelf.Count.CurrentValue : 0)
                 + (selected.TryGetComponent<SharedStorage>(out var storage) ? storage.Count.CurrentValue : 0);
             var stage = selected.Stage;
-            GameManager.Instance.Objects.Add(selected.Id, stage);
+            inventoryService.Add(selected.Id, stage);
             var edit = edits.Find(e => e.obj == selected);
             if (edit.isNew)
             {

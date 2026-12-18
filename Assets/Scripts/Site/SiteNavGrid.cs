@@ -24,7 +24,7 @@ namespace APC.Site
         /// <summary>만들 때 전체 굽기 시간 (ms).</summary>
         public double BuildMs { get; }
 
-        public SiteNavGrid(SiteGrid site, Transform siteRoot, NavGridConfig config)
+        public SiteNavGrid(SiteGrid site, Transform siteRoot, float roomSize, NavGridConfig config) // R2-5: 방 크기(SiteLayout.CellSize)를 인자로
         {
             this.siteRoot = siteRoot;
             this.config = config;
@@ -40,7 +40,6 @@ namespace APC.Site
             }
             if (minColumn == int.MaxValue) throw new System.InvalidOperationException("[SiteNavGrid] 열린 칸이 없습니다");
 
-            var roomSize = GameManager.Instance.Database.Site.CellSize;
             var grid = new NavGrid(new Vector2(minColumn * roomSize - roomSize * 0.5f, -(maxRow - 1) * roomSize - roomSize * 0.5f),
                 maxColumn - minColumn + 1, maxRow - minRow + 1, config.CellSize,
                 Mathf.RoundToInt(roomSize / config.CellSize), Mathf.RoundToInt(config.TileSize / config.CellSize));

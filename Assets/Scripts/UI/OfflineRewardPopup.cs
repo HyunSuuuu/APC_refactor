@@ -19,6 +19,8 @@ namespace APC.UI
     /// </summary>
     public sealed class OfflineRewardPopup : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Ads.AdService adService; // R2-5
         [Inject] Offline.OfflineRewardService offline; // R2-5
         const string AdPlacementId = "offline_double";
@@ -127,7 +129,7 @@ namespace APC.UI
             isOpening = false;
             isClaiming = false;
 
-            GameManager.Instance?.OpenPopup();
+            gameManager?.OpenPopup();
 
             BindView(landscape, result);
             BindView(portrait, result);
@@ -198,7 +200,7 @@ namespace APC.UI
         {
             if (v == null || v.root == null) return;
 
-            var maxHours = GameManager.Instance != null ? GameManager.Instance.Database.Economy.OfflineMaxHours : 5f;
+            var maxHours = gameManager != null ? database.Economy.OfflineMaxHours : 5f;
             var elapsedText = FormatDuration(result.ElapsedSeconds);
             var countedText = FormatDuration(result.CountedSeconds);
             var pct = maxHours > 0f ? Mathf.Clamp01((float)(result.CountedSeconds / (maxHours * 3600.0))) : 1f;
@@ -336,7 +338,7 @@ namespace APC.UI
             {
                 isOpen = false;
                 if (overlay != null) overlay.SetActive(false);
-                GameManager.Instance?.ClosePopup();
+                gameManager?.ClosePopup();
             });
         }
 

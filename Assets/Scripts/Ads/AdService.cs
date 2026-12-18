@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using APC.Core;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Ads
 {
@@ -46,6 +47,10 @@ namespace APC.Ads
 
         public bool IsShowing => isShowing;
 
+        /// <summary>광고 재생 시작 · 끝 — 게임 씬의 `GameManager`가 받아 팝업처럼 멈춘다 (R2-5: 루트 서비스라 씬을 모름).</summary>
+        public event Action ShowStarted;
+        public event Action ShowEnded;
+
         /// <summary>해당 일차에 긴급 구제 보상형 광고를 아직 사용하지 않았는지 여부 (1일 1회 제한).</summary>
         public bool CanUseReliefToday(int day) => lastReliefDay != day;
 
@@ -72,7 +77,7 @@ namespace APC.Ads
             if (isShowing)
             {
                 isShowing = false;
-                GameManager.Instance?.ClosePopup();
+                ShowEnded?.Invoke();
             }
 
             lock (queueLock)
@@ -151,7 +156,7 @@ namespace APC.Ads
 
             provider ??= CreateDefaultProvider();
             isShowing = true;
-            GameManager.Instance?.OpenPopup();
+            ShowStarted?.Invoke();
 
             var completed = 0;
 
@@ -213,7 +218,7 @@ namespace APC.Ads
         {
             if (!isShowing) return;
             isShowing = false;
-            GameManager.Instance?.ClosePopup();
+            ShowEnded?.Invoke();
         }
     }
 }

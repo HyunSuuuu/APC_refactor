@@ -15,6 +15,9 @@ namespace APC.Site
     /// </summary>
     public sealed class SiteGrid : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Site.ObjectInventory objectInventory; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Serializable]
         public sealed class Entry
@@ -42,7 +45,7 @@ namespace APC.Site
 
         void Awake()
         {
-            layout = GameManager.Instance.Database.Site;
+            layout = database.Site;
             Spawn.Resolver?.Inject(gameObject.AddComponent<Visuals.BakedShadows>()); // R2-5 주입 (Awake는 주입값을 안 씀). 메인 라이트 그림자 대신 부지가 바뀔 때만 굽는 그림자 (2026-11-27)
 
             foreach (var entry in entries)
@@ -129,7 +132,7 @@ namespace APC.Site
             }
             entry.instance = module;
             foreach (var cell in cells) openCells.Add(cell);
-            FacilityPop.Play(module.transform);
+            FacilityPop.Play(module.transform, database.Logistics.FacilityPopDuration);
             unlocked.OnNext(id);
             return true;
         }
@@ -146,7 +149,7 @@ namespace APC.Site
             var module = Core.Spawn.Instantiate(placement.module, CellCenter(cell), Quaternion.Euler(0f, yaw, 0f), transform);
             module.name = $"Module_{id}";
             entry.instance = module;
-            FacilityPop.Play(module.transform);
+            FacilityPop.Play(module.transform, database.Logistics.FacilityPopDuration);
             unlocked.OnNext(id);
             return true;
         }
@@ -170,7 +173,7 @@ namespace APC.Site
             if (targetEntry == null) return false;
 
             var cell = WorldToCell(module.transform.position);
-            var objects = GameManager.Instance != null ? GameManager.Instance.Objects : null;
+            var objects = gameManager != null ? objectInventory : null;
             if (objects != null)
             {
                 foreach (var placed in module.GetComponentsInChildren<PlacedObject>(true))
@@ -383,7 +386,7 @@ namespace APC.Site
                 if (WorldToCell(t.position) == pair.Value.cell && YawOf(pair.Key) == pair.Value.yaw) continue;
                 t.SetPositionAndRotation(CellCenter(pair.Value.cell), Quaternion.Euler(0f, pair.Value.yaw, 0f));
                 Visuals.PaletteShade.Refresh(t);
-                if (pair.Key.Kind != SiteModule.ModuleKind.Empty) FacilityPop.Play(pair.Key.transform);
+                if (pair.Key.Kind != SiteModule.ModuleKind.Empty) FacilityPop.Play(pair.Key.transform, database.Logistics.FacilityPopDuration);
                 moved = true;
             }
             if (moved) movedSubject.OnNext(Unit.Default);

@@ -14,6 +14,9 @@ namespace APC.Logistics
     /// </summary>
     public sealed class OutboundTruck : MonoBehaviour, IPooledTruck
     {
+        [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [SerializeField, Tooltip("상자가 들어가는 위치 (뒷문)")] Transform cargoEntry;
         [SerializeField] TMP_Text orderLabel;
@@ -37,9 +40,9 @@ namespace APC.Logistics
             nextLoadAt = 0f;
             orderSubscription = order.Changed.Subscribe(_ => Refresh());
             Refresh();
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             var company = order.Lines[0].Company;
-            stage = gm.Upgrades.LoadStage; // 모든 상차 트럭 같은 단계 (M56-5)
+            stage = playerUpgrades.LoadStage; // 모든 상차 트럭 같은 단계 (M56-5)
             if (rig != null) rig.SetModel(company.GetTruckModel(Mathf.Clamp(stage - 1, 0, 3))); // 주문 색 트럭 (M46-5), 단계마다 모델 (M47-5)
         }
 
@@ -70,14 +73,14 @@ namespace APC.Logistics
         /// <summary>상자 1개를 싣는다: 주문에 기록하고, 상자는 뒷문으로 날아 들어가 풀로 돌아간다.</summary>
         public void Receive(Cargo cargo)
         {
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             nextLoadAt = Time.time + gm.Database.Logistics.GetOutboundLoadSeconds(stage);
             if (!Order.TryLoad(cargo.Item))
             {
                 Debug.LogWarning($"[OutboundTruck] 주문 #{Order.Number}에 필요 없는 {cargo.Item.Id}가 들어왔습니다.", this);
             }
 
-            var config = GameManager.Instance.Database.Carry;
+            var config = database.Carry;
             var t = cargo.transform;
             t.DOKill();
             t.SetParent(null, true);

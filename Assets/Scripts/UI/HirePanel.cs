@@ -18,6 +18,8 @@ namespace APC.UI
     /// </summary>
     public sealed class HirePanel : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Core.Wallet playerWallet; // R2-5
         [Inject] APC.Ads.AdService adService; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
@@ -76,8 +78,8 @@ namespace APC.UI
             }
             if (partService != null)
                 partService.Part.Subscribe(_ => Refresh()).AddTo(this);
-            if (GameManager.Instance?.Wallet != null)
-                GameManager.Instance.Wallet.Cash.Subscribe(_ => Refresh()).AddTo(this);
+            if (playerWallet != null)
+                playerWallet.Cash.Subscribe(_ => Refresh()).AddTo(this);
         }
 
         void OnEnable()
@@ -131,7 +133,7 @@ namespace APC.UI
                 () =>
                 {
                     ads.MarkReliefUsed(reliefDay);
-                    var wallet = GameManager.Instance?.Wallet;
+                    var wallet = playerWallet;
                     if (wallet != null)
                     {
                         var relief = Mathf.Max(1, -wallet.Cash.CurrentValue);
@@ -145,11 +147,11 @@ namespace APC.UI
         void Refresh()
         {
             var staff = staffService;
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             if (staff == null || gm == null) return;
 
             var parts = partService;
-            var cash = gm.Wallet.Cash.CurrentValue;
+            var cash = playerWallet.Cash.CurrentValue;
             var bankrupt = parts != null && parts.Bankrupt;
             var canUseAd = bankrupt && (adService == null || adService.CanUseReliefToday(parts.Day));
             var showAdRelief = canUseAd && adReliefButton != null;

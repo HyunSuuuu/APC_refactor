@@ -16,6 +16,8 @@ namespace APC.Logistics
     /// </summary>
     public sealed class TruckPickupZone : CargoZone
     {
+        [Inject] APC.Core.Wallet wallet; // R2-5
+        [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] UI.CashFlyEffect cashFly; // R2-5
         [SerializeField] InboundBay bay;
@@ -66,10 +68,10 @@ namespace APC.Logistics
             return cargo != null;
         }
 
-        static GoldenTruckConfig Golden => GameManager.Instance.Database.GoldenTruck;
+        GoldenTruckConfig Golden => database.GoldenTruck;
 
         // 쌓는 모양은 config 값을 그때그때 읽는다 (Play 중 조절)
-        void Awake() => gold = new CargoPile(transform, i => Golden.PileLayout.GetLocalPosition(i));
+        void Awake() => gold = new CargoPile(transform, i => Golden.PileLayout.GetLocalPosition(i), () => database.Carry);
 
         protected override void Update()
         {
@@ -111,7 +113,7 @@ namespace APC.Logistics
             var storage = bay.Storage;
             if (truck == null || storage == null || !Dumps(truck) || !truck.HasCargo || truck.Available <= 0 || !storage.HasSpace) return;
             if (Time.time < nextBoxDump) return;
-            nextBoxDump = Time.time + GameManager.Instance.Database.Logistics.TruckDumpInterval;
+            nextBoxDump = Time.time + database.Logistics.TruckDumpInterval;
             var cargo = truck.TakeCargo();
             if (cargo == null) return;
             cargo.Origin = CargoOrigin.Truck;
@@ -121,7 +123,7 @@ namespace APC.Logistics
 
         bool IsNear(Interactor who)
         {
-            var radius = GameManager.Instance.Database.Economy.CashPickupRadius + Golden.AbsorbRadiusBonus;
+            var radius = database.Economy.CashPickupRadius + Golden.AbsorbRadiusBonus;
             var offset = who.transform.position - transform.position;
             offset.y = 0f;
             return offset.sqrMagnitude <= radius * radius;
@@ -131,7 +133,7 @@ namespace APC.Logistics
         IEnumerator AbsorbGold(Interactor who)
         {
             absorbing = true;
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             var economy = gm.Database.Economy;
             var config = Golden;
             var value = Mathf.RoundToInt(economy.CashPerBundle * config.ValueMultiplier);
@@ -155,7 +157,7 @@ namespace APC.Logistics
                     .SetLink(piece.gameObject)
                     .OnComplete(() =>
                     {
-                        gm.Wallet.AddToPiggy(value); // 닿으면 바로 + 머리 위 +금액 (M41-9)
+                        wallet.AddToPiggy(value); // 닿으면 바로 + 머리 위 +금액 (M41-9)
                         if (who != null && cashFly != null) cashFly.PopAmount(who.transform, value);
                         t.localScale = startScale; // 풀에 돌려줄 때 원래 크기
                         piece.Release();

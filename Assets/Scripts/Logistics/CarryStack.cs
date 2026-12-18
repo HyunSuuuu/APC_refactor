@@ -5,6 +5,7 @@ using APC.Data;
 using DG.Tweening;
 using R3;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -14,6 +15,8 @@ namespace APC.Logistics
     /// </summary>
     public sealed class CarryStack : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [SerializeField, Tooltip("스택 바닥 위치 (머리 위). 출렁 연출로 크기가 바뀌므로 다른 것을 자식으로 두지 않는다")]
         Transform anchor;
 
@@ -41,11 +44,11 @@ namespace APC.Logistics
         public bool IsFull => items.Count >= capacity.Value;
         public float BoxHeight => config != null ? config.BoxHeight : 0.5f;
 
-        void Awake() => config = GameManager.Instance != null ? GameManager.Instance.Database.Carry : null;
+        void Awake() => config = gameManager != null ? database.Carry : null;
 
         void Start()
         {
-            config ??= GameManager.Instance.Database.Carry;
+            config ??= database.Carry;
             lastAnchorPosition = anchor.position;
         }
 

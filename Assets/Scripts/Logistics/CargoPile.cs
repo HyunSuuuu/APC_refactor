@@ -16,11 +16,13 @@ namespace APC.Logistics
         readonly Transform root;
         readonly Func<int, Vector3> slotPosition;
         readonly List<Cargo> items = new();
+        readonly Func<CarryConfig> config; // 쓸 때 읽는다 — 주인이 주입받기 전에 만들 수 있어서 (R2-5: 옛 GameManager.Instance)
 
-        public CargoPile(Transform root, Func<int, Vector3> slotPosition)
+        public CargoPile(Transform root, Func<int, Vector3> slotPosition, Func<CarryConfig> config)
         {
             this.root = root;
             this.slotPosition = slotPosition;
+            this.config = config;
         }
 
         public List<Cargo> Items => items; // 읽기만 한다 — 구체 타입은 foreach 열거자 박싱을 없애려고 (알바 판단마다, 2026-11-26)
@@ -31,7 +33,7 @@ namespace APC.Logistics
 
         bool Hidden(int index) => VisibleMax > 0 && index >= VisibleMax;
 
-        static CarryConfig Config => GameManager.Instance.Database.Carry;
+        CarryConfig Config => config();
 
         public void Add(Cargo cargo) => Add(cargo, Config.JumpPower, Config.FlyDuration);
 

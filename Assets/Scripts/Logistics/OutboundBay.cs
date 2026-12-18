@@ -21,6 +21,10 @@ namespace APC.Logistics
     /// </summary>
     public sealed class OutboundBay : MonoBehaviour
     {
+        [Inject] APC.Core.Wallet wallet; // R2-5
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Orders.OrderService orderService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] UI.CashFlyEffect cashFly; // R2-5
@@ -60,15 +64,15 @@ namespace APC.Logistics
             return false;
         }
 
-        static CompanyDefinition ColorOf(Transform t)
+        CompanyDefinition ColorOf(Transform t)
         {
             // 상차 오브젝트 (M53-8): 카탈로그 그 카드의 색 (상차 빨강 · 초록 · 파랑 · 보라)
             var placed = t.GetComponentInParent<Site.PlacedObject>();
-            if (placed != null) return GameManager.Instance.Database.Objects.Get(placed.Id)?.company;
+            if (placed != null) return database.Objects.Get(placed.Id)?.company;
             var module = t.GetComponentInParent<Site.SiteModule>();
             const string prefix = "Module_Out";
             if (module == null || !module.name.StartsWith(prefix) || !int.TryParse(module.name.Substring(prefix.Length), out var n)) return null;
-            var companies = GameManager.Instance.Database.Companies;
+            var companies = database.Companies;
             return n >= 1 && n <= companies.Count ? companies[n - 1] : null;
         }
 
@@ -91,7 +95,7 @@ namespace APC.Logistics
         {
             get
             {
-                var upgrades = GameManager.Instance.Upgrades;
+                var upgrades = playerUpgrades;
                 var bays = Registered.Count;
                 var index = Registered.IndexOf(this);
                 if (bays == 0 || index < 0) return 0;
@@ -152,7 +156,7 @@ namespace APC.Logistics
             var text = new GameObject("QueueLabel").AddComponent<TMPro.TextMeshPro>();
             text.transform.SetParent(transform, false);
             text.transform.localPosition = spawnPoint.localPosition + Vector3.up * 4f;
-            var font = GameManager.Instance.Database.Logistics.ScanFont;
+            var font = database.Logistics.ScanFont;
             if (font != null) text.font = font;
             text.fontSize = 6f;
             text.fontStyle = TMPro.FontStyles.Bold;
@@ -166,7 +170,7 @@ namespace APC.Logistics
 
         IEnumerator Start()
         {
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             var config = gm.Database.Logistics;
             Company = ColorOf(transform); // 모듈 이름(Module_{id})은 Instantiate 뒤에 붙으므로 OnEnable이 아니라 여기서
             if (truckPrefab != null) TruckPool.Prewarm(truckPrefab, 2); // 임시: 트럭 TMP Awake 비용을 시작 때
@@ -218,7 +222,7 @@ namespace APC.Logistics
                 yield return new WaitForSeconds(gm.Database.Carry.FlyDuration);
                 var reward = orders.Complete(order);
                 partService?.CountShipment(order.LoadedCount, reward); // 영수증 집계
-                Pay(gm.Wallet, reward, t.position);
+                Pay(wallet, reward, t.position);
                 if (rig != null) // 문을 닫고 나서 출발
                 {
                     rig.SetDoorsOpen(false);
@@ -231,7 +235,7 @@ namespace APC.Logistics
                     .OnComplete(() => TruckPool.Release(truck));
                 // 이 트럭은 돌아오는 시간 뒤 다시 대기열 (M46-5 그 색 단계, 2026-12-12 트럭마다 따로). 다음 트럭은 나간 트럭이 빠진 뒤 바로
                 SyncFleet();
-                if (slot < readyAt.Count) readyAt[slot] = Time.time + order.Lines[0].Company.GetOutboundReturn(gm.Upgrades.LoadStage);
+                if (slot < readyAt.Count) readyAt[slot] = Time.time + order.Lines[0].Company.GetOutboundReturn(playerUpgrades.LoadStage);
                 yield return new WaitForSeconds(config.OutboundLeaveDuration + AppearDuration);
             }
         }

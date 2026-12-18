@@ -16,6 +16,7 @@ namespace APC.UI
     [RequireComponent(typeof(Button))]
     public sealed class CameraModeButton : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [SerializeField] CameraRig cameraRig;
         [SerializeField] FloatingJoystick joystick;
@@ -40,9 +41,9 @@ namespace APC.UI
                 })
                 .AddTo(this);
 
-            if (GameManager.Instance != null)
+            if (gameManager != null)
             {
-                GameManager.Instance.State
+                gameManager.State
                     .Subscribe(state =>
                     {
                         var show = state == GameState.Playing && (objectPlacer == null || !objectPlacer.IsActive);

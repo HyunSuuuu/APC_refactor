@@ -23,6 +23,8 @@ namespace APC.UI
     [RequireComponent(typeof(CanvasGroup))]
     public sealed class ForkliftKeyHud : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
@@ -93,8 +95,8 @@ namespace APC.UI
             var staff = staffService;
             var shop = siteExpansion;
             var placer = objectPlacer;
-            var show = staff != null && shop != null && shop.Forklifts > 0 && ForkliftYard.Open && Camera.main != null && GameManager.Instance != null
-                       && GameManager.Instance.State.CurrentValue == GameState.Playing && (placer == null || !placer.IsActive);
+            var show = staff != null && shop != null && shop.Forklifts > 0 && ForkliftYard.Open && Camera.main != null && gameManager != null
+                       && gameManager.State.CurrentValue == GameState.Playing && (placer == null || !placer.IsActive);
             group.alpha = show ? 1f : 0f;
             group.interactable = group.blocksRaycasts = show;
             if (!show) keyMode = false;
@@ -217,7 +219,7 @@ namespace APC.UI
             if (!worker.HasKey && !StaffWorker.CanHoldKey(worker.Role))
             {
                 head.box.transform.DOShakePosition(0.25f, 8f, 20).SetLink(head.box.gameObject);
-                ToastQueue.Show(ToastKind.Info, GameManager.Instance.Database.AlbaMessage("msg_key_wrong_job")); // M50-15 · 16
+                ToastQueue.Show(ToastKind.Info, database.AlbaMessage("msg_key_wrong_job")); // M50-15 · 16
                 return;
             }
             if (worker.HasKey)

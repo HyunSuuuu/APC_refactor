@@ -20,6 +20,7 @@ namespace APC.UI
     /// </summary>
     public sealed class SettingsPopup : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] Core.GameSave save; // R2-5
         [Serializable]
         public sealed class View
@@ -76,7 +77,7 @@ namespace APC.UI
 
         void OnDestroy()
         {
-            if (IsOpen && GameManager.Instance != null) GameManager.Instance.ClosePopup();
+            if (IsOpen && gameManager != null) gameManager.ClosePopup();
             IsOpen = false;
         }
 
@@ -137,9 +138,9 @@ namespace APC.UI
         }
 
         /// <summary>다른 팝업이 열려 있으면 열지 않는다.</summary>
-        static bool CanOpen()
+        bool CanOpen()
         {
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             return gm == null || gm.State.CurrentValue != GameState.Popup;
         }
 
@@ -147,7 +148,7 @@ namespace APC.UI
         {
             if (IsOpen) return;
             IsOpen = true;
-            if (GameManager.Instance != null) GameManager.Instance.OpenPopup(); // timeScale 0
+            if (gameManager != null) gameManager.OpenPopup(); // timeScale 0
             // 디버그 메뉴에서 바꿨을 수도 있어 열 때마다 지금 값을 보여 준다
             SetFps(Application.targetFrameRate);
             SetShadow(!APC.Visuals.BlobShadow.Hidden);
@@ -162,7 +163,7 @@ namespace APC.UI
             IsOpen = false;
             Hide(landscape);
             Hide(portrait);
-            if (GameManager.Instance != null) GameManager.Instance.ClosePopup();
+            if (gameManager != null) gameManager.ClosePopup();
             onOpenChanged.Invoke(false);
         }
 

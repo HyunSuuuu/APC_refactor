@@ -16,6 +16,7 @@ namespace APC.Orders
     /// </summary>
     public sealed class OrderService : MonoBehaviour
     {
+        [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] Contracts.ContractService contractService; // R2-5
@@ -50,7 +51,7 @@ namespace APC.Orders
         {
             var contracts = contractService;
             if (contracts == null || !contracts.HasAnyContract || warehouse == null) return false;
-            var upgrades = GameManager.Instance.Upgrades;
+            var upgrades = playerUpgrades;
             var contracted = contracts.Contracted;
             for (var i = 0; i < contracted.Count; i++) // 1색만 (M45-5) — 한 색 여유가 그 색 싣는 수만큼
             {
@@ -74,7 +75,7 @@ namespace APC.Orders
             var contracts = contractService;
             if (contracts == null || !contracts.HasAnyContract || warehouse == null) return null;
 
-            var upgrades = GameManager.Instance.Upgrades;
+            var upgrades = playerUpgrades;
             candidates.Clear();
             free.Clear();
             var contracted = contracts.Contracted;

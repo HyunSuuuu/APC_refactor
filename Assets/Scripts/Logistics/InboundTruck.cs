@@ -11,6 +11,8 @@ namespace APC.Logistics
     /// <summary>입고 트럭 1대 (GDD 7.1). 실은 화물 목록과 남은 수량 표시만 가진다. 이동은 InboundBay가 한다.</summary>
     public sealed class InboundTruck : MonoBehaviour, IPooledTruck
     {
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] Warehouse warehouse; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] CargoPool cargoPool; // R2-5
@@ -85,7 +87,7 @@ namespace APC.Logistics
         public void MakeGolden()
         {
             Golden = true;
-            var config = Core.GameManager.Instance.Database.GoldenTruck;
+            var config = database.GoldenTruck;
             goldenBlock = new MaterialPropertyBlock();
             var goldModel = goldModels != null && truckStep < goldModels.Length ? goldModels[truckStep] : null;
             if (goldModel != null) SetModel(goldModel); // 금 모델이면 칠하지 않는다 (반짝임만)
@@ -103,7 +105,7 @@ namespace APC.Logistics
 
         void Update()
         {
-            if (Golden) ApplyGolden(Core.GameManager.Instance.Database.GoldenTruck);
+            if (Golden) ApplyGolden(database.GoldenTruck);
         }
 
         void ApplyGolden(GoldenTruckConfig config)
@@ -164,7 +166,7 @@ namespace APC.Logistics
             load.AddRange(items);
             remaining.Value = load.Count;
             truckStep = 0; // 하차 트럭 단계 없음 (M46-4 — TruckStep은 상차 트럭)
-            SetModel(Core.GameManager.Instance.Database.Logistics.GetNormalTruckModel(0)); // 하차 트럭 = 흰색 (M47-5, 옛: 회사 색)
+            SetModel(database.Logistics.GetNormalTruckModel(0)); // 하차 트럭 = 흰색 (M47-5, 옛: 회사 색)
         }
 
         /// <summary>일반 트럭 (GDD 6.3 · 7.2a): 색 없는 미분류 상자 count개, 모델 = 흰색 하차 트럭 (M47-5, 옛 M36-2: 회사 트럭 색 중 무작위).</summary>
@@ -175,7 +177,7 @@ namespace APC.Logistics
             for (var i = 0; i < count; i++) load.Add(null);
             remaining.Value = load.Count;
             truckStep = 0;
-            SetModel(Core.GameManager.Instance.Database.Logistics.GetNormalTruckModel(0));
+            SetModel(database.Logistics.GetNormalTruckModel(0));
         }
 
         void SetModel(GameObject prefab) => rig.SetModel(prefab);
@@ -195,7 +197,7 @@ namespace APC.Logistics
             // 일반 트럭 = 분류 전 상자 — 색은 하차 때 정한다 (M45-2 — 옛: 스캔할 때, GDD 7.2a)
             var cargo = cargoPool.Spawn(item, Golden ? CargoState.Gold : CargoState.Normal, null, cargoExit.position);
             cargo.Origin = CargoOrigin.Truck;
-            if (Company == null && !Golden) cargo.MarkUnsorted(SharedStorage.PickInboundItem(warehouse));
+            if (Company == null && !Golden) cargo.MarkUnsorted(SharedStorage.PickInboundItem(warehouse, database, levelProgress.Level.CurrentValue));
             return cargo;
         }
     }

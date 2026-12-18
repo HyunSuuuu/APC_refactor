@@ -1,4 +1,5 @@
 using UnityEngine;
+using VContainer;
 
 namespace APC.Staff
 {
@@ -11,6 +12,7 @@ namespace APC.Staff
     /// </summary>
     public sealed class ForkliftYard : MonoBehaviour
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [SerializeField, Tooltip("주차 자리 (지게차가 서는 곳 · 방향)")] Transform[] spots;
         [SerializeField, Tooltip("서 있는 지게차 모델 (Prop Forklift)")] GameObject forkliftModel;
         [SerializeField, Tooltip("모델 재질 (M_Prop)")] Material material;
@@ -151,7 +153,7 @@ namespace APC.Staff
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // 타고 나가면 구운 그림자가 남는다 → 블롭으로 (2026-12-14 사용자)
                 }
                 Visuals.BlobShadow.Attach(parked, ShadowSize);
-                Core.FacilityPop.Play(parked.transform);
+                Core.FacilityPop.Play(parked.transform, database.Logistics.FacilityPopDuration);
             }
             if (parked != null && parked.activeSelf != on) parked.SetActive(on);
         }

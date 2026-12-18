@@ -21,6 +21,9 @@ namespace APC.UI
     /// </summary>
     public sealed partial class ContractPopup : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [Inject] BeltPlacer beltPlacer; // R2-5
         [SerializeField, Tooltip("가로 화면 한 벌 (판 · 탭 · 페이지, 2026-11-27). 화면 참조는 모두 여기에")] ContractPopupView landscapeView;
@@ -233,7 +236,7 @@ namespace APC.UI
             SetView(IsPortrait());
             openDesk = desk;
             ShowView((int)tab);
-            GameManager.Instance.OpenPopup(stopTime: false); // 컴퓨터 창은 시간이 흐른다 (2026-12-14 사용자, 옛: timeScale 0)
+            gameManager.OpenPopup(stopTime: false); // 컴퓨터 창은 시간이 흐른다 (2026-12-14 사용자, 옛: timeScale 0)
 
             transition?.Kill();
             group.alpha = 0f;
@@ -267,7 +270,7 @@ namespace APC.UI
             Canvas.ForceUpdateCanvases(); // 모듈 탭은 아직 코드 배치 — 켠 뒤에 새 캔버스 크기로 (세로 UI 분리 5단계에서 없앰)
             LayoutModules();
             modulePage.Begin();
-            var beltOpen = GameManager.Instance.Level.Level.CurrentValue >= GameManager.Instance.Database.Logistics.BeltUnlockLevel; // 벨트는 Lv.3부터 (M56-1, 옛 M45-4 Lv.2)
+            var beltOpen = levelProgress.Level.CurrentValue >= database.Logistics.BeltUnlockLevel; // 벨트는 Lv.3부터 (M56-1, 옛 M45-4 Lv.2)
             shownTabs = openDesk switch
             {
                 Desk.Office => beltOpen ? new[] { facilityTab, truckTab, moduleTab, beltTab } : new[] { facilityTab, truckTab, moduleTab },
@@ -308,7 +311,7 @@ namespace APC.UI
                 .OnComplete(() =>
                 {
                     body.SetActive(false);
-                    GameManager.Instance.ClosePopup(stopTime: false);
+                    gameManager.ClosePopup(stopTime: false);
                 });
         }
 

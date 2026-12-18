@@ -22,6 +22,9 @@ namespace APC.Site
     /// </summary>
     public sealed class SiteExpansion : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] Core.GameSave save; // R2-5
         [SerializeField, Tooltip("저금통 발판 위치: 사무실 저금통(PiggyBankView) 로컬 (m, −z = 앞)")] Vector3 padOffset = new(0f, 0f, -2.2f);
         [Header("새 칸 보여 주기")]
@@ -48,7 +51,7 @@ namespace APC.Site
         public ExpansionPad Pad => pad;
 
         /// <summary>누적 금액 조건이 됐나.</summary>
-        public bool EarnedReady => !IsMaxStage && GameManager.Instance.Level.TotalXp >= NextStage.earnedRequired;
+        public bool EarnedReady => !IsMaxStage && levelProgress.TotalXp >= NextStage.earnedRequired;
 
         // ── 구역 보관함 (M28-2): 옛 `구역` 탭에서 산 구역 · [배치]에서 뺀 구역 (M55-1 — 사기는 삭제) ──
         readonly HashSet<string> owned = new();
@@ -122,7 +125,7 @@ namespace APC.Site
         void Awake()
         {
             grid = GetComponent<SiteGrid>();
-            layout = GameManager.Instance.Database.Site;
+            layout = database.Site;
             foreach (var id in startOwned) owned.Add(id); // 세이브를 불러오면 Restore가 덮음
         }
 
@@ -143,7 +146,7 @@ namespace APC.Site
             if (pad == null) return;
             // 발판은 늘 저금통 앞에 고정 (2026-12-02 사용자) — 사장실 모듈을 옮기거나 돌리면 저금통이 OnMoved보다 늦게 자리 잡아 한 번 옮기기로는 어긋났다
             MovePadToPiggy();
-            var earned = GameManager.Instance.Level.TotalXp;
+            var earned = levelProgress.TotalXp;
             var ready = EarnedReady;
             if (earned == titleEarned && stage.Value == titleStage && ready == titleReady) return; // 글자는 바뀔 때만 만든다 (최적화 2차 4.6)
             titleEarned = earned;
@@ -174,7 +177,7 @@ namespace APC.Site
             pad.Setup(null, $"{stage.Value + 1}장 확장", NextStage.cost);
             pad.FinishGate = () => EarnedReady;
             pad.Purchased += ExpandAndReveal;
-            FacilityPop.Play(pad.transform);
+            FacilityPop.Play(pad.transform, database.Logistics.FacilityPopDuration);
         }
 
         /// <summary>확장 저금통을 옮긴 뒤 (오브젝트 배치 [적용], M31-5): 장 확장 발판을 저금통 앞으로 다시 놓는다.</summary>
@@ -197,7 +200,7 @@ namespace APC.Site
 
             var before = layout.Stages[stage.Value - 1].size;
             stage.Value++;
-            GameManager.Instance.Level.ReachLevel(stage.Value);
+            levelProgress.ReachLevel(stage.Value);
             var after = layout.Stages[stage.Value - 1].size;
 
             foreach (var placement in layout.Modules)
@@ -237,7 +240,7 @@ namespace APC.Site
         IEnumerator Reveal(HashSet<Vector2Int> cells)
         {
             var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             var cellSize = layout.CellSize;
             var center = Vector3.zero;
             foreach (var cell in cells) center += grid.CellCenter(cell);

@@ -17,6 +17,7 @@ namespace APC.Staff
     /// </summary>
     public sealed class StaffNav : MonoBehaviour
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         APC.Site.SiteGrid siteGrid; // R2-5: 만들 때 넘김 (Awake가 바로 씀)
         internal static StaffNav Shared { get; private set; }
 
@@ -45,6 +46,7 @@ namespace APC.Staff
                 go.SetActive(false); // Awake 전에 격자를 넘긴다
                 Shared = go.AddComponent<StaffNav>();
                 Shared.siteGrid = grid;
+                Spawn.Inject(go); // 설정(database)
                 go.SetActive(true);
             }
             return Shared;
@@ -72,13 +74,13 @@ namespace APC.Staff
             snapped = point;
             var grid = site.World.Grid;
             var cell = grid.WorldToCell(point);
-            if (!grid.TryNearestWalkable(cell.x, cell.y, GameManager.Instance.Database.NavGrid.SnapCells, out var index)) return false;
+            if (!grid.TryNearestWalkable(cell.x, cell.y, database.NavGrid.SnapCells, out var index)) return false;
             var center = grid.CellCenter(index);
             snapped = new Vector3(center.x, point.y, center.z);
             return true;
         }
 
-        SiteNavGrid Build() => new(siteGrid, siteGrid.transform, GameManager.Instance.Database.NavGrid);
+        SiteNavGrid Build() => new(siteGrid, siteGrid.transform, database.Site.CellSize, database.NavGrid);
 
         void Update() => crowd.Tick(Time.deltaTime);
 
@@ -100,7 +102,7 @@ namespace APC.Staff
                 min = Vector3.Min(min, p);
                 max = Vector3.Max(max, p);
             }
-            var config = GameManager.Instance.Database.NavGrid;
+            var config = Shared.database.NavGrid;
             var pad = width + config.AgentRadius + config.TileSize; // 키운 장애물이 이웃 타일까지 번진다
             var world = Shared.site.World;
             world.RebuildTiles(Rect.MinMaxRect(min.x - pad, min.z - pad, max.x + pad, max.z + pad));
@@ -117,7 +119,7 @@ namespace APC.Staff
         internal bool SetPath(int id, Vector3 to, float speed)
         {
             crowd.SetSpeed(id, speed);
-            var found = site.World.Pathfinder.FindPath(crowd.Position(id), to, GameManager.Instance.Database.NavGrid.SnapCells, waypoints) == PathStatus.Ok;
+            var found = site.World.Pathfinder.FindPath(crowd.Position(id), to, database.NavGrid.SnapCells, waypoints) == PathStatus.Ok;
             if (found) crowd.SetPath(id, waypoints);
             else crowd.Stop(id);
             return found;
@@ -129,7 +131,7 @@ namespace APC.Staff
             if (unlockedId == null) rebuildAll = true;
             else unlockedIds.Add(unlockedId);
             pending?.Kill();
-            pending = DOVirtual.DelayedCall(GameManager.Instance.Database.Logistics.FacilityPopDuration + 0.05f, Rebuild, false).SetLink(gameObject);
+            pending = DOVirtual.DelayedCall(database.Logistics.FacilityPopDuration + 0.05f, Rebuild, false).SetLink(gameObject);
         }
 
         void Rebuild()
@@ -193,7 +195,7 @@ namespace APC.Staff
             if (spawn == null) return;
             var grid = site.World.Grid;
             var start = grid.WorldToCell(spawn.transform.position);
-            if (!grid.TryNearestWalkable(start.x, start.y, GameManager.Instance.Database.NavGrid.SnapCells, out var seed)) return;
+            if (!grid.TryNearestWalkable(start.x, start.y, database.NavGrid.SnapCells, out var seed)) return;
 
             var reached = Reachable(grid, seed);
             foreach (var worker in StaffWorker.All)
@@ -202,7 +204,7 @@ namespace APC.Staff
                 var position = crowd.Position(worker.CrowdId);
                 var cell = grid.WorldToCell(position);
                 // 선반 옆 작업 자리는 키운 장애물에 덮여 막힌 칸일 수 있다 → 길찾기처럼 붙인 칸으로 판단
-                if (grid.TryNearestWalkable(cell.x, cell.y, GameManager.Instance.Database.NavGrid.SnapCells, out var snapped) && reached[snapped]) continue;
+                if (grid.TryNearestWalkable(cell.x, cell.y, database.NavGrid.SnapCells, out var snapped) && reached[snapped]) continue;
                 var nearest = Nearest(grid, reached, cell);
                 if (nearest < 0) continue;
                 var center = grid.CellCenter(nearest);

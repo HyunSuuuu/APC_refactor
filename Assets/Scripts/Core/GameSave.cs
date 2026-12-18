@@ -22,6 +22,12 @@ namespace APC.Core
     /// </summary>
     public sealed class GameSave : MonoBehaviour
     {
+        [Inject] APC.Site.ObjectInventory objectInventory; // R2-5
+        [Inject] APC.Core.Wallet wallet; // R2-5
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
@@ -86,7 +92,7 @@ namespace APC.Core
                 LoadStaff(data); // 구역 · 길찾기 다음 (알바는 인사 담당실에서 나옴)
             }
             ready = true;
-            Metrics.Log(MetricEvents.SessionStart, ("level", GameManager.Instance.Level.Level.CurrentValue), ("day", partService != null ? partService.Day : 0));
+            Metrics.Log(MetricEvents.SessionStart, ("level", levelProgress.Level.CurrentValue), ("day", partService != null ? partService.Day : 0));
             if (partService != null)
                 partService.Part.Skip(1).Subscribe(_ => Save(reconnect: true)).AddTo(this); // 파트가 바뀔 때마다 (교대 · 다음 날). 오프라인이면 다시 연결도 시도
         }
@@ -115,7 +121,7 @@ namespace APC.Core
         /// sync = 서버 쓰기가 끝날 때까지 멈춘다 (백그라운드 · 종료 직전만. 나머지는 비동기라 끊김 없음)
         public System.Threading.Tasks.Task Save(bool reconnect = false, bool sync = false)
         {
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             if (!ready || blocked || DebugBlockSave || gm == null || partService == null || partService.Part.CurrentValue <= 0) return System.Threading.Tasks.Task.CompletedTask; // 파트 시작 전(튜토리얼 · 시작 연출)은 저장 안 함
             if (ServerService.IsOnline) uid = ServerService.Server.UserId ?? uid;
             var data = new SaveDto { user = CaptureUser(gm), staff = CaptureStaff(), modules = CaptureModules() };
@@ -143,17 +149,17 @@ namespace APC.Core
                 lastSettlement = part.lastSettlement,
                 utilityMisses = part.misses,
                 bankrupt = part.bankrupt,
-                truckCounts = gm.Upgrades.TruckCounts,
-                truckStages = gm.Upgrades.TruckStages,
+                truckCounts = playerUpgrades.TruckCounts,
+                truckStages = playerUpgrades.TruckStages,
                 forklifts = expansion != null ? expansion.Forklifts : 0,
                 ownedAreas = expansion != null ? expansion.OwnedIds.ToArray() : Array.Empty<string>(),
                 padPaid = expansion != null && expansion.Pad != null ? expansion.Pad.Paid : 0,
                 guides = UI.TutorialGuide.ExportGuides().ToArray(),
                 version = Version,
                 savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-                strength = gm.Upgrades.CarryStep.CurrentValue,
+                strength = playerUpgrades.CarryStep.CurrentValue,
                 accuracy = Unused,
-                moveSpeed = gm.Upgrades.SpeedStep.CurrentValue,
+                moveSpeed = playerUpgrades.SpeedStep.CurrentValue,
                 stress = Unused,
                 workSpeed = Unused, // 작업 속도 강화 삭제 (M56-10 보충)
                 candidates = Array.Empty<CandidateDto>(),
@@ -170,17 +176,17 @@ namespace APC.Core
             return user;
         }
 
-        static RegionDto CaptureRegion(GameManager gm, SaveDto data) => new()
+        RegionDto CaptureRegion(GameManager gm, SaveDto data) => new()
         {
             id = 1,
-            level = gm.Level.Level.CurrentValue,
-            xp = gm.Level.Xp.CurrentValue,
-            cash = gm.Wallet.Cash.CurrentValue,
+            level = levelProgress.Level.CurrentValue,
+            xp = levelProgress.Xp.CurrentValue,
+            cash = wallet.Cash.CurrentValue,
             staffIds = data.staff.Select(s => s.id).ToArray(),
             moduleIds = data.modules.Select(m => m.id).ToArray(),
             reputation = 0, // 평판은 아직 없음
             belts = CaptureBelts(),
-            inventory = gm.Objects != null ? gm.Objects.Export() : Array.Empty<StoredObjectDto>(),
+            inventory = objectInventory != null ? objectInventory.Export() : Array.Empty<StoredObjectDto>(),
         };
 
         /// <summary>모듈 자리 + 그 모듈에 놓인 오브젝트.</summary>
@@ -218,7 +224,7 @@ namespace APC.Core
             return modules.ToArray();
         }
 
-        static BeltsDto CaptureBelts()
+        BeltsDto CaptureBelts()
         {
             var junctions = new List<Logistics.BeltJunction>(Logistics.BeltJunction.All);
             var belts = new List<BeltDto>();
@@ -272,14 +278,14 @@ namespace APC.Core
             return staff.ToArray();
         }
 
-        static StaffStats StatsOf(int moveSpeed, int strength, int accuracy, int stressMax, Personality[] personalities)
+        StaffStats StatsOf(int moveSpeed, int strength, int accuracy, int stressMax, Personality[] personalities)
             => new(moveSpeed, strength, accuracy, stressMax) { personalities = personalities ?? Array.Empty<Personality>() };
 
         /// <summary>강화 · 지원자 목록 · 알바(인사 담당실에서 나옴 — Spawn, 근무 파트가 아니면 퇴근 상태).</summary>
         void LoadStaff(SaveDto data)
         {
             var user = data.user;
-            var upgrades = GameManager.Instance.Upgrades;
+            var upgrades = playerUpgrades;
             upgrades.Restore(user.strength, user.moveSpeed);
             upgrades.RestoreTrucks(user.truckCounts, user.truckStages);
             UI.TutorialGuide.RestoreGuides(new List<string>(user.guides));
@@ -299,7 +305,7 @@ namespace APC.Core
         }
 
         /// <summary>그 자리에서 3m 안의 그 종류 보관소 중 가장 가까운 것 (벨트 시작 · 끝 다시 찾기). 없으면 null.</summary>
-        static Logistics.SharedStorage NearestStorage(Vector3 at, Logistics.StorageKind kind)
+        Logistics.SharedStorage NearestStorage(Vector3 at, Logistics.StorageKind kind)
         {
             Logistics.SharedStorage best = null;
             var bestDistance = 3f * 3f;
@@ -318,12 +324,12 @@ namespace APC.Core
         /// 합류 · 분리 지점 → 벨트 · 게이트를 다시 깐다. 시작 · 끝을 못 찾으면 빼고 설치비를 돌려준다 (GDD 19b).
         /// 그 바람에 끊긴 구간 · 줄이 모자란 지점도 같은 규칙으로 빼거나 한 줄로 잇고 전액 돌려준다 (M40-7, GDD 7.10a).
         /// </summary>
-        static void LoadBelts(BeltDto[] belts, JunctionDto[] junctionSaves)
+        void LoadBelts(BeltDto[] belts, JunctionDto[] junctionSaves)
         {
             var junctions = new List<Logistics.BeltJunction>();
             foreach (var j in junctionSaves)
             {
-                var junction = Logistics.BeltJunction.Create(j.position);
+                var junction = Logistics.BeltJunction.Create(j.position, database.Logistics);
                 junction.Cost = j.cost;
                 junctions.Add(junction);
             }
@@ -333,7 +339,7 @@ namespace APC.Core
                 Logistics.IBeltEnd end = b.endNode > 0 && b.endNode <= junctions.Count ? junctions[b.endNode - 1] : NearestStorage(b.end, Logistics.StorageKind.Scan);
                 if ((start as UnityEngine.Object) == null || (end as UnityEngine.Object) == null || b.points.Length < 2)
                 {
-                    if (b.cost > 0) GameManager.Instance.Wallet.Add(b.cost);
+                    if (b.cost > 0) wallet.Add(b.cost);
                     Debug.LogWarning($"[GameSave] 벨트를 이을 곳을 못 찾아 빼고 ₩{b.cost:N0}을 돌려줬습니다 (시작 {b.start} → 끝 {b.end}).");
                     continue;
                 }
@@ -347,14 +353,14 @@ namespace APC.Core
             Logistics.ConveyorBelt.CollectRemoval(new Logistics.ConveyorBelt[0], cut, loose);
             if (cut.Count + loose.Count == 0) return;
             var refund = Logistics.ConveyorBelt.Remove(cut, loose, 1f);
-            GameManager.Instance.Wallet.Add(refund);
+            wallet.Add(refund);
             Debug.LogWarning($"[GameSave] 끊긴 벨트 {cut.Count}개 · 지점 {loose.Count}개를 정리하고 ₩{refund:N0}을 돌려줬습니다.");
         }
 
         /// <summary>소수 3자리 반올림 (배치는 0.5 칸에 맞춰지므로 잃는 값 없음).</summary>
-        static Vector3 Round3(Vector3 v) => new(Mathf.Round(v.x * 1000f) / 1000f, Mathf.Round(v.y * 1000f) / 1000f, Mathf.Round(v.z * 1000f) / 1000f);
+        Vector3 Round3(Vector3 v) => new(Mathf.Round(v.x * 1000f) / 1000f, Mathf.Round(v.y * 1000f) / 1000f, Mathf.Round(v.z * 1000f) / 1000f);
 
-        static Transform ContentOf(SiteModule module)
+        Transform ContentOf(SiteModule module)
         {
             var content = module.transform.Find("Content");
             return content != null ? content : module.transform;
@@ -364,7 +370,7 @@ namespace APC.Core
         /// 로컬 세이브 정리 (2026-12-04): 서버 세이브로 바꾸기 전 `persistentDataPath/save.json`이 남아 있으면 지운다 (옮기지 않음).
         /// 모든 기기에서 한 번씩 지워진 뒤에는 이 함수를 빼도 된다.
         /// </summary>
-        static void DeleteLegacyLocalSave()
+        void DeleteLegacyLocalSave()
         {
             var path = System.IO.Path.Combine(Application.persistentDataPath, "save.json");
             try
@@ -379,7 +385,7 @@ namespace APC.Core
             }
         }
 
-        static SaveDto Read(string json)
+        SaveDto Read(string json)
         {
             try
             {
@@ -397,13 +403,13 @@ namespace APC.Core
 
         void LoadEconomy(SaveDto data)
         {
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             var user = data.user;
             var region = data.region;
             uid = user.uid;
-            gm.Wallet.SettleDay(region.cash);
-            gm.Level.Restore(region.level, region.xp);
-            if (gm.Objects != null) gm.Objects.Import(region.inventory);
+            wallet.SettleDay(region.cash);
+            levelProgress.Restore(region.level, region.xp);
+            if (objectInventory != null) objectInventory.Import(region.inventory);
             if (partService != null)
                 partService.Restore(new PartService.State
                 {
@@ -424,7 +430,7 @@ namespace APC.Core
             foreach (var m in data.modules) grid.RestoreModule(m.id, new Vector2Int(m.col, m.row), m.yaw, m.placed);
             grid.FixRoomDoors();
 
-            var catalog = GameManager.Instance.Database.Objects;
+            var catalog = database.Objects;
             var saved = new HashSet<string>(data.modules.SelectMany(m => m.objects).Select(o => o.id));
             foreach (var placed in new List<PlacedObject>(PlacedObject.All))
             {
@@ -461,7 +467,7 @@ namespace APC.Core
         /// 휴게실에 벽이 생기기 전 세이브(2026-12-11 사용자)는 의자 · 자판기 자리가 벽 밖(방 경계 쪽)에 있어 알바가 휴게실 밖에서 쉬었다 —
         /// 방 모듈의 휴게 오브젝트 자리가 하나라도 벽 안이 아니면 그 모듈 프리팹의 기본 자리(같은 id 오브젝트)로 옮긴다. 다음 저장부터 그대로 남는다.
         /// </summary>
-        static void KeepRestSeatInRoom(Transform placed, SiteModule module, string moduleId, string objectId)
+        void KeepRestSeatInRoom(Transform placed, SiteModule module, string moduleId, string objectId)
         {
             if (!placed.TryGetComponent<Staff.RestSeat>(out var seat) || !SiteWalls.IsRoom(module)) return;
             var inside = true;
@@ -471,7 +477,7 @@ namespace APC.Core
                 var local = placed.parent.InverseTransformPoint(point.position);
                 if (Mathf.Abs(local.x) > RoomInner || Mathf.Abs(local.z) > RoomInner) inside = false;
             }
-            if (inside || !GameManager.Instance.Database.Site.TryGetPlacement(moduleId, out var placement) || placement.module == null) return;
+            if (inside || !database.Site.TryGetPlacement(moduleId, out var placement) || placement.module == null) return;
             var defaults = placement.module.transform.Find("Content");
             if (defaults == null) return;
             foreach (var original in defaults.GetComponentsInChildren<PlacedObject>(true))
@@ -484,7 +490,7 @@ namespace APC.Core
             }
         }
 
-        static SiteModule FindModule(SiteGrid grid, string id)
+        SiteModule FindModule(SiteGrid grid, string id)
         {
             foreach (var entry in grid.Entries)
             {
@@ -494,7 +500,7 @@ namespace APC.Core
         }
 
         /// <summary>선반은 Start에서 1단계 용량으로 설정되므로 다음 프레임에 단계를 되살린다.</summary>
-        static IEnumerator ApplyStage(Logistics.Shelf shelf, int stage)
+        IEnumerator ApplyStage(Logistics.Shelf shelf, int stage)
         {
             yield return null;
             if (shelf == null) yield break;

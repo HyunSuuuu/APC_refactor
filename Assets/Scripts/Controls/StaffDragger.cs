@@ -19,6 +19,8 @@ namespace APC.Controls
     [DefaultExecutionOrder(-50)] // 조이스틱(같은 프레임 Began)보다 먼저 손가락을 잡는다
     public sealed class StaffDragger : MonoBehaviour
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
+        [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
@@ -65,7 +67,7 @@ namespace APC.Controls
 
         static void Create()
         {
-            if (instance != null || GameManager.Instance == null) return;
+            if (instance != null || Spawn.Resolver == null) return; // 게임 컨테이너가 있는 씬만 (R2-5: 옛 GameManager.Instance)
             instance = new GameObject(nameof(StaffDragger)).AddComponent<StaffDragger>();
             Spawn.Inject(instance.gameObject); // R2-5 (Awake는 주입값을 안 씀)
         }
@@ -77,7 +79,7 @@ namespace APC.Controls
 
         void Update()
         {
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             if (gm == null || gm.IsGameplayInputBlocked || Camera.main == null)
             {
                 CancelHold();
@@ -146,7 +148,7 @@ namespace APC.Controls
         {
             if (marks == null)
             {
-                marks = FloorMarks.Create(transform);
+                marks = FloorMarks.Create(transform, database.Logistics.BeltOverlayMaterial);
                 dropSpot = new GameObject("DropSpot").transform;
                 dropSpot.SetParent(transform, false);
                 dropSpot.localScale = new Vector3(0.9f, 0.1f, 0.9f); // 원판 윗면 y = 크기 y

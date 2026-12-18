@@ -24,6 +24,8 @@ namespace APC.Site
     [DefaultExecutionOrder(-950)] // GameManager(-1000) 뒤, SiteGrid(0) 앞
     public sealed class StartSequence : MonoBehaviour
     {
+        [Inject] APC.Core.Wallet wallet; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         static readonly string[] StepIds = { null, "In1", "Store1", "Out1", "Office" }; // null = 건물 (모듈 없음), Store1 = 첫 보관 구역 (M33-3, 옛 StoreA1). 분류 구역은 Lv.2에 사서 (M45-3)
         static readonly string[] StepTitles = { "건물", "하차 구역", "보관 구역", "상차 구역", "사무실" };
@@ -90,7 +92,7 @@ namespace APC.Site
         {
             grid = GetComponent<SiteGrid>();
             unlocker = GetComponent<SiteUnlocker>();
-            layout = GameManager.Instance.Database.Site;
+            layout = database.Site;
             foreach (var placement in layout.Modules)
             {
                 if (!layout.IsStartOpen(placement)) continue;
@@ -100,7 +102,7 @@ namespace APC.Site
             }
             OfficeBuilt = false;
             TrucksOpen = false;
-            GameManager.Instance.Wallet.DirectToCash = true;
+            wallet.DirectToCash = true;
             grid.SetExtraWalkable(new HashSet<Vector2Int>(siteCells) { entranceCell });
         }
 
@@ -154,9 +156,9 @@ namespace APC.Site
             var position = id == null ? grid.CellCenter(doorCell) + firstPadOffset : CellOf(id);
             pad = Core.Spawn.Instantiate(prefab, position, Quaternion.identity, transform);
             pad.name = $"StartPad_{step}";
-            pad.Setup(id, StepTitles[step], GameManager.Instance.Database.Economy.StartBuildCost(step));
+            pad.Setup(id, StepTitles[step], database.Economy.StartBuildCost(step));
             pad.Purchased += OnPadPurchased;
-            FacilityPop.Play(pad.transform);
+            FacilityPop.Play(pad.transform, database.Logistics.FacilityPopDuration);
         }
 
         void OnPadPurchased()
@@ -203,7 +205,7 @@ namespace APC.Site
         {
             OfficeBuilt = true;
             TrucksOpen = true;
-            GameManager.Instance.Wallet.DirectToCash = false;
+            wallet.DirectToCash = false;
             if (partService != null) partService.BeginFirstPart();
             if (unlocker != null) unlocker.Refresh(); // 이제 레벨 건설 타일 (B보관 …)
         }

@@ -22,6 +22,8 @@ namespace APC.Logistics
     /// </summary>
     public sealed class InboundQueue : MonoBehaviour
     {
+        [Inject] APC.Core.PlayerUpgrades upgrades; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] Warehouse warehouse; // R2-5
         const float AppearDuration = 0.25f;
@@ -83,7 +85,7 @@ namespace APC.Logistics
 
         IEnumerator Start()
         {
-            var config = GameManager.Instance.Database.Logistics;
+            var config = database.Logistics;
             // 동시에 나오는 최대 = 줄 합계 + 칸마다 1대(주차 또는 떠나는 중). 트럭 TMP Awake 비용을 시작 때 (풀 최대 64에서 잘림)
             // shortcut: 시작 때 있는 칸만 센다 — 확장으로 칸이 늘면 그만큼은 도중에 만든다
             if (truckPrefab != null) TruckPool.Prewarm(truckPrefab, config.InboundQueueSize + InboundBay.All.Count);
@@ -96,7 +98,7 @@ namespace APC.Logistics
                 var bays = InboundBay.All;
                 if (bays.Count == 0) continue;
                 var perDock = config.InboundTrucksPerDock;
-                var total = Mathf.Min(GameManager.Instance.Upgrades.UnloadTrucks, bays.Count * perDock);
+                var total = Mathf.Min(upgrades.UnloadTrucks, bays.Count * perDock);
                 for (var i = 0; i < bays.Count; i++)
                 {
                     // 산 대수를 칸마다 고르게 (앞 칸부터 1대씩 더, M56-6)
@@ -125,12 +127,12 @@ namespace APC.Logistics
         public void Returned(InboundTruck truck)
         {
             if (!slotOf.Remove(truck, out var at) || !fleets.TryGetValue(at.bay, out var fleet) || at.slot >= fleet.Count) return;
-            fleet[at.slot] = FillAtOnce ? 0f : Time.time + GameManager.Instance.Database.Logistics.GetInboundReturn(GameManager.Instance.Upgrades.UnloadStage);
+            fleet[at.slot] = FillAtOnce ? 0f : Time.time + database.Logistics.GetInboundReturn(upgrades.UnloadStage);
         }
 
         bool AnyShelf()
         {
-            foreach (var c in GameManager.Instance.Database.Companies)
+            foreach (var c in database.Companies)
             {
                 if (!c.IsLarge && warehouse.HasShelf(c.Items[0])) return true;
             }
@@ -141,9 +143,9 @@ namespace APC.Logistics
         {
                 var truck = TruckPool.Get(truckPrefab, transform);
                 var tutorialTruck = arrived++ == 0 && !Site.StartSequence.OfficeBuilt; // 튜토리얼 트럭: 황금 없음 (상자는 평소 30, `튜토리얼_v2` 설정 — M56-12)
-                var step = GameManager.Instance.Upgrades.UnloadStage - 1; // 하차 트럭 단계 (M56-6, 강화는 M56-7)
+                var step = upgrades.UnloadStage - 1; // 하차 트럭 단계 (M56-6, 강화는 M56-7)
                 truck.LoadNormal(config.GetNormalTruckCapacity(step));
-                if (!tutorialTruck && (ForceGoldenNext || Random.value < GameManager.Instance.Database.GoldenTruck.Chance)) truck.MakeGolden(); // 황금 트럭 (GDD 6.4)
+                if (!tutorialTruck && (ForceGoldenNext || Random.value < database.GoldenTruck.Chance)) truck.MakeGolden(); // 황금 트럭 (GDD 6.4)
                 ForceGoldenNext = false;
 
                 var line = LineOf(target);

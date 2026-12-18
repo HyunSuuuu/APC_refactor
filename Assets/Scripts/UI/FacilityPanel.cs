@@ -20,6 +20,8 @@ namespace APC.UI
     /// </summary>
     public sealed class FacilityPanel : MonoBehaviour
     {
+        [Inject] APC.Core.Wallet wallet; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [SerializeField, Tooltip("카드 원본 (꺼진 채, 격자 Content 아래)")] RectTransform cardTemplate;
         [SerializeField, Tooltip("색 필터 버튼 — 순서대로 filterIds와 짝")] Button[] filterButtons;
@@ -52,11 +54,11 @@ namespace APC.UI
 
         void Start()
         {
-            GameManager.Instance.Wallet.Cash.Subscribe(_ => Refresh()).AddTo(this);
+            wallet.Cash.Subscribe(_ => Refresh()).AddTo(this);
             // 필터 글자 = 선반 이름 앞말 (빨강 선반 → 빨강) — 색 이름이 바뀌어도 씬을 안 고치게 (2026-12-11 갈색 → 빨강)
             for (var i = 0; i < filterButtons.Length && i < filterIds.Length; i++)
             {
-                var definition = string.IsNullOrEmpty(filterIds[i]) ? null : GameManager.Instance.Database.Objects.Get(filterIds[i]);
+                var definition = string.IsNullOrEmpty(filterIds[i]) ? null : database.Objects.Get(filterIds[i]);
                 if (definition != null && filterButtons[i].GetComponentInChildren<TMP_Text>(true) is { } label) label.text = definition.displayName.Split(' ')[0];
             }
         }
@@ -72,7 +74,7 @@ namespace APC.UI
             cardTemplate.gameObject.SetActive(false);
             for (var i = 0; i < filterButtons.Length; i++) filterButtons[i].image.color = i == filter ? filterOn : filterOff;
             if (warehouse == null) return;
-            var catalog = GameManager.Instance.Database.Objects;
+            var catalog = database.Objects;
             var id = filter < filterIds.Length ? filterIds[filter] : "";
 
             // 색 번호 = 같은 색 선반 순서 (M53-4: 보관 구역이 없어 부지 전체에서 셈)
@@ -123,17 +125,17 @@ namespace APC.UI
             Refresh();
         }
 
-        static int[] CostsOf(Component c) => c is Shelf ? GameManager.Instance.Database.Economy.ShelfStageCosts : GameManager.Instance.Database.Economy.RestStageCosts;
+        int[] CostsOf(Component c) => c is Shelf ? database.Economy.ShelfStageCosts : database.Economy.RestStageCosts;
         static int StageOf(Component c) => c is Shelf s ? s.Stage : ((RestSeat)c).Stage;
 
         /// <summary>마지막 단계 (그 뒤 '최대'). 쓰레기통 강화는 M53-6에서 삭제.</summary>
-        static int MaxStageOf(Component c) => CostsOf(c).Length + 1;
+        int MaxStageOf(Component c) => CostsOf(c).Length + 1;
 
         void Buy(Component target)
         {
             var costs = CostsOf(target);
             var stage = StageOf(target);
-            if (stage >= MaxStageOf(target) || !GameManager.Instance.Wallet.TrySpend(costs[stage - 1])) return;
+            if (stage >= MaxStageOf(target) || !wallet.TrySpend(costs[stage - 1])) return;
             if (target is Shelf shelf) warehouse.RaiseShelfStage(shelf);
             else
             {
@@ -150,7 +152,7 @@ namespace APC.UI
         void Refresh()
         {
             if (warehouse == null) return;
-            var cash = GameManager.Instance.Wallet.Cash.CurrentValue;
+            var cash = wallet.Cash.CurrentValue;
             for (var i = 0; i < cards.Count; i++)
             {
                 if (shelves[i] == null) continue;

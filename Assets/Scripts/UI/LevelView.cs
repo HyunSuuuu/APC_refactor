@@ -4,12 +4,14 @@ using R3;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
     /// <summary>HUD 좌상단 레벨 + 진행 바 (GDD 12.1, M5-1). 진행 = 누적으로 번 돈 `₩누적/₩다음 장 조건` (M46-1: 레벨 = 장, 최대 레벨이면 `MAX`). 레벨이 오르면 튄다.</summary>
     public sealed class LevelView : MonoBehaviour
     {
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [SerializeField] TMP_Text levelLabel;
         [SerializeField, Tooltip("Filled · Horizontal Image")] Image xpFill;
         [SerializeField] TMP_Text xpLabel;
@@ -24,7 +26,7 @@ namespace APC.UI
 
         void Start()
         {
-            progress = GameManager.Instance.Level;
+            progress = levelProgress;
             xpFill.fillAmount = 0f;
 
             progress.Level

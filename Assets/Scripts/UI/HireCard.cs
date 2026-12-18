@@ -3,6 +3,7 @@ using APC.Staff;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -13,6 +14,7 @@ namespace APC.UI
     /// </summary>
     public sealed class HireCard : StampCard
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [SerializeField] TMP_Text titleLabel;
         [SerializeField] TMP_Text speedLabel;
         [SerializeField] TMP_Text carryLabel;
@@ -116,7 +118,7 @@ namespace APC.UI
             HireBlock.Hired => "이미 고용함",
             HireBlock.Cash => "보유 재화 부족",
             HireBlock.NoForklift => "빈 지게차 없음",
-            HireBlock.Full => APC.Core.GameManager.Instance.Database.AlbaMessage("msg_hire_full"), // M50-4 · 16
+            HireBlock.Full => database.AlbaMessage("msg_hire_full"), // M50-4 · 16
             _ => "고용할 수 없음",
         });
     }

@@ -29,6 +29,8 @@ namespace APC.Cameras
     [RequireComponent(typeof(Camera))]
     public sealed class CameraRig : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [SerializeField] Transform target;
         Transform watched; // 알바를 탭하면 그 알바를 따라감, 다시 탭하면 플레이어로 (2026-12-16 사용자)
@@ -115,7 +117,7 @@ namespace APC.Cameras
             }
             if (!Application.isPlaying) return;
             if (light != null) light.enabled = false; // 어떤 셰이더도 안 읽는다 — 켜 두면 URP 메인 빛 설정 · 컬링만 남음 (씬 파일은 그대로, BakedShadows는 방향만 읽음)
-            config = GameManager.Instance.Database.Controls;
+            config = database.Controls;
             distance = config.DefaultDistance;
             focus = target != null ? target.position : Vector3.zero;
             Quarter.Value = 0; // 세이브에 안 남김 `임시` — 씬을 다시 열면 처음 방향
@@ -412,7 +414,7 @@ namespace APC.Cameras
 
         void HandleFreeInput()
         {
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             if (gm != null && gm.IsGameplayInputBlocked) return;
 
             CollectDragPointers();

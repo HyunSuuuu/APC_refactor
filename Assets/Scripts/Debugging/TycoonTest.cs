@@ -15,6 +15,10 @@ namespace APC.Debugging
     /// </summary>
     public sealed class TycoonTest : MonoBehaviour
     {
+        [Inject] APC.Core.PlayerUpgrades upgrades; // R2-5
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Core.Wallet wallet; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [SerializeField, Min(1)] int targetLevel = 5;
@@ -30,12 +34,12 @@ namespace APC.Debugging
         {
             PartService.AlwaysOpen = true;
             Logistics.InboundQueue.FillAtOnce = true; // 줄(칸마다 5대)을 바로 채우고 빠지면 바로 보충 (2026-11-25)
-            var level = GameManager.Instance.Level;
+            var level = levelProgress;
             while (level.Level.CurrentValue < targetLevel && !level.IsMax) level.LevelUpNow(DebugServices.Get<APC.Site.SiteExpansion>());
-            GameManager.Instance.Wallet.Add(startCash);
+            wallet.Add(startCash);
             // 상차 트럭은 사야 온다 — 최대 대수 · 최대 단계 (DebugMenu [최종 형태]와 같음, M56-5)
-            var player = GameManager.Instance.Database.Player;
-            GameManager.Instance.Upgrades.RestoreTrucks(new[] { player.OutboundTruckMax[player.OutboundTruckMax.Length - 1], 18 }, new[] { player.TruckSteps.Length, 4 }); // 하차 18 = 엑셀 Lv.15 하차 트럭 최대
+            var player = database.Player;
+            upgrades.RestoreTrucks(new[] { player.OutboundTruckMax[player.OutboundTruckMax.Length - 1], 18 }, new[] { player.TruckSteps.Length, 4 }); // 하차 18 = 엑셀 Lv.15 하차 트럭 최대
 
             // 알바 명단 · 부지가 생길 때까지 — 첫 생성이 A* 격자를 굽는다 (StaffNav.Ensure, 2026-11-26 NavMesh 삭제)
             yield return new WaitUntil(() => staffService != null && siteGrid != null);

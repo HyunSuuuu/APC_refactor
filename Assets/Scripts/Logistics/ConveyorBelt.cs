@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using APC.Core;
 using DG.Tweening;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -35,6 +36,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class ConveyorBelt : MonoBehaviour
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         static readonly List<ConveyorBelt> Registered = new();
 
         /// <summary>있는 모든 벨트 ('찼다' 계산에서 벨트 위 수를 셀 때).</summary>
@@ -141,10 +143,13 @@ namespace APC.Logistics
         }
 
         /// <summary>착지 후 beltPickupDelay가 지났는가 — 쌓이자마자 벨트로 빠져 순간이동처럼 보이지 않게 (GDD 7.10).</summary>
-        public static bool Settled(Cargo cargo) => Time.time >= cargo.LandedAt + GameManager.Instance.Database.Logistics.BeltPickupDelay;
+        public static bool Settled(Cargo cargo, Data.LogisticsConfig config) => Time.time >= cargo.LandedAt + config.BeltPickupDelay; // R2-5: 설정을 인자로
 
-        /// <summary>벨트 폭 (m) — 판 · 막는 상자 · 설치 판정이 같이 쓴다.</summary>
-        public static float Width => GameManager.Instance.Database.Logistics.BeltWidth;
+        /// <summary>벨트 폭 (m) — 판 · 막는 상자 · 설치 판정이 같이 쓴다 (R2-5: 옛 정적 `Width` — 밖에서는 `LogisticsConfig.BeltWidth`).</summary>
+        internal float Width => database.Logistics.BeltWidth;
+
+        /// <summary>이 벨트의 물류 설정 (게이트가 씀).</summary>
+        internal Data.LogisticsConfig Config => database.Logistics;
 
         /// <summary>a → b 구간 중심선 위 0.25m마다 표본 (양 끝 포함). 판정은 표본마다 벨트 폭 사각형으로.</summary>
         public static void Footprint(Vector3 a, Vector3 b, List<Vector3> output)
@@ -163,13 +168,13 @@ namespace APC.Logistics
         }
 
         /// <summary>설치비 = 길이(m, 올림, 최소 1) × beltCostPerMeter (GDD 7.10 M20-4).</summary>
-        public static int CostOf(IReadOnlyList<Vector3> path)
-            => Mathf.Max(1, Mathf.CeilToInt(PathLength(path) - 0.01f)) * GameManager.Instance.Database.Logistics.BeltCostPerMeter;
+        public static int CostOf(IReadOnlyList<Vector3> path, Data.LogisticsConfig config) // R2-5: 설정을 인자로
+            => Mathf.Max(1, Mathf.CeilToInt(PathLength(path) - 0.01f)) * config.BeltCostPerMeter;
 
         /// <summary>경로 구간마다 벨트가 막는 바닥 사각형 (x = 월드 x, y = 월드 z, 꺾이는 곳 이어지게 끝을 폭 절반 늘림). 가로 · 세로 구간만.</summary>
-        public static void BlockRects(IReadOnlyList<Vector3> path, float inflate, List<Rect> output)
+        public static void BlockRects(IReadOnlyList<Vector3> path, float width, float inflate, List<Rect> output) // R2-5: 폭을 인자로
         {
-            var half = Width * 0.5f + inflate;
+            var half = width * 0.5f + inflate;
             for (var i = 1; i < path.Count; i++)
             {
                 var a = path[i - 1];
@@ -182,6 +187,7 @@ namespace APC.Logistics
         public static ConveyorBelt Create(IBeltStart start, IBeltEnd end, IReadOnlyList<Vector3> path)
         {
             var belt = new GameObject("ConveyorBelt").AddComponent<ConveyorBelt>();
+            Core.Spawn.Resolver?.Inject(belt); // R2-5 코드로 붙임 — 주입 직접 (Awake는 주입값을 안 씀)
             belt.start = start;
             belt.end = end;
             foreach (var p in path)
@@ -192,7 +198,7 @@ namespace APC.Logistics
             if (start is BeltJunction from) from.Attach(belt); // 합류 · 분리 지점 (M40)
             if (end is BeltJunction to) to.Attach(belt);
             belt.BuildVisual();
-            Staff.StaffNav.NotifyObstacleChanged(belt.points, Width); // 알바 A* 격자에 막는 상자 반영
+            Staff.StaffNav.NotifyObstacleChanged(belt.points, belt.Width); // 알바 A* 격자에 막는 상자 반영
             return belt;
         }
 
@@ -430,7 +436,7 @@ namespace APC.Logistics
         {
             var dt = Time.deltaTime;
             if (dt <= 0f || (start as Object) == null || (end as Object) == null || Halted) return; // 게이트를 지나는 동안 멈춤 (M28-4)
-            var config = GameManager.Instance.Database.Logistics;
+            var config = database.Logistics;
             var spacing = config.BeltCellSize;
             var speed = spacing * config.BeltCellsPerSecond;
 
@@ -465,7 +471,7 @@ namespace APC.Logistics
         }
 
         /// <summary>첫 칸이 비었다 (Start가 하나 올리거나 지점이 넘길 수 있음).</summary>
-        internal bool ReadyToFeed => cargos.Count == 0 || distances[^1] >= GameManager.Instance.Database.Logistics.BeltCellSize;
+        internal bool ReadyToFeed => cargos.Count == 0 || distances[^1] >= database.Logistics.BeltCellSize;
 
         /// <summary>End에 닿아 기다리는 맨 앞 상자 (없으면 null) — 합류 지점이 차례를 정할 때 (M40).</summary>
         internal Cargo Arrived => cargos.Count > 0 && distances[0] >= length ? cargos[0] : null;
@@ -483,7 +489,7 @@ namespace APC.Logistics
         /// <summary>한 프레임에 한 번: 첫 칸이 빈 벨트마다 Start에서 하나 올린다. 오래 못 받은 벨트부터 → 같은 Start의 벨트끼리 번갈아.</summary>
         static readonly List<ConveyorBelt> ready = new(); // 매 프레임 새로 만들지 않음 (최적화 3차 C1)
 
-        static void FeedAll()
+        void FeedAll()
         {
             ready.Clear();
             foreach (var belt in Registered)
@@ -501,7 +507,7 @@ namespace APC.Logistics
                 belt.cargos.Add(cargo);
                 belt.distances.Add(0f);
                 // 꺼낸 자리 → 벨트 첫 점: 플레이어가 집을 때와 같은 포물선 (GDD 7.10)
-                var carry = GameManager.Instance.Database.Carry;
+                var carry = database.Carry;
                 belt.Pose(0f, out var position, out var rotation);
                 cargo.transform.DOJump(position, carry.JumpPower, 1, carry.FlyDuration);
                 cargo.BeltLandTime = Time.time + carry.FlyDuration;
@@ -549,7 +555,7 @@ namespace APC.Logistics
         /// <summary>경로 위 거리 → 화물 위치 · 방향 (벨트 위 높이).</summary>
         void Pose(float distance, out Vector3 position, out Quaternion rotation)
         {
-            var height = GameManager.Instance.Database.Logistics.BeltHeight;
+            var height = database.Logistics.BeltHeight;
             position = points.Count > 0 ? points[0] : transform.position;
             rotation = Quaternion.identity;
             for (var i = 1; i < points.Count; i++)
@@ -573,7 +579,7 @@ namespace APC.Logistics
         /// </summary>
         void BuildVisual()
         {
-            var config = GameManager.Instance.Database.Logistics;
+            var config = database.Logistics;
             var width = Width;
             gameObject.AddComponent<Unity.AI.Navigation.NavMeshModifier>().ignoreFromBuild = true;
             for (var i = 1; i < points.Count; i++)
@@ -744,7 +750,7 @@ namespace APC.Logistics
             if (piece.model == null) return null;
             var tile = Core.Spawn.Instantiate(piece.model, at, Quaternion.LookRotation(forward) * Quaternion.Euler(0f, piece.yaw, 0f), transform);
             tile.name = piece.model.name;
-            if (GameManager.Instance.Database.Logistics.BeltArrowMaterial != null) // 멈춘 삼각형 대신 BuildArrows의 띠
+            if (database.Logistics.BeltArrowMaterial != null) // 멈춘 삼각형 대신 BuildArrows의 띠
             {
                 foreach (Transform child in tile.transform)
                 {

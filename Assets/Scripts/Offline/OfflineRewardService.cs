@@ -17,6 +17,9 @@ namespace APC.Offline
     /// </summary>
     public sealed class OfflineRewardService : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Core.Wallet wallet; // R2-5
+        [Inject] APC.Data.GameDatabase gameDatabase; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] StaffService staffService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
@@ -142,7 +145,7 @@ namespace APC.Offline
                 PlayerPrefs.DeleteKey(SnapshotKey);
                 PlayerPrefs.Save();
 
-                if (result.ElapsedSeconds < GameManager.Instance.Database.Economy.OfflineMinSeconds)
+                if (result.ElapsedSeconds < gameDatabase.Economy.OfflineMinSeconds)
                 {
                     Status = $"{result.ElapsedSeconds:0}초 — 최소 시간 미만, 지급 안 함";
                     return;
@@ -173,8 +176,8 @@ namespace APC.Offline
 
             var mul = Math.Max(1, multiplier);
             var amount = result.Net * mul;
-            if (amount > 0 && GameManager.Instance != null)
-                GameManager.Instance.Wallet.Add((int)Math.Min(amount, int.MaxValue));
+            if (amount > 0 && gameManager != null)
+                wallet.Add((int)Math.Min(amount, int.MaxValue));
 
             Status = mul > 1 ? $"2배 지급 +{amount:N0}" : $"지급 +{amount:N0}";
             Debug.Log($"[Offline] 수령 완료 (x{mul}): +{amount:N0}");
@@ -219,9 +222,9 @@ namespace APC.Offline
 
         IOfflineClock ClockFor(OfflineMode target) => target == OfflineMode.ServerTime ? serverClock : deviceClock;
 
-        static OfflineResult Calculate(OfflineSnapshot snapshot, long now, long latency)
+        OfflineResult Calculate(OfflineSnapshot snapshot, long now, long latency)
         {
-            var economy = GameManager.Instance.Database.Economy;
+            var economy = gameDatabase.Economy;
             var dayLength = economy.PartLengthSeconds * PartService.PartsPerDay; // 하루 = 3파트 (오전 · 오후 · 새벽)
             return OfflineFormula.Calculate(snapshot, now, economy.OfflineMaxHours * 3600.0, dayLength, latency);
         }
@@ -231,7 +234,7 @@ namespace APC.Offline
         /// </summary>
         OfflineSnapshot Capture(OfflineMode target, long exitUnixMs)
         {
-            var database = GameManager.Instance.Database;
+            var database = gameDatabase;
             var economy = database.Economy;
             var snapshot = new OfflineSnapshot { mode = (int)target, exitUnixMs = exitUnixMs };
             var staff = staffService;
@@ -252,7 +255,7 @@ namespace APC.Offline
                 snapshot.grossPerDay = snapshot.wagePerDay + Mathf.FloorToInt(profit);
             }
 
-            var utilityPerCycle = PartService.EstimateUtilityPerCycle(siteGrid, staffService);
+            var utilityPerCycle = PartService.EstimateUtilityPerCycle(gameDatabase.Economy, siteGrid, staffService);
             var intervalDays = Mathf.Max(1, economy.UtilityIntervalDays);
             snapshot.utilityPerDay = Mathf.RoundToInt((float)utilityPerCycle / intervalDays);
             if (snapshot.workerCount > 0) snapshot.grossPerDay += snapshot.utilityPerDay; // 공과금도 수익으로 상쇄 — 알바가 있으면 적자 없음

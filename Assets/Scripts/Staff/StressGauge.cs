@@ -1,4 +1,5 @@
 using UnityEngine;
+using VContainer;
 
 namespace APC.Staff
 {
@@ -9,6 +10,8 @@ namespace APC.Staff
     /// </summary>
     public sealed class StressGauge : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         const float Width = 0.8f;
         const float Height = 0.1f;
         const float Lift = 2.3f; // 머리 위 높이 `임시`
@@ -31,6 +34,7 @@ namespace APC.Staff
             root.transform.SetParent(worker.transform, false);
             root.transform.localPosition = Vector3.up * Lift;
             var gauge = root.AddComponent<StressGauge>();
+            APC.Core.Spawn.Resolver?.Inject(gauge); // R2-5 주입 (Awake는 주입값을 안 씀)
             gauge.worker = worker;
             var back = Bar(root.transform, "Back", new Color(0.1f, 0.1f, 0.1f, 0.8f), 0);
             back.transform.localScale = new Vector3(Width + 0.06f, Height + 0.06f, 1f);
@@ -90,7 +94,7 @@ namespace APC.Staff
                 angry = new GameObject("Angry").AddComponent<TMPro.TextMeshPro>();
                 angry.transform.SetParent(transform, false);
                 angry.transform.localPosition = new Vector3(0f, 0.3f, 0f);
-                var font = Core.GameManager.Instance != null ? Core.GameManager.Instance.Database.Logistics.ScanFont : null;
+                var font = gameManager != null ? database.Logistics.ScanFont : null;
                 if (font != null) angry.font = font;
                 angry.fontSize = 3f;
                 angry.fontStyle = TMPro.FontStyles.Bold;

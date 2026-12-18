@@ -57,7 +57,7 @@ namespace APC.UI
         /// <summary>줄에 넣는다. at = 일이 일어난 곳(없으면 탭해도 그대로), label = 가장자리 화살표 이름표.</summary>
         public static void Show(ToastKind kind, string text, Vector3? at = null, string label = null)
         {
-            if (string.IsNullOrEmpty(text) || GameManager.Instance == null) return;
+            if (string.IsNullOrEmpty(text) || Spawn.Resolver == null) return; // 게임 컨테이너가 없는 씬은 안 띄움 (R2-5: 옛 GameManager.Instance == null)
             if (instance == null) instance = Build();
             var q = instance.queue;
             q.Add(new Item { kind = kind, text = text, label = label, at = at, order = nextOrder++ });

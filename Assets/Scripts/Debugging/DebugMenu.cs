@@ -17,6 +17,10 @@ namespace APC.Debugging
     /// </summary>
     public sealed class DebugMenu : MonoBehaviour
     {
+        [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Core.Wallet wallet; // R2-5
+        [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [Inject] APC.UI.TutorialGuide tutorialGuide; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
@@ -155,7 +159,7 @@ namespace APC.Debugging
             GUILayout.BeginArea(area);
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.BeginVertical(GUI.skin.box);
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             if (gm == null) GUILayout.Label("GameManager not found", labelStyle);
             else
             {
@@ -181,22 +185,22 @@ namespace APC.Debugging
 
         void DrawStatus(GameManager gm)
         {
-            var level = gm.Level;
+            var level = levelProgress;
             GUILayout.Label(tab == Tab.Cheat ? "CHEAT" : "DEBUG", headerStyle);
             GUILayout.Label($"State  {gm.State.CurrentValue}   timeScale {Time.timeScale:0.##}", labelStyle);
             GUILayout.Label($"Lv.{level.Level.CurrentValue}   번 돈 {level.TotalXp:N0}/{level.NextLevelXp:N0}", labelStyle);
-            GUILayout.Label($"Cash  {gm.Wallet.Cash.CurrentValue:N0}   Piggy  {gm.Wallet.Piggy.CurrentValue:N0}", labelStyle);
+            GUILayout.Label($"Cash  {wallet.Cash.CurrentValue:N0}   Piggy  {wallet.Piggy.CurrentValue:N0}", labelStyle);
         }
 
         /// <summary>치트: 게임 진행(돈 · 레벨 · 알바 · 해금 · 파트 · 오프라인 지급)을 바꾼다.</summary>
         void DrawCheats(GameManager gm)
         {
-            var level = gm.Level;
+            var level = levelProgress;
             Header("Cash");
             GUILayout.BeginHorizontal();
             foreach (var amount in CashAmounts)
             {
-                if (GUILayout.Button($"+{amount:N0}", buttonStyle)) gm.Wallet.Add(amount);
+                if (GUILayout.Button($"+{amount:N0}", buttonStyle)) wallet.Add(amount);
             }
             GUILayout.EndHorizontal();
 
@@ -470,11 +474,11 @@ namespace APC.Debugging
         {
             var tutorial = tutorialGuide;
             if (tutorial != null) tutorial.Stop(); // 아직 안 놓은 사장실도 여기서 생긴다
-            var level = gm.Level;
+            var level = levelProgress;
             while (!level.IsMax) level.LevelUpNow(siteExpansion);
             var player = gm.Database.Player;
-            gm.Upgrades.Restore(player.CarrySteps.Length, player.SpeedSteps.Length);
-            gm.Upgrades.RestoreTrucks(new[] { player.OutboundTruckMax[player.OutboundTruckMax.Length - 1], 18 }, new[] { player.TruckSteps.Length, 4 }); // 하차 18 = 엑셀 Lv.15 하차 트럭 최대 // 상차 트럭 최대 대수 · 단계 (M56-5)
+            playerUpgrades.Restore(player.CarrySteps.Length, player.SpeedSteps.Length);
+            playerUpgrades.RestoreTrucks(new[] { player.OutboundTruckMax[player.OutboundTruckMax.Length - 1], 18 }, new[] { player.TruckSteps.Length, 4 }); // 하차 18 = 엑셀 Lv.15 하차 트럭 최대 // 상차 트럭 최대 대수 · 단계 (M56-5)
 
             var grid = siteGrid;
             var expansion = siteExpansion;
@@ -612,7 +616,7 @@ namespace APC.Debugging
             var belts = new List<APC.Logistics.ConveyorBelt>();
             var junctions = new List<APC.Logistics.BeltJunction>();
             APC.Logistics.ConveyorBelt.CollectRemoval(new List<APC.Logistics.ConveyorBelt>(APC.Logistics.ConveyorBelt.All), belts, junctions);
-            gm.Wallet.Add(APC.Logistics.ConveyorBelt.Remove(belts, junctions, 1f));
+            wallet.Add(APC.Logistics.ConveyorBelt.Remove(belts, junctions, 1f));
 
             var modules = new Dictionary<string, SiteModule>();
             var empties = new Queue<SiteModule>();

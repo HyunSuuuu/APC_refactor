@@ -3,6 +3,7 @@ using APC.Controls;
 using APC.Core;
 using UnityEngine;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+using VContainer;
 
 namespace APC.Visuals
 {
@@ -14,6 +15,7 @@ namespace APC.Visuals
     /// </summary>
     sealed class ObserveOutlinePicker : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
         const float MaxTapSeconds = 0.35f;
         const float MaxTapInches = 0.1f; // 이보다 많이 움직이면 드래그로 본다
 
@@ -29,11 +31,14 @@ namespace APC.Visuals
             var go = new GameObject(nameof(ObserveOutlinePicker));
             DontDestroyOnLoad(go);
             instance = go.AddComponent<ObserveOutlinePicker>();
+            Core.Spawn.Inject(go);
+            // 씬을 넘어 살아 있다 — 새 씬 컨테이너의 GameManager로 다시 주입 (R2-5: 옛 매 프레임 GameManager.Instance)
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += (_, _) => { if (instance != null) Core.Spawn.Inject(instance.gameObject); };
         }
 
         void Update()
         {
-            var gm = GameManager.Instance; // 시험 씬처럼 GameManager가 없으면 막지 않는다
+            var gm = gameManager; // 시험 씬처럼 GameManager가 없으면 막지 않는다
             var blocked = gm != null && gm.IsGameplayInputBlocked;
             var tapPixels = (Screen.dpi > 0f ? Screen.dpi : 160f) * MaxTapInches;
 

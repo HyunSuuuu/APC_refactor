@@ -6,9 +6,8 @@ namespace APC.Core
     /// <summary>시설 생성 팝 연출 (체크리스트 M3-6). 선반 · 구매한 시설 · 확장 칸이 같이 쓴다.</summary>
     public static class FacilityPop
     {
-        public static Tween Play(Transform target)
+        public static Tween Play(Transform target, float duration) // R2-5: 길이(LogisticsConfig.FacilityPopDuration)를 인자로
         {
-            var duration = GameManager.Instance.Database.Logistics.FacilityPopDuration;
             target.DOKill();
             // 크기 0에서 MeshCollider가 켜지면(방 모서리 막기 — 배치 때 SiteWalls가 켬) PhysX가 메시를 못 구워 에러 · Error Pause (2026-12-11 사용자) — 팝 동안 끈다
             var colliders = new System.Collections.Generic.List<MeshCollider>();

@@ -16,6 +16,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class Shelf : MonoBehaviour, IOverflowStorage
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] CargoPool cargoPool; // R2-5
@@ -59,7 +60,7 @@ namespace APC.Logistics
         public int FreeSpace => Mathf.Max(0, Limit - Stored);
 
         /// <summary>실제로 넣을 수 있는 최대 = 정량 × `ShelfOverfillRatio`(1.5, 2026-12-12 사용자). 정량을 넘으면 StorageOverflow가 확률로 터뜨림.</summary>
-        public int Limit => Mathf.FloorToInt(capacity * Core.GameManager.Instance.Database.Logistics.ShelfOverfillRatio);
+        public int Limit => Mathf.FloorToInt(capacity * database.Logistics.ShelfOverfillRatio);
 
         /// <summary>선반 모델 수 (A~C 4 · D 랙 4).</summary>
         public int ModelCount => models.Length;
@@ -73,7 +74,7 @@ namespace APC.Logistics
             if (models.Length == 0) Debug.LogWarning($"[Shelf] {name} 아래에 선반 모델이 없습니다.", this);
             GetComponentsInChildren(true, modelRenderers); // 아직 상자가 없는 때 — 모델(Model/Level*)과 글자뿐
             if (countLabel != null) modelRenderers.Remove(countLabel.GetComponent<Renderer>());
-            pile = new CargoPile(boxRoot, SlotPosition);
+            pile = new CargoPile(boxRoot, SlotPosition, () => database.Carry);
             ApplyStageLook();
             if (shakeRoot != null) ShakeTargets = new[] { shakeRoot };
             else
@@ -178,7 +179,7 @@ namespace APC.Logistics
         /// <summary>단계 용량 (GDD 7.3): 단계마다 모델 1개당 `shelfStageStepPerModel`(2)칸씩 → 랙 1개 6 · 8 · 10.</summary>
         public int CapacityAt(int stage)
         {
-            var config = Core.GameManager.Instance.Database.Logistics;
+            var config = database.Logistics;
             return BaseCapacity == config.ShelfCapacity ? config.GetShelfStageCapacity(stage) // 선반 30 · 45 · 60 · 90 (M46-8)
                 : BaseCapacity + config.ShelfStageStepPerModel * ModelCount * (stage - 1);
         }
@@ -219,7 +220,7 @@ namespace APC.Logistics
 
         public void Store(Cargo cargo)
         {
-            var fly = Core.GameManager.Instance.Database.Carry.FlyDuration;
+            var fly = database.Carry.FlyDuration;
             if (pile.Count < naturalSlots)
             {
                 pile.Add(cargo);

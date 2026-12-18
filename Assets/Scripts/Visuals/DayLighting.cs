@@ -20,6 +20,7 @@ namespace APC.Visuals
     /// </summary>
     public sealed class DayLighting : MonoBehaviour
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         /// <summary>디버그: 0 = 파트 따름, 1 · 2 · 3 = 그 시간대로 고정.</summary>
@@ -70,7 +71,7 @@ namespace APC.Visuals
             var step = transitionSeconds > 0f ? Time.deltaTime / transitionSeconds : 1f;
             exterior = new Color(Mathf.MoveTowards(exterior.r, target.r, step), Mathf.MoveTowards(exterior.g, target.g, step), Mathf.MoveTowards(exterior.b, target.b, step), 1f);
             var parts = partService;
-            var interior = parts != null && parts.Bankrupt ? Color.white * Core.GameManager.Instance.Database.Economy.BankruptLight : Color.white;
+            var interior = parts != null && parts.Bankrupt ? Color.white * database.Economy.BankruptLight : Color.white;
             Shader.SetGlobalColor(ExteriorId, Color.white - exterior.linear); // 전역 색은 linear로 (TechStack 5.7b)
             Shader.SetGlobalColor(InteriorId, Color.white - interior); // 파산 배율은 색이 아니라 밝기 배율 — 그대로
             if (sky != null) sky.backgroundColor = (skyColor.linear * exterior.linear).gamma; // 셰이더처럼 선형에서 곱함

@@ -6,6 +6,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.UI
 {
@@ -25,6 +26,8 @@ namespace APC.UI
     /// </summary>
     public sealed class LevelUpBanner : MonoBehaviour
     {
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Header("Root")]
         [SerializeField] CanvasGroup group;
         [SerializeField, Tooltip("배너 + 뱃지 (팝인 · 퇴장 때 통째로 움직임)")] RectTransform popup;
@@ -103,7 +106,7 @@ namespace APC.UI
             group.blocksRaycasts = false;
             group.interactable = false;
             Hide();
-            GameManager.Instance.Level.LeveledUp.Subscribe(Enqueue).AddTo(this);
+            levelProgress.LeveledUp.Subscribe(Enqueue).AddTo(this);
         }
 
         /// <summary>떠 있는 배너 · 기다리는 배너를 바로 끈다. 연출은 게임 시간이라 시간이 멈추는 화면(벨트 설치)에서 멈춘 채 남지 않게.</summary>
@@ -265,8 +268,8 @@ namespace APC.UI
         int FillChips(int level)
         {
             chipItems.Clear();
-            AddNote(GameManager.Instance.Database.Levels.GetUnlockNote(level));
-            foreach (var company in GameManager.Instance.Database.Companies)
+            AddNote(database.Levels.GetUnlockNote(level));
+            foreach (var company in database.Companies)
                 if (company.UnlockLevel == level) AddNote($"새 트럭: {company.DisplayName}"); // GDD 6.3
 
             int shown = Mathf.Min(chipItems.Count, chips.Length);

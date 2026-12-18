@@ -18,6 +18,8 @@ namespace APC.Visuals
     /// </summary>
     public sealed class WallCutout : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         const string CutoutKeyword = "_WALL_CUTOUT";
         const string MatCapToonShader = "APC/MatCapToon"; // _WALL_CUTOUT이 multi_compile이라 빌드 변형은 재질 참조 없이도 들어간다
@@ -181,7 +183,7 @@ namespace APC.Visuals
                 grid.OnUnlocked.Subscribe(_ => dirty = true).AddTo(this);
                 grid.OnMoved.Subscribe(_ => dirty = true).AddTo(this);
             }
-            if (GameManager.Instance != null) GameManager.Instance.Level.Level.Subscribe(_ => dirty = true).AddTo(this);
+            if (gameManager != null) levelProgress.Level.Subscribe(_ => dirty = true).AddTo(this);
         }
 
         void LateUpdate()

@@ -38,11 +38,10 @@ namespace APC.Logistics
         void OnDisable() => Registered.Remove(this);
 
         /// <summary>지점을 만든다 (바닥 점). 모양 = `beltJunction` 모델(Middle, M40-8) — 비었으면 벨트 색 사각판.</summary>
-        public static BeltJunction Create(Vector3 point)
+        public static BeltJunction Create(Vector3 point, Data.LogisticsConfig config) // R2-5: 설정을 인자로
         {
             var junction = new GameObject("BeltJunction").AddComponent<BeltJunction>();
             junction.transform.position = new Vector3(point.x, 0f, point.z);
-            var config = GameManager.Instance.Database.Logistics;
             if (config.BeltJunction.model != null)
             {
                 var model = Core.Spawn.Instantiate(config.BeltJunction.model, junction.transform, false);
@@ -54,7 +53,7 @@ namespace APC.Logistics
             Destroy(plate.GetComponent<Collider>());
             plate.name = "JunctionPlate";
             plate.transform.SetParent(junction.transform, false);
-            var width = ConveyorBelt.Width;
+            var width = config.BeltWidth;
             plate.transform.localPosition = Vector3.up * (config.BeltHeight * 0.5f + 0.01f);
             plate.transform.localScale = new Vector3(width, config.BeltHeight, width);
             if (config.BeltMaterial != null) plate.GetComponent<Renderer>().sharedMaterial = config.BeltMaterial;

@@ -19,6 +19,7 @@ namespace APC.Site
     [DefaultExecutionOrder(-10)]
     public sealed class SiteBackground : MonoBehaviour
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
@@ -38,9 +39,9 @@ namespace APC.Site
         {
             Rebuild();
             // 하차 · 상차 구역을 옮기면 주차장 바닥도 따라간다
-            if (GameManager.Instance.Database.Site.Stages.Count > 0 && siteGrid != null)
+            if (database.Site.Stages.Count > 0 && siteGrid != null)
                 siteGrid.OnMoved.Subscribe(_ => RequestRebuild()).AddTo(this);
-            if (GameManager.Instance.Database.Site.Stages.Count > 0 && siteGrid != null)
+            if (database.Site.Stages.Count > 0 && siteGrid != null)
                 siteGrid.OnUnlocked.Subscribe(_ => RequestRebuild()).AddTo(this); // 구역을 지으면 (M28-2 배치)
         }
 
@@ -57,7 +58,7 @@ namespace APC.Site
         public void Rebuild()
         {
             dirty = false;
-            var layout = GameManager.Instance.Database.Site;
+            var layout = database.Site;
             if (root != null) Destroy(root.gameObject);
             foreach (var mesh in merged) Destroy(mesh);
             merged.Clear();
@@ -117,7 +118,7 @@ namespace APC.Site
                 chunk.SetParent(root, false);
                 chunks[key] = chunk;
             }
-            Core.Spawn.Instantiate(prefab, GameManager.Instance.Database.Site.CellCenter(row, column), Quaternion.Euler(0f, yaw, 0f), chunk);
+            Core.Spawn.Instantiate(prefab, database.Site.CellCenter(row, column), Quaternion.Euler(0f, yaw, 0f), chunk);
         }
 
         readonly System.Collections.Generic.List<Renderer> mergedRenderers = new();

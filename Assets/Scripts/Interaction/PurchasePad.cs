@@ -3,6 +3,7 @@ using APC.Logistics;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Interaction
 {
@@ -13,6 +14,7 @@ namespace APC.Interaction
     /// </summary>
     public abstract class PurchasePad : GaugeZone
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [SerializeField] TMP_Text costLabel;
         [SerializeField] TMP_Text nameLabel;
 
@@ -32,7 +34,8 @@ namespace APC.Interaction
         public int Paid => paid;
         public int Remaining => cost - paid;
 
-        static Wallet Wallet => GameManager.Instance.Wallet;
+        [Inject] Wallet wallet; // R2-5
+        Wallet Wallet => wallet;
 
         /// <summary>패드를 쓰기 전에 한 번 부른다.</summary>
         protected void SetupPad(string title, int price)
@@ -41,7 +44,7 @@ namespace APC.Interaction
             paid = 0;
             owed = 0f;
             done = false;
-            Duration = GameManager.Instance.Database.Economy.PadFillDuration;
+            Duration = database.Economy.PadFillDuration;
             if (nameLabel != null) nameLabel.text = title;
             RefreshCost();
             ResetGauge();

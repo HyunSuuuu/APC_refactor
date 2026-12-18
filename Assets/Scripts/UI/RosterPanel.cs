@@ -20,6 +20,7 @@ namespace APC.UI
     /// </summary>
     public sealed class RosterPanel : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [SerializeField, Tooltip("보관함 · 직군 칸")] RosterColumn[] columns;
@@ -189,7 +190,7 @@ namespace APC.UI
                 return;
             }
             inspectingWorker = worker;
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             if (gm != null) inspectCard.Bind(worker, gm.Database.Staff, selectedPart, false);
             inspectOverlay.SetActive(true);
             Refresh();
@@ -318,7 +319,7 @@ namespace APC.UI
         void Refresh()
         {
             var staff = staffService;
-            var gm = GameManager.Instance;
+            var gm = gameManager;
             if (staff == null || gm == null) return;
 
             if (partButtons != null)

@@ -71,7 +71,7 @@ namespace APC.UI
                     startStage = siteExpansion.Stage.CurrentValue; // 세이브를 불러온 뒤
                     startLevel = Level();
                 }
-                if (Disabled || GameManager.Instance.State.CurrentValue != GameState.Playing) continue; // 팝업 · 연출 중엔 시작 안 함
+                if (Disabled || gameMgr.State.CurrentValue != GameState.Playing) continue; // 팝업 · 연출 중엔 시작 안 함
                 Unlock next = null;
                 string nextKey = null;
                 foreach (var u in list)
@@ -117,7 +117,7 @@ namespace APC.UI
         {
             // 목록 순서 = 같이 열릴 때 순서 (튜토리얼_1 `열림 목록` F칸: 넓히기 E10 · E11 → 그 레벨 안내 → E22 알림)
             // E01 상차 트럭 더 사기 · E09 상하차 설비는 뺌 (M46-5 · GDD 18장 99, 2026-12-11 사용자)
-            var db = GameManager.Instance.Database;
+            var db = gameDatabase;
             var staff = staffService;
             return new List<Unlock>
             {
@@ -356,12 +356,12 @@ namespace APC.UI
                 new()
                 {
                     Id = "E17", // 상차 트럭 강화 2단계 (자세히) — 3 · 4단계는 E22 알림. M56-5: 모든 트럭 같이
-                    Opened = () => GameManager.Instance.Upgrades.LoadTrucks > 0 && GameManager.Instance.Upgrades.LoadStage == 1 && Level() >= db.Player.TruckSteps[1].unlockLevel && CashAtLeast(db.Player.TruckSteps[1].cost),
-                    Owned = () => GameManager.Instance.Upgrades.LoadStage >= 2,
+                    Opened = () => playerUpgrades.LoadTrucks > 0 && playerUpgrades.LoadStage == 1 && Level() >= db.Player.TruckSteps[1].unlockLevel && CashAtLeast(db.Player.TruckSteps[1].cost),
+                    Owned = () => playerUpgrades.LoadStage >= 2,
                     Steps = () => new List<Step>
                     {
                         DeskStep("트럭을 키울 수 있어요 — 센터 모형 탁자 앞에 서세요", ContractPopup.Desk.Office, ContractPopup.Tab.Truck),
-                        new() { Message = "상차 트럭 전체가 같이 올라요 — [강화]", Done = () => GameManager.Instance.Upgrades.LoadStage >= 2 },
+                        new() { Message = "상차 트럭 전체가 같이 올라요 — [강화]", Done = () => playerUpgrades.LoadStage >= 2 },
                         TapStep("더 많이 싣고 더 빨리 와요 (화면을 누르세요)", () => Find<Logistics.OutboundBay>(_ => true)),
                     },
                 },
@@ -458,9 +458,9 @@ namespace APC.UI
 
         bool SortBuilt() => Site.PlacedObject.CountPlaced(SortStationId) > 0;
 
-        int ObjectLevel(string id) => GameManager.Instance.Database.Objects.Get(id)?.unlockLevel ?? int.MaxValue;
+        int ObjectLevel(string id) => gameDatabase.Objects.Get(id)?.unlockLevel ?? int.MaxValue;
 
-        int ObjectPrice(string id) => GameManager.Instance.Objects.PriceOf(id); // 다음 1개 값 (M56-4)
+        int ObjectPrice(string id) => objectInventory.PriceOf(id); // 다음 1개 값 (M56-4)
 
         bool ForkliftAssigned()
         {
@@ -477,7 +477,7 @@ namespace APC.UI
         /// </summary>
         string Gains(int level)
         {
-            var db = GameManager.Instance.Database;
+            var db = gameDatabase;
             var parts = new List<string>();
             var groups = new HashSet<string>();
             foreach (var o in db.Objects.Objects)
@@ -500,13 +500,13 @@ namespace APC.UI
 
         const int BeltPrice = 200; // 벨트 몇 m 값쯤 (₩15/m, M56-4) — 실제는 길이마다라 대략 `임시`
 
-        int Level() => GameManager.Instance.Level.Level.CurrentValue;
+        int Level() => levelProgress.Level.CurrentValue;
 
-        Data.CompanyDefinition Region(int index) => GameManager.Instance.Database.Companies[index];
+        Data.CompanyDefinition Region(int index) => gameDatabase.Companies[index];
 
-        int ShelfPrice(int index) => ShelfOf(index) is { } d ? GameManager.Instance.Objects.PriceOf(d) : 0;
+        int ShelfPrice(int index) => ShelfOf(index) is { } d ? objectInventory.PriceOf(d) : 0;
 
-        int LoadPrice(int index) => LoadOf(index) is { unlockLevel: < int.MaxValue } d ? GameManager.Instance.Objects.PriceOf(d) : int.MaxValue / 2;
+        int LoadPrice(int index) => LoadOf(index) is { unlockLevel: < int.MaxValue } d ? objectInventory.PriceOf(d) : int.MaxValue / 2;
 
         /// <summary>그 지역 색 선반 (선반 묶음 `Shelf`).</summary>
         Data.ObjectDefinition ShelfOf(int index) => ObjectOf(index, o => o.limitGroup == "Shelf");
@@ -516,7 +516,7 @@ namespace APC.UI
 
         Data.ObjectDefinition ObjectOf(int index, Predicate<Data.ObjectDefinition> match)
         {
-            foreach (var o in GameManager.Instance.Database.Objects.Objects)
+            foreach (var o in gameDatabase.Objects.Objects)
             {
                 if (o.company == Region(index) && match(o)) return o;
             }
@@ -539,7 +539,7 @@ namespace APC.UI
         int CheapestDecor()
         {
             var min = int.MaxValue;
-            foreach (var o in GameManager.Instance.Database.Objects.Objects)
+            foreach (var o in gameDatabase.Objects.Objects)
             {
                 if (o.kind == Data.ObjectKind.Decor && o.unlockLevel <= Level()) min = Mathf.Min(min, o.price);
             }
@@ -550,7 +550,7 @@ namespace APC.UI
         {
             foreach (var placed in PlacedObject.All)
             {
-                var def = GameManager.Instance.Database.Objects.Get(placed.Id);
+                var def = gameDatabase.Objects.Get(placed.Id);
                 if (def != null && def.kind == Data.ObjectKind.Decor) return true;
             }
             return false;
@@ -568,7 +568,7 @@ namespace APC.UI
         Transform SortedAny() => StorageOf(Logistics.StorageKind.Sorted, s => s.Stored > 0);
 
         /// <summary>오브젝트 탭을 잠그고 그 오브젝트를 놓는다 (M53-10 — 옛 [구역] 사기 + [배치] 놓기 두 단계).</summary>
-        bool RestObject(string id) => GameManager.Instance.Database.Objects.Get(id) is { } d && d.zones != Data.ObjectZone.All && (d.zones & Data.ObjectZone.Rest) != 0;
+        bool RestObject(string id) => gameDatabase.Objects.Get(id) is { } d && d.zones != Data.ObjectZone.All && (d.zones & Data.ObjectZone.Rest) != 0;
 
         Step ObjectTabStep(string message, string id, int count = 1)
             => BuyPlaceStep(message, id, RestObject(id) ? ContractPopup.Tab.Rest : ContractPopup.Tab.Object, () => PlacedObject.CountPlaced(id) >= count); // 쉼 오브젝트는 [쉼] 탭 (M56-3 보충)
@@ -595,7 +595,7 @@ namespace APC.UI
             };
         }
 
-        bool InStorage(string id) => id != null && GameManager.Instance.Objects.Count(id, 1) > 0;
+        bool InStorage(string id) => id != null && objectInventory.Count(id, 1) > 0;
 
         /// <summary>보관함에 있거나(시작 세트 무료) 살 돈이 있다 (M56-13).</summary>
         bool CanGet(string id) => InStorage(id) || CashAtLeast(ObjectPrice(id));
@@ -634,7 +634,7 @@ namespace APC.UI
 
         bool BossUpgraded()
         {
-            var up = GameManager.Instance.Upgrades;
+            var up = playerUpgrades;
             return up.CarryStep.CurrentValue > 0 || up.SpeedStep.CurrentValue > 0;
         }
 
@@ -648,7 +648,7 @@ namespace APC.UI
 
         // ── 안내 조각 ──
 
-        bool CashAtLeast(int amount) => GameManager.Instance.Wallet.Cash.CurrentValue >= amount;
+        bool CashAtLeast(int amount) => wallet.Cash.CurrentValue >= amount;
 
 
         /// <summary>대상을 보여 주고 화면을 누르면 끝 (컴퓨터 탭 잠금을 푼다 — 컴퓨터를 닫고 볼 수 있게). target null = 화살표 없음.</summary>

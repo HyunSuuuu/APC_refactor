@@ -47,7 +47,7 @@ namespace APC.UI
         void ScheduleWallPush()
         {
             wallPush?.Kill();
-            var delay = GameManager.Instance.Database.Logistics.FacilityPopDuration + 0.1f;
+            var delay = gameDatabase.Logistics.FacilityPopDuration + 0.1f;
             wallPush = DOVirtual.DelayedCall(delay, PushOutOfWalls, true).SetLink(gameObject); // 배치 화면(timeScale 0)에서도
         }
 
@@ -102,7 +102,7 @@ namespace APC.UI
                 }
                 else
                 {
-                    GameManager.Instance.Objects?.Add(placed.Id, placed.Stage);
+                    inventoryService?.Add(placed.Id, placed.Stage);
                     placed.gameObject.SetActive(false); // Destroy는 프레임 끝 — 바로 목록에서 빠지게
                     Destroy(placed.gameObject);
                     stored++;

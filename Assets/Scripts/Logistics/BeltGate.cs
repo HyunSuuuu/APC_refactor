@@ -34,17 +34,17 @@ namespace APC.Logistics
             gate.Distance = distance;
             belt.PoseAt(distance, out var point, out var dir);
             go.transform.SetPositionAndRotation(point, Quaternion.LookRotation(dir));
-            var config = Core.GameManager.Instance.Database.Logistics;
-            var width = ConveyorBelt.Width;
-            Part(go.transform, new Vector3(0f, config.BeltHeight + 0.02f, 0f), new Vector3(width + 0.1f, 0.04f, 0.9f), new Color(0.98f, 0.8f, 0.1f));
+            var config = belt.Config;
+            var width = config.BeltWidth;
+            Part(config, go.transform, new Vector3(0f, config.BeltHeight + 0.02f, 0f), new Vector3(width + 0.1f, 0.04f, 0.9f), new Color(0.98f, 0.8f, 0.1f));
             foreach (var side in new[] { -1f, 1f })
-                Part(go.transform, new Vector3(side * (width * 0.5f + 0.08f), 0.7f, 0f), new Vector3(0.1f, 1.4f, 0.1f), new Color(0.2f, 0.2f, 0.2f));
-            Part(go.transform, new Vector3(0f, 1.4f, 0f), new Vector3(width + 0.3f, 0.1f, 0.1f), new Color(0.98f, 0.8f, 0.1f));
+                Part(config, go.transform, new Vector3(side * (width * 0.5f + 0.08f), 0.7f, 0f), new Vector3(0.1f, 1.4f, 0.1f), new Color(0.2f, 0.2f, 0.2f));
+            Part(config, go.transform, new Vector3(0f, 1.4f, 0f), new Vector3(width + 0.3f, 0.1f, 0.1f), new Color(0.98f, 0.8f, 0.1f));
             belt.AddGate(gate);
             return gate;
         }
 
-        static void Part(Transform parent, Vector3 position, Vector3 size, Color color)
+        static void Part(Data.LogisticsConfig config, Transform parent, Vector3 position, Vector3 size, Color color)
         {
             var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Destroy(part.GetComponent<Collider>());
@@ -52,7 +52,7 @@ namespace APC.Logistics
             part.transform.localPosition = position;
             part.transform.localScale = size;
             var renderer = part.GetComponent<Renderer>();
-            var material = Core.GameManager.Instance.Database.Logistics.BeltMaterial;
+            var material = config.BeltMaterial;
             if (material != null) renderer.sharedMaterial = material;
             var block = new MaterialPropertyBlock();
             block.SetColor(Shader.PropertyToID("_BaseColor"), color);
@@ -69,7 +69,7 @@ namespace APC.Logistics
                 if (player == null) return;
             }
             var local = transform.InverseTransformPoint(player.transform.position);
-            var inside = Mathf.Abs(local.z) <= Along && Mathf.Abs(local.x) <= ConveyorBelt.Width * 0.5f + Margin;
+            var inside = Mathf.Abs(local.z) <= Along && Mathf.Abs(local.x) <= Belt.Config.BeltWidth * 0.5f + Margin;
             Occupied = inside;
             if (inside != ignoring) SetIgnore(inside);
         }

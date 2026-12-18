@@ -27,6 +27,9 @@ namespace APC.UI
     /// </summary>
     public sealed class SettlementPopup : MonoBehaviour, IPointerClickHandler
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Core.Wallet playerWallet; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Ads.AdService adService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [SerializeField] GameObject body;
@@ -299,7 +302,7 @@ namespace APC.UI
             adShowing = false;
             pendingAdRelief = 0;
             currentResult = result;
-            GameManager.Instance.OpenPopup();
+            gameManager.OpenPopup();
             body.SetActive(true);
 
             titleLabel.text = result.Tutorial ? "튜토리얼" : $"DAY {result.Day}";
@@ -460,7 +463,7 @@ namespace APC.UI
 
             utilityCard.gameObject.SetActive(true);
 
-            var economy = GameManager.Instance.Database.Economy;
+            var economy = database.Economy;
             var ratePct = Mathf.Max(0f, economy.ArrearsInterest) * 100f;
             var interestNote = $"(미납 시 이자 {ratePct:0.#}%)";
 
@@ -765,7 +768,7 @@ namespace APC.UI
                 {
                     adShowing = false;
                     ads.MarkReliefUsed(reliefDay);
-                    var wallet = GameManager.Instance?.Wallet;
+                    var wallet = playerWallet;
                     var currentCash = wallet != null ? wallet.Cash.CurrentValue : 0;
                     var debt = currentResult.Bankrupt
                         ? Mathf.Max(currentResult.Arrears, Mathf.Max(-currentResult.CashAfter, -currentCash))
@@ -850,11 +853,11 @@ namespace APC.UI
                     if (staffLabel != null && staffHomeHeight > 0f)
                         staffLabel.rectTransform.sizeDelta = new Vector2(staffLabel.rectTransform.sizeDelta.x, staffHomeHeight);
                     body.SetActive(false);
-                    GameManager.Instance?.ClosePopup();
+                    gameManager?.ClosePopup();
                     partService?.Confirm(); // 게임이 다시 흐를 때 HUD 카운트가 보이도록 닫은 뒤에
                     if (pendingAdRelief > 0)
                     {
-                        GameManager.Instance?.Wallet?.Add(pendingAdRelief);
+                        playerWallet?.Add(pendingAdRelief);
                         pendingAdRelief = 0;
                     }
                 });

@@ -36,7 +36,7 @@ namespace APC.UI
             }
             foreach (var definition in Catalog.Objects)
             {
-                if (!definition.required || PlacedObject.CountPlaced(definition.id) > 0 || GameManager.Instance.Objects.CountAll(definition.id) == 0) continue; // 빼서 보관함에 있을 때만 (방을 아직 안 지었으면 컴퓨터도 없음, M46-3)
+                if (!definition.required || PlacedObject.CountPlaced(definition.id) > 0 || inventoryService.CountAll(definition.id) == 0) continue; // 빼서 보관함에 있을 때만 (방을 아직 안 지었으면 컴퓨터도 없음, M46-3)
                 Hint($"필수 오브젝트 {definition.displayName}이(가) 빠져 있어요", true);
                 return false;
             }
@@ -78,7 +78,7 @@ namespace APC.UI
 
         void Revert()
         {
-            var inventory = GameManager.Instance.Objects;
+            var inventory = inventoryService;
             for (var i = edits.Count - 1; i >= 0; i--)
             {
                 var edit = edits[i];
@@ -140,7 +140,7 @@ namespace APC.UI
         {
             var grid = siteGrid;
             if (grid == null || ids.Count == 0) return 0;
-            var inventory = GameManager.Instance.Objects;
+            var inventory = inventoryService;
             var definitions = new ObjectDefinition[ids.Count];
             var left = new int[ids.Count];
             for (var i = 0; i < ids.Count; i++)
@@ -202,7 +202,7 @@ namespace APC.UI
                 Destroy(go);
                 return null;
             }
-            GameManager.Instance.Objects?.Take(id);
+            inventoryService?.Take(id);
             return go;
         }
 
@@ -274,7 +274,7 @@ namespace APC.UI
             var area = open[0];
             foreach (var r in open) area = Rect.MinMaxRect(Mathf.Min(area.xMin, r.xMin), Mathf.Min(area.yMin, r.yMin), Mathf.Max(area.xMax, r.xMax), Mathf.Max(area.yMax, r.yMax));
 
-            var radius = GameManager.Instance.Database.Logistics.BeltWalkerRadius;
+            var radius = gameDatabase.Logistics.BeltWalkerRadius;
             var blockers = new List<Rect>();
             foreach (var placed in PlacedObject.All)
             {
@@ -294,7 +294,7 @@ namespace APC.UI
                 }
                 if (body.width > 0f && body.height > 0f) blockers.Add(Rect.MinMaxRect(body.xMin - radius, body.yMin - radius, body.xMax + radius, body.yMax + radius));
             }
-            foreach (var belt in ConveyorBelt.All) ConveyorBelt.BlockRects(belt.Points, radius, blockers);
+            foreach (var belt in ConveyorBelt.All) ConveyorBelt.BlockRects(belt.Points, belt.Width, radius, blockers);
 
             var nx = Mathf.CeilToInt(area.width / WalkStep);
             var nz = Mathf.CeilToInt(area.height / WalkStep);

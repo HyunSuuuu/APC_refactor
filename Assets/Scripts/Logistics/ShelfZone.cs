@@ -24,7 +24,7 @@ namespace APC.Logistics
         // 어디 서야 넣고 꺼내는지 바닥에 늘 보인다 (2026-12-14 사용자)
         void Start()
         {
-            var mark = FloorMarks.Create(transform);
+            var mark = FloorMarks.Create(transform, database.Logistics.BeltOverlayMaterial);
             mark.Add(new Rect(-Size * 0.5f, Size), MarkColor, 0.2f);
             mark.Apply();
         }

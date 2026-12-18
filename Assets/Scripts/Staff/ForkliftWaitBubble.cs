@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.Staff
 {
@@ -10,6 +11,7 @@ namespace APC.Staff
     /// </summary>
     public sealed class ForkliftWaitBubble : MonoBehaviour
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         static readonly string[] Dots = { "·", "··", "···" };
         const float DotSeconds = 0.4f; // 점 하나 늘어나는 간격 `임시`
 
@@ -17,9 +19,8 @@ namespace APC.Staff
         TMP_Text text;
         int dots = -1;
 
-        public static ForkliftWaitBubble Create(Transform owner)
+        public static ForkliftWaitBubble Create(Transform owner, Data.LogisticsConfig config) // R2-5: 설정을 인자로
         {
-            var config = Core.GameManager.Instance.Database.Logistics;
             var go = new GameObject("ForkliftWaitBubble", typeof(RectTransform), typeof(Canvas));
             go.transform.SetParent(owner, false);
             var canvas = go.GetComponent<Canvas>();
@@ -49,6 +50,7 @@ namespace APC.Staff
 
             go.SetActive(false);
             var view = go.AddComponent<ForkliftWaitBubble>();
+            Core.Spawn.Resolver?.Inject(view); // R2-5 주입 (Awake는 주입값을 안 씀)
             view.text = text;
             return view;
         }
@@ -73,7 +75,7 @@ namespace APC.Staff
         {
             if (cam == null) cam = Camera.main;
             var owner = transform.parent;
-            transform.position = owner.position + Vector3.up * Core.GameManager.Instance.Database.Logistics.ScanIndicatorHeight;
+            transform.position = owner.position + Vector3.up * database.Logistics.ScanIndicatorHeight;
             if (cam != null) transform.rotation = cam.transform.rotation;
             var n = (int)(Time.time / DotSeconds) % Dots.Length;
             if (n != dots) text.text = Dots[dots = n];

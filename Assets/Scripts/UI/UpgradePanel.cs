@@ -15,6 +15,11 @@ namespace APC.UI
     /// </summary>
     public sealed class UpgradePanel : MonoBehaviour
     {
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Core.Wallet wallet; // R2-5
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Site.ObjectInventory objectInventory; // R2-5
+        [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
         [Inject] APC.UI.ContractPopup contractPopup; // R2-5
         [System.Serializable]
         struct Row
@@ -49,18 +54,18 @@ namespace APC.UI
 
         void Start()
         {
-            var gm = GameManager.Instance;
-            gm.Wallet.Cash.Subscribe(_ => Refresh()).AddTo(this);
-            gm.Level.Level.Subscribe(_ => Refresh()).AddTo(this);
-            if (truckPage) gm.Upgrades.TrucksChanged.Subscribe(_ => Refresh()).AddTo(this);
-            if (truckPage) gm.Objects.Changed.Subscribe(_ => Refresh()).AddTo(this); // 지게차 줄 (M56-8)
+            var gm = gameManager;
+            wallet.Cash.Subscribe(_ => Refresh()).AddTo(this);
+            levelProgress.Level.Subscribe(_ => Refresh()).AddTo(this);
+            if (truckPage) playerUpgrades.TrucksChanged.Subscribe(_ => Refresh()).AddTo(this);
+            if (truckPage) objectInventory.Changed.Subscribe(_ => Refresh()).AddTo(this); // 지게차 줄 (M56-8)
         }
 
         void OnEnable() => Refresh();
 
         void Buy(PlayerUpgradeKind kind)
         {
-            if (!GameManager.Instance.Upgrades.TryBuy(kind)) return;
+            if (!playerUpgrades.TryBuy(kind)) return;
             var row = kind == PlayerUpgradeKind.MoveSpeed ? speedRow : carryRow;
             row.valueLabel.rectTransform.DOKill(true);
             row.valueLabel.rectTransform.DOPunchScale(Vector3.one * 0.15f, 0.3f, 6, 0.5f).SetUpdate(true).SetLink(gameObject);
@@ -69,21 +74,21 @@ namespace APC.UI
 
         void Refresh()
         {
-            var gm = GameManager.Instance;
-            if (gm == null || gm.Upgrades == null) return;
+            var gm = gameManager;
+            if (gm == null || playerUpgrades == null) return;
             if (truckPage)
             {
                 RefreshTrucks(gm);
                 return;
             }
             // 적재량 · 이동 속도 따로 (M33-2, 2026-12-01 — M32-1의 한 줄 합침을 되돌림)
-            Fill(carryRow, PlayerUpgradeKind.Carry, gm, gm.Upgrades.Capacity.ToString(), "개");
-            Fill(speedRow, PlayerUpgradeKind.MoveSpeed, gm, gm.Upgrades.MoveSpeed.ToString("0.0"), " m/s");
+            Fill(carryRow, PlayerUpgradeKind.Carry, gm, playerUpgrades.Capacity.ToString(), "개");
+            Fill(speedRow, PlayerUpgradeKind.MoveSpeed, gm, playerUpgrades.MoveSpeed.ToString("0.0"), " m/s");
         }
 
-        static void Fill(Row row, PlayerUpgradeKind kind, GameManager gm, string current, string unit)
+        void Fill(Row row, PlayerUpgradeKind kind, GameManager gm, string current, string unit)
         {
-            var upgrades = gm.Upgrades;
+            var upgrades = playerUpgrades;
             var name = upgrades.CurrentName(kind);
             if (!upgrades.TryGetNext(kind, out var next))
             {
@@ -95,7 +100,7 @@ namespace APC.UI
 
             var nextValue = kind == PlayerUpgradeKind.MoveSpeed ? next.value.ToString("0.0") : next.value.ToString("0");
             row.valueLabel.text = $"{name}  {current}{unit}  →  {next.name}  {nextValue}{unit}";
-            var locked = gm.Level.Level.CurrentValue < next.unlockLevel;
+            var locked = levelProgress.Level.CurrentValue < next.unlockLevel;
             row.buyLabel.text = locked ? $"Lv.{next.unlockLevel} 해금" : $"₩{next.cost:N0}";
             row.buyButton.interactable = upgrades.CanBuy(kind);
         }
@@ -107,7 +112,7 @@ namespace APC.UI
         {
             while (truckRows.Count < 3) truckRows.Add(MakeTruckRow(truckRows.Count));
             var phone = contractPopup != null && contractPopup.OpenedDesk == ContractPopup.Desk.Phone;
-            var u = gm.Upgrades;
+            var u = playerUpgrades;
             var config = gm.Database.Logistics;
             var brown = gm.Database.Companies[0];
             FillTruck(truckRows[0], gm, phone, "상차 트럭", u.LoadTrucks, u.LoadStage, Logistics.OutboundBay.All.Count, "상차장", u.LoadTrucksPerDock,
@@ -123,9 +128,9 @@ namespace APC.UI
         }
 
         // 지게차 (M56-8, 레벨디자인 v2 `트럭` 탭): 사면 주차 자리 오브젝트가 보관함으로 — 놓은 뒤 인사 책상 · 열쇠 HUD에서 알바에게 장착
-        static void FillForklift(TruckRow row, GameManager gm)
+        void FillForklift(TruckRow row, GameManager gm)
         {
-            var inventory = gm.Objects;
+            var inventory = objectInventory;
             var definition = gm.Database.Objects.Get(ForkliftId);
             if (definition == null) return;
             var block = inventory.CanBuy(ForkliftId);
@@ -144,7 +149,7 @@ namespace APC.UI
         /// <summary>지게차 주차 자리 오브젝트 id (카탈로그).</summary>
         public const string ForkliftId = "Forklift";
 
-        static void FillTruck(TruckRow row, GameManager gm, bool phone, string title, int count, int stage, int docks, string dock, int perDock,
+        void FillTruck(TruckRow row, GameManager gm, bool phone, string title, int count, int stage, int docks, string dock, int perDock,
             bool full, bool levelMax, int cost, bool canBuy, System.Func<int, string> effect, bool hasNext, Data.PlayerUpgradeStep next, bool canUpgrade)
         {
             row.name.text = title;
@@ -164,7 +169,7 @@ namespace APC.UI
                 row.upgrade.buyButton.interactable = false;
                 return;
             }
-            var locked = gm.Level.Level.CurrentValue < next.unlockLevel;
+            var locked = levelProgress.Level.CurrentValue < next.unlockLevel;
             row.upgrade.buyLabel.text = locked ? $"Lv.{next.unlockLevel} 해금" : count == 0 ? "트럭 먼저" : $"강화 ₩{next.cost:N0}";
             row.upgrade.buyButton.interactable = canUpgrade;
         }
@@ -172,10 +177,10 @@ namespace APC.UI
         void BuyTruck(int index, bool upgrade)
         {
             var row = truckRows[index];
-            var upgrades = GameManager.Instance.Upgrades;
+            var upgrades = playerUpgrades;
             var done = index switch
             {
-                2 => GameManager.Instance.Objects.Buy(ForkliftId),
+                2 => objectInventory.Buy(ForkliftId),
                 1 => upgrade ? upgrades.TryUpgradeUnloadTrucks() : upgrades.TryBuyUnloadTruck(),
                 _ => upgrade ? upgrades.TryUpgradeLoadTrucks() : upgrades.TryBuyLoadTruck(),
             };

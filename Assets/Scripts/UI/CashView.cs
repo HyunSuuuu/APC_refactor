@@ -3,6 +3,7 @@ using DG.Tweening;
 using R3;
 using TMPro;
 using UnityEngine;
+using VContainer;
 
 namespace APC.UI
 {
@@ -12,6 +13,7 @@ namespace APC.UI
     /// </summary>
     public sealed class CashView : MonoBehaviour
     {
+        [Inject] APC.Core.Wallet playerWallet; // R2-5
         [SerializeField] TMP_Text label;
         [SerializeField, Tooltip("현금이 오를 때 튀는 대상")] RectTransform punchTarget;
         [SerializeField, Tooltip("저금통 줄 (없어도 됨)")] TMP_Text piggyLabel;
@@ -22,7 +24,7 @@ namespace APC.UI
 
         void Start()
         {
-            var wallet = GameManager.Instance.Wallet;
+            var wallet = playerWallet;
             cash.Bind(this, label, v => v.ToString("N0"), punchTarget);
             wallet.Cash.Subscribe(cash.CountTo).AddTo(this);
 

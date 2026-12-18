@@ -2,6 +2,7 @@ using APC.Interaction;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -11,13 +12,13 @@ namespace APC.Logistics
     /// </summary>
     public sealed class ScanIndicator : MonoBehaviour
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         Image fill;
         Transform target;
         Camera cam;
 
-        public static ScanIndicator Create(Transform owner)
+        public static ScanIndicator Create(Transform owner, Data.LogisticsConfig config) // R2-5: 설정을 인자로
         {
-            var config = Core.GameManager.Instance.Database.Logistics;
             var go = new GameObject("ScanIndicator", typeof(RectTransform), typeof(Canvas));
             go.transform.SetParent(owner, false);
             var canvas = go.GetComponent<Canvas>();
@@ -27,6 +28,7 @@ namespace APC.Logistics
             rect.sizeDelta = new Vector2(200f, 200f);
             rect.localScale = Vector3.one * 0.018f;
             var view = go.AddComponent<ScanIndicator>();
+            Core.Spawn.Resolver?.Inject(view); // R2-5 주입 (Awake는 주입값을 안 씀)
 
             // 말풍선 (게이지 위)
             var bubble = AddImage("Bubble", rect, new Vector2(0f, 62f), new Vector2(150f, 52f), Color.white, config.ScanBubbleSprite);
@@ -92,7 +94,7 @@ namespace APC.Logistics
         void Place()
         {
             if (cam == null) cam = Camera.main;
-            transform.position = target.position + Vector3.up * Core.GameManager.Instance.Database.Logistics.ScanIndicatorHeight;
+            transform.position = target.position + Vector3.up * database.Logistics.ScanIndicatorHeight;
             if (cam != null) transform.rotation = cam.transform.rotation;
         }
     }

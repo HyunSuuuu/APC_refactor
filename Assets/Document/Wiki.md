@@ -230,7 +230,7 @@ void OnDestroy() { if (Instance == this) Instance = null; }
 
 - `static` 필드는 반드시 `ResetStatics`로 비운다 (에디터에서 Play를 반복해도 이전 값이 남지 않게).
 
-- `GameManager`는 `[DefaultExecutionOrder(-1000)]`이라 다른 스크립트의 `Awake`보다 먼저 준비된다. 그래서 다른 스크립트는 `Awake`에서도 `GameManager.Instance`를 쓸 수 있다.
+- `GameManager`는 `[DefaultExecutionOrder(-1000)]`이라 다른 스크립트의 `Awake`보다 먼저 준비된다. 주입은 그보다 먼저(스코프 −5000)라 다른 스크립트는 `Awake`에서도 주입받은 `gameManager`를 쓸 수 있다(R2-5).
 
 
 
@@ -262,7 +262,7 @@ void OnDestroy() { if (Instance == this) Instance = null; }
 
 
 
-수치는 코드에 쓰지 않고 config에서 읽는다: `GameManager.Instance.Database.<테이블>.<값>`.
+수치는 코드에 쓰지 않고 config에서 읽는다: 주입받은 `GameDatabase`의 `database.<테이블>.<값>` (R2-5, 옛 `GameManager.Instance.Database`).
 
 보통 `Start`에서 한 번 읽는다. 카메라처럼 Play 중 수정을 바로 보고 싶은 값은 매 프레임 읽는다.
 
@@ -584,13 +584,13 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 [Core/GameManager.cs](../Scripts/Core/GameManager.cs)
 
-- **역할**: 게임 상태와 `Time.timeScale`을 한곳에서 관리하고, `GameDatabase` · `Wallet` · `LevelProgress` · `Objects`(오브젝트 보관함 `ObjectInventory`, M31-3 — 목록이 비면 null)를 다른 스크립트에 제공한다.
+- **역할**: 게임 상태와 `Time.timeScale`을 한곳에서 관리하고, `GameDatabase` · `Wallet` · `LevelProgress` · `Objects`(오브젝트 보관함 `ObjectInventory`, M31-3 — 목록이 비면 null)를 다른 스크립트에 제공한다. **바뀜 (R2-5)**: `Instance`와 다리 속성(`Wallet` · `Level` · `Upgrades` · `Objects`) 삭제 — 상태 서비스는 각자 `[Inject]`로 받는다. 광고 재생 중 멈춤은 `AdService.ShowStarted` · `ShowEnded`를 받아 `OpenPopup` · `ClosePopup`.
 
 - **동작**: `Awake`에서 `GameDatabase.Validate`로 빠진 참조가 없는지 확인하고, 있으면 오류를 띄우고 꺼진다. 팝업 · 연출은 열린 **개수를 세므로** `OpenPopup`/`ClosePopup`, `BeginCutscene`/`EndCutscene`은 반드시 짝으로 부른다. 상태 우선순위는 Popup > Paused > Cutscene > Playing이고, Popup · Paused면 timeScale 0, 아니면 배속 값이다. **바뀜 (2026-12-14 사용자)**: `OpenPopup(stopTime: false)` · `ClosePopup(stopTime: false)` = 상태는 Popup(이동 · 상호작용 막힘)이지만 시간은 멈추지 않음 — `freezeCount`(stopTime true 팝업 수)가 0이면 배속. 쓰는 곳: `ContractPopup`(컴퓨터 창 3개) · `TutorialGuide.Spotlight`(강조 줌인). 열고 닫을 때 같은 stopTime으로 짝.
 
-- **연결**: 거의 모든 스크립트가 `GameManager.Instance`로 접근한다.
+- **연결**: 거의 모든 스크립트가 `[Inject] GameManager`로 받는다(`GameLifetimeScope`가 `Construct`로 상태 서비스 · `AdService`를 넘김).
 
-- **주의**: 실행 순서 −1000. 씬에 하나만 둔다.
+- **주의**: 실행 순서 −1000. 씬에 하나만 둔다(두 개 검사는 R2-5에서 삭제 — 등록은 처음 찾은 것).
 
 
 
@@ -1176,7 +1176,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 - **역할**: 시설에 쌓인 화물 목록 + 배치 연출 (MonoBehaviour 아님). `SharedStorage`와 `Shelf`가 쓴다.
 
-- **동작**: `Add`는 포물선으로 자기 칸에 착지, `RemoveAt`은 뒤 화물들을 앞 칸으로 당긴다. 칸 위치는 생성자에 넘긴 함수가 정한다.
+- **동작**: `Add`는 포물선으로 자기 칸에 착지, `RemoveAt`은 뒤 화물들을 앞 칸으로 당긴다. 칸 위치는 생성자에 넘긴 함수가 정한다. 튀는 높이 · 비행 시간 설정(`CarryConfig`)도 생성자의 함수로 쓸 때 읽는다(R2-5 — 일반 클래스라 주입을 못 받음, 옛 `GameManager.Instance`). `TruckPickupZone`(황금 상자)도 쓴다.
 - **VisibleMax** (2026-12-13): 0보다 크면 그 순번부터 모델(`Cargo.Visual`)을 숨긴다 — 날아와 앉을 때 숨기고, 앞이 빠져 당겨지면 다시 켬. 빼낸 상자 · 풀로 돌아간 상자는 켬. 개수 · 집기는 그대로. 분류 테이블(`SharedStorage` Scan)이 `LogisticsConfig.ScanTableVisibleMax`(30)로 켠다 — 테이블 오른쪽 빈 판(`Pile` (0.49, 0.73, −0.03))에 1 × 1 한 줄 탑.
 
 

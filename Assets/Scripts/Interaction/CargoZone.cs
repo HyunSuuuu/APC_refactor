@@ -2,6 +2,7 @@ using APC.Logistics;
 using APC.UI;
 using TMPro;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Interaction
 {
@@ -13,6 +14,7 @@ namespace APC.Interaction
     /// </summary>
     public abstract class CargoZone : InteractionZone
     {
+        [Inject] protected APC.Data.GameDatabase database; // R2-5 (하위 Zone도 씀 — 같은 이름 주입 필드가 둘이면 VContainer 오류)
         const float NoticeInterval = 1.5f;
 
         float lastNotice = -99f;
@@ -98,7 +100,7 @@ namespace APC.Interaction
         {
             if (who.RestrictToTarget || Time.time - lastNotice < NoticeInterval) return; // RestrictToTarget = 알바
             lastNotice = Time.time;
-            FloatingNotice.Show(template, position, text);
+            FloatingNotice.Show(template, position, text, database.Carry.NoticeMaterial);
         }
 
         /// <summary>'넣을 수 없음' 그림 (candoit). 플레이어만, 존마다 1.5초에 한 번.</summary>
@@ -106,7 +108,7 @@ namespace APC.Interaction
         {
             if (who.RestrictToTarget || Time.time - lastNotice < NoticeInterval) return;
             lastNotice = Time.time;
-            var carry = Core.GameManager.Instance.Database.Carry;
+            var carry = database.Carry;
             FloatingNotice.ShowIcon(carry.CannotDropIcon, position, carry.CannotDropIconSize);
         }
 

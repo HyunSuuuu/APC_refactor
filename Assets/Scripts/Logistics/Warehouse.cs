@@ -11,6 +11,7 @@ namespace APC.Logistics
     /// <summary>창고 전체의 선반 목록과 재고 집계. 씬에 하나 둔다.</summary>
     public sealed class Warehouse : MonoBehaviour
     {
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Orders.OrderService orderService; // R2-5
         readonly List<Shelf> shelves = new();
 
@@ -54,11 +55,11 @@ namespace APC.Logistics
         public Shelf SetupShelf(ShelfSlot slot, Shelf shelf)
         {
             shelf.name = $"Shelf_{slot.Item.Id}";
-            shelf.Setup(slot.Item, slot.Capacity > 0 ? slot.Capacity : GameManager.Instance.Database.Logistics.ShelfCapacity);
+            shelf.Setup(slot.Item, slot.Capacity > 0 ? slot.Capacity : database.Logistics.ShelfCapacity);
             slot.Occupant = shelf;
             shelves.Add(shelf);
             // 멈춘 시간에도 팝: 배치 화면(게임 멈춤)에서 꺼낸 선반이 크기 0에 머물러 안 보였다 (2026-12-01)
-            FacilityPop.Play(shelf.transform).SetUpdate(true);
+            FacilityPop.Play(shelf.transform, database.Logistics.FacilityPopDuration).SetUpdate(true);
             return shelf;
         }
 
@@ -122,9 +123,9 @@ namespace APC.Logistics
         }
 
         /// <summary>D 가구(대형) 품목인가 (CompanyDefinition.IsLarge, GDD 5.1).</summary>
-        public static bool IsLarge(ItemDefinition item)
+        public bool IsLarge(ItemDefinition item)
         {
-            var company = item != null && GameManager.Instance != null ? GameManager.Instance.Database.GetCompanyOf(item) : null;
+            var company = item != null ? database.GetCompanyOf(item) : null;
             return company != null && company.IsLarge;
         }
 
@@ -135,7 +136,7 @@ namespace APC.Logistics
         public static bool LargeOpen(Warehouse warehouse) // R2-5: 옛 정적 속성 — 창고를 인자로
         {
             if (warehouse == null) return false;
-            foreach (var company in GameManager.Instance.Database.Companies)
+            foreach (var company in warehouse.database.Companies)
             {
                 if (company == null || !company.IsLarge || company.Items.Count == 0) continue;
                 var item = company.Items[0];

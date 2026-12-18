@@ -15,6 +15,8 @@ namespace APC.Site
     /// </summary>
     public sealed class SiteWalls : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         static readonly Vector2Int[] Directions = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
 
@@ -120,7 +122,7 @@ namespace APC.Site
             root.SetParent(transform, false);
 
             var grid = siteGrid;
-            var cellSize = GameManager.Instance.Database.Site.CellSize;
+            var cellSize = database.Site.CellSize;
             var half = cellSize * 0.5f;
             var corners = new Dictionary<Vector2Int, (Vector3 position, Quaternion yaw)>(); // 볼록 모서리 (두 변이 같은 자리를 줌)
             var backCorners = new HashSet<Vector2Int>(); // 북 · 서쪽 변(트럭 쪽 빈 변 포함)의 양 끝 — 이 자리 모서리는 컷아웃 제외
@@ -185,7 +187,7 @@ namespace APC.Site
 
             pieceBounds.Clear();
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>()) pieceBounds.Add(r.bounds);
-            var fadeConfig = GameManager.Instance.Database.WallFade;
+            var fadeConfig = database.WallFade;
             if (fadeConfig == null || !fadeConfig.Enabled) Merge();
         }
 
@@ -469,7 +471,7 @@ namespace APC.Site
         /// 모듈 local 쪽 변 바로 바깥 칸이 모두 닫혔는가 (바깥 벽이 그 변 전체에 선다). 여러 칸 방(사무실 3 × 1, M52-2)은 변에 닿은 칸 모두 —
         /// 일부만 열리면 바깥 벽이 변 일부에만 서서 방 벽을 끄면 구멍이 나 방 벽을 남긴다.
         /// </summary>
-        static bool IsOuterSide(SiteGrid grid, SiteModule module, Vector3 local)
+        bool IsOuterSide(SiteGrid grid, SiteModule module, Vector3 local)
         {
             var d = module.transform.TransformDirection(local);
             var rect = grid.Footprint(module);
@@ -481,8 +483,8 @@ namespace APC.Site
             return true;
         }
 
-        static Vector2Int SideNeighbor(SiteGrid grid, Vector2Int cell, Vector3 direction)
-            => grid.WorldToCell(grid.CellCenter(cell) + direction * GameManager.Instance.Database.Site.CellSize);
+        Vector2Int SideNeighbor(SiteGrid grid, Vector2Int cell, Vector3 direction)
+            => grid.WorldToCell(grid.CellCenter(cell) + direction * database.Site.CellSize);
 
         const float OfficeShift = 1f; // 바닥 타일 한 줄 (m) — 방이 바깥 벽까지 늘어나며 더 보이는 줄 수 (벽 안쪽 면 4.3 → 바깥 벽 안쪽 면 5.65m)
         readonly Dictionary<Transform, (Vector3 position, Vector3 scale)> officeBase = new(); // 옮기기 전 자리 — ShowOfficeWalls가 컷이 바뀔 때마다 불려 누적되지 않게
@@ -662,7 +664,7 @@ namespace APC.Site
         void LateUpdate()
         {
             UpdateOfficeWalls(false);
-            var config = GameManager.Instance != null ? GameManager.Instance.Database.WallFade : null;
+            var config = gameManager != null ? database.WallFade : null;
             var on = config != null && config.Enabled;
             if (!on && fadesSettled) return; // 반투명이 꺼져 있고 되돌릴 것도 없다 (최적화 2차 4.6)
             var cam = Camera.main;

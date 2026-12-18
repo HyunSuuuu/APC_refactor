@@ -17,6 +17,8 @@ namespace APC.Characters
     [RequireComponent(typeof(CharacterController))]
     public sealed class PlayerMover : MonoBehaviour
     {
+        [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         const float GroundedVelocity = -2f;
 
@@ -50,8 +52,8 @@ namespace APC.Characters
 
         void Start()
         {
-            config = GameManager.Instance.Database.Player;
-            upgrades = GameManager.Instance.Upgrades;
+            config = database.Player;
+            upgrades = playerUpgrades;
         }
 
         void Update()

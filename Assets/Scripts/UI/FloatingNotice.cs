@@ -12,13 +12,12 @@ namespace APC.UI
     {
         static readonly Color NoticeColor = new(1f, 0.3f, 0.25f);
 
-        public static void Show(TMP_Text template, Vector3 position, string text)
+        public static void Show(TMP_Text template, Vector3 position, string text, Material overlay) // R2-5: 재질(CarryConfig.NoticeMaterial)을 인자로
         {
             if (template == null) return;
             var label = Core.Spawn.Instantiate(template, position, template.transform.rotation);
             label.enabled = true; // 원본(용량 글자)이 줌아웃으로 꺼져 있어도 알림은 보인다
             // 건물 · 지붕에 가리지 않게 Overlay 재질로 (아틀라스가 다르면 글자가 깨지니 같은 폰트일 때만)
-            var overlay = Core.GameManager.Instance != null ? Core.GameManager.Instance.Database.Carry.NoticeMaterial : null;
             if (overlay != null && overlay.mainTexture == label.fontSharedMaterial.mainTexture) label.fontSharedMaterial = overlay;
             label.text = text;
             label.color = NoticeColor;

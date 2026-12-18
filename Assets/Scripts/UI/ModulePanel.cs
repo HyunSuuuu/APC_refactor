@@ -23,17 +23,21 @@ namespace APC.UI
     /// </summary>
     public sealed partial class ModulePanel : MonoBehaviour
     {
+        [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Core.Wallet wallet; // R2-5
+        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] Core.GameSave save; // R2-5
         // 칸 지도 범위 = 마지막 장까지 열리는 칸 (M28-2, 5 × 5 — 오른쪽 · 아래로 넓어져 행 1 ~ 5, M52-4). 장이 없으면 옛 6 × 4 (보관함은 독립 패널)
-        static RectInt SiteRect
+        RectInt SiteRect
         {
             get
             {
-                var gm = GameManager.Instance != null ? GameManager.Instance : FindFirstObjectByType<GameManager>(FindObjectsInactive.Include);
-                var site = gm != null && gm.Database != null ? gm.Database.Site : null;
+                var db = database != null ? database : FindFirstObjectByType<GameManager>(FindObjectsInactive.Include) is { } gm ? gm.Database : null; // 주입 전(편집 화면)은 씬의 GameManager에서
+                var site = db != null ? db.Site : null;
                 return site != null && site.Stages.Count > 0 ? site.StageBounds(site.Stages.Count) : new RectInt(1, 1, 6, 4);
             }
         }
@@ -41,7 +45,7 @@ namespace APC.UI
         int Columns => SiteRect.xMax - 1;
         int MinRow => SiteRect.yMin;
         int MaxRow => SiteRect.yMax - 1;
-        bool HasShop => siteExpansion != null && GameManager.Instance.Database.Site.Stages.Count > 0;
+        bool HasShop => siteExpansion != null && database.Site.Stages.Count > 0;
 
         [SerializeField, Tooltip("칸 템플릿 (꺼진 채). 위치 = (1,1) 칸")] ModuleCell cellTemplate;
         [SerializeField, Tooltip("칸 간격 (px)")] Vector2 cellStep = new(210f, 160f);
@@ -358,7 +362,7 @@ namespace APC.UI
             var belts = new List<ConveyorBelt>();
             var junctions = new List<BeltJunction>();
             ConveyorBelt.CollectRemoval(BeltsOnMoved(), belts, junctions);
-            GameManager.Instance.Wallet.Add(ConveyorBelt.Remove(belts, junctions, 1f));
+            wallet.Add(ConveyorBelt.Remove(belts, junctions, 1f));
 
             foreach (var module in stagedReturn)
             {
@@ -433,7 +437,7 @@ namespace APC.UI
             if (!HasShop || module == null || module.Kind == SiteModule.ModuleKind.Empty) return false;
             var grid = siteGrid;
             var id = grid != null ? grid.IdOf(module) : null;
-            if (string.IsNullOrEmpty(id) || !GameManager.Instance.Database.Site.TryGetPlacement(id, out var placement)) return false;
+            if (string.IsNullOrEmpty(id) || !database.Site.TryGetPlacement(id, out var placement)) return false;
             return !placement.isStartArea && !placement.IsLinked && (module.Kind != SiteModule.ModuleKind.Fixed || IsLot(module));
         }
 
@@ -652,7 +656,7 @@ namespace APC.UI
                 selectedInventory = null;
             }
             RenderMarks();
-            RenderPanels(siteGrid, GameManager.Instance.Database.Site);
+            RenderPanels(siteGrid, database.Site);
         }
 
         /// <summary>[취소]: 고르기 해제.</summary>
@@ -673,7 +677,7 @@ namespace APC.UI
             if (selected is not { } cell) return;
             if (placing.TryGetValue(cell, out var pending))
             {
-                if (!GameManager.Instance.Database.Site.TryGetPlacement(pending.id, out var placement)) return;
+                if (!database.Site.TryGetPlacement(pending.id, out var placement)) return;
                 if (TryQuarterTurn(cell, pending.yaw, placement.module, out var next, out var clockwise))
                 {
                     placing[cell] = (pending.id, next);
@@ -786,7 +790,7 @@ namespace APC.UI
         bool TryFitNew(string id, Vector2Int cell, out int yaw)
         {
             yaw = 0;
-            if (!GameManager.Instance.Database.Site.TryGetPlacement(id, out var placement) || placement.module == null) return false;
+            if (!database.Site.TryGetPlacement(id, out var placement) || placement.module == null) return false;
             return TryFitPlacing(id, placement.rotation, cell, out yaw);
         }
 
@@ -794,7 +798,7 @@ namespace APC.UI
         bool TryFitPlacing(string id, int currentYaw, Vector2Int cell, out int yaw)
         {
             yaw = currentYaw;
-            if (!GameManager.Instance.Database.Site.TryGetPlacement(id, out var placement) || placement.module == null) return false;
+            if (!database.Site.TryGetPlacement(id, out var placement) || placement.module == null) return false;
             if (!IsLot(placement.module) && !IsRoom(placement.module)) return true;
             for (var step = 0; step < 4; step++)
             {
@@ -849,7 +853,7 @@ namespace APC.UI
         {
             foreach (var pair in placing)
             {
-                if (GameManager.Instance.Database.Site.TryGetPlacement(pair.Value.id, out var placement) && IsRoom(placement.module) && !Fits(placement.module, pair.Key, pair.Value.yaw)) return pair.Key;
+                if (database.Site.TryGetPlacement(pair.Value.id, out var placement) && IsRoom(placement.module) && !Fits(placement.module, pair.Key, pair.Value.yaw)) return pair.Key;
             }
             foreach (var pair in staged)
             {
@@ -982,7 +986,7 @@ namespace APC.UI
         void EnsureCells()
         {
             if (cells.Count > 0) return;
-            var layout = GameManager.Instance.Database.Site;
+            var layout = database.Site;
             foreach (var placement in layout.Modules)
             {
                 foreach (var cell in Data.SiteLayout.GetCells(placement))
@@ -1006,7 +1010,7 @@ namespace APC.UI
         void Render()
         {
             var grid = siteGrid;
-            var layout = GameManager.Instance.Database.Site;
+            var layout = database.Site;
             GetVisibleBounds(out var minCol, out var maxCol, out var minRow, out var maxRow);
             var barThickness = Mathf.Max(truckBarThickness, Mathf.Round(gridSize.x * 0.06f));
             foreach (var pair in cells)
@@ -1120,14 +1124,14 @@ namespace APC.UI
         /// <summary>보관함 · 놓을 예정 구역 색: 하차 · 상차 = 하차 색, 그 밖 = 보관 색 (id).</summary>
         Color NewColor(string id)
         {
-            var layout = GameManager.Instance.Database.Site;
+            var layout = database.Site;
             return layout.TryGetPlacement(id, out var placement) && IsLot(placement.module) ? inboundColor : StoreColor(id);
         }
 
         /// <summary>그 칸의 빈 공간이 열리는 장 (배치 `stage`).</summary>
         int StageOf(Vector2Int cell)
         {
-            foreach (var placement in GameManager.Instance.Database.Site.Modules)
+            foreach (var placement in database.Site.Modules)
             {
                 if (placement.stage > 1 && Data.SiteLayout.GetCells(placement).Contains(cell)) return placement.stage;
             }
@@ -1141,7 +1145,7 @@ namespace APC.UI
         {
             if (!cellPlacement.TryGetValue(cell, out var placement)) return "잠김";
             if (layout.TryGetPlacement(layout.GetUnlockRoot(placement.id), out var root)) placement = root;
-            var level = GameManager.Instance != null && GameManager.Instance.Level != null ? GameManager.Instance.Level.Level.CurrentValue : 1;
+            var level = gameManager != null && levelProgress != null ? levelProgress.Level.CurrentValue : 1;
             if (level < placement.unlockLevel) return $"{placement.unlockLevel}레벨 해금";
             return $"₩{placement.cost:N0} 해금";
         }
