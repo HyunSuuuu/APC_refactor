@@ -15,6 +15,7 @@ namespace APC.Visuals
     [RequireComponent(typeof(ParticleSystem))]
     public sealed class Footprints : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Staff.StaffWorker> staffWorkers; // R3-1
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         const float Lift = 0.15f; // 바닥 타일 윗면(0.117) · 블롭 그림자(0.14) 위
 
@@ -44,7 +45,7 @@ namespace APC.Visuals
                 return;
             }
             if (player != null) Walk(player.transform, true);
-            var workers = StaffWorker.All;
+            var workers = staffWorkers;
             foreach (var worker in workers) Walk(worker.transform, !worker.Riding && !worker.Dragged);
             if (steps.Count > workers.Count + 1) steps.Clear(); // 퇴근 · 퇴사한 알바 — 남은 사람은 반 걸음만 늦어진다
         }

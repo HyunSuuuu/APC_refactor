@@ -11,6 +11,7 @@ namespace APC.Logistics
     /// <summary>창고 전체의 선반 목록과 재고 집계. 씬에 하나 둔다.</summary>
     public sealed class Warehouse : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Orders.OrderService orderService; // R2-5
@@ -119,7 +120,7 @@ namespace APC.Logistics
             {
                 if (shelf.Item == item) stock += shelf.Count.CurrentValue;
             }
-            foreach (var storage in SharedStorage.All) stock += storage.CountOf(item);
+            foreach (var storage in sharedStorages) stock += storage.CountOf(item);
             return stock;
         }
 
@@ -141,7 +142,7 @@ namespace APC.Logistics
             {
                 if (company == null || !company.IsLarge || company.Items.Count == 0) continue;
                 var item = company.Items[0];
-                if (warehouse.HasShelf(item) && SharedStorage.HasSorted(item)) return true;
+                if (warehouse.HasShelf(item) && SharedStorage.HasSorted(warehouse.sharedStorages, item)) return true;
             }
             return false;
         }

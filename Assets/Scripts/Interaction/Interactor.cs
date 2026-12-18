@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using APC.Logistics;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Interaction
 {
@@ -10,6 +11,7 @@ namespace APC.Interaction
     /// </summary>
     public sealed class Interactor : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // R3-1
         // 이 속도(m/s) 이하면 가만히 있는 것으로 본다. 이동 방식(조이스틱·네비메시)과 무관하게 위치 변화로 판단한다.
         const float StillSpeed = 0.05f;
 
@@ -170,7 +172,7 @@ namespace APC.Interaction
             stillTime = moved.magnitude / deltaTime <= StillSpeed ? stillTime + deltaTime : 0f;
 
             // 존이 겹친 곳에 선 알바는 자기 목표 존을 먼저 — 이웃 선반 존에 잡혀 영영 못 내려놓았다 (2026-12-02)
-            SetZone(RestrictToTarget && Target != null && Target.isActiveAndEnabled && Target.Contains(position) ? Target : InteractionZone.FindAt(position));
+            SetZone(RestrictToTarget && Target != null && Target.isActiveAndEnabled && Target.Contains(position) ? Target : InteractionZone.FindAt(interactionZones, position));
 
             if (zone == null || IsBlockedHere || !(zone.TicksWhileMoving || (zone.WaitsForReadyDelay ? IsReady : IsStill)))
             {

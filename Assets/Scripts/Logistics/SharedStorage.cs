@@ -33,6 +33,8 @@ namespace APC.Logistics
     /// </summary>
     public sealed class SharedStorage : MonoBehaviour, IBeltStart, IBeltEnd, IOverflowStorage
     {
+        APC.Core.Registration<SharedStorage> registration; // 켜진 동안 Registry<SharedStorage>에 (R3-1, 옛 정적 목록)
+        [Inject] void BindRegistry(APC.Core.Registry<SharedStorage> registry) => registration.Bind(registry, this);
         [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
@@ -51,7 +53,6 @@ namespace APC.Logistics
 
         Cargo onBench; // 작업대 판 위에서 분류를 기다리는 상자 (더미 목록에는 남아 있음)
 
-        static readonly List<SharedStorage> Registered = new();
 
         readonly ReactiveProperty<int> count = new(0);
         CargoPile pile;
@@ -61,8 +62,6 @@ namespace APC.Logistics
         readonly Dictionary<ItemDefinition, int> plannedBoxes = new();
         static readonly Dictionary<ItemDefinition, int> SkipScratch = new(); // 메인 스레드 · 재진입 없음
 
-        /// <summary>붙어 있는 모든 공용 보관소 (재고 집계용). 모듈 안에 있으므로 스스로 등록한다.</summary>
-        public static List<SharedStorage> All => Registered; // 읽기만 한다 — 구체 타입은 foreach 박싱 방지 (2026-11-26)
 
         public ReadOnlyReactiveProperty<int> Count => count;
         public int Capacity => capacity;
@@ -79,8 +78,6 @@ namespace APC.Logistics
         /// <summary>넣을 수 있는 최대 — 하차 팔레트(Pallet)는 정량 × `ShelfOverfillRatio`(1.5, 선반과 같음 · 2026-12-12 사용자), 그 밖은 정량. 고장(용량 0)이면 0.</summary>
         public int Limit => kind == StorageKind.Pallet ? Mathf.FloorToInt(capacity * database.Logistics.ShelfOverfillRatio) : capacity;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Registered.Clear();
 
         // 보라(D)도 일반 상자와 같은 격자 (2026-12-09 큰 상자 삭제 — 옛 M38-2 절반 크기 · 한 줄 쌓기 없앰)
         void Awake()
@@ -127,9 +124,9 @@ namespace APC.Logistics
             CargoGizmos.DrawSlots(pileRoot != null ? pileRoot : transform, layout.GetLocalPosition, n, new Color(1f, 0.8f, 0.2f), CargoGizmos.BoxSize);
         }
 
-        void OnEnable() => Registered.Add(this);
+        void OnEnable() => registration.Enable(this);
 
-        void OnDisable() => Registered.Remove(this);
+        void OnDisable() => registration.Disable(this);
 
         /// <summary>쌓인 상자를 모두 없앤다 (팔레트를 배치에서 빼고 [적용], M31-5 — 남은 상자는 삭제).</summary>
         public void ClearCargo()
@@ -289,7 +286,7 @@ namespace APC.Logistics
             for (var i = pile.Count - 1; i >= 0 && total < max; i--)
             {
                 var item = pile.Items[i].Item;
-                if (pile.Items[i].State != CargoState.Normal || (pile.Items[i].Unsorted && (kind != StorageKind.Pallet || HasSortTable))) continue; // 분류 전 상자는 분류해야 집는다 — 분류 테이블이 없으면 하차 칸에서 바로 (M45-3)
+                if (pile.Items[i].State != CargoState.Normal || (pile.Items[i].Unsorted && (kind != StorageKind.Pallet || HasSortTable(Storages)))) continue; // 분류 전 상자는 분류해야 집는다 — 분류 테이블이 없으면 하차 칸에서 바로 (M45-3)
                 if (SkipPlanned(item)) continue; // 다른 분류 알바가 이미 계획한 상자
                 plan.TryGetValue(item, out var taken);
                 if (ShelfAllowance(item) - taken <= 0) continue;
@@ -307,7 +304,7 @@ namespace APC.Logistics
             {
                 var candidate = pile.Items[i];
                 // 알바가 집으러 오는 중인 상자는 다른 알바만 건너뛴다 — 플레이어까지 막아 선반에 자리가 있는데 '선반 가득'이 떴음 (2026-12-12 사용자)
-                if (candidate.State == CargoState.Normal && (!candidate.Unsorted || !HasSortTable) && (who == null || who.RestrictToTarget) && SkipPlanned(candidate.Item)) continue;
+                if (candidate.State == CargoState.Normal && (!candidate.Unsorted || !HasSortTable(Storages)) && (who == null || who.RestrictToTarget) && SkipPlanned(candidate.Item)) continue;
                 if (!CanGive(candidate, who, at)) continue;
                 if (Time.time >= candidate.LandedAt) return i;
                 if (flying < 0) flying = i;
@@ -365,17 +362,17 @@ namespace APC.Logistics
         }
 
         /// <summary>분류 테이블(임시 보관함)이 놓였나 (M45-3, M54-1 분류 작업대). 없으면(Lv.1 · 작업대 전) 운반 알바가 하차 칸 → 선반 바로.</summary>
-        public static bool HasSortTable
+        public static bool HasSortTable(Core.Registry<SharedStorage> all) // R3-1: 목록을 인자로
         {
-            get
+            foreach (var storage in all ?? None)
             {
-                foreach (var storage in Registered)
-                {
-                    if (storage.kind == StorageKind.Scan) return true;
-                }
-                return false;
+                if (storage.kind == StorageKind.Scan) return true;
             }
+            return false;
         }
+
+        static readonly Core.Registry<SharedStorage> None = new(); // 컨테이너 없는 씬 = 빈 목록
+        Core.Registry<SharedStorage> Storages => registration.Registry ?? None;
 
         /// <summary>분류할 수 있는가: 제 색에 남은 빈자리가 있는 분류 전 상자가 하나라도 있다 (M45-2).</summary>
         public bool CanScan => NextSortable() >= 0;
@@ -404,11 +401,11 @@ namespace APC.Logistics
         /// 새 지역 조건 (M45-5): 지역이 열렸고(회사 해금 레벨) · 그 색 선반 · 그 색 상차 칸(`OutboundBay.HasBayFor`, 2026-12-11)이 있고 · 분류 모듈이 있어야. 첫 지역(갈색, 해금 Lv.1)만 분류 모듈 없이.
         /// 들어올 색이 하나도 없으면 첫 회사 색.
         /// </summary>
-        public static ItemDefinition PickInboundItem(Warehouse warehouse, GameDatabase database, int level) // R2-5: 창고 · 설정 · 레벨을 인자로
+        public static ItemDefinition PickInboundItem(Core.Registry<SharedStorage> storages, Core.Registry<OutboundBay> bays, Warehouse warehouse, GameDatabase database, int level) // R2-5: 창고 · 설정 · 레벨을 인자로, R3-1: 목록도
         {
             CollectScanColors(ScanColors, warehouse, database);
-            var sorting = HasSortTable;
-            ScanColors.RemoveAll(c => c.UnlockLevel > level || (!sorting && c.UnlockLevel > 1) || !OutboundBay.HasBayFor(c)); // 그 색 상차 칸도 있어야 (2026-12-11)
+            var sorting = HasSortTable(storages);
+            ScanColors.RemoveAll(c => c.UnlockLevel > level || (!sorting && c.UnlockLevel > 1) || !OutboundBay.HasBayFor(bays, c)); // 그 색 상차 칸도 있어야 (2026-12-11)
             if (ScanColors.Count > 0) return PickColor(ScanColors, null).Items[0];
             var companies = database.Companies;
             return companies.Count > 0 && companies[0].Items.Count > 0 ? companies[0].Items[0] : null;
@@ -439,7 +436,7 @@ namespace APC.Logistics
             var warehouse = this.warehouse;
             if (warehouse == null) return 0;
             var room = warehouse.GetShelfFreeSpace(item) - warehouse.CountCarried(item, CargoOrigin.Storage) - warehouse.CountCarried(item, CargoOrigin.Shelf);
-            foreach (var storage in Registered)
+            foreach (var storage in Storages)
             {
                 if (storage.kind is StorageKind.Scan or StorageKind.Sorted) room -= storage.CountOf(item); // 작업대 · 분류대에 그 색으로 스캔돼 기다리는 상자
             }
@@ -505,9 +502,9 @@ namespace APC.Logistics
         }
 
         /// <summary>그 색 분류대가 하나라도 놓였나 (M31-8 — 보라 분류대가 있어야 D가 열림).</summary>
-        public static bool HasSorted(ItemDefinition item)
+        public static bool HasSorted(Core.Registry<SharedStorage> all, ItemDefinition item) // R3-1: 목록을 인자로
         {
-            foreach (var storage in Registered)
+            foreach (var storage in all ?? None)
             {
                 if (storage.kind == StorageKind.Sorted && storage.item == item) return true;
             }
@@ -523,10 +520,10 @@ namespace APC.Logistics
         static bool Serves(SharedStorage sorted, ItemDefinition item, Component module, bool ownExists)
             => sorted.kind == StorageKind.Sorted && sorted.item == item && (!ownExists || sorted.Module == module);
 
-        static bool HasOwnSorted(ItemDefinition item, Component module)
+        bool HasOwnSorted(ItemDefinition item, Component module) // R3-1: 인스턴스로 (목록)
         {
             if (module == null) return false;
-            foreach (var storage in Registered)
+            foreach (var storage in Storages)
             {
                 if (storage.kind == StorageKind.Sorted && storage.item == item && storage.Module == module) return true;
             }
@@ -542,7 +539,7 @@ namespace APC.Logistics
             var module = Module;
             var own = HasOwnSorted(item, module);
             SharedStorage fallback = null;
-            foreach (var storage in Registered)
+            foreach (var storage in Storages)
             {
                 if (!Serves(storage, item, module, own)) continue;
                 if (storage.pile.Count < storage.capacity) return storage;
@@ -552,13 +549,13 @@ namespace APC.Logistics
         }
 
         /// <summary>그 색 분류대 빈자리 합 (station이 있으면 그 작업대 몫만). 분류대가 하나도 없으면 int.MaxValue (작업대에 남는다).</summary>
-        static int SortedFree(ItemDefinition item, SharedStorage station)
+        int SortedFree(ItemDefinition item, SharedStorage station) // R3-1: 인스턴스로 (목록)
         {
             var module = station != null ? station.Module : null;
             var own = HasOwnSorted(item, module);
             var free = 0;
             var any = false;
-            foreach (var storage in Registered)
+            foreach (var storage in Storages)
             {
                 if (!Serves(storage, item, module, own)) continue;
                 any = true;
@@ -597,7 +594,7 @@ namespace APC.Logistics
             // 플레이어는 분류를 건너뛰고 선반으로 가져갈 수도 있다 — 그 색 선반에 자리가 있으면 (M45-2). 분류 테이블이 없으면 알바도 (M45-3, 운반 알바)
             StorageKind.Pallet => candidate.Unsorted
                                   && (ScanAllowance() - CarriedIndex.HeldByPlayer(who, null, default, unsortedOnly: true) > 0
-                                      || (who != null && (!who.RestrictToTarget || !HasSortTable) && Warehouse.CanHandle(who, candidate.Item) && ShelfAllowanceFor(who, candidate.Item) - CarriedIndex.HeldByPlayer(who, candidate.Item, CargoOrigin.Unscanned) > 0)),
+                                      || (who != null && (!who.RestrictToTarget || !HasSortTable(Storages)) && Warehouse.CanHandle(who, candidate.Item) && ShelfAllowanceFor(who, candidate.Item) - CarriedIndex.HeldByPlayer(who, candidate.Item, CargoOrigin.Unscanned) > 0)),
             _ => !candidate.Unsorted && candidate.State == CargoState.Normal
                  && ShelfAllowanceFor(who, candidate.Item) + (who != null ? who.Reserved(at, candidate.Item) : 0)
                     - CarriedIndex.HeldByPlayer(who, candidate.Item, CargoOrigin.Storage) - CarriedIndex.HeldByPlayer(who, candidate.Item, CargoOrigin.Shelf) > 0,
@@ -607,7 +604,7 @@ namespace APC.Logistics
         public int ScanAllowance() // R3-1: 인스턴스로 (벨트 목록 주입)
         {
             var free = 0;
-            foreach (var storage in Registered)
+            foreach (var storage in Storages)
             {
                 if (storage.kind == StorageKind.Scan) free += storage.capacity - storage.pile.Count;
             }

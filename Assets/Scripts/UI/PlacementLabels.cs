@@ -13,11 +13,11 @@ namespace APC.UI
     {
         static readonly List<GameObject> hidden = new();
 
-        public static void Enter()
+        public static void Enter(IEnumerable<SharedStorage> storages) // R3-1: 목록을 인자로
         {
             Exit();
             foreach (var shelf in Object.FindObjectsByType<Shelf>(FindObjectsSortMode.None)) Hide(shelf.CountLabel);
-            foreach (var storage in SharedStorage.All) Hide(storage.CountLabel);
+            if (storages != null) foreach (var storage in storages) Hide(storage.CountLabel);
         }
 
         public static void Exit()

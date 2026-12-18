@@ -30,6 +30,9 @@ namespace APC.UI
     /// </summary>
     public sealed partial class TutorialGuide : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Staff.RestArea> restAreas; // R3-1
+        [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
+        [Inject] APC.Core.Registry<APC.Logistics.OutboundBay> outboundBays; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.InboundBay> inboundBays; // R3-1
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
@@ -456,7 +459,7 @@ namespace APC.UI
         int Loaded()
         {
             var n = 0;
-            foreach (var bay in OutboundBay.All)
+            foreach (var bay in outboundBays)
             {
                 if (bay.DockedTruck != null && bay.DockedTruck.Order != null) n += bay.DockedTruck.Order.LoadedCount;
             }

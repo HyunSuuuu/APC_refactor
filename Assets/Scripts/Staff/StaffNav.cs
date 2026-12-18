@@ -17,6 +17,7 @@ namespace APC.Staff
     /// </summary>
     public sealed class StaffNav : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Staff.StaffWorker> staffWorkers; // R3-1
         [Inject] APC.Data.GameDatabase database; // R2-5
         APC.Site.SiteGrid siteGrid; // R2-5: 만들 때 넘김 (Awake가 바로 씀)
         internal static StaffNav Shared { get; private set; }
@@ -106,7 +107,7 @@ namespace APC.Staff
             var pad = width + config.AgentRadius + config.TileSize; // 키운 장애물이 이웃 타일까지 번진다
             var world = Shared.site.World;
             world.RebuildTiles(Rect.MinMaxRect(min.x - pad, min.z - pad, max.x + pad, max.z + pad));
-            foreach (var worker in StaffWorker.All)
+            foreach (var worker in Shared.staffWorkers) // R3-1: 주입받은 목록
             {
                 if (worker.CrowdId >= 0 && Shared.crowd.IsMoving(worker.CrowdId) && Shared.crowd.PathTouchesRooms(worker.CrowdId, world.Grid, world.ChangedRooms)) worker.RefreshPath();
             }
@@ -178,7 +179,7 @@ namespace APC.Staff
             unlockedIds.Clear();
             rebuildAll = false;
             if (all) RescueTrapped();
-            foreach (var worker in StaffWorker.All)
+            foreach (var worker in staffWorkers)
             {
                 if (worker.CrowdId < 0 || !crowd.IsMoving(worker.CrowdId)) continue;
                 if (all || crowd.PathTouchesRooms(worker.CrowdId, site.World.Grid, changedRooms)) worker.RefreshPath();
@@ -198,7 +199,7 @@ namespace APC.Staff
             if (!grid.TryNearestWalkable(start.x, start.y, database.NavGrid.SnapCells, out var seed)) return;
 
             var reached = Reachable(grid, seed);
-            foreach (var worker in StaffWorker.All)
+            foreach (var worker in staffWorkers)
             {
                 if (worker.CrowdId < 0) continue;
                 var position = crowd.Position(worker.CrowdId);

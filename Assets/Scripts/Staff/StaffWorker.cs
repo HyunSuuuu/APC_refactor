@@ -27,6 +27,13 @@ namespace APC.Staff
     [RequireComponent(typeof(Interactor), typeof(CarryStack))]
     public sealed class StaffWorker : MonoBehaviour
     {
+        [Inject] APC.Staff.ForkliftYards forkliftYards; // R3-1
+        APC.Core.Registration<StaffWorker> registration; // 켜진 동안 Registry<StaffWorker>에 (R3-1, 옛 정적 목록)
+        [Inject] void BindRegistry(APC.Core.Registry<StaffWorker> registry) => registration.Bind(registry, this);
+        [Inject] APC.Core.Registry<APC.Staff.RestSeat> restSeats; // R3-1
+        [Inject] APC.Core.Registry<APC.Staff.RestArea> restAreas; // R3-1
+        [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // R3-1
+        [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Logistics.Warehouse siteWarehouse; // R2-5
@@ -35,9 +42,10 @@ namespace APC.Staff
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        static readonly List<StaffWorker> AllWorkers = new();
         // 대기 위치 후보 · 정렬 기준 재사용 (Park마다 List · 클로저 할당 → 알바 100명 GC, 2026-11-25). 메인 스레드 · 재진입 없음
         static readonly List<Vector3> WaitCandidates = new();
+        static readonly Core.Registry<StaffWorker> None = new(); // 컨테이너 없는 씬 = 빈 목록
+        Core.Registry<StaffWorker> Workers => registration.Registry ?? None; // 켜진 알바 전부 (R3-1, 옛 정적 Workers)
         static Vector3 sortOrigin;
         static readonly System.Comparison<Vector3> ByOriginDistance = (a, b) => FlatDistance(a, sortOrigin).CompareTo(FlatDistance(b, sortOrigin));
         const float ParkRetryDelay = 1f;
@@ -154,7 +162,7 @@ namespace APC.Staff
         /// <summary>스트레스를 올린다 (M50-7: 옮기기 · 분류 · 지게차 일에서만 — 기다리기 · 걷기 0). 휴게실이 없으면 오르지 않는다.</summary>
         void AddStress(float amount)
         {
-            if (Fired || rules == null || amount <= 0f || !RestArea.AnyOpen) return;
+            if (Fired || rules == null || amount <= 0f || !RestArea.AnyOpen(restAreas, restSeats)) return;
             stress = Mathf.Min(StressMax, stress + amount);
         }
 
@@ -290,7 +298,6 @@ namespace APC.Staff
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            AllWorkers.Clear();
             PathRequests = NoPathCount = 0;
             thinkFrame = budgetFrame = -1;
             budgetUsed = 0;
@@ -327,7 +334,6 @@ namespace APC.Staff
         /// <summary>HUD 측정용: 할 일이 없어 대기 위치로 가는 중.</summary>
         internal bool Parking => parking;
 
-        internal static IReadOnlyList<StaffWorker> All => AllWorkers;
         internal int CrowdId => crowdId;
         bool OnNav => crowdId >= 0;
 
@@ -394,7 +400,7 @@ namespace APC.Staff
 
         void OnEnable()
         {
-            AllWorkers.Add(this);
+            registration.Enable(this);
             var nav = StaffNav.Ensure(siteGrid); // 첫 알바가 부지 A* 격자를 굽는다
             if (nav != null) crowdId = nav.Register(transform, speed);
         }
@@ -460,10 +466,10 @@ namespace APC.Staff
         public bool Riding => riding;
 
         /// <summary>지금 지게차를 탄 알바 수.</summary>
-        public static int CountRiding()
+        public static int CountRiding(Core.Registry<StaffWorker> all) // R3-1: 목록을 인자로
         {
             var n = 0;
-            foreach (var worker in AllWorkers) if (worker.riding) n++;
+            foreach (var worker in all ?? None) if (worker.riding) n++;
             return n;
         }
 
@@ -483,7 +489,7 @@ namespace APC.Staff
         void GoYard()
         {
             ReleaseAll();
-            if (!ForkliftYard.TryGetSpot(!riding, transform.position, out var spot) || !SetPath(spot.position))
+            if (!forkliftYards.TryGetSpot(!riding, transform.position, out var spot) || !SetPath(spot.position))
             {
                 ArriveYard();
                 return;
@@ -504,14 +510,14 @@ namespace APC.Staff
                 ApplyRide();
                 return;
             }
-            if (ForkliftYard.FreeCount <= 0) // 옛 운전자가 아직 세우러 오는 중 — 구역 앞에서 기다린다 (Q12)
+            if (forkliftYards.FreeCount <= 0) // 옛 운전자가 아직 세우러 오는 중 — 구역 앞에서 기다린다 (Q12)
             {
                 waitingAtYard = true; // 말풍선은 구역 앞에 선 뒤부터 (2026-12-10 사용자)
                 Hold();
                 IdleBackoff();
                 return;
             }
-            var spot = ForkliftYard.ClaimForBoard(transform.position); // 가장 가까이 서 있는 지게차 (2026-12-10 사용자 — 옛: 늘 마지막 자리)
+            var spot = forkliftYards.ClaimForBoard(transform.position); // 가장 가까이 서 있는 지게차 (2026-12-10 사용자 — 옛: 늘 마지막 자리)
             if (spot != null)
             {
                 Warp(spot.position);
@@ -528,7 +534,7 @@ namespace APC.Staff
         void UpdateWaitBubble()
         {
             var wait = !riding && !Dragged && HasKey && !Fired && !OffDuty && !WantsRest && State != Phase.Resting
-                       && ForkliftYard.Open && ForkliftYard.FreeCount <= 0;
+                       && forkliftYards.Open && forkliftYards.FreeCount <= 0;
             if (!wait) waitingAtYard = false;
             wait &= waitingAtYard;
             if (wait && waitBubble == null && gameManager != null) waitBubble = ForkliftWaitBubble.Create(transform, database.Logistics);
@@ -620,7 +626,7 @@ namespace APC.Staff
             if (OnNav && StaffNav.Shared != null) StaffNav.Shared.Release(crowdId);
             crowdId = -1;
             ReleaseAll();
-            AllWorkers.Remove(this);
+            registration.Disable(this);
             thinkQueued = thinkTurn = false;
             if (staffService != null && !OffDuty) staffService.Remove(this); // 퇴근해 꺼진 알바는 명단에 남는다 (M26-2)
         }
@@ -744,7 +750,7 @@ namespace APC.Staff
                         // 길이 중간에 끊겨(부분 경로) 대기 위치에 못 갔어도 존을 막지 않는 곳이면 거기서 기다린다 —
                         // 예전엔 멈췄다가 다시 골라 또 걸어가서, 할 일 없는 알바가 돌아다니는 것처럼 보였다 (2026-11-26)
                         var fellShort = FlatDistance(transform.position, waitPoint) > rules.WaitSpacing;
-                        if (fellShort && NearAnyZone(transform.position))
+                        if (fellShort && NearAnyZone(interactionZones, transform.position))
                         {
                             Hold();
                             parkRetryAt = Time.time + ParkRetryDelay; // 바로 다시 고르지 않는다
@@ -903,7 +909,7 @@ namespace APC.Staff
             var bestScore = float.MaxValue;
             var from = transform.position;
 
-            RefreshZoneLists();
+            RefreshZoneLists(interactionZones);
             var candidates = drop ? DropZones : RoleZones[(int)Role];
             for (var i = 0; i < candidates.Count; i++)
             {
@@ -927,13 +933,13 @@ namespace APC.Staff
         static readonly List<CargoZone>[] RoleZones = { new(), new(), new(), new(), new(), new(), new(), new() }; // StaffRole 값 순서 (3 = 옛 반품 · 5 = 스캔 · 6 = 검수 · 7 = 대기실, 비어 있음 — TryScan · M35-1)
         static int zoneListVersion = -1;
 
-        static void RefreshZoneLists()
+        static void RefreshZoneLists(Core.Registry<InteractionZone> all) // R3-1: 목록을 인자로
         {
             if (zoneListVersion == InteractionZone.ListVersion) return;
             zoneListVersion = InteractionZone.ListVersion;
             DropZones.Clear();
             foreach (var list in RoleZones) list.Clear();
-            var all = InteractionZone.Active;
+            if (all == null) return; // 컨테이너 없는 씬
             for (var i = 0; i < all.Count; i++)
             {
                 if (all[i] is not CargoZone zone || zone.Slots.Length == 0) continue;
@@ -967,7 +973,7 @@ namespace APC.Staff
         int CountSameRoleAt(CargoZone target, bool drop)
         {
             var n = 0;
-            foreach (var other in AllWorkers)
+            foreach (var other in Workers)
             {
                 if (other == this || other.Role != Role) continue;
                 if (other.TargetZone == target || (!drop && other.pickZone == target && other.stack.Count.CurrentValue > 0)) n++;
@@ -1013,7 +1019,7 @@ namespace APC.Staff
             CargoZone best = null;
             var bestDistance = float.MaxValue;
             var from = transform.position;
-            RefreshZoneLists();
+            RefreshZoneLists(interactionZones);
             foreach (var candidate in DropZones)
             {
                 if (candidate.Repair is not { IsBroken: true, Repairer: null } repair || !IsSettled(candidate) || RepairTaken(repair)) continue;
@@ -1035,7 +1041,7 @@ namespace APC.Staff
 
         bool RepairTaken(StorageRepair repair)
         {
-            foreach (var other in AllWorkers)
+            foreach (var other in Workers)
             {
                 if (other != this && other.repairing && other.zone != null && other.zone.Repair == repair) return true;
             }
@@ -1047,7 +1053,7 @@ namespace APC.Staff
             InteractionZone best = null;
             var bestDistance = float.MaxValue;
             var from = transform.position;
-            foreach (var candidate in InteractionZone.Active)
+            foreach (var candidate in interactionZones)
             {
                 if (candidate is not IScanStation station || candidate.Slots.Length == 0 || !IsSettled(candidate)) continue;
                 if (!station.StaffScanWanted || !station.HasScanRoom(interactor) || ScanTakersOther(candidate) >= StaffPerSortStation) continue;
@@ -1066,7 +1072,7 @@ namespace APC.Staff
         int ScanTakersOther(InteractionZone target)
         {
             var n = 0;
-            foreach (var other in AllWorkers)
+            foreach (var other in Workers)
             {
                 if (other != this && other.scanning && other.scanStation == target) n++;
             }
@@ -1083,7 +1089,7 @@ namespace APC.Staff
             SetStand(target, ChooseStand(target));
             dropping = drop;
             if (!drop && target is StorageZone sortZone
-                && ((Role == StaffRole.Sort && sortZone.Storage.Kind == StorageKind.Sorted) || (Role == StaffRole.Unload && sortZone.Storage.Kind == StorageKind.Pallet && !SharedStorage.HasSortTable)))
+                && ((Role == StaffRole.Sort && sortZone.Storage.Kind == StorageKind.Sorted) || (Role == StaffRole.Unload && sortZone.Storage.Kind == StorageKind.Pallet && !SharedStorage.HasSortTable(sharedStorages))))
                 pickBudget = PickBudget(sortZone.Storage); // 출발할 때 선반에 갈 상자만 (GDD 7.2a)
             if (!drop) Reserve();
 
@@ -1199,7 +1205,7 @@ namespace APC.Staff
         int CountNear(Vector3 point, float radius)
         {
             var n = 0;
-            foreach (var other in AllWorkers)
+            foreach (var other in Workers)
             {
                 if (other == this || other.leaving) continue;
                 if (FlatDistance(other.OccupiedPosition, point) < radius) n++;
@@ -1246,7 +1252,7 @@ namespace APC.Staff
 
         bool TryChooseWaitPoint(out Vector3 point)
         {
-            RefreshZoneLists();
+            RefreshZoneLists(interactionZones);
             TriedWaitZones.Clear();
             if (unreachableWait != null) TriedWaitZones.Add(unreachableWait);
             for (var i = 0; i < WaitZoneTries; i++)
@@ -1308,7 +1314,7 @@ namespace APC.Staff
         int WaitersAt(CargoZone target)
         {
             var n = 0;
-            foreach (var other in AllWorkers)
+            foreach (var other in Workers)
             {
                 if (other != this && other.hasWait && other.waitZone == target) n++;
             }
@@ -1360,13 +1366,14 @@ namespace APC.Staff
         {
             if (!TrySnapWalkable(candidate, out point)) return false;
             if (CountNear(point, rules.WaitSpacing * 0.95f) > 0) return false; // 붐벼서 실패가 가장 흔하다 → 존 193개보다 먼저 (결과는 같음)
-            return !NearAnyZone(point);
+            return !NearAnyZone(interactionZones, point);
         }
 
         /// <summary>어떤 존 사각형에서 WaitZoneClearance 안에 있는가 (대기 자리가 존 바닥을 막지 않게).</summary>
-        static bool NearAnyZone(Vector3 point)
+        static bool NearAnyZone(Core.Registry<InteractionZone> all, Vector3 point) // R3-1: 목록을 인자로
         {
-            foreach (var other in InteractionZone.Active)
+            if (all == null) return false;
+            foreach (var other in all)
             {
                 var local = other.transform.InverseTransformPoint(point);
                 if (Mathf.Abs(local.x) <= other.Size.x * 0.5f + WaitZoneClearance && Mathf.Abs(local.z) <= other.Size.y * 0.5f + WaitZoneClearance) return true;
@@ -1500,7 +1507,7 @@ namespace APC.Staff
         void GoRest()
         {
             if (State == Phase.Resting || goingToRest) return;
-            var area = RestArea.Nearest(transform.position); // 쓸 수 있고 정원이 남은 곳 먼저
+            var area = RestArea.Nearest(restAreas, restSeats, transform.position); // 쓸 수 있고 정원이 남은 곳 먼저
             if (area == null)
             {
                 if (State != Phase.Waiting) Hold();

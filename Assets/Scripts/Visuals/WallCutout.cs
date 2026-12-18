@@ -18,6 +18,7 @@ namespace APC.Visuals
     /// </summary>
     public sealed class WallCutout : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // R3-1
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
@@ -196,7 +197,7 @@ namespace APC.Visuals
             var count = 2;
             if (padRadius > 0f)
             {
-                var zones = InteractionZone.Active;
+                var zones = interactionZones;
                 for (var i = 0; i < zones.Count && count < MaxTargets; i++)
                 {
                     if (zones[i] is not ExpansionPad pad) continue;

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Staff
 {
@@ -14,7 +15,7 @@ namespace APC.Staff
     /// 50이면 못 씀 + 쉬던 알바 모두 일하러 (StaffWorker.RestBlocked). 상태 = 초록 · 노랑(30~) · 빨강(50) — 쓰레기통 아이콘(TrashBinZone) · 화면 밖이면 캡슐 토스트(RestTrashToast).
     /// **정원 (2026-12-11 사용자)**: 한 휴게실에 쉬는 알바 최대 `capacity`(10) — 의자 수가 아니라 정원으로 받는다. 빈 의자가 있으면 앉고, 없으면 방 안 바닥 자리에 서서
     /// 쉰다(소파에 안 앉아도 휴게실에 있으면 회복, 속도 `standRecoverPerSecond`). 정원 · 쓰레기 최대는 인스펙터에서 바꾼다.
-    /// **M53-3 (2026-12-15 사용자, GDD 11.0)**: 휴게실 방 삭제 — 이 컴포넌트는 부지(SiteGrid)에 **하나만** 두고, 어디에 놓였든 모든 소파 · 간식(`RestSeat.All`)을 쓴다.
+    /// **M53-3 (2026-12-15 사용자, GDD 11.0)**: 휴게실 방 삭제 — 이 컴포넌트는 부지(SiteGrid)에 **하나만** 두고, 어디에 놓였든 모든 소파 · 간식(`Registry<RestSeat>`)을 쓴다.
     /// 쉬는 곳 = 가장 가까운 빈 소파 자리뿐(서서 쉬기 · 정원 삭제), 간식 = 가장 가까운 재고 있는 것, 자리가 다 차면 소파 앞에서 기다리다 도망(StaffWorker).
     /// 소파가 없으면 스트레스가 오르지 않는다(`AnyOpen`). 위의 방 · 정원 · 바닥 쓰레기 설명은 옛 기록.
     /// **M53-6 (GDD 11.0)**: 쓰레기 = 소파 1번 사용마다 **그 소파 앞** 1개(최대 `trashPerSofa` 5), 그 소파 회복 1개당 −10%(최저 50%). 막지는 않음.
@@ -22,7 +23,8 @@ namespace APC.Staff
     /// </summary>
     public sealed class RestArea : MonoBehaviour
     {
-        static readonly List<RestArea> All = new();
+        APC.Core.Registration<RestArea> registration; // 켜진 동안 Registry<RestArea>에 (R3-1, 옛 정적 목록)
+        [Inject] void BindRegistry(APC.Core.Registry<RestArea> registry) => registration.Bind(registry, this);
         readonly Dictionary<Transform, StaffWorker> taken = new();
 
         [SerializeField, Tooltip("소파 앞 쓰레기 모델 (Prop/Trash)")] GameObject trashModel;
@@ -37,35 +39,32 @@ namespace APC.Staff
         [SerializeField, Range(0f, 1f), Tooltip("쓰레기가 많아도 이 배율 아래로는 안 내려감 (0.5 = 50%) `임시`")] float trashFloor = 0.5f;
         [SerializeField, Min(0f), Tooltip("쓰레기가 놓이는 곳 = 소파 자리 앞(앉는 방향) 거리 (m) `임시`")] float trashForward = 0.9f;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => All.Clear();
 
         /// <summary>쉴 소파가 하나라도 있다 (없으면 스트레스가 오르지 않음, M27-2 → M53-3 소파 기준).</summary>
-        public static bool AnyOpen
+        public static bool AnyOpen(Core.Registry<RestArea> areas, Core.Registry<RestSeat> seats) // R3-1: 목록을 인자로
         {
-            get
-            {
-                if (All.Count == 0) return false;
-                foreach (var seat in RestSeat.All) if (!seat.Vending) return true;
-                return false;
-            }
+            if (areas == null || areas.Count == 0 || seats == null) return false;
+            foreach (var seat in seats) if (!seat.Vending) return true;
+            return false;
         }
 
         /// <summary>부지의 휴게 (하나, 없으면 null) — 디버그.</summary>
-        public static RestArea Current => All.Count > 0 ? All[0] : null;
+        public static RestArea Current(Core.Registry<RestArea> areas) => areas != null && areas.Count > 0 ? areas[0] : null;
 
         public float VendSeconds => vendSeconds;
         public int TrashPerSofa => trashPerSofa;
 
-        void OnEnable() => All.Add(this);
+        void OnEnable() => registration.Enable(this);
 
         void OnDisable()
         {
-            All.Remove(this);
+            registration.Disable(this);
             taken.Clear();
         }
 
-        static IReadOnlyList<RestSeat> Seats => RestSeat.All; // 부지 어디든 (M53-3)
+        [Inject] Core.Registry<RestSeat> restSeats; // R3-1 (옛 정적 RestSeat.All)
+        static readonly Core.Registry<RestSeat> NoSeats = new();
+        Core.Registry<RestSeat> Seats => restSeats ?? NoSeats; // 부지 어디든 (M53-3)
 
         /// <summary>다 쉰 알바가 앉았던 소파 앞에 쓰레기 1개 (M53-6, 소파마다 최대 `trashPerSofa`). 가득이면 안 늘어남.</summary>
         public void DropTrash(RestSeat sofa, Transform point)
@@ -113,13 +112,13 @@ namespace APC.Staff
         }
 
         /// <summary>가장 가까운 휴게 — 빈 소파 자리가 있는 곳 먼저 (부지에 하나라 사실상 그것). 소파가 없으면 null.</summary>
-        public static RestArea Nearest(Vector3 from)
+        public static RestArea Nearest(Core.Registry<RestArea> areas, Core.Registry<RestSeat> seats, Vector3 from) // R3-1: 목록을 인자로
         {
-            if (!AnyOpen) return null; // 소파가 없으면 쉴 곳 없음 (M53-3)
+            if (!AnyOpen(areas, seats)) return null; // 소파가 없으면 쉴 곳 없음 (M53-3)
             RestArea best = null;
             var bestDistance = float.MaxValue;
             var bestRank = -1;
-            foreach (var area in All)
+            foreach (var area in areas)
             {
                 var rank = area.HasRoom(null) ? 1 : 0;
                 if (rank < bestRank) continue;

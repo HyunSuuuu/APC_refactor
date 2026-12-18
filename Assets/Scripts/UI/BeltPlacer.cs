@@ -30,6 +30,8 @@ namespace APC.UI
     /// </summary>
     public sealed class BeltPlacer : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // R3-1
+        [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.BeltJunction> beltJunctions; // R3-1
         [Inject] APC.UI.LevelUpBanner levelUpBanner; // R2-5
@@ -1307,7 +1309,7 @@ namespace APC.UI
             {
                 if (rect.Overlaps(footprint)) return false;
             }
-            foreach (var zone in InteractionZone.Active)
+            foreach (var zone in interactionZones)
             {
                 if (zone != startZone && zone != allowedEnd && zone.WorldRect.Overlaps(footprint)) return false;
             }
@@ -1402,7 +1404,7 @@ namespace APC.UI
         {
             exits.Clear();
             var need = EndStraight + Config.BeltWidth * 0.5f;
-            foreach (var zone in InteractionZone.Active)
+            foreach (var zone in interactionZones)
             {
                 if (AsStart(zone) is not SharedStorage storage) continue;
                 var rect = zone.WorldRect;
@@ -1455,7 +1457,7 @@ namespace APC.UI
         /// <summary>분류 작업대 임시 보관함으로 들어가는 화살표 — 작업대 아닌 세 면에 하나씩 (2026-12-16 사용자). 벨트를 더 못 받으면 안 그림.</summary>
         void AddEntryArrows()
         {
-            foreach (var storage in SharedStorage.All)
+            foreach (var storage in sharedStorages)
             {
                 if (storage.Bench == null || !storage.isActiveAndEnabled || !ConveyorBelt.CanTakeBelt(conveyorBelts, storage)) continue;
                 var zone = storage.GetComponentInChildren<StorageZone>();
@@ -1512,9 +1514,9 @@ namespace APC.UI
         }
 
         /// <summary>그 자리의 벨트를 이을 수 있는 존. `InteractionZone.FindAt`은 겹친 존 중 하나만 줘서 트럭 픽업 존이 하차 팔레트를 가렸다 (2026-12-15 버그).</summary>
-        static InteractionZone ZoneAt(Vector3 ground, System.Predicate<InteractionZone> match)
+        InteractionZone ZoneAt(Vector3 ground, System.Predicate<InteractionZone> match)
         {
-            foreach (var zone in InteractionZone.Active)
+            foreach (var zone in interactionZones)
             {
                 if (match(zone) && (zone.Contains(ground) || EndRect(zone, out _).Contains(new Vector2(ground.x, ground.z)))) return zone; // 분류 작업대 = 존(작업대 앞)이 아니라 보관함 몸체 위 (M54)
             }
@@ -1585,7 +1587,7 @@ namespace APC.UI
                 AddFacility(b);
             }
             // 분류 작업대 임시 보관함(M54): 충돌체 · 존이 없어 다른 벨트가 가로질렀다 — 안쪽 1m만 막음 (변에 붙는 벨트 끝은 0.5m 덜 들어가 안 닿음)
-            foreach (var storage in SharedStorage.All)
+            foreach (var storage in sharedStorages)
             {
                 if (storage.Bench == null) continue;
                 var c = storage.transform.position;
@@ -1627,7 +1629,7 @@ namespace APC.UI
             {
                 if (IsOpen(rect.center)) AddRect(new Vector3(rect.center.x, 0f, rect.center.y), rect.size, OverlayHeight * 1.5f, blockedColor);
             }
-            foreach (var zone in InteractionZone.Active) AddRect(Center(zone), zone.WorldRect.size, OverlayHeight * 1.5f, blockedColor);
+            foreach (var zone in interactionZones) AddRect(Center(zone), zone.WorldRect.size, OverlayHeight * 1.5f, blockedColor);
             if (gridMesh == null)
             {
                 gridMesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };

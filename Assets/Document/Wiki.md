@@ -564,11 +564,20 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 
+#### Registry · Registration
+
+[Core/Registry.cs](../Scripts/Core/Registry.cs)
+
+- **역할**: 켜진 기능 목록 (R3-1, 2026-12-18) — 옛 클래스마다 `static List<T> All`(+ `ResetStatics`)을 대신한다. 형마다 하나, 씬 스코프와 함께 사라짐.
+- **동작**: 컴포넌트는 `Registration<T>` 필드 + `[Inject] void BindRegistry(Registry<T>)` + `OnEnable` → `Enable(this)` · `OnDisable` → `Disable(this)`. 주입이 먼저(씬 · `Spawn`)면 `OnEnable`에, 늦으면(`AddComponent` 뒤 주입) 주입 때 들어가 옛 목록과 순서가 같다. 받는 쪽은 `[Inject] Registry<T>`(읽기 전용, `foreach` 박싱 없음 · 인덱서 · `IndexOf`). 정적 질의 함수는 목록을 인자로 받고, 컨테이너 없는 씬(목록 null)은 빈 목록처럼.
+- **쓰는 형**: `PlacedObject` · `ShelfSlot` · `WallDoor` · `WallFadeTarget` · `ObserveOutline` · `CashCollector` · `BeltJunction` · `InboundBay` · `OutboundBay` · `ConveyorBelt` · `SharedStorage` · `InteractionZone` · `RestSeat` · `RestArea` · `StaffWorker` · `ForkliftYard`.
+- **주의**: 부모 클래스(`InteractionZone`)에 붙이면 자식 존 전부가 그 목록에 든다. 순서가 뜻을 갖는 목록만 `Swap`(지게차 자리).
+
 #### ProjectLifetimeScope · GameLifetimeScope
 
 [Core/ProjectLifetimeScope.cs](../Scripts/Core/ProjectLifetimeScope.cs) · [Core/GameLifetimeScope.cs](../Scripts/Core/GameLifetimeScope.cs)
 
-- **역할**: VContainer 컨테이너 (2026-12-18 R2-1). 루트 = `GameDatabase` 등록, Game = 상태 서비스 4개(`Wallet` · `LevelProgress` · `PlayerUpgrades` · `ObjectInventory`, R2-2, Scoped — 만들기 · Dispose) + `GameManager`(씬에서 찾아 `Construct`로 넘김) + 씬에 놓인 서비스 17개(`Scene<T>` = 이 씬에서 찾아 함수 등록 `Register<T>(_ => found)` — R2-5: `RegisterInstance`는 서로 `[Inject]`로 가리키면 순환 검사 예외, 꺼진 오브젝트 포함 — `GameSave` · `SiteGrid` · `SiteExpansion` · `InboundQueue` · `CargoPool` · `Warehouse` · `OrderService` · `ContractService` · `StaffService` · `PartService` · `CameraRig` · `TutorialGuide` · `BeltPlacer` · `ObjectPlacer` · `CashFlyEffect` · `ContractPopup` · `SettingsPopup`, R2-3). R2-5: `StartSequence` · `PlayerMover` · `LevelUpBanner` · `SiteWalls` · `DayLighting`(Find 대신) 등록, `OfflineRewardService`는 스코프가 만들어 등록(세이브 있는 씬만). 루트는 `AdService`도 만들어 등록(`AdService.Create`, DontDestroyOnLoad — 옛 `Instance` 지연 생성 삭제, `AdMobProvider`는 생성자로 받아 메인 스레드로 넘김). `ServerService`는 정적 창구(`Server` · `IsOnline` · 이벤트) 그대로.
+- **역할**: VContainer 컨테이너 (2026-12-18 R2-1). 루트 = `GameDatabase` 등록, Game = 상태 서비스 4개(`Wallet` · `LevelProgress` · `PlayerUpgrades` · `ObjectInventory`, R2-2, Scoped — 만들기 · Dispose) + `GameManager`(씬에서 찾아 `Construct`로 넘김) + 씬에 놓인 서비스 17개(`Scene<T>` = 이 씬에서 찾아 함수 등록 `Register<T>(_ => found)` — R2-5: `RegisterInstance`는 서로 `[Inject]`로 가리키면 순환 검사 예외, 꺼진 오브젝트 포함 — `GameSave` · `SiteGrid` · `SiteExpansion` · `InboundQueue` · `CargoPool` · `Warehouse` · `OrderService` · `ContractService` · `StaffService` · `PartService` · `CameraRig` · `TutorialGuide` · `BeltPlacer` · `ObjectPlacer` · `CashFlyEffect` · `ContractPopup` · `SettingsPopup`, R2-3). R2-5: `StartSequence` · `PlayerMover` · `LevelUpBanner` · `SiteWalls` · `DayLighting`(Find 대신) 등록, `OfflineRewardService`는 스코프가 만들어 등록(세이브 있는 씬만). 루트는 `AdService`도 만들어 등록(`AdService.Create`, DontDestroyOnLoad — 옛 `Instance` 지연 생성 삭제, `AdMobProvider`는 생성자로 받아 메인 스레드로 넘김). `ServerService`는 정적 창구(`Server` · `IsOnline` · 이벤트) 그대로. R3-1: 켜진 기능 목록 `Registry<>`(열린 제네릭, Scoped — `Core/Registry.cs`) · `ForkliftYards` 등록, `PlayerUpgrades` · `ObjectInventory`는 생성자로 목록을 받음.
 - **연결**: 루트 프리팹 `Assets/Prefabs/ProjectLifetimeScope.prefab` ← `Assets/Settings/VContainerSettings.asset`(Preloaded). Game 스코프는 `Game.unity` 맨 위 `GameLifetimeScope` 오브젝트, 부모는 자동으로 루트.
 - **주의**: 규칙 TechStack 5.2b.
 
@@ -1669,7 +1678,10 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 
-#### ForkliftYard
+#### ForkliftYard · ForkliftYards
+
+[Staff/ForkliftYards.cs](../Scripts/Staff/ForkliftYards.cs)
+- **바뀜 (R3-1, 2026-12-18)**: 정적 목록 · 질의(`Count` · `Open` · `Closing` · `FreeCount` · `TryBoard` · `TryGetSpot` · `ClaimForBoard` · `BoardRects` · `CanBoard`)를 씬 서비스 `ForkliftYards`(일반 클래스, `GameLifetimeScope` Scoped)로 옮김 — 자리 목록은 `Registry<ForkliftYard>`(맞바꾸기 `Swap`), 탄 알바 수는 `Registry<StaffWorker>`. 컴포넌트에는 모델 켜고 끄기(`Update`) · `Close(module)`(정적 그대로)만. 받는 쪽은 `[Inject] ForkliftYards`. 아래 `static all`은 옛 설명
 - **M56-8 (2026-12-16)**: `TryGetSpot(board)` — 서 있는 지게차가 없으면 세울 자리(`all[FreeCount]`, 돌아올 지게차가 서는 곳)에서 기다림(옛 첫 자리). 사는 곳 = 전화기 [트럭] 탭 셋째 줄(`UpgradePanel`), 값 = 카탈로그 `priceRate` 1.5
 [Staff/ForkliftYard.cs](../Scripts/Staff/ForkliftYard.cs)
 - **바뀜 — 오브젝트 (M53-4, 2026-12-15)**: 지게차 구역 모듈 삭제 → 오브젝트 상점 `지게차` 카드 1장 = **주차 자리 1 + 지게차 1대** (`Prefabs/Objects/ForkliftParking.prefab`, 루트 `PlacedObject` id `Forklift` + 이 컴포넌트, 자식 `Spot` 회전 180). 모든 주차 오브젝트를 static `all`로 묶음 — `Count` = 지게차 대수(= 열쇠 수), 목록 앞 `FreeCount`개에 주차 모델을 켬, 탈 때 · 세울 때 목록 자리를 맞바꿈(`SwapToLastShown`). 아래 옛 설명의 `spots` 4개 · 첫 구역만 봄은 없어짐.

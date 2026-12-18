@@ -23,6 +23,8 @@ namespace APC.UI
     /// </summary>
     public sealed partial class ModulePanel : MonoBehaviour
     {
+        [Inject] APC.Staff.ForkliftYards forkliftYards; // R3-1
+        [Inject] APC.Core.Registry<APC.Staff.StaffWorker> staffWorkers; // R3-1
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.BeltJunction> beltJunctions; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
@@ -210,7 +212,7 @@ namespace APC.UI
         }
 
         /// <summary>적용하지 않은 배치 변경이 있는가 (자리 · 방향).</summary>
-        public bool HasChanges => !Staff.ForkliftYard.Closing && UnsavedChanges() > 0; // 지게차 반납을 기다리는 배치는 이미 적용한 것으로
+        public bool HasChanges => !forkliftYards.Closing && UnsavedChanges() > 0; // 지게차 반납을 기다리는 배치는 이미 적용한 것으로
 
         // 저장해 둔 배치 (2026-12-13 사용자): [적용]은 배치만 기억하고, 창을 닫을 때(ContractPopup.CloseThen → FlushPending) 부지에 짓는다 —
         // 창이 열린 채 바뀌면 창이 안 가린 곳이 빈 칸으로 보였다. null = 저장한 것 없음
@@ -280,7 +282,7 @@ namespace APC.UI
         /// <summary>[적용]: 미니맵 배치를 실제 부지에 적용하고, 그 배치를 새 기준(되돌리기 대상)으로 삼는다.</summary>
         void ApplyNow()
         {
-            if (Staff.ForkliftYard.Closing)
+            if (forkliftYards.Closing)
             {
                 ShowReason("지게차를 구역에 세우는 중이에요 — 끝나면 배치가 적용돼요", 2f);
                 return;
@@ -319,7 +321,7 @@ namespace APC.UI
             }
             if (yardModule == null) return false;
             staffService?.ReturnAllKeys();
-            if (Staff.StaffWorker.CountRiding() == 0) return false; // 탄 알바가 없으면 바로 적용
+            if (Staff.StaffWorker.CountRiding(staffWorkers) == 0) return false; // 탄 알바가 없으면 바로 적용
             Staff.ForkliftYard.Close(yardModule);
 
             var savedStaged = new Dictionary<Vector2Int, SiteModule>(staged);
@@ -328,7 +330,7 @@ namespace APC.UI
             var savedPlacing = new Dictionary<Vector2Int, (string id, int yaw)>(placing);
             ShowReason("지게차를 모두 구역에 세우면 배치가 적용돼요", 2.5f);
             Observable.EveryUpdate()
-                .Where(_ => Staff.StaffWorker.CountRiding() == 0)
+                .Where(_ => Staff.StaffWorker.CountRiding(staffWorkers) == 0)
                 .Take(1)
                 .Subscribe(_ =>
                 {

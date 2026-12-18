@@ -13,6 +13,8 @@ namespace APC.Staff
     /// </summary>
     public sealed class RestSeat : MonoBehaviour
     {
+        APC.Core.Registration<RestSeat> registration; // 켜진 동안 Registry<RestSeat>에 (R3-1, 옛 정적 목록)
+        [Inject] void BindRegistry(APC.Core.Registry<RestSeat> registry) => registration.Bind(registry, this);
         [Inject] APC.Core.Registry<APC.Logistics.CashCollector> cashCollectors; // R3-1
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
@@ -26,16 +28,11 @@ namespace APC.Staff
 
         TextMeshPro label;
 
-        static readonly System.Collections.Generic.List<RestSeat> all = new();
 
-        /// <summary>켜진 소파 · 간식 전부 (M53-3: 휴게실 방 없이 부지 어디든).</summary>
-        public static System.Collections.Generic.IReadOnlyList<RestSeat> All => all;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => all.Clear();
 
-        void OnEnable() => all.Add(this);
-        void OnDisable() => all.Remove(this);
+        void OnEnable() => registration.Enable(this);
+        void OnDisable() => registration.Disable(this);
 
         public Transform[] Points => points;
         /// <summary>강화 단계 (M46-8, 사무실 PC [설비]). 1 = 처음.</summary>

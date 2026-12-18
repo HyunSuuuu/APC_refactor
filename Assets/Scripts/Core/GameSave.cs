@@ -22,6 +22,7 @@ namespace APC.Core
     /// </summary>
     public sealed class GameSave : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.BeltJunction> beltJunctions; // R3-1
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
@@ -312,7 +313,7 @@ namespace APC.Core
         {
             Logistics.SharedStorage best = null;
             var bestDistance = 3f * 3f;
-            foreach (var storage in Logistics.SharedStorage.All)
+            foreach (var storage in sharedStorages)
             {
                 if (storage == null || !storage.isActiveAndEnabled || storage.Kind != kind) continue;
                 var d = (storage.transform.position - at).sqrMagnitude;

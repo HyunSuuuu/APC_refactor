@@ -23,6 +23,7 @@ namespace APC.UI
     [RequireComponent(typeof(CanvasGroup))]
     public sealed class ForkliftKeyHud : MonoBehaviour
     {
+        [Inject] APC.Staff.ForkliftYards forkliftYards; // R3-1
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
@@ -95,7 +96,7 @@ namespace APC.UI
             var staff = staffService;
             var shop = siteExpansion;
             var placer = objectPlacer;
-            var show = staff != null && shop != null && shop.Forklifts > 0 && ForkliftYard.Open && Camera.main != null && gameManager != null
+            var show = staff != null && shop != null && shop.Forklifts > 0 && forkliftYards.Open && Camera.main != null && gameManager != null
                        && gameManager.State.CurrentValue == GameState.Playing && (placer == null || !placer.IsActive);
             group.alpha = show ? 1f : 0f;
             group.interactable = group.blocksRaycasts = show;

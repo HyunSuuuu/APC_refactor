@@ -21,6 +21,8 @@ namespace APC.Logistics
     /// </summary>
     public sealed class OutboundBay : MonoBehaviour
     {
+        APC.Core.Registration<OutboundBay> registration; // 켜진 동안 Registry<OutboundBay>에 (R3-1, 옛 정적 목록)
+        [Inject] void BindRegistry(APC.Core.Registry<OutboundBay> registry) => registration.Bind(registry, this);
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
@@ -37,13 +39,10 @@ namespace APC.Logistics
         /// <summary>정차해서 상차를 받는 중인 트럭. 없으면 null.</summary>
         public OutboundTruck DockedTruck { get; private set; }
 
-        static readonly List<OutboundBay> Registered = new();
 
         /// <summary>이번 실행에서 출고한 트럭 수 (튜토리얼 '첫 돈').</summary>
         public static int ShippedCount { get; private set; }
 
-        /// <summary>켜진 상차 칸 전부 (남은 시간 보너스 판단, M17-3).</summary>
-        public static IReadOnlyList<OutboundBay> All => Registered;
 
         /// <summary>주차 위치 · 방향 (앞 = 바깥쪽). 밤 문 빛(DayLighting)이 문 자리를 잰다.</summary>
         public Transform ParkPoint => parkPoint;
@@ -55,9 +54,10 @@ namespace APC.Logistics
         public CompanyDefinition Company { get; private set; }
 
         /// <summary>그 색 트럭이 올 상차 칸이 있나 (새 지역 상자가 섞여 오는 조건).</summary>
-        public static bool HasBayFor(CompanyDefinition company)
+        public static bool HasBayFor(Core.Registry<OutboundBay> bays, CompanyDefinition company) // R3-1: 목록을 인자로 (없으면 칸 없음)
         {
-            foreach (var bay in Registered)
+            if (bays == null) return false;
+            foreach (var bay in bays)
             {
                 if (bay.Company == null || bay.Company == company) return true;
             }
@@ -79,12 +79,11 @@ namespace APC.Logistics
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            Registered.Clear();
             ShippedCount = 0;
         }
 
-        void OnEnable() => Registered.Add(this);
-        void OnDisable() => Registered.Remove(this);
+        void OnEnable() => registration.Enable(this);
+        void OnDisable() => registration.Disable(this);
 
         Order current; // 파트 · 하루가 바뀌어도 정차한 트럭은 다 실을 때까지 남는다 (M26-1)
         // 이 칸 트럭마다 다시 들어올 수 있는 시각. 나가 있는 트럭 = MaxValue (M56-5: 칸마다 — 옛 색마다 공용)
@@ -96,8 +95,9 @@ namespace APC.Logistics
             get
             {
                 var upgrades = playerUpgrades;
-                var bays = Registered.Count;
-                var index = Registered.IndexOf(this);
+                var all = registration.Registry;
+                var bays = all != null ? all.Count : 0;
+                var index = all != null ? all.IndexOf(this) : -1;
                 if (bays == 0 || index < 0) return 0;
                 var perDock = upgrades.LoadTrucksPerDock;
                 var total = Mathf.Min(upgrades.LoadTrucks, bays * perDock);

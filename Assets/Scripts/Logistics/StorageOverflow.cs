@@ -32,6 +32,8 @@ namespace APC.Logistics
     /// </summary>
     public sealed class StorageOverflow : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.OutboundBay> outboundBays; // R3-1
+        [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] Warehouse warehouse; // R2-5
@@ -147,7 +149,7 @@ namespace APC.Logistics
             {
                 var before = storage.Stored;
                 var cargo = cargoPool.Spawn(item, CargoState.Normal, null, transform.position + Vector3.up * 2f);
-                if (unsorted) cargo.MarkUnsorted(SharedStorage.PickInboundItem(warehouse, database, levelProgress.Level.CurrentValue));
+                if (unsorted) cargo.MarkUnsorted(SharedStorage.PickInboundItem(sharedStorages, outboundBays, warehouse, database, levelProgress.Level.CurrentValue));
                 if (storage is Shelf s)
                 {
                     cargo.Origin = CargoOrigin.Storage;

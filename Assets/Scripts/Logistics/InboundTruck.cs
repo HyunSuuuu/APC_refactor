@@ -11,6 +11,8 @@ namespace APC.Logistics
     /// <summary>입고 트럭 1대 (GDD 7.1). 실은 화물 목록과 남은 수량 표시만 가진다. 이동은 InboundBay가 한다.</summary>
     public sealed class InboundTruck : MonoBehaviour, IPooledTruck
     {
+        [Inject] APC.Core.Registry<APC.Logistics.OutboundBay> outboundBays; // R3-1
+        [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] Warehouse warehouse; // R2-5
@@ -197,7 +199,7 @@ namespace APC.Logistics
             // 일반 트럭 = 분류 전 상자 — 색은 하차 때 정한다 (M45-2 — 옛: 스캔할 때, GDD 7.2a)
             var cargo = cargoPool.Spawn(item, Golden ? CargoState.Gold : CargoState.Normal, null, cargoExit.position);
             cargo.Origin = CargoOrigin.Truck;
-            if (Company == null && !Golden) cargo.MarkUnsorted(SharedStorage.PickInboundItem(warehouse, database, levelProgress.Level.CurrentValue));
+            if (Company == null && !Golden) cargo.MarkUnsorted(SharedStorage.PickInboundItem(sharedStorages, outboundBays, warehouse, database, levelProgress.Level.CurrentValue));
             return cargo;
         }
     }

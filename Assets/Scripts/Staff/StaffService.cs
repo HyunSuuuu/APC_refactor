@@ -40,6 +40,8 @@ namespace APC.Staff
     /// </summary>
     public sealed class StaffService : MonoBehaviour
     {
+        [Inject] APC.Staff.ForkliftYards forkliftYards; // R3-1
+        [Inject] APC.Core.Registry<APC.Logistics.OutboundBay> outboundBays; // R3-1
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.InboundBay> inboundBays; // R3-1
         [Inject] APC.Core.GameManager gameManager; // R2-5
@@ -139,7 +141,7 @@ namespace APC.Staff
                 StaffRole.Unload => inboundBays.Count, // 놓인 하차 오브젝트 수 (M53-7, 옛 하차 모듈 수)
                 StaffRole.Scan => placedObjects.CountPlaced(SortStationId), // 분류 작업대 1개 = 1명 (M54-1, 옛: 분류 모듈이 있으면 하차 수 최대 3)
                 StaffRole.Sort => warehouse != null ? warehouse.Shelves.Count : 0, // 놓인 선반 수 (M53-4, 옛 보관 모듈 수)
-                StaffRole.Pick => Logistics.OutboundBay.All.Count, // 놓인 상차 오브젝트 수 (M53-8)
+                StaffRole.Pick => outboundBays.Count, // 놓인 상차 오브젝트 수 (M53-8)
                 _ => 0,
             };
         }
@@ -360,7 +362,7 @@ namespace APC.Staff
         public bool IsRoleOpen(StaffRole role) => role != StaffRole.Forklift;
 
         /// <summary>열쇠를 줄 수 있는가: 지게차 구역이 있고(치우는 중 아님) 지게차를 한 대라도 샀다.</summary>
-        public bool KeysOpen => ForkliftYard.Open && (siteExpansion == null || siteExpansion.Forklifts > 0);
+        public bool KeysOpen => forkliftYards.Open && (siteExpansion == null || siteExpansion.Forklifts > 0);
 
         /// <summary>명부에서 직무 칸에 배치한 횟수 (튜토리얼 '배치' 단계, M35-1 — 옛 StaffDragger.Assigned).</summary>
         public static int Assigned { get; private set; }

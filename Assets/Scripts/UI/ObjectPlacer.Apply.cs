@@ -66,7 +66,7 @@ namespace APC.UI
             blockedRects.Clear();
             Select(null);
             StaffNav.NotifyObstacleChanged(points, 3f);
-            foreach (var worker in StaffWorker.All) worker.Replan();
+            foreach (var worker in staffWorkers) worker.Replan();
             if (staffService != null) staffService.MarkSlotsDirty(); // 선반 수 = 보관 자리 수 (M53-5)
             if (siteExpansion != null) siteExpansion.MovePadToPiggy();
             reachableBefore = ReachableZones();
@@ -111,7 +111,7 @@ namespace APC.UI
             var after = ReachableZones();
             blocked = null;
             blockedRects.Clear();
-            foreach (var zone in InteractionZone.Active)
+            foreach (var zone in interactionZones)
             {
                 if (!Counts(zone)) continue;
                 var needed = reachableBefore.Contains(zone) || zone.GetComponentInParent<PlacedObject>() != null;
@@ -213,7 +213,7 @@ namespace APC.UI
             {
                 var r = mine.WorldRect;
                 var inner = Rect.MinMaxRect(r.xMin + 0.01f, r.yMin + 0.01f, r.xMax - 0.01f, r.yMax - 0.01f);
-                foreach (var other in InteractionZone.Active)
+                foreach (var other in interactionZones)
                 {
                     if (!other.transform.IsChildOf(added) && other.WorldRect.Overlaps(inner)) return true;
                 }
@@ -243,7 +243,7 @@ namespace APC.UI
                     reachable = after;
                     return true;
                 }
-                go.SetActive(false); // Destroy는 프레임 끝 — 바로 목록(PlacedObject.All · InteractionZone.Active)에서 빠지게
+                go.SetActive(false); // Destroy는 프레임 끝 — 바로 목록(Registry<PlacedObject> · Registry<InteractionZone>)에서 빠지게
                 Destroy(go);
             }
             return false;
@@ -252,7 +252,7 @@ namespace APC.UI
         /// <summary>전에 닿던 존이나 added의 존 중 이제 못 가는 것이 있나.</summary>
         bool LosesZone(HashSet<InteractionZone> before, HashSet<InteractionZone> after, Transform added)
         {
-            foreach (var zone in InteractionZone.Active)
+            foreach (var zone in interactionZones)
             {
                 if (Counts(zone) && !after.Contains(zone) && (before.Contains(zone) || zone.transform.IsChildOf(added))) return true;
             }
@@ -362,7 +362,7 @@ namespace APC.UI
                 label++;
             }
 
-            foreach (var zone in InteractionZone.Active)
+            foreach (var zone in interactionZones)
             {
                 if (!Counts(zone)) continue;
                 var rect = zone.WorldRect;

@@ -29,10 +29,12 @@ namespace APC.Core
         readonly ReactiveProperty<int> truckStep = new(0);
 
         readonly Registry<Logistics.InboundBay> inboundBays; // 하차장 수 = 하차 트럭 상한 (R3-1, 옛 정적 목록) — 없으면 0곳
+        readonly Registry<Logistics.OutboundBay> outboundBays; // 상차 칸 수 = 상차 트럭 상한
 
-        public PlayerUpgrades(PlayerConfig config, LogisticsConfig logistics, Wallet wallet, LevelProgress level, Registry<Logistics.InboundBay> inboundBays = null)
+        public PlayerUpgrades(PlayerConfig config, LogisticsConfig logistics, Wallet wallet, LevelProgress level, Registry<Logistics.InboundBay> inboundBays = null, Registry<Logistics.OutboundBay> outboundBays = null)
         {
             this.inboundBays = inboundBays;
+            this.outboundBays = outboundBays;
             this.config = config;
             this.logistics = logistics;
             this.wallet = wallet;
@@ -68,7 +70,7 @@ namespace APC.Core
         public int LoadTruckLevelMax => config.OutboundTruckMax[LevelIndex(config.OutboundTruckMax)];
 
         /// <summary>살 수 있는 최대 = min(레벨 최대, 놓인 상차장 × 1곳 최대). 첫 1대(선물)는 상차장 전에도 받음</summary>
-        public int LoadTruckCap => Math.Max(1, Math.Min(LoadTruckLevelMax, Logistics.OutboundBay.All.Count * LoadTrucksPerDock));
+        public int LoadTruckCap => Math.Max(1, Math.Min(LoadTruckLevelMax, (outboundBays?.Count ?? 0) * LoadTrucksPerDock));
 
         /// <summary>다음 1대 값: 첫 1대 무료(시작 세트), n번째 유료 = 기본 × 비율^(n−1).</summary>
         public int LoadTruckCost => LoadTrucks == 0 ? 0 : (int)Math.Round(config.OutboundTruckPrice * Math.Pow(config.OutboundTruckRate, LoadTrucks - 1));

@@ -19,6 +19,8 @@ namespace APC.Controls
     [DefaultExecutionOrder(-50)] // 조이스틱(같은 프레임 Began)보다 먼저 손가락을 잡는다
     public sealed class StaffDragger : MonoBehaviour
     {
+        [Inject] APC.Staff.ForkliftYards forkliftYards; // R3-1
+        [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // R3-1
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
@@ -155,14 +157,14 @@ namespace APC.Controls
                 dropDecal = Visuals.DecalBatch.AddRing(dropSpot);
             }
             marks.Clear();
-            foreach (var zone in InteractionZone.Active)
+            foreach (var zone in interactionZones)
             {
                 if (zone is TruckPickupZone || RoleFor(zone, dragged) == null) continue; // 트럭 옆은 하차 팔레트 자리 안이라 겹쳐 그리지 않음
                 MarkZone(zone.WorldRect);
             }
             if (CanBoardForklift(dragged))
             {
-                foreach (var rect in ForkliftYard.BoardRects()) MarkZone(rect);
+                foreach (var rect in forkliftYards.BoardRects()) MarkZone(rect);
             }
             marks.Apply();
             var pull = -Camera.main.transform.forward * PullToCamera; // 끄는 알바처럼 당겨 높은 선반 뒤의 자리도 보이게
@@ -242,8 +244,8 @@ namespace APC.Controls
         /// <summary>끄는 동안: 지금 놓으면 일할 작업 존 위면 알바 머리 위에 초록 직무 이름, 아니면 숨김.</summary>
         void ShowDropTarget()
         {
-            var role = RoleFor(InteractionZone.FindAt(lastGround), dragged);
-            var board = role == null && CanBoardForklift(dragged) && ForkliftYard.CanBoard(lastGround);
+            var role = RoleFor(InteractionZone.FindAt(interactionZones, lastGround), dragged);
+            var board = role == null && CanBoardForklift(dragged) && forkliftYards.CanBoard(lastGround);
             ShowDropZones(role != null || board);
             if (role == null && !board)
             {
@@ -335,10 +337,10 @@ namespace APC.Controls
         void Drop()
         {
             var worker = dragged;
-            var role = RoleFor(InteractionZone.FindAt(lastGround), worker);
+            var role = RoleFor(InteractionZone.FindAt(interactionZones, lastGround), worker);
             Transform forklift = null;
             // 주차 지게차 위에 놓으면 열쇠 + 그 자리에서 탐 (M38-3 → M50-1: 보관 · 상차 알바만, 직무 그대로)
-            var board = role == null && CanBoardForklift(worker) && ForkliftYard.TryBoard(lastGround, out forklift);
+            var board = role == null && CanBoardForklift(worker) && forkliftYards.TryBoard(lastGround, out forklift);
             if (worker != null)
             {
                 worker.DragTo(lastGround); // 당긴 자리에서 바닥으로 내려놓는다

@@ -16,6 +16,7 @@ namespace APC.Orders
     /// </summary>
     public sealed class OrderService : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.OutboundBay> outboundBays; // R3-1
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
@@ -55,7 +56,7 @@ namespace APC.Orders
             var contracted = contracts.Contracted;
             for (var i = 0; i < contracted.Count; i++) // 1색만 (M45-5) — 한 색 여유가 그 색 싣는 수만큼
             {
-                if (!OutboundBay.HasBayFor(contracted[i]) || upgrades.LoadTrucks <= 0) continue; // 그 색 상차 칸 · 트럭이 없으면 못 옴 (M56-5 색 없이 삼)
+                if (!OutboundBay.HasBayFor(outboundBays, contracted[i]) || upgrades.LoadTrucks <= 0) continue; // 그 색 상차 칸 · 트럭이 없으면 못 옴 (M56-5 색 없이 삼)
                 var stage = upgrades.LoadStage;
                 var cap = contracted[i].GetOutboundCapacity(stage);
                 var n = Free(contracted[i].Items[0], cap);

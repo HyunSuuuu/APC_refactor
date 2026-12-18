@@ -10,6 +10,8 @@ namespace APC.Staff
     /// </summary>
     public sealed class StressGauge : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Staff.RestSeat> restSeats; // R3-1
+        [Inject] APC.Core.Registry<APC.Staff.RestArea> restAreas; // R3-1
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         const float Width = 0.8f;
@@ -61,7 +63,7 @@ namespace APC.Staff
         {
             var ratio = worker.StressMax > 0f ? worker.Stress / worker.StressMax : 0f;
             // 보임 · 색은 바뀔 때만 건드린다 (최적화 2차 4.6 — foreach (Transform)이 알바마다 매 프레임 GC를 냈다)
-            var show = ratio > 0f && RestArea.AnyOpen;
+            var show = ratio > 0f && RestArea.AnyOpen(restAreas, restSeats);
             if (show != visible)
             {
                 visible = show;

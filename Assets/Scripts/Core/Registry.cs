@@ -14,9 +14,11 @@ namespace APC.Core
 
         public int Count => items.Count;
         public T this[int index] => items[index];
+        public int IndexOf(T item) => items.IndexOf(item);
 
         internal void Add(T item) => items.Add(item);
         internal void Remove(T item) => items.Remove(item);
+        internal void Swap(int a, int b) => (items[a], items[b]) = (items[b], items[a]); // 순서가 뜻을 갖는 목록 (지게차 자리 — ForkliftYards)
 
         /// <summary>구체 타입 열거자 — foreach 박싱 없음 (옛 정적 List와 같은 비용).</summary>
         public List<T>.Enumerator GetEnumerator() => items.GetEnumerator();

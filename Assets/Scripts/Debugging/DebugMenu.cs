@@ -17,6 +17,8 @@ namespace APC.Debugging
     /// </summary>
     public sealed class DebugMenu : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Staff.RestArea> restAreas; // R3-1
+        [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.BeltJunction> beltJunctions; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Characters.PlayerMover playerMover; // R2-5
@@ -291,7 +293,7 @@ namespace APC.Debugging
         /// <summary>소파 쓰레기 (M49 → M53-6): 모든 소파 앞 쓰레기를 1개 · 최대까지 채움.</summary>
         void DrawRestTrash()
         {
-            var area = APC.Staff.RestArea.Current;
+            var area = APC.Staff.RestArea.Current(restAreas);
             if (area == null) return;
             Header($"Sofa trash (max {area.TrashPerSofa})");
             GUILayout.BeginHorizontal();
@@ -556,7 +558,7 @@ namespace APC.Debugging
         (int stations, int belts) PlaceSortStations()
         {
             var pallets = new List<APC.Logistics.SharedStorage>();
-            foreach (var storage in APC.Logistics.SharedStorage.All)
+            foreach (var storage in sharedStorages)
             {
                 if (storage.Kind == APC.Logistics.StorageKind.Pallet && storage.isActiveAndEnabled) pallets.Add(storage);
             }

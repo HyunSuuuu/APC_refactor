@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Interaction
 {
@@ -9,8 +10,9 @@ namespace APC.Interaction
     /// </summary>
     public abstract class InteractionZone : MonoBehaviour
     {
+        APC.Core.Registration<InteractionZone> registration; // 켜진 동안 Registry<InteractionZone>에 (R3-1, 옛 정적 목록)
+        [Inject] void BindRegistry(APC.Core.Registry<InteractionZone> registry) => registration.Bind(registry, this);
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        static readonly List<InteractionZone> All = new();
 
         [SerializeField] Vector2 size = new(2.5f, 2.5f);
 
@@ -29,8 +31,6 @@ namespace APC.Interaction
         protected void SetSize(Vector2 value) => size = value;
         public IReadOnlyList<Interactor> Occupants => occupants;
 
-        /// <summary>켜져 있는 모든 존 (알바가 작업 대상을 찾을 때). 읽기만 한다 — 구체 타입은 foreach 열거자 박싱을 없애려고 (알바 100명 GC, 2026-11-25).</summary>
-        public static List<InteractionZone> Active => All;
 
         /// <summary>알바 작업 지점 (자식 WorkSlot). 없으면 알바는 이 존을 쓰지 않는다. 읽기만 한다 (배열 = foreach 할당 없음).</summary>
         public WorkSlot[] Slots => slots ??= GetComponentsInChildren<WorkSlot>(true);
@@ -38,29 +38,33 @@ namespace APC.Interaction
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            All.Clear();
             rectsFrame = -1;
+            rectsOf = null;
         }
 
         // 존 바닥 사각형을 프레임마다 한 번만 계산 — 사람마다 존마다 InverseTransformPoint면 알바 100명 × 존 193개 = 프레임당 5ms (2026-11-25)
         static readonly List<Rect> Rects = new();
         static int rectsFrame = -1;
+        static Core.Registry<InteractionZone> rectsOf; // 사각형을 잰 목록 (씬을 다시 열면 새 목록)
+        static readonly Core.Registry<InteractionZone> None = new(); // 컨테이너 없는 씬 = 빈 목록
 
         /// <summary>존이 켜지거나 꺼질 때마다 +1 (목록을 미리 나눠 두는 쪽이 다시 나눌 때를 안다, 2026-11-27).</summary>
         public static int ListVersion { get; private set; }
 
-        public static InteractionZone FindAt(Vector3 worldPosition)
+        public static InteractionZone FindAt(Core.Registry<InteractionZone> all, Vector3 worldPosition) // R3-1: 목록을 인자로
         {
-            if (rectsFrame != Time.frameCount)
+            all ??= None;
+            if (rectsFrame != Time.frameCount || rectsOf != all)
             {
                 rectsFrame = Time.frameCount;
+                rectsOf = all;
                 Rects.Clear();
-                foreach (var zone in All) Rects.Add(zone.WorldRect); // = Contains (회전은 90° 단위)
+                foreach (var zone in all) Rects.Add(zone.WorldRect); // = Contains (회전은 90° 단위)
             }
             var point = new Vector2(worldPosition.x, worldPosition.z);
-            for (var i = 0; i < All.Count; i++)
+            for (var i = 0; i < all.Count; i++)
             {
-                if (Rects[i].Contains(point)) return All[i];
+                if (Rects[i].Contains(point)) return all[i];
             }
             return null;
         }
@@ -69,9 +73,9 @@ namespace APC.Interaction
         public Rect WorldRect => FootprintRect(transform, size * 0.5f);
 
         /// <summary>어떤 존과든 겹치는가 (패드처럼 나중에 놓는 존의 자리 찾기용).</summary>
-        public static bool AnyOverlap(Rect worldRect)
+        public static bool AnyOverlap(Core.Registry<InteractionZone> all, Rect worldRect) // R3-1: 목록을 인자로
         {
-            foreach (var zone in All)
+            foreach (var zone in all ?? None)
             {
                 if (zone.WorldRect.Overlaps(worldRect)) return true;
             }
@@ -109,7 +113,7 @@ namespace APC.Interaction
 
         protected virtual void OnEnable()
         {
-            All.Add(this);
+            registration.Enable(this);
             ListVersion++;
             rectsFrame = -1; // 목록이 바뀜 → FindAt 사각형 다시
             SetFloorColor(idleColor);
@@ -117,9 +121,10 @@ namespace APC.Interaction
 
         protected virtual void OnDisable()
         {
-            All.Remove(this);
+            registration.Disable(this);
             ListVersion++;
             rectsFrame = -1;
+            rectsOf = null;
             occupants.Clear();
         }
 

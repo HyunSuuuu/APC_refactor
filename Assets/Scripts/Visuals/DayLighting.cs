@@ -20,6 +20,7 @@ namespace APC.Visuals
     /// </summary>
     public sealed class DayLighting : MonoBehaviour
     {
+        [Inject] APC.Core.Registry<APC.Logistics.OutboundBay> outboundBays; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.InboundBay> inboundBays; // R3-1
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
@@ -88,7 +89,7 @@ namespace APC.Visuals
             if (strength <= 0f) return;
             var count = 0;
             foreach (var bay in inboundBays) AddDoor(grid, bay.transform.position, bay.ParkPoint, ref count);
-            foreach (var bay in OutboundBay.All) AddDoor(grid, bay.transform.position, bay.ParkPoint, ref count);
+            foreach (var bay in outboundBays) AddDoor(grid, bay.transform.position, bay.ParkPoint, ref count);
             Shader.SetGlobalVectorArray(DoorLightsId, doors);
             Shader.SetGlobalFloat(DoorCountId, count);
             Shader.SetGlobalVector(DoorShapeId, doorLightShape);

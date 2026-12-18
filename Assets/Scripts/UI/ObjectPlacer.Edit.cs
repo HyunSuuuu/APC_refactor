@@ -672,7 +672,7 @@ namespace APC.UI
                 return false;
             }
             // 몸체가 다른 작업 자리를 덮음 (놓인 오브젝트 · 고정 시설 모두)
-            foreach (var zone in InteractionZone.Active)
+            foreach (var zone in interactionZones)
             {
                 if (zone == null || !zone.isActiveAndEnabled || Unguarded(zone)) continue;
                 var owner = zone.GetComponentInParent<PlacedObject>();

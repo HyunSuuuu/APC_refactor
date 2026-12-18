@@ -558,7 +558,7 @@ namespace APC.UI
 
         Transform StorageOf(Logistics.StorageKind kind, Predicate<Logistics.SharedStorage> match)
         {
-            foreach (var s in Logistics.SharedStorage.All)
+            foreach (var s in sharedStorages)
             {
                 if (s.Kind == kind && match(s)) return s.transform;
             }
@@ -628,7 +628,7 @@ namespace APC.UI
 
         Transform Pad() => siteExpansion != null && siteExpansion.Pad != null ? siteExpansion.Pad.transform : null;
 
-        Transform FullRestArea() => Staff.RestArea.Current is { } area ? Find<Staff.RestSeat>(s => s.TrashCount >= area.TrashPerSofa) : null; // 쓰레기 가득인 소파 (M53-6)
+        Transform FullRestArea() => Staff.RestArea.Current(restAreas) is { } area ? Find<Staff.RestSeat>(s => s.TrashCount >= area.TrashPerSofa) : null; // 쓰레기 가득인 소파 (M53-6)
 
         Transform UpgradedShelf() => Find<Logistics.Shelf>(s => s.Stage >= 2);
 
