@@ -16,6 +16,9 @@ namespace APC.UI
     [RequireComponent(typeof(Button))]
     public sealed class CameraModeButton : MonoBehaviour
     {
+        APC.Core.Registration<CameraModeButton> registration; // 켜진 동안 Registry<CameraModeButton>에 (옛 Find — 남김 다시 고치기)
+        [Inject] void BindRegistry(APC.Core.Registry<CameraModeButton> registry) => registration.Bind(registry, this);
+
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [SerializeField] CameraRig cameraRig;
@@ -52,5 +55,8 @@ namespace APC.UI
                     .AddTo(this);
             }
         }
+
+        void OnEnable() => registration.Enable(this);
+        void OnDisable() => registration.Disable(this);
     }
 }

@@ -13,6 +13,9 @@ namespace APC.Staff
     /// </summary>
     public sealed class RestTrash : MonoBehaviour
     {
+        APC.Core.Registration<RestTrash> registration; // 켜진 동안 Registry<RestTrash>에 (옛 Find — 남김 다시 고치기)
+        [Inject] void BindRegistry(APC.Core.Registry<RestTrash> registry) => registration.Bind(registry, this);
+
         [Inject] APC.Core.Registry<APC.Logistics.CashCollector> cashCollectors; // R3-1
         const float PickupRadius = 1.2f; // `임시`
         public const int MaxCarried = 10; // 플레이어가 한 번에 드는 쓰레기 `임시` (M44-5)
@@ -133,5 +136,8 @@ namespace APC.Staff
 
         // 머리 위 개수 글자는 뺌 — 손에 쌓인 쓰레기로 보임 (2026-12-11 사용자)
         static void SetCarried(int value) => Carried = value;
+
+        void OnEnable() => registration.Enable(this);
+        void OnDisable() => registration.Disable(this);
     }
 }

@@ -41,6 +41,7 @@ namespace APC.UI
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] APC.Site.IPlacementSpace space; // R4-3 — 열린 바닥
+        [Inject] APC.Core.Registry<ShelfModel> shelfModels; // 옛 Find (남김 다시 고치기)
         [Inject] Core.GameSave save; // R2-5
         [SerializeField, Tooltip("저장 · 취소 · 안내 · 비용 묶음 (꺼진 채)")] GameObject ui;
         [SerializeField] Button saveButton;
@@ -1574,7 +1575,7 @@ namespace APC.UI
                 if (hit.isTrigger || hit is CharacterController || hit.bounds.max.y < 0.3f || hit.GetComponentInParent<Cargo>() != null || hit.GetComponentInParent<Interactor>() != null) continue;
                 AddFacility(hit.bounds);
             }
-            foreach (var shelf in FindObjectsByType<ShelfModel>(FindObjectsSortMode.None)) // 구역 보관함(Shelf) 전체가 아니라 모델마다 — 가운데 통로는 비움
+            foreach (var shelf in shelfModels) // 구역 보관함(Shelf) 전체가 아니라 모델마다 — 가운데 통로는 비움
             {
                 var renderers = shelf.GetComponentsInChildren<Renderer>();
                 if (renderers.Length == 0) continue;

@@ -9,24 +9,32 @@ namespace APC.UI
     /// 오브젝트 배치 화면 동안 시설 용량 글자(선반 · 팔레트 · 작업대 "10/90")를 숨긴다 (2026-12-15 사용자).
     /// 벨트 설치 화면의 이름 표시는 `conveyorBelt` 브랜치에 있다.
     /// </summary>
-    public static class PlacementLabels
+    public sealed class PlacementLabels // 씬 서비스 (옛 정적 클래스 + Find — 남김 다시 고치기)
     {
-        static readonly List<GameObject> hidden = new();
+        readonly List<GameObject> hidden = new();
+        readonly Core.Registry<Shelf> shelves;
+        readonly Core.Registry<SharedStorage> storages;
 
-        public static void Enter(IEnumerable<SharedStorage> storages) // R3-1: 목록을 인자로
+        public PlacementLabels(Core.Registry<Shelf> shelves, Core.Registry<SharedStorage> storages)
         {
-            Exit();
-            foreach (var shelf in Object.FindObjectsByType<Shelf>(FindObjectsSortMode.None)) Hide(shelf.CountLabel);
-            if (storages != null) foreach (var storage in storages) Hide(storage.CountLabel);
+            this.shelves = shelves;
+            this.storages = storages;
         }
 
-        public static void Exit()
+        public void Enter()
+        {
+            Exit();
+            foreach (var shelf in shelves) Hide(shelf.CountLabel);
+            foreach (var storage in storages) Hide(storage.CountLabel);
+        }
+
+        public void Exit()
         {
             foreach (var go in hidden) if (go != null) go.SetActive(true);
             hidden.Clear();
         }
 
-        static void Hide(TMP_Text label)
+        void Hide(TMP_Text label)
         {
             if (label == null || !label.gameObject.activeSelf) return;
             label.gameObject.SetActive(false);

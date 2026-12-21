@@ -13,6 +13,7 @@ namespace APC.UI
     public sealed class GuideArrow : MonoBehaviour
     {
         [Inject] APC.Logistics.Warehouse siteWarehouse; // R2-5
+        [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // 옛 Find (남김 다시 고치기)
         [SerializeField] RectTransform arrow;
         [SerializeField] Image image;
         [SerializeField] CarryStack stack;
@@ -95,8 +96,9 @@ namespace APC.UI
                 {
                     Vector3? best = null;
                     var bestDistance = float.MaxValue;
-                    foreach (var zone in FindObjectsByType<StorageZone>(FindObjectsSortMode.None))
+                    foreach (var z in interactionZones)
                     {
+                        if (z is not StorageZone zone) continue;
                         if (!zone.Storage.CanAccept(cargo)) continue;
                         var d = (zone.transform.position - from).sqrMagnitude;
                         if (d >= bestDistance) continue;
@@ -125,8 +127,9 @@ namespace APC.UI
                 }
                 case CargoOrigin.Shelf:
                 {
-                    foreach (var zone in FindObjectsByType<TruckLoadZone>(FindObjectsSortMode.None))
+                    foreach (var z in interactionZones)
                     {
+                        if (z is not TruckLoadZone zone) continue;
                         var truck = zone.Bay != null ? zone.Bay.DockedTruck : null;
                         if (truck == null) continue;
                         foreach (var item in stack.Items)

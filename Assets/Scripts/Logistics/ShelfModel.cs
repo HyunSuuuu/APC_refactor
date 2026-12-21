@@ -1,4 +1,5 @@
 using UnityEngine;
+using VContainer;
 
 namespace APC.Logistics
 {
@@ -8,6 +9,9 @@ namespace APC.Logistics
     /// </summary>
     public sealed class ShelfModel : MonoBehaviour
     {
+        APC.Core.Registration<ShelfModel> registration; // 켜진 동안 Registry<ShelfModel>에 (옛 Find — 남김 다시 고치기)
+        [Inject] void BindRegistry(APC.Core.Registry<ShelfModel> registry) => registration.Bind(registry, this);
+
         [SerializeField, Tooltip("상자 칸 기준 (모델 로컬)")] Transform boxRoot;
         [SerializeField, Tooltip("품목 색 표시 (구역이 칠함)")] Renderer iconRenderer;
 
@@ -62,5 +66,8 @@ namespace APC.Logistics
             var rows = boxRows > 0 ? boxRows : boxesPerSide;
             CargoGizmos.DrawSlots(boxRoot != null ? boxRoot : transform, SlotLocal, boxesPerSide * rows * 2, new Color(0.3f, 0.8f, 1f), CargoGizmos.BoxSize);
         }
+
+        void OnEnable() => registration.Enable(this);
+        void OnDisable() => registration.Disable(this);
     }
 }

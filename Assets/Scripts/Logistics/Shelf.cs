@@ -16,6 +16,9 @@ namespace APC.Logistics
     /// </summary>
     public sealed class Shelf : MonoBehaviour, IOverflowStorage
     {
+        APC.Core.Registration<Shelf> registration; // 켜진 동안 Registry<Shelf>에 (옛 Find — 남김 다시 고치기)
+        [Inject] void BindRegistry(APC.Core.Registry<Shelf> registry) => registration.Bind(registry, this);
+
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
@@ -325,5 +328,8 @@ namespace APC.Logistics
             if (models.Length == 0) return Vector3.zero;
             return models[index % models.Length].SlotInParent(index / models.Length);
         }
+
+        void OnEnable() => registration.Enable(this);
+        void OnDisable() => registration.Disable(this);
     }
 }

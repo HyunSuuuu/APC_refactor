@@ -24,6 +24,7 @@ namespace APC.Site
     {
         [Inject] APC.Staff.ForkliftYards forkliftYards; // R3-1
         [Inject] APC.Site.Areas areas; // R4-1
+        [Inject] APC.Core.Registry<Economy.PiggyBankView> piggyBanks; // 옛 Find (남김 다시 고치기)
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
@@ -163,11 +164,13 @@ namespace APC.Site
 
         Economy.PiggyBankView piggy;
 
+        Economy.PiggyBankView FirstPiggy() => piggyBanks != null && piggyBanks.Count > 0 ? piggyBanks[0] : null;
+
         void SpawnPad()
         {
             if (IsMaxStage) return;
             var unlocker = GetComponent<SiteUnlocker>();
-            piggy = FindFirstObjectByType<Economy.PiggyBankView>();
+            piggy = FirstPiggy();
             if (unlocker == null || unlocker.PadPrefab == null || piggy == null)
             {
                 Debug.LogWarning("[SiteExpansion] 발판 프리팹이나 사무실 저금통이 없어 장 확장 발판을 놓지 못했습니다.", this);
@@ -185,7 +188,7 @@ namespace APC.Site
         /// <summary>확장 저금통을 옮긴 뒤 (오브젝트 배치 [적용], M31-5): 장 확장 발판을 저금통 앞으로 다시 놓는다.</summary>
         public void MovePadToPiggy()
         {
-            if (piggy == null) piggy = FindFirstObjectByType<Economy.PiggyBankView>();
+            if (piggy == null) piggy = FirstPiggy();
             if (pad == null || piggy == null) return;
             var position = piggy.transform.position + piggy.transform.rotation * padOffset; // 저금통을 돌리면 발판도 그 앞으로
             position.y = 0f;

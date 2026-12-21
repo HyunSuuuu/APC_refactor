@@ -23,6 +23,7 @@ namespace APC.UI
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
+        [Inject] APC.Core.Registry<RestSeat> restSeats; // 옛 Find (남김 다시 고치기)
         [SerializeField, Tooltip("카드 원본 (꺼진 채, 격자 Content 아래)")] RectTransform cardTemplate;
         [SerializeField, Tooltip("색 필터 버튼 — 순서대로 filterIds와 짝")] Button[] filterButtons;
         [SerializeField, Tooltip("필터 버튼이 고르는 오브젝트 id (빈 문자 = 전체)")] string[] filterIds = { "", "ShelfBrown", "ShelfGreen", "ShelfBlue", "ShelfPurple" };
@@ -98,7 +99,9 @@ namespace APC.UI
             if (id.Length == 0)
             {
                 var n = 0;
-                foreach (var seat in FindObjectsByType<RestSeat>(FindObjectsSortMode.InstanceID))
+                var seats = new List<RestSeat>(restSeats);
+                seats.Sort((a, b) => a.GetInstanceID().CompareTo(b.GetInstanceID())); // 화면 번호 = 옛 Find(InstanceID) 순서
+                foreach (var seat in seats)
                 {
                     if (!seat.TryGetComponent<PlacedObject>(out var placed)) continue;
                     var definition = catalog != null ? catalog.Get(placed.Id) : null;

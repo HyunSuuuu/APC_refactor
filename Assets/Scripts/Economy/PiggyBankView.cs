@@ -15,6 +15,9 @@ namespace APC.Economy
     /// </summary>
     public sealed class PiggyBankView : MonoBehaviour
     {
+        APC.Core.Registration<PiggyBankView> registration; // 켜진 동안 Registry<PiggyBankView>에 (옛 Find — 남김 다시 고치기)
+        [Inject] void BindRegistry(APC.Core.Registry<PiggyBankView> registry) => registration.Bind(registry, this);
+
         [Inject] APC.Characters.PlayerMover playerMover; // R2-5
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
@@ -213,5 +216,8 @@ namespace APC.Economy
                 t.DOPunchScale(Vector3.one * 0.2f, 0.3f, 6, 0.5f).SetLink(gameObject);
             }
         }
+
+        void OnEnable() => registration.Enable(this);
+        void OnDisable() => registration.Disable(this);
     }
 }

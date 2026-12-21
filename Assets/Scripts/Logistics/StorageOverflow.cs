@@ -32,6 +32,9 @@ namespace APC.Logistics
     /// </summary>
     public sealed class StorageOverflow : MonoBehaviour
     {
+        APC.Core.Registration<StorageOverflow> registration; // 켜진 동안 Registry<StorageOverflow>에 (옛 Find — 남김 다시 고치기)
+        [Inject] void BindRegistry(APC.Core.Registry<StorageOverflow> registry) => registration.Bind(registry, this);
+
         [Inject] APC.Core.Registry<APC.Logistics.OutboundBay> outboundBays; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
@@ -108,7 +111,13 @@ namespace APC.Logistics
             return null;
         }
 
-        void OnDisable() => StopWarning();
+        void OnEnable() => registration.Enable(this);
+
+        void OnDisable()
+        {
+            registration.Disable(this);
+            StopWarning();
+        }
 
         /// <summary>디버그 (DebugMenu): 플레이어에게 가장 가까운, 고장 안 난 팔레트(shelf false) · 선반(true).</summary>
         public static StorageOverflow DebugNearest(bool shelf)
@@ -118,7 +127,7 @@ namespace APC.Logistics
             var from = collectors[0].transform.position;
             StorageOverflow best = null;
             var bestDistance = float.MaxValue;
-            foreach (var overflow in FindObjectsByType<StorageOverflow>(FindObjectsSortMode.None))
+            foreach (var overflow in (System.Collections.Generic.IEnumerable<StorageOverflow>)Core.DebugServices.Get<Core.Registry<StorageOverflow>>() ?? new StorageOverflow[0]) // 옛 Find
             {
                 if (overflow.isShelf != shelf || overflow.storage.Capacity <= 0) continue;
                 var distance = (overflow.transform.position - from).sqrMagnitude;

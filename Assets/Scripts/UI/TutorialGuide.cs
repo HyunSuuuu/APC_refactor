@@ -50,6 +50,10 @@ namespace APC.UI
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] BeltPlacer beltPlacer; // R2-5
+        [Inject] VContainer.IObjectResolver resolver; // 켜진 기능 목록(Registry<T>)을 형마다 — 옛 Find<T> (남김 다시 고치기)
+        [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // 옛 Find (남김 다시 고치기)
+        [Inject] APC.Core.Registry<CameraModeButton> cameraButtons; // 옛 Find (남김 다시 고치기)
+        [Inject] APC.Core.Registry<Shelf> shelves; // 옛 Find (남김 다시 고치기)
         [Inject] Core.GameSave save; // R2-5
         sealed class Step
         {
@@ -171,7 +175,7 @@ namespace APC.UI
 
         void LockCameraButtons()
         {
-            foreach (var cameraButton in FindObjectsByType<CameraModeButton>(FindObjectsSortMode.None))
+            foreach (var cameraButton in cameraButtons)
             {
                 var button = cameraButton.GetComponent<Button>();
                 if (!button.interactable) continue;
@@ -517,15 +521,24 @@ namespace APC.UI
         int ShelvedCount()
         {
             var n = 0;
-            foreach (var shelf in FindObjectsByType<Shelf>(FindObjectsSortMode.None)) n += shelf.Count.CurrentValue;
+            foreach (var shelf in shelves) n += shelf.Count.CurrentValue;
             return n;
         }
 
         bool Built(string id) => siteGrid == null || siteGrid.IsUnlocked(id);
 
+        /// <summary>켜진 T 중 match인 첫 것. 존(InteractionZone 계열)은 존 목록에서, 나머지는 Registry&lt;T&gt; — T는 Registration을 가져야 한다 (없으면 늘 null).</summary>
         Transform Find<T>(Predicate<T> match) where T : Component
         {
-            foreach (var c in FindObjectsByType<T>(FindObjectsSortMode.None))
+            if (typeof(APC.Interaction.InteractionZone).IsAssignableFrom(typeof(T)))
+            {
+                foreach (var zone in interactionZones)
+                {
+                    if (zone is T c && match(c)) return c.transform;
+                }
+                return null;
+            }
+            foreach (var c in resolver.Resolve<APC.Core.Registry<T>>())
             {
                 if (match(c)) return c.transform;
             }

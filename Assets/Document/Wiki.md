@@ -566,6 +566,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 #### Registry · Registration
 
+- **추가 (2026-12-21, 옛 Find 제거)**: `Shelf` · `ShelfModel` · `RestTrash` · `CameraModeButton` · `PiggyBankView` · `StorageOverflow`도 등록. `TutorialGuide.Find<T>`는 존 계열이면 `Registry<InteractionZone>`, 나머지는 `IObjectResolver`로 `Registry<T>` — 새 형을 찾게 하려면 그 형에 `Registration`을 붙인다
+
 [Core/Registry.cs](../Scripts/Core/Registry.cs)
 
 - **역할**: 켜진 기능 목록 (R3-1, 2026-12-18) — 옛 클래스마다 `static List<T> All`(+ `ResetStatics`)을 대신한다. 형마다 하나, 씬 스코프와 함께 사라짐.
@@ -2865,7 +2867,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 [UI/PlacementLabels.cs](../Scripts/UI/PlacementLabels.cs)
 
 - **역할**: 오브젝트 배치 화면 동안 시설 용량 글자(`Shelf` · `SharedStorage`의 `CountLabel`)를 숨김 (2026-12-15 사용자). 벨트 화면 이름 표시는 `conveyorBelt` 브랜치.
-- **연결**: `ObjectPlacer.Begin/End`가 `Enter()` · `Exit()`.
+- **연결**: `ObjectPlacer.Begin/End`가 `Enter()` · `Exit()`. 씬 서비스(2026-12-21, 옛 정적 클래스 + Find) — `Registry<Shelf>` · `Registry<SharedStorage>`를 받아 훑는다.
 - **주의**: 숨김은 GameObject 끄기라 줌아웃 숨김(TMP `enabled`)과 겹치지 않는다. 배치 중 새로 생긴 시설 글자는 안 숨겨진다.
 
 #### ObjectPlacer

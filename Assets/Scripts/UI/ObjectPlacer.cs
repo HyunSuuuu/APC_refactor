@@ -29,6 +29,7 @@ namespace APC.UI
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
         [Inject] APC.Site.SiteWalls siteWalls; // R2-5
         [Inject] APC.Site.IPlacementSpace space; // R4-3 — 몸체 · 벨트 겹침
+        [Inject] PlacementLabels placementLabels; // 씬 서비스 (남김 다시 고치기)
         [Inject] APC.Site.Areas areas; // R4-1 — 놓기 판정은 공간(위치 · 구역 · 방)만 본다
         [Inject] APC.UI.LevelUpBanner levelUpBanner; // R2-5
         [Inject] APC.Core.GameManager gameMgr; // R2-5
@@ -184,7 +185,7 @@ namespace APC.UI
             rig = Camera.main.GetComponent<CameraRig>();
             if (rig == null) return;
             IsActive = true;
-            PlacementLabels.Enter(sharedStorages); // 용량 글자 숨김 (2026-12-15)
+            placementLabels.Enter(); // 용량 글자 숨김 (2026-12-15)
             gameMgr.OpenPopup(); // 게임 멈춤 + 이동 · 상호작용 막음
             // 구역 배치 [적용]의 팝 연출(크기 0 → 1)은 멈춘 시간으로 돌아 이 화면에선 크기 0 = 빈 칸으로 보였다 → 멈춘 시간과 상관없이 다시 재생 (M42-2)
             foreach (var area in areas.All)
@@ -223,7 +224,7 @@ namespace APC.UI
             if (!IsActive) return;
             if (HasChanges) Revert();
             IsActive = false;
-            PlacementLabels.Exit();
+            placementLabels.Exit();
             confirmPanel.SetActive(false);
             pendingLeave = null;
             pendingCancel = null;
