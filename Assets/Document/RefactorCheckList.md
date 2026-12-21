@@ -22,6 +22,7 @@
 - **2026-12-18 (14)**: R2-5 4차 끝 — `GameManager.Instance` 삭제 · 다리 속성 닫음(아래 R2-5 메모). 남은 것: Find 33곳(에디터 · 디버그는 예외 목록), 그다음 R2-6 · R2 완료 확인. MCP 테스트 코드는 `GameManager.Instance` 대신 `FindFirstObjectByType<GameManager>()` · `DebugServices.Get<Wallet/LevelProgress/…>()`
 - **2026-12-18 (15)**: **R2-5 끝** — 5차 Find 13곳 주입, 남긴 Find는 예외 목록(R2-5 메모). 다음 = R2-6 MCP 디버그 통로, 그다음 R2 완료 확인(G1 ~ G6 — G1 · G3은 사람 손)
 - **2026-12-18 (16)**: **R2-6 끝** — MCP 팁을 `DebugServices.Get<T>()`로 고침(릴리즈에서 빼기는 R13으로). R2 6/6. 다음 = R2 완료 확인: G2 · G4 · G5 · G6은 MCP, **G1 · G3은 사람 손 테스트 필요** → 그다음 R3-1. 완료 확인 MCP 몫(G2 · G4 · G5 · G6) 끝 — R2 메모 아래 결과 줄
+- **2026-12-21 (27)**: **R6-2 끝 · R6 2/4** — `BeltPlacer` 1,727 → 343줄 + `UI/Belt/` 7클래스(아래 R6-2 메모). 다음 = R6-3 `ObjectPlacer`, 그다음 R6-4 · 600줄 넘는 나머지. MCP 팁: [최종 형태]는 동기 구간이 길어 `execute_code`가 응답을 못 받는다 — `EditorApplication.delayCall`로 예약하고 로그로 결과 확인(다시 보내면 두 번 돈다)
 - **2026-12-21 (26)**: **R6-1 끝 · R6 1/4** — `StaffWorker` 1,790 → 592줄, 상태 객체 12 + 부품 9(아래 R6-1 메모). 다음 = R6-2 `BeltPlacer`, 그다음 R6-3 · R6-4 · 600줄 넘는 나머지(SettlementPopup · SiteWalls · ConveyorBelt · ObjectShopPanel · SharedStorage · StaffService). TutorialGuide는 R7에서
 - **2026-12-21 (25)**: **R5 끝 · R5 2/2** — 어셈블리 8개(아래 R5 메모) + 컴포지션 루트 `APC.App`. 역참조는 Rules 포트 4개 · 씬 서비스 3개 · 인터페이스 1개 · 등록 뒤집기로 끊음. 컴파일 오류로 막히는지 · 컴파일 시간 확인 끝. 다음 = R6 큰 클래스 분할
 - **2026-12-21 (24)**: **옛 구조 남김 다시 고치기 끝** — 타입 훑기 Find → 등록소 · 정적 상태 목록 3 → 씬 서비스(휴게 쓰레기 주입 빠짐 고침) · 죽은 `StockBalancer` 삭제(R3-1 · R1-2 메모). 다음 = R5 asmdef 층
@@ -107,7 +108,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R3 등록소 · 기능 컴포넌트 ② | 3 | 3 |
 | R4 공간 · 기능 분리 ③ | 4 | 4 |
 | R5 asmdef 층 ⑥ | 2 | 2 |
-| R6 큰 클래스 분할 ④ | 4 | 1 |
+| R6 큰 클래스 분할 ④ | 4 | 2 |
 | R7 튜토리얼 데이터 ⑤ | 3 | 0 |
 | R8 세이브 마이그레이션 ⑩ | 3 | 0 |
 | R9 저사양 ⑦⑧ | 5 | 0 |
@@ -115,7 +116,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **22** |
+| **합계** | **49** | **23** |
 
 ---
 
@@ -244,7 +245,10 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
   - `Staff/Worker/` 12파일. `StaffWorker` 592줄 = 판단(`Think`) · 전환 · 공용 동작. 상태 객체 `StaffState`(공유 싱글턴) 12개 — 옛 `Phase + 플래그(parking · toYard · goingToRest · queueing)` switch를 대신, `Released`로 옛 'ReleaseAll이 플래그만 끔' 그대로. 부품 = `StaffDuty`(근무 칸 · 열쇠 · 일급) · `StaffStress` · `StaffMover`(A*) · `StaffJob` + `StaffReservation` · `StaffTargeting` · `StaffWaitSpot` · `StaffRestVisit` · `StaffThinkBudget`
   - **바뀜**: 바깥 API `worker.GetRoleForPart` 등 → `worker.Duty.*`, `worker.Stress`(float) → `worker.Stress.Value` · `.Max` · `.Full` · `.RunawayRemaining`, `StaffWorker.CanHoldKey` → `StaffDuty`, 길 · 판단 측정값 → `StaffMover` · `StaffThinkBudget`. 옛 `IsRoleZone` · `CouldBeRoleZone`(같은 코드 둘) 하나로. `leaving` · `Dropping`이 Abort/ReleaseAll로 안 꺼지는 옛 규칙은 그대로 둠
   - 테스트: G2 328 · 9 · 9줄 · 52, 세이브 왕복(벨트 6 · 선반 265 · 알바 52 + 근무 칸 · 열쇠) 같음, 4배속 35초 에러 0, EditMode 8/8. 길 요청 · 길 없음 옛 876 · 508 ↔ 새 1080 · 697(같은 절차, 끝에 켜진 알바 1명 — 같은 양상, 난수 차)
-- [ ] **R6-2 `BeltPlacer`(1,730줄)** — 입력 · 미리보기 · 경로 검사 · 적용으로
+- [x] **R6-2 `BeltPlacer`(1,730줄)** — 입력 · 미리보기 · 경로 검사 · 적용으로
+  - `UI/Belt/` 8파일. `BeltPlacer` 343줄 = 열기 · 닫기 · 모드 · 버튼 · 철거 확인 창 · `DebugConnect`. 입력 `BeltPointer`, 부지 판정 `BeltSiteMap`(시설 사각형 · 존 · 출구 · 붙는 자리 `TryTap`), 그리던 줄 `BeltDraft`(점 · 끌어 그리기 · 판정, 안내 `BeltHint`), 길 찾기 `BeltRouter`, 바닥 그림 `BeltPreview`(열 때 만들고 닫을 때 Dispose), 설치 · 게이트 · 철거 `BeltBuilder`, 공용 값 · 선 계산 `BeltGeometry`
+  - **바뀜**: 옛 `PointFree` = 부지 판정(`BeltSiteMap.PointFree(점, 예외 존 둘)`) + 그리던 줄 예외(`BeltDraft`가 붙는 칸을 얹음)로 나눔. 출구 검사는 그리던 줄 없이 부지만 봄(옛도 시작 전에만 불려 결과 같음). 씬 직렬화 필드 이름 · 바깥 API(`Begin` · `IsActive` · `DebugConnect`) 그대로
+  - 테스트: G2 328 · 9 · 9줄 · 52, 세이브 왕복 벨트 6줄 꺾임 점까지 같음 · 선반 265, 4배속 35초 에러 0, EditMode 8/8. 끌어 그리기 고정 시험(출구 6개 × 앞 6m · 옆 4m · 되감기 · 취소 / 작업대로 L자 끌어 놓기 + 누르기 · 선택 취소) 옛 코드와 결과 글자까지 같음. 막힌 출구에서 끌기는 옛 · 새 모두 한 번에 약 1분(옛 그대로)
 - [ ] **R6-3 `ObjectPlacer`(partial 4파일)** — 입력 · 검사(R4-3 사용) · 적용 · 벽 처리로, partial이 아니라 클래스로
 - [ ] **R6-4 모듈 잔재 UI** — `ModulePanel` · `ModuleCell`(6절 6번 답에 따라) 삭제 또는 이름 · 역할 정리
 
