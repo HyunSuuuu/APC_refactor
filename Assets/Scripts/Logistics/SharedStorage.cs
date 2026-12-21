@@ -40,7 +40,7 @@ namespace APC.Logistics
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] Warehouse warehouse; // R2-5
         [Inject] CarriedIndex carried; // R3-1
-        [Inject] UI.LabelSpread labelSpread; // 옛 Billboard 정적 목록 (남김 다시 고치기)
+        [Inject] Visuals.LabelSpread labelSpread; // 옛 Billboard 정적 목록 (남김 다시 고치기)
         [Inject] APC.Site.Areas areas; // R4-1
         [SerializeField] StorageKind kind = StorageKind.Pallet;
         [SerializeField, Tooltip("분류대(Sorted)가 받는 색 품목 (M24-2). 다른 종류는 비워 둔다")] ItemDefinition item;
@@ -162,7 +162,7 @@ namespace APC.Logistics
             if (visibleMax > 0) pile.VisibleMax = visibleMax;
             count.Subscribe(n => countLabel.text = $"{n}/{capacity}").AddTo(this);
             if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 용량 글자 숨김 (2026-11-30)
-            if (!countLabel.TryGetComponent<UI.Billboard>(out var billboard)) return;
+            if (!countLabel.TryGetComponent<Visuals.Billboard>(out var billboard)) return;
             billboard.KeepApart(countLabel, labelSpread);
             billboard.PullToCamera = Shelf.LabelPull; // 높이 쌓인 상자 · 앞에 놓인 선반에 안 가리게 (선반 글자와 같게, 2026-12-14 사용자 — 옛 4m)
         }

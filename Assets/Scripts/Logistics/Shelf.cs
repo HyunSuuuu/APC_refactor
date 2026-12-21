@@ -21,7 +21,7 @@ namespace APC.Logistics
 
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
-        [Inject] UI.LabelSpread labelSpread; // 옛 Billboard 정적 목록 (남김 다시 고치기)
+        [Inject] Visuals.LabelSpread labelSpread; // 옛 Billboard 정적 목록 (남김 다시 고치기)
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] CargoPool cargoPool; // R2-5
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -168,7 +168,7 @@ namespace APC.Logistics
             if (labelHeights != null && labelHeights.Length > 0 && countLabel != null)
             {
                 var height = labelHeights[Mathf.Min(i, labelHeights.Length - 1)];
-                if (countLabel.TryGetComponent<UI.Billboard>(out var billboard)) billboard.SetHeight(height);
+                if (countLabel.TryGetComponent<Visuals.Billboard>(out var billboard)) billboard.SetHeight(height);
             }
             naturalSlots = 0;
             foreach (var model in models) naturalSlots += model.NaturalSlots;
@@ -217,7 +217,7 @@ namespace APC.Logistics
 
             count.Subscribe(n => countLabel.text = $"{n}/{capacity}").AddTo(this);
             if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 용량 글자 숨김 (2026-11-30)
-            if (!countLabel.TryGetComponent<UI.Billboard>(out var billboard)) return;
+            if (!countLabel.TryGetComponent<Visuals.Billboard>(out var billboard)) return;
             billboard.PullToCamera = LabelPull;
             billboard.KeepApart(countLabel, labelSpread);
         }

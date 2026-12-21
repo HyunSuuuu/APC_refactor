@@ -5,7 +5,7 @@ namespace APC.Data
 {
     /// <summary>
     /// 세이브 한 덩어리 (2026-12-15 최종 스키마) = 로컬 파일 JSON. 네 표의 칼럼은 `Assets/Data/Schema/{User · Region · Staff · Module}.csv`가 원본이고
-    /// `{이름}Dto`는 CsvRowCodeGen이 만든다 — 칼럼을 더하면 DTO · 서버 컬럼(<see cref="Server.SaveColumns"/>)은 자동, 값을 채우고 되살리는 곳(`GameSave`)만 손으로 더한다.
+    /// `{이름}Dto`는 CsvRowCodeGen이 만든다 — 칼럼을 더하면 DTO · 서버 컬럼(`Server.SaveColumns`)은 자동, 값을 채우고 되살리는 곳(`GameSave`)만 손으로 더한다.
     /// 이 파일에는 표가 아닌 것만: 묶음과 목록 칼럼(JSON 배열)의 원소.
     /// </summary>
     [Serializable]

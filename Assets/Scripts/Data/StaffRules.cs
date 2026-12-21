@@ -52,6 +52,17 @@ namespace APC.Data
     [CreateAssetMenu(menuName = "APC/Data/Staff Rules", fileName = "StaffRules")]
     public sealed class StaffRules : ScriptableObject
     {
+        /// <summary>직무 이름 (GDD 11.3). R5-2: 옛 `UI.HireCard.RoleName` — 입력(StaffDragger)과 UI가 같이 쓴다.</summary>
+        public static string RoleName(StaffRole role) => role switch
+        {
+            StaffRole.Unload => "하차",
+            StaffRole.Sort => "보관", // M50-1 (옛 운반)
+            StaffRole.Pick => "상차",
+            StaffRole.Scan => "분류", // M45-1 (옛 스캔)
+            StaffRole.Idle => "대기 명단",
+            _ => "지게차",
+        };
+
         [Header("스탯 생성 (M24-6: 힘 · 이동 1~10, 낮은 값이 더 자주)")]
         [SerializeField, Min(1), Tooltip("스탯(힘 · 이동 등) 최솟값 — 이력서 생성 범위")] int statMin = 1;
         [SerializeField, Min(1), Tooltip("스탯 최댓값 — 고용 카드 n/최대 표시")] int statMax = 10;

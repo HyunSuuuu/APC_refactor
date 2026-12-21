@@ -111,7 +111,7 @@ namespace APC.Staff
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.outlineWidth = 0.2f;
             text.outlineColor = Color.black;
-            text.gameObject.AddComponent<UI.Billboard>();
+            text.gameObject.AddComponent<Visuals.Billboard>();
             return text;
         }
     }

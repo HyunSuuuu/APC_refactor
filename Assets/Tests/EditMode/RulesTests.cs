@@ -1,9 +1,8 @@
-using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using APC.Data;
 using APC.Offline;
 using APC.Rules;
 using NUnit.Framework;
@@ -13,34 +12,25 @@ using UnityEngine;
 namespace APC.Tests
 {
     /// <summary>
-    /// R1-3: 회귀 기준(G3 · G4 · G6)과 세이브 JSON 왕복. 게임 데이터 형(ObjectCatalog · SiteLayout · SaveDto)은 Assembly-CSharp에 있어
-    /// asmdef에서 참조할 수 없으므로 이름으로 찾아 리플렉션으로 읽는다. shortcut: R5에서 `APC.Data` asmdef가 생기면 직접 참조로 바꾼다.
+    /// R1-3: 회귀 기준(G3 · G4 · G6)과 세이브 JSON 왕복. R5-1: 게임 데이터 형(ObjectCatalog · SiteLayout · SaveDto)은 `APC.Data` 어셈블리라 직접 참조한다 (옛 Assembly-CSharp 리플렉션).
     /// </summary>
     public sealed class RulesTests
     {
-        const string Game = "Assembly-CSharp";
         static string Fixture(string name) => Path.Combine(Application.dataPath, "Tests", "Fixtures", name);
-        static Type GameType(string name) => Type.GetType(name + ", " + Game, true);
-        static object Member(object o, string name)
-        {
-            var t = o.GetType();
-            var f = t.GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
-            return f != null ? f.GetValue(o) : t.GetProperty(name).GetValue(o);
-        }
 
         // G4: 실제 ObjectCatalog 값 × Pricing 공식 = 원본에서 잰 표
         [Test]
         public void G4_PriceTable_MatchesBaseline()
         {
-            var catalog = AssetDatabase.LoadAssetAtPath("Assets/Data/ObjectCatalog.asset", GameType("APC.Data.ObjectCatalog"));
-            var defs = ((IEnumerable)Member(catalog, "Objects")).Cast<object>().ToDictionary(d => (string)Member(d, "id"));
+            var catalog = AssetDatabase.LoadAssetAtPath<ObjectCatalog>("Assets/Data/ObjectCatalog.asset");
+            var defs = catalog.Objects.ToDictionary(d => d.id);
             var rows = File.ReadAllLines(Fixture("price_of.csv")).Skip(2).Select(l => l.Split(',')).ToList();
             Assert.That(defs.Count, Is.EqualTo(rows.Count), "오브젝트 종류 수");
             foreach (var f in rows)
             {
                 var d = defs[f[0]];
-                var price = (int)Member(d, "price");
-                var rate = (float)Member(d, "priceRate");
+                var price = d.price;
+                var rate = d.priceRate;
                 Assert.That(price, Is.EqualTo(int.Parse(f[1])), f[0] + " price");
                 Assert.That(rate, Is.EqualTo(float.Parse(f[2], CultureInfo.InvariantCulture)), f[0] + " priceRate");
                 for (var k = 0; k < 10; k++)
@@ -62,13 +52,12 @@ namespace APC.Tests
         [Test]
         public void G3_LevelTable_MatchesBaseline()
         {
-            var site = AssetDatabase.LoadAssetAtPath("Assets/Data/SiteLayout.asset", GameType("APC.Data.SiteLayout"));
-            var stages = ((IEnumerable)Member(site, "Stages")).Cast<object>().ToList();
+            var stages = AssetDatabase.LoadAssetAtPath<SiteLayout>("Assets/Data/SiteLayout.asset").Stages;
             Assert.That(stages.Count, Is.EqualTo(EarnedBaseline.Length), "최대 레벨");
             for (var lv = 1; lv <= stages.Count; lv++)
-                Assert.That(LevelTable.EarnedFor(stages, s => (int)Member(s, "earnedRequired"), lv), Is.EqualTo(EarnedBaseline[lv - 1]), "Lv." + lv);
-            Assert.That(LevelTable.EarnedFor(stages, s => 1, 0), Is.EqualTo(0));
-            Assert.That(LevelTable.EarnedFor(stages, s => 1, stages.Count + 1), Is.EqualTo(0));
+                Assert.That(Rules.LevelTable.EarnedFor(stages, s => s.earnedRequired, lv), Is.EqualTo(EarnedBaseline[lv - 1]), "Lv." + lv);
+            Assert.That(Rules.LevelTable.EarnedFor(stages, s => 1, 0), Is.EqualTo(0));
+            Assert.That(Rules.LevelTable.EarnedFor(stages, s => 1, stages.Count + 1), Is.EqualTo(0));
         }
 
         // G6: 오프라인 공식. 원본 G6 금액(13,619 · 68,099)은 그때 알바 상태라 다시 만들 수 없어 같은 공식을 손계산 값으로 본다
@@ -108,13 +97,11 @@ namespace APC.Tests
         [Test]
         public void SaveJson_RoundTripIsStable()
         {
-            var type = GameType("APC.Data.SaveDto");
-            var first = JsonUtility.ToJson(JsonUtility.FromJson(File.ReadAllText(Fixture("save_final_form.json")), type));
-            var second = JsonUtility.ToJson(JsonUtility.FromJson(first, type));
+            var first = JsonUtility.ToJson(JsonUtility.FromJson<SaveDto>(File.ReadAllText(Fixture("save_final_form.json"))));
+            var second = JsonUtility.ToJson(JsonUtility.FromJson<SaveDto>(first));
             Assert.That(second, Is.EqualTo(first));
             Assert.That(first, Does.Contain("\"version\":11"));
-            var staff = (Array)Member(JsonUtility.FromJson(first, type), "staff");
-            Assert.That(staff.Length, Is.EqualTo(39));
+            Assert.That(JsonUtility.FromJson<SaveDto>(first).staff.Length, Is.EqualTo(39));
         }
     }
 }

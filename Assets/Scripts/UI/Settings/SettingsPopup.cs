@@ -68,7 +68,7 @@ namespace APC.UI
             Wire(landscape, portrait);
             Wire(portrait, landscape);
             // 디버그 메뉴와 같은 기능 (2026-12-07 사용자): 프레임 = FrameLimit(PlayerPrefs 저장), 그림자 = BlobShadow 숨김 반대
-            onFpsChanged.AddListener(APC.Debugging.FrameLimit.Set);
+            onFpsChanged.AddListener(APC.Core.FrameLimit.Set);
             onShadowChanged.AddListener(on => APC.Visuals.BlobShadow.SetHidden(!on));
 
             // 열린 채 화면을 돌리면 맞는 한 벌로 바꾼다

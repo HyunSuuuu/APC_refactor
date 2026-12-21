@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using APC.UI;
 using UnityEditor;
 using UnityEngine;
+using APC.Visuals;
 
 namespace APC.EditorTools
 {

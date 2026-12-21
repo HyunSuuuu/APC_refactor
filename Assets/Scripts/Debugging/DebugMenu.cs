@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using APC.Controls;
 using APC.Core;
 using APC.Data;
 using APC.Site;
@@ -82,6 +83,7 @@ namespace APC.Debugging
                 return;
             }
             active = this;
+            UiHitTest.AddArea(ContainsScreenPoint); // R5-2: Controls가 DebugMenu를 직접 부르지 않게
             tab = openOnStart ? Tab.Debug : Tab.None;
             expanded = openOnStart;
         }
@@ -115,6 +117,7 @@ namespace APC.Debugging
         void OnDestroy()
         {
             if (active == this) active = null;
+            UiHitTest.RemoveArea(ContainsScreenPoint);
             if (gearIcon != null) Destroy(gearIcon);
         }
 

@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-namespace APC.Site
+namespace APC.Data
 {
     /// <summary>
     /// 부지 모듈 프리팹의 루트 (GDD 4.2). n × m 칸 크기이며, 안에 바닥 · 존 · 시설을 담는다.

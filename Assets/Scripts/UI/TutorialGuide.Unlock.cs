@@ -25,17 +25,7 @@ namespace APC.UI
             public Func<string> Key;          // 다시 열리는 안내의 저장 키 (예: E10@2). null = Id
         }
 
-        static readonly HashSet<string> doneGuides = new();
-        string currentUnlock; // 돌리는 중인 안내의 키 (null = 없음)
-
-        /// <summary>세이브: 끝낸 열림 안내 키.</summary>
-        public static List<string> ExportGuides() => new(doneGuides);
-
-        public static void RestoreGuides(List<string> keys)
-        {
-            doneGuides.Clear();
-            if (keys != null) doneGuides.UnionWith(keys);
-        }
+        string currentUnlock; // 돌리는 중인 안내의 키 (null = 없음). 끝낸 안내 키는 TutorialProgress (R5-2)
 
         /// <summary>디버그 [최종 형태]: 지금 레벨 · 장의 열림 안내를 모두 끝낸 것으로 친다.</summary>
         public void SkipGuides()
@@ -43,7 +33,7 @@ namespace APC.UI
             foreach (var u in CreateUnlocks())
             {
                 var key = u.Key?.Invoke() ?? u.Id;
-                if (key != null) doneGuides.Add(key);
+                if (key != null) progress.Add(key);
             }
         }
 
@@ -52,7 +42,7 @@ namespace APC.UI
 
         bool SeenBefore(string id)
         {
-            foreach (var key in doneGuides)
+            foreach (var key in progress.Done)
             {
                 if (key == id || key.StartsWith(id + "@")) return true;
             }
@@ -77,10 +67,10 @@ namespace APC.UI
                 foreach (var u in list)
                 {
                     var key = u.Key?.Invoke() ?? u.Id;
-                    if (key == null || doneGuides.Contains(key) || !u.Opened()) continue;
+                    if (key == null || progress.Contains(key) || !u.Opened()) continue;
                     if (u.Owned != null && u.Owned())
                     {
-                        doneGuides.Add(key); // 이미 가짐 = 해 본 것
+                        progress.Add(key); // 이미 가짐 = 해 본 것
                         continue;
                     }
                     next = u;
@@ -100,7 +90,7 @@ namespace APC.UI
         /// <summary>지금 안내를 끝낸 것으로 저장하고 잠금 · 배너를 푼다.</summary>
         void EndUnlock()
         {
-            if (currentUnlock != null) doneGuides.Add(currentUnlock);
+            if (currentUnlock != null) progress.Add(currentUnlock);
             currentUnlock = null;
             stepIndex = -1;
             ShowGlow(null);
@@ -176,7 +166,7 @@ namespace APC.UI
                     Opened = () => true, // M52: 사무실은 3 × 1 사무실 모듈에 처음부터 있음 — 컴퓨터 안내만
                     Steps = () => new List<Step>
                     {
-                        DeskStep("여기서 물건을 키워요 — 센터 모형 탁자 앞에 서세요", ContractPopup.Desk.Office),
+                        DeskStep("여기서 물건을 키워요 — 센터 모형 탁자 앞에 서세요", Contracts.Desk.Office),
                     },
                 },
                 new()
@@ -186,7 +176,7 @@ namespace APC.UI
                     Owned = () => UpgradedShelf() != null,
                     Steps = () => new List<Step>
                     {
-                        DeskStep("선반을 키울 수 있어요 — 센터 모형 탁자 앞에 서세요", ContractPopup.Desk.Office, ContractPopup.Tab.Facility),
+                        DeskStep("선반을 키울 수 있어요 — 센터 모형 탁자 앞에 서세요", Contracts.Desk.Office, ContractPopup.Tab.Facility),
                         new() { Message = "선반마다 따로 올려요 — 선반 하나를 [올리기]", Done = () => UpgradedShelf() != null },
                         TapStep("상자가 더 많이 들어가요 (화면을 누르세요)", UpgradedShelf),
                     },
@@ -198,7 +188,7 @@ namespace APC.UI
                     Owned = BossUpgraded,
                     Steps = () => new List<Step>
                     {
-                        DeskStep("사장님도 강해질 수 있어요 — 컴퓨터 앞에 서세요", ContractPopup.Desk.Boss, ContractPopup.Tab.Upgrade),
+                        DeskStep("사장님도 강해질 수 있어요 — 컴퓨터 앞에 서세요", Contracts.Desk.Boss, ContractPopup.Tab.Upgrade),
                         new() { Message = "한 번에 더 많이 들어요 — [적재량]을 올려요", Done = BossUpgraded },
                         TapStep("걷기 · 일 속도도 올릴 수 있어요 (화면을 누르세요)", null),
                     },
@@ -214,7 +204,7 @@ namespace APC.UI
                         var assigned = 0;
                         return new List<Step>
                         {
-                            DeskStep("후보 3명이 와요 — 인사 책상 앞에 서세요", ContractPopup.Desk.Hr, ContractPopup.Tab.Hire),
+                            DeskStep("후보 3명이 와요 — 인사 책상 앞에 서세요", Contracts.Desk.Hr, ContractPopup.Tab.Hire),
                             new()
                             {
                                 Message = "능력치를 보고 골라요 — 1명을 고용해요",
@@ -254,7 +244,7 @@ namespace APC.UI
                     Owned = () => Find<Staff.RestSeat>(s => s.Stage >= 2) != null,
                     Steps = () => new List<Step>
                     {
-                        DeskStep("쉼 물건도 키워요 — 센터 모형 탁자 앞에 서세요", ContractPopup.Desk.Office, ContractPopup.Tab.Facility),
+                        DeskStep("쉼 물건도 키워요 — 센터 모형 탁자 앞에 서세요", Contracts.Desk.Office, ContractPopup.Tab.Facility),
                         new() { Message = "[설비]에서 휴게 물건 하나를 올려요", Done = () => Find<Staff.RestSeat>(s => s.Stage >= 2) != null },
                     },
                 },
@@ -263,11 +253,11 @@ namespace APC.UI
                 new()
                 {
                     Id = "E12", // 옮기기 (짧게)
-                    Opened = () => Level() >= 2 && (doneGuides.Contains("E11@2") || startStage >= 2),
+                    Opened = () => Level() >= 2 && (progress.Contains("E11@2") || startStage >= 2),
                     Owned = () => startStage >= 2, // 이번 실행 전에 Lv.2가 됨 (옛 세이브)
                     Steps = () => new List<Step>
                     {
-                        DeskStep("놓인 것을 옮길 수 있어요 — 센터 모형 탁자 앞에 서세요", ContractPopup.Desk.Office, ContractPopup.Tab.Module),
+                        DeskStep("놓인 것을 옮길 수 있어요 — 센터 모형 탁자 앞에 서세요", Contracts.Desk.Office, ContractPopup.Tab.Module),
                         new()
                         {
                             Message = "옮기는 건 무료예요 — 끌어서 옮기고 [적용] (안 옮기려면 닫기)",
@@ -279,19 +269,19 @@ namespace APC.UI
                 new()
                 {
                     Id = "E13", // 새 지역 초록 (자세히)
-                    Opened = () => Level() >= Region(1).UnlockLevel && doneGuides.Contains("E12"),
+                    Opened = () => Level() >= Region(1).UnlockLevel && progress.Contains("E12"),
                     Owned = () => RegionReady(1),
                     Steps = () => new List<Step>
                     {
                         TapStep($"새 지역 '{Region(1).DisplayName}'{Josa(Region(1).DisplayName, "이", "가")} 열렸어요 (화면을 누르세요)", null),
                         TapStep("이제 색이 섞여 와요 (화면을 누르세요)", () => StorageOf(Logistics.StorageKind.Pallet, _ => true)),
-                        TapStep("색을 나누려면 분류가 필요해요 (화면을 누르세요)", () => DeskPc(ContractPopup.Desk.Phone)),
+                        TapStep("색을 나누려면 분류가 필요해요 (화면을 누르세요)", () => DeskPc(Contracts.Desk.Phone)),
                     },
                 },
                 new()
                 {
                     Id = "E14", // 분류 (옛 스캔, 자세히) — M54-1: 분류 모듈 → 분류 작업대 오브젝트
-                    Opened = () => doneGuides.Contains("E13") && Level() >= ObjectLevel(SortStationId) && CanGet(SortStationId),
+                    Opened = () => progress.Contains("E13") && Level() >= ObjectLevel(SortStationId) && CanGet(SortStationId),
                     Owned = SortBuilt,
                     Steps = () => new List<Step>
                     {
@@ -337,11 +327,11 @@ namespace APC.UI
                     Owned = () => conveyorBelts.Count > 0,
                     Steps = () => new List<Step>
                     {
-                        DeskStep("상자를 나르는 벨트예요 — 센터 모형 탁자 앞에 서세요", ContractPopup.Desk.Office, ContractPopup.Tab.Belt),
+                        DeskStep("상자를 나르는 벨트예요 — 센터 모형 탁자 앞에 서세요", Contracts.Desk.Office, ContractPopup.Tab.Belt),
                         new()
                         {
                             Message = "하차에서 분류 작업대 임시 보관함까지 이어요",
-                            Target = () => Placing() ? null : DeskPc(ContractPopup.Desk.Office),
+                            Target = () => Placing() ? null : DeskPc(Contracts.Desk.Office),
                             Done = () => conveyorBelts.Count > 0 && !Placing(),
                         },
                         new()
@@ -360,7 +350,7 @@ namespace APC.UI
                     Owned = () => playerUpgrades.LoadStage >= 2,
                     Steps = () => new List<Step>
                     {
-                        DeskStep("트럭을 키울 수 있어요 — 센터 모형 탁자 앞에 서세요", ContractPopup.Desk.Office, ContractPopup.Tab.Truck),
+                        DeskStep("트럭을 키울 수 있어요 — 센터 모형 탁자 앞에 서세요", Contracts.Desk.Office, ContractPopup.Tab.Truck),
                         new() { Message = "상차 트럭 전체가 같이 올라요 — [강화]", Done = () => playerUpgrades.LoadStage >= 2 },
                         TapStep("더 많이 싣고 더 빨리 와요 (화면을 누르세요)", () => Find<Logistics.OutboundBay>(_ => true)),
                     },
@@ -372,7 +362,7 @@ namespace APC.UI
                     Owned = () => DecorPlaced(),
                     Steps = () => new List<Step>
                     {
-                        DeskStep("센터를 꾸며 봐요 — 주문 전화기 앞에 서세요", ContractPopup.Desk.Phone, ContractPopup.Tab.Decor),
+                        DeskStep("센터를 꾸며 봐요 — 주문 전화기 앞에 서세요", Contracts.Desk.Phone, ContractPopup.Tab.Decor),
                         new()
                         {
                             Message = "보기만 하는 물건이에요 — 놓거나 닫아요",
@@ -408,7 +398,7 @@ namespace APC.UI
                     Key = () => "E22@" + Level(),
                     Opened = () => Level() >= 2 && Gains(Level()) != null,
                     Owned = () => Level() <= startLevel,
-                    Steps = () => new List<Step> { TapStep($"새로 생겼어요 — {Gains(Level())} (화면을 누르세요)", () => DeskPc(ContractPopup.Desk.Phone)) },
+                    Steps = () => new List<Step> { TapStep($"새로 생겼어요 — {Gains(Level())} (화면을 누르세요)", () => DeskPc(Contracts.Desk.Phone)) },
                 },
             };
         }
@@ -530,7 +520,7 @@ namespace APC.UI
         {
             foreach (var id in ids)
             {
-                if (!doneGuides.Contains(id)) return false;
+                if (!progress.Contains(id)) return false;
             }
             return true;
         }
@@ -589,7 +579,7 @@ namespace APC.UI
                     var stored = InStorage(id);
                     var tab = stored ? ContractPopup.Tab.Module : buyTab;
                     if (locked != tab) contractPopup.SetTutorialTab(locked = tab);
-                    return Placing() ? null : DeskPc(stored ? ContractPopup.Desk.Office : ContractPopup.Desk.Phone);
+                    return Placing() ? null : DeskPc(stored ? Contracts.Desk.Office : Contracts.Desk.Phone);
                 },
                 Done = () => !Placing() && placed(),
             };
@@ -614,7 +604,7 @@ namespace APC.UI
             Begin = () =>
             {
                 contractPopup.SetTutorialTab(null);
-                var boss = siteGrid.IsUnlocked(BossId) ? siteGrid.WorldToCell(DeskPc(ContractPopup.Desk.Boss)?.position ?? Vector3.zero) : Vector2Int.zero;
+                var boss = siteGrid.IsUnlocked(BossId) ? siteGrid.WorldToCell(DeskPc(Contracts.Desk.Boss)?.position ?? Vector3.zero) : Vector2Int.zero;
                 if (siteGrid.TryFindEmptyCell(boss, out var cell)) ShowGlow(cell);
             },
             Target = () => glow != null ? glow.transform : null,
@@ -674,7 +664,7 @@ namespace APC.UI
         }
 
         /// <summary>그 방 컴퓨터 앞에 서서 연다 (tab = 잠글 탭, null = 그 컴퓨터 기본 탭).</summary>
-        Step DeskStep(string message, ContractPopup.Desk desk, ContractPopup.Tab? tab = null) => new()
+        Step DeskStep(string message, Contracts.Desk desk, ContractPopup.Tab? tab = null) => new()
         {
             Message = message,
             Begin = () => contractPopup.SetTutorialTab(tab),

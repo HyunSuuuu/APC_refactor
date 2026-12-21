@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using APC.Data;
 using APC.Economy;
-using APC.Server;
 using APC.Site;
 using R3;
 using UnityEngine;
@@ -27,6 +26,9 @@ namespace APC.Core
         [Inject] APC.Core.Registry<APC.Logistics.BeltJunction> beltJunctions; // R3-1
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
         [Inject] APC.Site.Areas areas; // R4-1
+        [Inject] APC.Rules.ISaveStore saveStore; // R5-2: 옛 정적 ServerService
+        [Inject] APC.Rules.IMetrics metrics; // R5-2
+        [Inject] APC.Core.TutorialProgress tutorialProgress; // R5-2: 옛 UI.TutorialGuide 정적 목록
         [Inject] APC.Site.ObjectInventory objectInventory; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
@@ -60,12 +62,12 @@ namespace APC.Core
 
         void Awake()
         {
-            ServerService.OnServerSaveNewer += ReloadWithServerSave;
+            saveStore.ServerSaveNewer += ReloadWithServerSave;
         }
 
         void OnDestroy()
         {
-            ServerService.OnServerSaveNewer -= ReloadWithServerSave;
+            if (saveStore != null) saveStore.ServerSaveNewer -= ReloadWithServerSave;
         }
 
         void Start()
@@ -73,7 +75,7 @@ namespace APC.Core
             DeleteLegacyLocalSave();
 
             // 로컬 우선 (2026-12-09): 로컬 세이브로 바로 시작한다. 서버는 뒤에서 연결 · 비교하고, 서버가 더 새것이면 ReloadWithServerSave
-            var data = loadOnStart && ServerService.LocalSave != null ? Read(ServerService.LocalSave) : null;
+            var data = loadOnStart && saveStore.LocalSave != null ? Read(saveStore.LocalSave) : null;
             if (data != null) LoadEconomy(data);
             StartCoroutine(Finish(data));
         }
@@ -97,7 +99,7 @@ namespace APC.Core
                 LoadStaff(data); // 구역 · 길찾기 다음 (알바는 인사 담당실에서 나옴)
             }
             ready = true;
-            Metrics.Log(MetricEvents.SessionStart, ("level", levelProgress.Level.CurrentValue), ("day", partService != null ? partService.Day : 0));
+            metrics.Log(APC.Rules.MetricEvents.SessionStart, ("level", levelProgress.Level.CurrentValue), ("day", partService != null ? partService.Day : 0));
             if (partService != null)
                 partService.Part.Skip(1).Subscribe(_ => Save(reconnect: true)).AddTo(this); // 파트가 바뀔 때마다 (교대 · 다음 날). 오프라인이면 다시 연결도 시도
         }
@@ -115,10 +117,10 @@ namespace APC.Core
         /// 배치 비용으로 바뀐 cash도 같이 올라간다 — 따로 보내면 재설치 때 돈 안 낸 배치가 서버에 남을 수 있음.
         /// </summary>
         /// kind = 지표 이벤트 `place`의 종류 (object · module · belt · belt_remove · gate · gate_remove · expand).
-        public static void PlacementSaved(GameSave save, string kind)
+        public void PlacementSaved(string kind)
         {
-            Metrics.Log(MetricEvents.Place, ("kind", kind));
-            if (save != null) save.Save();
+            metrics.Log(APC.Rules.MetricEvents.Place, ("kind", kind));
+            Save();
         }
 
         /// <summary>지금 상태를 저장한다 (로컬은 바로, 서버는 연결돼 있으면 Task가 끝날 때). 게임 종료 버튼만 Task를 기다린다.</summary>
@@ -128,10 +130,10 @@ namespace APC.Core
         {
             var gm = gameManager;
             if (!ready || blocked || DebugBlockSave || gm == null || partService == null || partService.Part.CurrentValue <= 0) return System.Threading.Tasks.Task.CompletedTask; // 파트 시작 전(튜토리얼 · 시작 연출)은 저장 안 함
-            if (ServerService.IsOnline) uid = ServerService.Server.UserId ?? uid;
+            uid = saveStore.UserId ?? uid;
             var data = new SaveDto { user = CaptureUser(gm), staff = CaptureStaff(), modules = CaptureModules() };
             data.region = CaptureRegion(gm, data);
-            return ServerService.WriteSave(JsonUtility.ToJson(data), reconnect, sync); // 로컬 먼저 → 서버 (실패는 ServerService가 로그)
+            return saveStore.Write(JsonUtility.ToJson(data), reconnect, sync); // 로컬 먼저 → 서버 (실패는 저장소가 로그)
         }
 
         const int Unused = -1; // 스키마에는 있지만 그 대상이 안 쓰는 스탯
@@ -159,7 +161,7 @@ namespace APC.Core
                 forklifts = expansion != null ? expansion.Forklifts : 0,
                 ownedAreas = expansion != null ? expansion.OwnedIds.ToArray() : Array.Empty<string>(),
                 padPaid = expansion != null && expansion.Pad != null ? expansion.Pad.Paid : 0,
-                guides = UI.TutorialGuide.ExportGuides().ToArray(),
+                guides = tutorialProgress.Export().ToArray(),
                 version = Version,
                 savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
                 strength = playerUpgrades.CarryStep.CurrentValue,
@@ -292,7 +294,7 @@ namespace APC.Core
             var upgrades = playerUpgrades;
             upgrades.Restore(user.strength, user.moveSpeed);
             upgrades.RestoreTrucks(user.truckCounts, user.truckStages);
-            UI.TutorialGuide.RestoreGuides(new List<string>(user.guides));
+            tutorialProgress.Restore(user.guides);
             var service = staffService;
             if (service == null) return;
             service.RestorePosts(user.posts, user.postDay); // M50-5
@@ -395,7 +397,7 @@ namespace APC.Core
             {
                 Debug.LogWarning($"[GameSave] 세이브를 읽지 못해 처음부터 시작합니다: {e.Message}");
             }
-            ServerService.BackupLocal();
+            saveStore.BackupLocal();
             return null;
         }
 
@@ -511,7 +513,7 @@ namespace APC.Core
         }
 
         /// <summary>세이브를 지운다 (에디터 메뉴 · 디버그). 로컬은 바로, 서버는 연결돼 있으면 지금 · 아니면 다음 연결 때 (Play 밖에서도 됨).</summary>
-        public static void Delete() => ServerService.DeleteSave();
+        public void Delete() => saveStore.Delete();
 
         /// <summary>디버그 [세이브 지우고 다시 시작]: 로컬 · 서버 세이브를 지우고, 나가며 다시 저장하지 않게 막은 뒤 씬을 다시 연다.</summary>
         public void DeleteAndRestart()
@@ -521,10 +523,5 @@ namespace APC.Core
             Time.timeScale = 1f;
             UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.name);
         }
-
-#if UNITY_EDITOR
-        [UnityEditor.MenuItem("APC/Save/Delete Save")]
-        static void DeleteFromMenu() => Delete();
-#endif
     }
 }

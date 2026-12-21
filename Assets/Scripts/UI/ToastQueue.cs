@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using APC.Core;
 using DG.Tweening;
 using UnityEngine;
@@ -7,36 +6,22 @@ using VContainer;
 
 namespace APC.UI
 {
-    /// <summary>Toast 순위 (알바 기획서 v1.7 2.11, 숫자가 작을수록 먼저). 색 = 1 ~ 3 빨강 · 4 ~ 5 남색.</summary>
-    public enum ToastKind { Runaway = 1, Unpaid = 2, TrashFull = 3, Shift = 4, Info = 5 }
-
     /// <summary>
-    /// Toast 줄 (M50-15, GDD 11 `확정` · 값 `임시`): HUD 바로 아래에 한 번에 1개, 2.5초. 줄은 3개까지 — 넘치면 순위가 낮은 것(같으면 오래된 것)부터 버림.
+    /// Toast 화면 (M50-15, GDD 11 `확정` · 값 `임시`): HUD 바로 아래에 한 번에 1개, 2.5초. 줄(순위 · 3개까지)은 Game의 <see cref="Toasts"/>가 갖고, 여기는 꺼내 보여 주기만 한다 (R5-2).
     /// 위에서 0.2초 내려옴. 대상이 있으면 탭 = 그곳으로 카메라(`CameraRig.LookAt`, 자유 모드 → '내 캐릭터로'), 대상이 화면 밖이면 가장자리 화살표 + 이름표 5초.
-    /// 처음 `Show` 때 코드로 만든다 (씬 수정 없음). 진동 · 소리는 아직 없음.
+    /// 줄에 처음 들어올 때 코드로 만든다 (씬 수정 없음, <see cref="Attach"/>는 GameLifetimeScope가 부름). 진동 · 소리는 아직 없음.
     /// </summary>
     public sealed class ToastQueue : MonoBehaviour
     {
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         const float ShowSeconds = 2.5f;  // `임시` (Toast_Time)
-        const int QueueMax = 3;          // `임시` (Toast_Queue_Max)
         const float ArrowSeconds = 5f;   // `임시`
         const float DropSeconds = 0.2f;
         static readonly Color Red = new(0.78f, 0.22f, 0.2f, 0.96f);
         static readonly Color Navy = new(0.16f, 0.22f, 0.42f, 0.96f);
 
-        struct Item
-        {
-            public ToastKind kind;
-            public string text, label;
-            public Vector3? at;
-            public int order;
-        }
-
-        static ToastQueue instance;
-        static int nextOrder;
-        readonly List<Item> queue = new();
-        Item current;
+        Toasts toasts;
+        Toast current;
         float shownUntil = -1f;
         CanvasScaler scaler;
         RectTransform toast;
@@ -47,37 +32,14 @@ namespace APC.UI
         Vector3 arrowTarget;
         float arrowUntil = -1f;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics()
+        /// <summary>씬의 Toast 줄에 화면을 묶는다 — 처음 들어올 때 만든다 (R5-2: 옛 정적 `Show` · `instance`).</summary>
+        public static void Attach(Toasts toasts)
         {
-            instance = null;
-            nextOrder = 0;
-        }
-
-        /// <summary>줄에 넣는다. at = 일이 일어난 곳(없으면 탭해도 그대로), label = 가장자리 화살표 이름표.</summary>
-        public static void Show(ToastKind kind, string text, Vector3? at = null, string label = null)
-        {
-            if (string.IsNullOrEmpty(text) || Spawn.Resolver == null) return; // 게임 컨테이너가 없는 씬은 안 띄움 (R2-5: 옛 GameManager.Instance == null)
-            if (instance == null) instance = Build();
-            var q = instance.queue;
-            q.Add(new Item { kind = kind, text = text, label = label, at = at, order = nextOrder++ });
-            if (q.Count <= QueueMax) return;
-            var drop = 0;
-            for (var i = 1; i < q.Count; i++) // 순위 낮은 것(숫자 큼), 같으면 오래된 것
+            ToastQueue built = null;
+            toasts.Posted += () =>
             {
-                if (q[i].kind > q[drop].kind || (q[i].kind == q[drop].kind && q[i].order < q[drop].order)) drop = i;
-            }
-            q.RemoveAt(drop);
-        }
-
-        /// <summary>떠 있는 글 (테스트 · 디버그).</summary>
-        public static string Current => instance != null && instance.toast.gameObject.activeSelf ? instance.current.text : null;
-
-        public static int Waiting => instance != null ? instance.queue.Count : 0;
-
-        void OnDestroy()
-        {
-            if (instance == this) instance = null;
+                if (built == null) built = Build(toasts);
+            };
         }
 
         void Update()
@@ -86,37 +48,31 @@ namespace APC.UI
             scaler.referenceResolution = landscape ? new Vector2(1920f, 1080f) : new Vector2(1080f, 1920f);
             var now = Time.unscaledTime;
             if (toast.gameObject.activeSelf && now >= shownUntil) toast.gameObject.SetActive(false);
-            if (!toast.gameObject.activeSelf && queue.Count > 0) ShowNext(now);
+            if (!toast.gameObject.activeSelf && toasts.TryTake(out var next)) ShowNext(next, now);
             UpdateArrow(now);
         }
 
-        void ShowNext(float now)
+        void ShowNext(Toast next, float now)
         {
-            var best = 0;
-            for (var i = 1; i < queue.Count; i++)
-            {
-                if (queue[i].kind < queue[best].kind || (queue[i].kind == queue[best].kind && queue[i].order < queue[best].order)) best = i;
-            }
-            current = queue[best];
-            queue.RemoveAt(best);
-            toastLabel.text = current.text;
-            toastBg.color = current.kind <= ToastKind.TrashFull ? Red : Navy;
+            current = next;
+            toastLabel.text = current.Text;
+            toastBg.color = current.Kind <= ToastKind.TrashFull ? Red : Navy;
             toast.gameObject.SetActive(true);
             toast.DOKill();
             toast.anchoredPosition = new Vector2(0f, 120f);
             toast.DOAnchorPos(new Vector2(0f, -150f), DropSeconds).SetUpdate(true).SetLink(toast.gameObject); // HUD 바로 아래 `임시`
             shownUntil = now + ShowSeconds;
-            if (current.at is { } at && !OnScreen(at))
+            if (current.At is { } at && !OnScreen(at))
             {
                 arrowTarget = at;
-                arrowLabel.text = current.label ?? "";
+                arrowLabel.text = current.Label ?? "";
                 arrowUntil = now + ArrowSeconds;
             }
         }
 
         void OnTap()
         {
-            if (current.at is not { } at || cameraRig == null) return;
+            if (current.At is not { } at || cameraRig == null) return;
             cameraRig.LookAt(at);
         }
 
@@ -152,7 +108,7 @@ namespace APC.UI
             arrowLabel.rectTransform.position = (Vector2)arrow.position - dir.normalized * arrow.rect.height * arrow.lossyScale.y * 1.1f; // 이름표는 화살표 안쪽
         }
 
-        static ToastQueue Build()
+        static ToastQueue Build(Toasts toasts)
         {
             var root = new GameObject(nameof(ToastQueue), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = root.GetComponent<Canvas>();
@@ -193,6 +149,7 @@ namespace APC.UI
 
             var queue = root.AddComponent<ToastQueue>();
             Spawn.Inject(root); // R2-5 (Awake는 주입값을 안 씀)
+            queue.toasts = toasts;
             queue.scaler = scaler;
             queue.toast = toast;
             queue.toastBg = bg;

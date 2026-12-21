@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace APC.Debugging
+namespace APC.Core
 {
     /// <summary>
     /// 목표 프레임 고르기 (M41-1, GDD 14.5). DEBUG 탭 [30] [60] [120]에서 고른 값을 PlayerPrefs에 둬 다음 실행에도 쓴다.

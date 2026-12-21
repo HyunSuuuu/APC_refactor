@@ -1,8 +1,9 @@
+using APC.Core;
 using APC.Data;
 using VContainer;
 using VContainer.Unity;
 
-namespace APC.Core
+namespace APC.App
 {
     /// <summary>
     /// Game 씬 컨테이너 (R2-1). 부모 = `ProjectLifetimeScope`(루트). 상태 서비스(R2-2) 등록, 씬 서비스는 R2-3에서 하나씩 여기로 옮긴다.
@@ -13,7 +14,7 @@ namespace APC.Core
         {
             // 상태 서비스 (R2-2): 컨테이너가 만들고 씬이 닫힐 때 Dispose한다. 설정은 루트의 GameDatabase에서
             builder.Register(r => new Wallet(r.Resolve<GameDatabase>().Economy.StartingCash), Lifetime.Scoped);
-            builder.Register(r => new LevelProgress(r.Resolve<GameDatabase>().Site, () =>
+            builder.Register(r => new LevelProgress(r.Resolve<GameDatabase>().Site, r.Resolve<APC.Rules.IMetrics>(), () =>
             {
                 var parts = r.Resolve<Economy.PartService>(); // 씬 서비스라 부를 때 꺼냄 (없는 씬 = null)
                 return parts != null ? parts.Day : 0;
@@ -23,8 +24,11 @@ namespace APC.Core
             builder.Register(typeof(Registry<>), Lifetime.Scoped); // 켜진 기능 목록 (R3-1) — 형마다 하나, 씬과 함께 사라짐
             builder.Register<Staff.ForkliftYards>(Lifetime.Scoped);
             builder.Register(r => new Staff.RestTrashCarry(r), Lifetime.Scoped); // 휴게 쓰레기 줍기 · 풀 (옛 RestTrash 정적)
-            builder.Register<Logistics.BrokenStorages>(Lifetime.Scoped);
-            builder.Register<UI.LabelSpread>(Lifetime.Scoped); // 글자 밀어내기 (옛 Billboard 정적) // 고장 목록 (옛 StorageRepair 정적)
+            builder.Register<Logistics.BrokenStorages>(Lifetime.Scoped); // 고장 목록 (옛 StorageRepair 정적)
+            builder.Register<Visuals.LabelSpread>(Lifetime.Scoped); // 글자 밀어내기 (옛 Billboard 정적)
+            builder.Register<TutorialProgress>(Lifetime.Scoped); // 끝낸 열림 안내 · 안내 중 (R5-2: 옛 UI.TutorialGuide 정적)
+            builder.Register<Staff.StaffTaps>(Lifetime.Scoped); // 알바 짧게 탭 → 정보 시트 (R5-2)
+            builder.Register<Toasts>(Lifetime.Scoped); // Toast 줄 (R5-2: 옛 UI.ToastQueue 정적) — 화면은 아래 빌드 콜백에서 묶음
             builder.Register<UI.PlacementLabels>(Lifetime.Scoped); // 배치 화면 용량 글자 숨김 (옛 정적 클래스)
             builder.Register<Site.IPlacementSpace>(r => new Site.GridPlacementSpace(r.Resolve<Site.SiteGrid>(), r.Resolve<GameDatabase>(), r.Resolve<Registry<Site.PlacedObject>>(), r.Resolve<Registry<Logistics.ConveyorBelt>>()), Lifetime.Scoped); // 바닥 차지 질의 (R4-3)
             builder.Register(r => new Site.Areas(r.Resolve<Site.SiteGrid>(), r.Resolve<GameDatabase>()), Lifetime.Scoped); // 공간 찾기 (R4-1) — 바깥 코드는 SiteModule 대신 이것. 함수 등록 = SiteGrid → SiteExpansion → Areas 순환 검사를 피함
@@ -46,8 +50,9 @@ namespace APC.Core
             Scene<UI.TutorialGuide>(builder);
             Scene<UI.BeltPlacer>(builder);
             Scene<UI.ObjectPlacer>(builder);
-            Scene<UI.CashFlyEffect>(builder);
+            Scene<Visuals.CashFlyEffect>(builder);
             Scene<UI.ContractPopup>(builder);
+            builder.Register<Contracts.IDeskScreen>(r => r.Resolve<UI.ContractPopup>(), Lifetime.Scoped); // 컴퓨터 → 책상 화면 (R5-2)
             Scene<UI.SettingsPopup>(builder);
             Scene<Site.StartSequence>(builder);
             // R2-5 Find 제거: 각자 FindFirstObjectByType으로 찾던 씬 하나짜리
@@ -66,7 +71,9 @@ namespace APC.Core
             // R2-4: 씬의 모든 오브젝트에 한 번 주입(등록은 RegisterInstance라 따로 주입 안 함) + 런타임 생성 통로(Spawn)
             builder.RegisterBuildCallback(resolver =>
             {
-                Spawn.Resolver = resolver;
+                Spawn.Bind(resolver);
+                UI.ToastQueue.Attach(resolver.Resolve<Toasts>());
+                UI.StaffInfoSheet.Attach(resolver.Resolve<Staff.StaffTaps>());
                 foreach (var root in gameObject.scene.GetRootGameObjects()) resolver.InjectGameObject(root);
             });
         }
@@ -92,7 +99,7 @@ namespace APC.Core
 
         protected override void OnDestroy()
         {
-            if (Spawn.Resolver == Container) Spawn.Resolver = null;
+            Spawn.Unbind(Container);
             base.OnDestroy();
         }
     }

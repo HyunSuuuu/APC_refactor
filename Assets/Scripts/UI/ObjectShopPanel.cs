@@ -590,7 +590,7 @@ namespace APC.UI
             var inventory = objectInventory;
             if (inventory != null && TutorialPlace(id, inventory))
             {
-                contractPopup.CloseThen(() => objectPlacer.BeginWith(id, () => contractPopup.Open(ContractPopup.Desk.Phone))); // 놓고 닫으면 전화기로
+                contractPopup.CloseThen(() => objectPlacer.BeginWith(id, () => contractPopup.Open(Contracts.Desk.Phone))); // 놓고 닫으면 전화기로
                 return;
             }
             if (inventory == null || !inventory.Buy(id)) return;

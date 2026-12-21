@@ -1,6 +1,5 @@
 using APC.Core;
 using APC.Interaction;
-using APC.UI;
 using UnityEngine;
 using VContainer;
 
@@ -14,6 +13,7 @@ namespace APC.Site
     public sealed class MapBoard : GaugeZone
     {
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] APC.Core.Toasts toasts; // R5-2: 옛 정적 UI.ToastQueue
         [SerializeField, Min(0), Tooltip("열리는 누적 번 돈 (₩, 최대 레벨에서) `임시` — 엑셀 '레벨' 탭 지도 줄")] int earnedRequired = 573000;
         [SerializeField, Tooltip("잠긴 동안 회색으로 칠할 판")] Renderer board;
         [SerializeField] Color lockedColor = new(0.55f, 0.55f, 0.55f, 1f);
@@ -44,7 +44,7 @@ namespace APC.Site
 
         protected override void OnCompleted(Interactor who)
         {
-            ToastQueue.Show(ToastKind.Info, IsOpen
+            toasts.Show(APC.Core.ToastKind.Info, IsOpen
                 ? "다음 센터는 준비 중이에요"
                 : $"Lv.{levelProgress.MaxLevel}에서 ₩{earnedRequired:N0}을 벌면 열려요");
         }

@@ -1,5 +1,4 @@
 using System;
-using APC.Ads;
 using APC.Core;
 using APC.Offline;
 using DG.Tweening;
@@ -21,7 +20,7 @@ namespace APC.UI
     {
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
-        [Inject] APC.Ads.AdService adService; // R2-5
+        [Inject] APC.Rules.IAds adService; // R2-5
         [Inject] Offline.OfflineRewardService offline; // R2-5
         const string AdPlacementId = "offline_double";
 

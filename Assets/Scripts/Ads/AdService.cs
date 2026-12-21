@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using APC.Core;
+using APC.Rules;
 using UnityEngine;
-using VContainer;
 
 namespace APC.Ads
 {
@@ -12,7 +11,7 @@ namespace APC.Ads
     /// 기본 프로바이더로 MockAdProvider를 사용하며 SetProvider로 실제 SDK 프로바이더를 교체할 수 있다.
     /// </summary>
     [DefaultExecutionOrder(-900)]
-    public sealed class AdService : MonoBehaviour
+    public sealed class AdService : MonoBehaviour, IAds
     {
         static bool isQuitting;
         static int mainThreadId;
@@ -21,7 +20,14 @@ namespace APC.Ads
         internal static int MainThreadId => mainThreadId;
 
         /// <summary>루트 컨테이너(`ProjectLifetimeScope`)가 만든다 (R2-5: 옛 `Instance` 지연 생성 · BeforeSceneLoad 생성 대신). 씬을 다시 열어도 하나.</summary>
-        public static AdService Create() => new GameObject(nameof(AdService)).AddComponent<AdService>();
+        public static AdService Create(IMetrics metrics)
+        {
+            var ads = new GameObject(nameof(AdService)).AddComponent<AdService>();
+            ads.metrics = metrics; // R5-2: 옛 정적 Metrics
+            return ads;
+        }
+
+        IMetrics metrics;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -178,7 +184,7 @@ namespace APC.Ads
                 RunOnMainThread(() =>
                 {
                     EndShowing();
-                    Server.Metrics.Log(Server.MetricEvents.AdView, ("placement", placementId));
+                    metrics?.Log(MetricEvents.AdView, ("placement", placementId));
                     onRewarded?.Invoke();
                 });
             }

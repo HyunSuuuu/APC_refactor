@@ -19,7 +19,7 @@ namespace APC.Logistics
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
-        [Inject] UI.CashFlyEffect cashFly; // R2-5
+        [Inject] Visuals.CashFlyEffect cashFly; // R2-5
         [Inject] CarriedIndex carried; // R3-1
         [Inject] APC.Core.Registry<Interactor> interactors; // R3-1
         [SerializeField] InboundBay bay;

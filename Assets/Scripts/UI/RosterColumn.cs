@@ -27,7 +27,7 @@ namespace APC.UI
         public void SetCount(int count, bool open = true, int max = int.MaxValue)
         {
             if (isReserve) open = true;
-            var title = isReserve ? "대기 명단" : role == StaffRole.Forklift ? "지게차 열쇠" : HireCard.RoleName(role); // 씬 글자(옛 보관함 · 스캔 · 운반)는 안 씀 (M50-13)
+            var title = isReserve ? "대기 명단" : role == StaffRole.Forklift ? "지게차 열쇠" : StaffRules.RoleName(role); // 씬 글자(옛 보관함 · 스캔 · 운반)는 안 씀 (M50-13)
             var amount = max == int.MaxValue ? $"{count}" : $"{count}/{max}";
             if (titleLabel != null) titleLabel.text = open ? $"{title} <color=#8C6747>({amount})</color>" : $"{title} <size=70%>(잠김)</size>";
             if (TryGetComponent<UnityEngine.UI.Graphic>(out var background))

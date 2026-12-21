@@ -1,3 +1,4 @@
+using APC.Contracts;
 using APC.Core;
 using DG.Tweening;
 using TMPro;
@@ -19,7 +20,7 @@ namespace APC.UI
     /// 이 오브젝트는 항상 켜 두고, 자식 body만 켜고 끈다.
     /// 화면은 가로(`Body`) · 세로(`BodyPortrait`) 두 벌(ContractPopupView)을 씬에 따로 만들고, 방향에 맞는 한 벌만 켠다 (ContractPopup.Portrait.cs, 2026-11-27).
     /// </summary>
-    public sealed partial class ContractPopup : MonoBehaviour
+    public sealed partial class ContractPopup : MonoBehaviour, IDeskScreen
     {
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
@@ -198,9 +199,6 @@ namespace APC.UI
         }
 
         static RectTransform Rect(Component c) => (RectTransform)c.transform;
-
-        /// <summary>사장실 기능 오브젝트 (M56-3): Hr = 인사 책상, Office = 센터 모형 탁자(옛 사무실 컴퓨터), Boss = 컴퓨터(사장 강화), Phone = 주문 전화기. 씬 · 프리팹에 숫자로 저장돼 순서를 바꾸지 않는다.</summary>
-        public enum Desk { Hr, Office, Boss, Phone }
 
         /// <param name="desk">인사 책상 = `공고 | 배치 | 목록`, 모형 탁자 = `설비 | 트럭 | 배치 | 벨트`, 컴퓨터 = `스탯`, 전화기 = `트럭 | 물류 | 쉼 | 꾸미기` (ShowView).</param>
         public void Open(Desk desk) => Open(desk, desk switch { Desk.Office => Tab.Facility, Desk.Boss => Tab.Upgrade, Desk.Phone => Tab.Object, _ => Tab.Hire });

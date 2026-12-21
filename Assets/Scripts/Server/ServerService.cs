@@ -1,67 +1,57 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using APC.Rules;
 using UnityEngine;
 
 namespace APC.Server
 {
     /// <summary>
-    /// 세이브 저장소 + 서버 동기화 싱글톤 (로컬 우선, 2026-12-09). 씬에 두지 않는다 — Play 시작 시(씬 로드 전) 스스로 1개 만들고 DontDestroyOnLoad로 유지한다.
+    /// 세이브 저장소 + 서버 동기화 (로컬 우선, 2026-12-09). 씬에 두지 않는다 — 루트 컨테이너(`ProjectLifetimeScope`)가 <see cref="Create"/>로 하나 만들어 DontDestroyOnLoad로 유지한다.
+    /// R5-2: 옛 정적 창구(BeforeSceneLoad 자기 생성)를 인스턴스로 — 게임은 <see cref="ISaveStore"/> · <see cref="IServerClock"/>만 주입받는다.
     /// 세이브는 항상 로컬 파일(`persistentDataPath/save_local.json`)이 원본이다 — 서버가 없어도 게임은 로컬로 시작 · 저장한다.
     /// 서버(ServerConfig에서 고른 구현)는 뒤에서 초기화 → 로그인 → 서버 세이브와 savedAt 비교:
     ///   로컬이 더 새것(또는 서버에 없음) → 서버에 올림 / 서버가 더 새것(재설치 · 다른 기기) → 로컬에 받고 OnServerSaveNewer로 씬을 다시 연다.
     /// 저장(WriteSave)은 로컬에 바로 쓰고, 연결돼 있으면 서버에도 올린다. 연결이 안 돼 있으면 다시 연결을 시도한다 (파트가 바뀔 때만 — 종료 직전엔 안 함).
-    /// 게임 코드는 SDK를 직접 부르지 않고 여기(WriteSave · DeleteSave · LocalSave)나 ServerService.Server로만 접근한다.
+    /// 게임 코드는 SDK도 이 클래스도 직접 부르지 않는다 (Services 층).
     /// </summary>
-    [DefaultExecutionOrder(-1000)]
-    public sealed class ServerService : MonoBehaviour
+    public sealed class ServerService : MonoBehaviour, ISaveStore, IServerClock
     {
-        static ServerService instance;
-
         /// <summary>지금 쓰는 서버 구현. 고른 구현이 없으면 null.</summary>
-        public static IGameServer Server { get; private set; }
+        public IGameServer Server { get; private set; }
 
         /// <summary>초기화가 성공했는지.</summary>
-        public static bool IsInitialized { get; private set; }
+        public bool IsInitialized { get; private set; }
 
         /// <summary>서버와 연결돼 세이브를 주고받을 수 있는지 (로그인 + 서버 세이브 비교까지 끝남).</summary>
-        public static bool IsOnline { get; private set; }
+        public bool IsOnline { get; private set; }
 
         /// <summary>마지막 연결 시도가 실패했는지 (첫 연결 중에는 false — 오프라인 표시가 잠깐 깜빡이지 않게).</summary>
-        public static bool IsOffline { get; private set; }
+        public bool IsOffline { get; private set; }
 
         /// <summary>로컬 세이브 JSON (시작할 때 파일에서 읽고, 쓸 때마다 갱신). null = 세이브 없음 → 새 게임.</summary>
-        public static string LocalSave { get; private set; }
+        public string LocalSave { get; private set; }
+
+        public string UserId => IsOnline ? Server?.UserId : null;
 
         /// <summary>IsOffline이 바뀔 때 (인자 = 새 값). 오프라인 표시용.</summary>
-        public static event Action<bool> OnOfflineChanged;
+        public event Action<bool> OfflineChanged;
+
+        /// <summary>연결됐을 때 (모아 둔 지표를 보냄).</summary>
+        public event Action Connected;
 
         /// <summary>서버 세이브가 로컬보다 새로워 로컬을 바꿨다 — GameSave가 씬을 다시 열어 그 세이브로 시작한다.</summary>
-        public static event Action OnServerSaveNewer;
+        public event Action ServerSaveNewer;
 
-        static bool connecting;
+        bool connecting;
+        bool destroyed;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics()
+        /// <summary>루트 컨테이너가 부른다. 로컬 세이브는 여기서 동기로 읽는다 — 씬의 GameSave.Start보다 먼저.</summary>
+        public static ServerService Create()
         {
-            instance = null;
-            Server = null;
-            IsInitialized = false;
-            IsOnline = false;
-            IsOffline = false;
-            LocalSave = null;
-            OnOfflineChanged = null;
-            OnServerSaveNewer = null;
-            connecting = false;
-        }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Bootstrap()
-        {
-            if (instance != null) return;
             var go = new GameObject(nameof(ServerService));
             DontDestroyOnLoad(go);
-            go.AddComponent<ServerService>();
+            return go.AddComponent<ServerService>();
         }
 
         static IGameServer Create(ServerProvider provider) => provider switch
@@ -73,14 +63,6 @@ namespace APC.Server
 
         void Awake()
         {
-            // 씬에 실수로 하나 더 놓였을 때 중복 제거
-            if (instance != null && instance != this)
-            {
-                Destroy(gameObject);
-                return;
-            }
-            instance = this;
-
             LocalSave = ReadLocal(); // 동기 — 씬의 GameSave.Start보다 먼저
 
             var provider = ServerConfig.LoadProvider();
@@ -95,7 +77,7 @@ namespace APC.Server
         }
 
         /// <summary>초기화 → 로그인 → 서버 세이브와 맞추기. 실패하면 오프라인으로 두고 다음 저장 때 다시 시도한다.</summary>
-        static async void Connect()
+        async void Connect()
         {
             if (connecting || IsOnline || Server == null) return;
             connecting = true;
@@ -104,7 +86,7 @@ namespace APC.Server
                 if (!IsInitialized)
                 {
                     IsInitialized = await Server.InitializeAsync();
-                    if (instance == null) return; // 도중에 Play가 멈춤
+                    if (destroyed) return; // 도중에 Play가 멈춤
                     if (!IsInitialized)
                     {
                         Offline("서버 초기화 실패");
@@ -112,7 +94,7 @@ namespace APC.Server
                     }
                 }
                 var loggedIn = await Server.LoginAsync();
-                if (instance == null) return;
+                if (destroyed) return;
                 if (!loggedIn)
                 {
                     Offline("로그인 실패");
@@ -132,7 +114,7 @@ namespace APC.Server
                 }
 
                 var result = await Server.Save.LoadSaveAsync();
-                if (instance == null) return;
+                if (destroyed) return;
                 if (!result.Ok)
                 {
                     Offline("세이브 불러오기 실패");
@@ -148,7 +130,7 @@ namespace APC.Server
                     // 서버가 더 새것 (재설치 · 다른 기기) — 로컬을 바꾸고 씬을 다시 연다
                     Debug.Log($"[Server] 서버 세이브가 더 새것 ({serverAt} > {(localAt.Length > 0 ? localAt : "로컬 없음")}) — 받아서 다시 시작");
                     WriteLocal(result.Json);
-                    OnServerSaveNewer?.Invoke();
+                    ServerSaveNewer?.Invoke();
                 }
                 else if (local != null && localAt != serverAt)
                 {
@@ -170,19 +152,19 @@ namespace APC.Server
             }
         }
 
-        static void Offline(string reason)
+        void Offline(string reason)
         {
             Debug.LogWarning($"[Server] 오프라인 — {reason}. 로컬에만 저장하고 다음 저장 때 다시 연결");
             SetOnline(false);
         }
 
-        static void SetOnline(bool online)
+        void SetOnline(bool online)
         {
             IsOnline = online;
-            if (online) Metrics.Flush(); // 연결 전에 모아 둔 지표
+            if (online) Connected?.Invoke(); // 연결 전에 모아 둔 지표
             if (IsOffline == !online) return;
             IsOffline = !online;
-            OnOfflineChanged?.Invoke(IsOffline);
+            OfflineChanged?.Invoke(IsOffline);
         }
 
         /// <summary>세이브 JSON의 user.savedAt ("yyyy-MM-dd HH:mm:ss" — 글자 순서 = 시간 순서). 없으면 "".</summary>
@@ -230,7 +212,7 @@ namespace APC.Server
         }
 
         /// <summary>읽을 수 없는 옛 버전 세이브를 덮어쓰기 전에 `save_local.old.json`으로 남긴다 (지난 것은 덮어씀).</summary>
-        public static void BackupLocal()
+        public void BackupLocal()
         {
             try
             {
@@ -243,7 +225,7 @@ namespace APC.Server
         }
 
         /// <summary>동기로 쓴다 — 종료 · 백그라운드 직전에도 끝난다. 임시 파일에 쓰고 바꿔 넣어 도중에 꺼져도 깨진 파일이 남지 않게.</summary>
-        static void WriteLocal(string json)
+        void WriteLocal(string json)
         {
             LocalSave = json;
             try
@@ -259,7 +241,7 @@ namespace APC.Server
             }
         }
 
-        static async Task Upload(string json, bool sync)
+        async Task Upload(string json, bool sync)
         {
             if (await Server.Save.WriteSaveAsync(json, sync)) return;
             Offline("세이브 올리기 실패");
@@ -271,7 +253,7 @@ namespace APC.Server
         /// </summary>
         /// 돌려주는 Task = 서버 쓰기까지 끝남 (게임 종료 버튼이 기다린다). 보통은 기다리지 않고 버린다.
         /// sync = 서버 쓰기를 동기로 (백그라운드 · 종료 직전 — 비동기면 프로세스가 먼저 죽을 수 있음)
-        public static Task WriteSave(string json, bool reconnect, bool sync)
+        public Task Write(string json, bool reconnect, bool sync)
         {
             WriteLocal(json);
             if (IsOnline && Server != null) return Upload(json, sync);
@@ -280,19 +262,10 @@ namespace APC.Server
         }
 
         /// <summary>세이브를 지운다 (디버그 [세이브 지우고 다시 시작]). 로컬은 바로, 서버는 연결돼 있으면 지금 · 아니면 다음 연결 때.</summary>
-        public static async void DeleteSave()
+        public async void Delete()
         {
             LocalSave = null; // 바로 다시 여는 씬이 옛 세이브를 읽지 않게 먼저
-            try
-            {
-                if (File.Exists(LocalPath)) File.Delete(LocalPath);
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning("[Server] 로컬 세이브 지우기 실패 : " + e.Message);
-            }
-            PlayerPrefs.SetInt(DeletePendingKey, 1);
-            PlayerPrefs.Save();
+            DeleteLocal();
             if (!IsOnline || Server == null)
             {
                 Debug.Log("[Server] 로컬 세이브를 지웠습니다 — 서버 세이브는 다음 연결 때 지웁니다");
@@ -305,9 +278,25 @@ namespace APC.Server
             }
         }
 
-        void OnDestroy()
+        /// <summary>로컬 파일을 지우고 서버 세이브는 다음 연결 때 지우게 표시한다. Play 밖(에디터 메뉴 APC > Save > Delete Save)에서도 부른다.</summary>
+        public static void DeleteLocal()
         {
-            if (instance == this) instance = null;
+            try
+            {
+                if (File.Exists(LocalPath)) File.Delete(LocalPath);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Server] 로컬 세이브 지우기 실패 : " + e.Message);
+            }
+            PlayerPrefs.SetInt(DeletePendingKey, 1);
+            PlayerPrefs.Save();
         }
+
+        bool IServerClock.IsReady => Server != null && IsInitialized;
+
+        Task<(bool ok, long unixMs)> IServerClock.GetServerTimeAsync() => Server.GetServerTimeAsync();
+
+        void OnDestroy() => destroyed = true;
     }
 }

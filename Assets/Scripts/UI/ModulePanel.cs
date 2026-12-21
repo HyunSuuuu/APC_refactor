@@ -1,3 +1,4 @@
+using APC.Data;
 using System;
 using System.Collections.Generic;
 using APC.Core;
@@ -250,7 +251,7 @@ namespace APC.UI
             Restore(placing, pendingPlacing);
             ClearPending();
             Apply();
-            GameSave.PlacementSaved(save, "module");
+            save?.PlacementSaved("module");
         }
 
         void ClearPending()
@@ -346,7 +347,7 @@ namespace APC.UI
                         Begin();
                         ShowReason($"모듈 배치 {changes}건을 적용했어요", 1.5f);
                     }
-                    GameSave.PlacementSaved(save, "module");
+                    save?.PlacementSaved("module");
                 })
                 .AddTo(this);
             return true;

@@ -29,7 +29,7 @@ namespace APC.Logistics
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Orders.OrderService orderService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
-        [Inject] UI.CashFlyEffect cashFly; // R2-5
+        [Inject] Visuals.CashFlyEffect cashFly; // R2-5
         [Inject] APC.Site.Areas areas; // R4-1
         const float AppearDuration = 0.25f;
 
@@ -165,7 +165,7 @@ namespace APC.Logistics
             text.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
             text.outlineWidth = 0.2f;
             text.outlineColor = Color.black;
-            text.gameObject.AddComponent<UI.Billboard>();
+            text.gameObject.AddComponent<Visuals.Billboard>();
             return text;
         }
 

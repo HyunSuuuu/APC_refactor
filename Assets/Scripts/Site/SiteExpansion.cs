@@ -226,7 +226,7 @@ namespace APC.Site
             var fresh = OpenCells();
             fresh.ExceptWith(before);
             if (fresh.Count > 0) StartCoroutine(Reveal(fresh));
-            GameSave.PlacementSaved(save, "expand");
+            save?.PlacementSaved("expand");
         }
 
         HashSet<Vector2Int> OpenCells()

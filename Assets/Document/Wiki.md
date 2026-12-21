@@ -132,25 +132,41 @@
 
 
 
-**의존 방향** (화살표 = "참조한다")
+**어셈블리 (2026-12-21 R5)** — 층을 거꾸로 참조하면 컴파일 에러. 화살표 = "참조한다"
 
-
-
-```
-
-UI ─→ Orders ⇄ Contracts ⇄ Logistics ⇄ Interaction
-
-      (계약 → 선반 생성 · 첫 주문 / 베이 → 계약 · 주문 확인, 존은 CarryStack·Cargo를 쓰고 물류 존은 CargoZone을 상속)
-
-Characters    ─→ Controls, Cameras, Site, Interaction, Logistics
-
-모든 런타임 코드 ─→ Core ─→ Data
-
-Editor ─→ 전부   (런타임 코드는 Editor를 참조하지 않는다)
+| 어셈블리 | 폴더 | 참조 |
+|---|---|---|
+| `APC.Rules` | `Rules` | 없음 (`noEngineReferences`). 순수 계산 + Services 포트(`Rules/Ports`) |
+| `APC.Data` | `Data` | 없음 (CSVSystem · DOTween만) |
+| `APC.Navigation` | `Navigation` | 없음 |
+| `APC.Game` | `Core`(asmdef) + asmref: `Site` · `Logistics` · `Staff` · `Orders` · `Economy` · `Contracts` · `Interaction` · `Characters` · `Cameras` · `Controls` · `Visuals` · `Offline` · `BrokeCash` | Rules · Data · Navigation |
+| `APC.UI` | `UI` | Game · Rules · Data |
+| `APC.Services` | `Server`(asmdef) + asmref `Ads` | Rules · Data (게임 코드를 모름 — Rules 포트를 구현) |
+| `APC.Debug` | `Debugging` | Game · UI |
+| `APC.App` | `App` | 전부 — 컴포지션 루트(`ProjectLifetimeScope` · `GameLifetimeScope`)만 |
+| `APC.Editor` | `Editor` | 전부 (에디터 전용) |
 
 ```
+App ─→ UI ─→ Game ─→ Rules
+ │      Debug ─┘  └─→ Data · Navigation
+ └─→ Services ─→ Rules · Data
+Editor ─→ 전부
+```
 
+**끊은 역참조 (R5-2)** — 아래 층이 위 층을 부르던 곳
 
+| 옛 참조 | 지금 |
+|---|---|
+| Data → Logistics · Site (`CargoGridLayout` · `SiteModule`) | 두 형을 Data로 옮김 (`APC.Data`) |
+| Game → Services (`ServerService` · `Metrics` 정적, `AdService`) | Rules 포트 `ISaveStore` · `IServerClock` · `IMetrics` · `IAds`를 주입 — 구현은 루트(`ProjectLifetimeScope`)가 등록 |
+| Game → UI (`ToastQueue.Show`) | 씬 서비스 `Core/Toasts`에 넣고, 화면 `UI/ToastQueue`가 꺼내 보여 줌 |
+| Game → UI (`TutorialGuide` 정적 안내 목록 · `Guiding`) | 씬 서비스 `Core/TutorialProgress` |
+| Game → UI (`StaffInfoSheet.Show`) | 씬 서비스 `Staff/StaffTaps` 이벤트 → `StaffInfoSheet`가 받음 |
+| Game → UI (`ContractPopup.Open`, `ContractPopup.Desk`) | 인터페이스 `Contracts/IDeskScreen` + `Desk` enum (구현 `ContractPopup`) |
+| Game → UI (`Billboard` · `LabelSpread` · `FloatingNotice` · `CashFlyEffect`) | 월드 표시라 Visuals로 옮김 |
+| Game → UI (`HireCard.RoleName`) | `Data/StaffRules.RoleName` |
+| Game → Debug (`FrameLimit`, `DebugMenu.ContainsScreenPoint`) | `FrameLimit` → Core, `UiHitTest.AddArea`에 Debug가 스스로 등록 |
+| Core → 컨테이너 (`GameLifetimeScope` · `ProjectLifetimeScope`) | `App` 층으로 (`Spawn.Bind` · `Unbind`) |
 
 **씬 구성** (`Assets/Scenes/Game.unity`)
 
@@ -577,11 +593,20 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 #### ProjectLifetimeScope · GameLifetimeScope
 
-[Core/ProjectLifetimeScope.cs](../Scripts/Core/ProjectLifetimeScope.cs) · [Core/GameLifetimeScope.cs](../Scripts/Core/GameLifetimeScope.cs)
+[App/ProjectLifetimeScope.cs](../Scripts/App/ProjectLifetimeScope.cs) · [App/GameLifetimeScope.cs](../Scripts/App/GameLifetimeScope.cs)
+
+- **바뀜 (R5, 2026-12-21)**: 폴더 `App`(어셈블리 `APC.App`, 네임스페이스 `APC.App`) — 모든 층을 아는 유일한 곳. 루트가 서버(`ServerService.Create`) · 지표(`Metrics`) · 광고(`AdService.Create(metrics)`)를 Rules 포트로 등록. Game 스코프가 `Toasts` · `TutorialProgress` · `StaffTaps` · `IDeskScreen`(= `ContractPopup`) 등록, 빌드 콜백에서 `ToastQueue.Attach` · `StaffInfoSheet.Attach`
 
 - **역할**: VContainer 컨테이너 (2026-12-18 R2-1). 루트 = `GameDatabase` 등록, Game = 상태 서비스 4개(`Wallet` · `LevelProgress` · `PlayerUpgrades` · `ObjectInventory`, R2-2, Scoped — 만들기 · Dispose) + `GameManager`(씬에서 찾아 `Construct`로 넘김) + 씬에 놓인 서비스 17개(`Scene<T>` = 이 씬에서 찾아 함수 등록 `Register<T>(_ => found)` — R2-5: `RegisterInstance`는 서로 `[Inject]`로 가리키면 순환 검사 예외, 꺼진 오브젝트 포함 — `GameSave` · `SiteGrid` · `SiteExpansion` · `InboundQueue` · `CargoPool` · `Warehouse` · `OrderService` · `ContractService` · `StaffService` · `PartService` · `CameraRig` · `TutorialGuide` · `BeltPlacer` · `ObjectPlacer` · `CashFlyEffect` · `ContractPopup` · `SettingsPopup`, R2-3). R2-5: `StartSequence` · `PlayerMover` · `LevelUpBanner` · `SiteWalls` · `DayLighting`(Find 대신) 등록, `OfflineRewardService`는 스코프가 만들어 등록(세이브 있는 씬만). 루트는 `AdService`도 만들어 등록(`AdService.Create`, DontDestroyOnLoad — 옛 `Instance` 지연 생성 삭제, `AdMobProvider`는 생성자로 받아 메인 스레드로 넘김). `ServerService`는 정적 창구(`Server` · `IsOnline` · 이벤트) 그대로. R3-1: 켜진 기능 목록 `Registry<>`(열린 제네릭, Scoped — `Core/Registry.cs`) · `ForkliftYards` · `CarriedIndex` 등록, `PlayerUpgrades` · `ObjectInventory`는 생성자로 목록을 받음.
 - **연결**: 루트 프리팹 `Assets/Prefabs/ProjectLifetimeScope.prefab` ← `Assets/Settings/VContainerSettings.asset`(Preloaded). Game 스코프는 `Game.unity` 맨 위 `GameLifetimeScope` 오브젝트, 부모는 자동으로 루트.
 - **주의**: 규칙 TechStack 5.2b.
+
+#### Toasts · TutorialProgress · FrameLimit (R5, 2026-12-21)
+
+[Core/Toasts.cs](../Scripts/Core/Toasts.cs) · [Core/TutorialProgress.cs](../Scripts/Core/TutorialProgress.cs) · [Core/FrameLimit.cs](../Scripts/Core/FrameLimit.cs)
+
+- **역할**: Game 층이 UI · Debug를 모르게 떼어낸 상태. `Toasts` = Toast 줄(`ToastKind` 순위 · 3개까지 · `Posted` 이벤트 · `TryTake`), `TutorialProgress` = 끝낸 열림 안내 키(`Export` · `Restore` — 세이브) + 안내 중(`Guiding`, `TutorialGuide`가 `BindGuide`로 알림), `FrameLimit` = 목표 프레임(PlayerPrefs, 옛 `Debugging`).
+- **연결**: `Toasts`·`TutorialProgress`는 Game 스코프 Scoped. 화면은 `UI/ToastQueue` · `UI/TutorialGuide`. `FrameLimit`은 `GameManager` · `SettingsPopup` · `DebugMenu` · `FpsCounter`.
 
 #### Spawn
 
@@ -652,6 +677,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 #### GameSave
+
+- **바뀜 (R5, 2026-12-21)**: 세이브 저장소 = 주입 `ISaveStore`(옛 정적 `ServerService`), 지표 = `IMetrics`, 끝낸 안내 = `TutorialProgress`. `Delete` · `PlacementSaved(kind)`는 인스턴스(호출 = `save?.PlacementSaved(...)`). 에디터 메뉴 `APC/Save/Delete Save`는 `Editor/SaveMenu`로
 
 - **M56-6 (2026-12-16)**: `Version` 10 → 11 — `truckCounts` · `truckStages` = [상차, 하차] (옛 색마다 칸).
 
@@ -834,6 +861,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 [Controls/UiHitTest.cs](../Scripts/Controls/UiHitTest.cs)
 
 - **역할**: 화면 좌표가 UI 위인지 판정. UI 위에서 시작한 터치는 조이스틱과 카메라가 무시한다.
+- **바뀜 (R5)**: EventSystem에 안 잡히는 영역(IMGUI 디버그 메뉴)은 `AddArea` · `RemoveArea`로 등록 — `DebugMenu`가 Awake · OnDestroy에서 스스로 (옛: 여기서 `DebugMenu` 직접 호출)
 
 - **동작**: uGUI `EventSystem.RaycastAll` + 디버그 메뉴(IMGUI) 영역. **`raycastTarget`이 꺼진 Image는 잡히지 않는다** — 버튼 Image는 켜 둔다.
 
@@ -1210,7 +1238,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 #### CargoGridLayout
 
-[Logistics/CargoGridLayout.cs](../Scripts/Logistics/CargoGridLayout.cs)
+[Data/CargoGridLayout.cs](../Scripts/Data/CargoGridLayout.cs) — R5에서 Data로 옮김(`APC.Data`, 설정 에셋이 씀)
 
 - **역할**: "열 × 행 한 층을 채우고 위로 쌓기" 위치 계산 (구조체). 공용 보관소 팔레트 · 현금 존 · 금덩이 더미가 쓴다. `rowSpacing`(세로 줄 간격, 0이면 `spacing`) — 현금 존 다발 0.65 × 0.36에 맞춰 0.66 · 0.37 (2026-11-19).
 
@@ -1959,7 +1987,9 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 - **M56-3 (2026-12-16)**: `Desk`에 `Phone` 추가(뒤에 붙임 — 프리팹이 숫자로 저장). 사장실 한 방 = 컴퓨터(`Boss`, 스탯) · 센터 모형 탁자(`Office` = 옛 사무실 컴퓨터 자리, 모델 대신 탁자 상자 6 × 3m) · 주문 전화기(`Phone`, `OrderPhone/PhoneZone`, 협탁 2 × 2m + 전화 상자) · 인사 책상(`Hr`). 모형 탁자 · 전화기 · 지도 모델은 임시 상자(`M_BossTable` · `M_BossTableMini` · `M_BossPhone` · `M_BossMap`).
 
-[Contracts/ContractPC.cs](../Scripts/Contracts/ContractPC.cs)
+[Contracts/ContractPC.cs](../Scripts/Contracts/ContractPC.cs) · [Contracts/IDeskScreen.cs](../Scripts/Contracts/IDeskScreen.cs)
+
+- **바뀜 (R5)**: 팝업을 직접 모르고 `IDeskScreen.Open(Desk)`만 부름. `Desk` enum은 `ContractPopup` 안 → `APC.Contracts.Desk`(숫자 그대로)
 
 - **역할**: 사무실 방 컴퓨터 게이지 존 (GDD 4.3, **M30-2 2026-11-30: 방마다 컴퓨터**). `room`(`ContractPopup.Desk`) = `Hr`(인사 담당실 `Module_HrRoom`의 `ClipboardDesk` → `고용 | 명부`) · `Office`(사무실 `Module_Office`의 `ComputerDesk`, `unlockLevel` 1(2026-12-01, 옛 3) → `설비 | 트럭 | 구역 | 벨트`) · `Boss`(사장실 `Module_BossRoom`의 `ComputerDesk` → `스탯`). 다 차면 `ContractPopup.Instance.Open(room)`. 나가면 게이지를 되돌린다. **바뀜**: 옛 bool `deskB`(A · B책상) 삭제.
 
@@ -2119,7 +2149,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 - **보낸 바이트 로그 (2026-12-10)**: `BackendSaveDao` · `FirebaseSaveDao`가 쓸 때마다 `[Server] 세이브 Update — 컬럼 N개 · 합계B (세이브 전체 B) : 컬럼별 B`. 바이트 = 값을 JSON으로 쓴 UTF-8 크기(HTTP 헤더 빼고). 글자 컬럼이 바뀌면 `[Server] objects 바뀜 @위치 (길이 a→b)` + 서버 · 지금 앞뒤 40자 (`SaveColumns.LogFirstDiff`). 오브젝트 위치는 `GameSave.Round3`(소수 3자리)로 저장 — `InverseTransformPoint` float 오차가 저장마다 바뀌어 objects가 매번 다시 가던 것.
 - **동기 / 비동기 (2026-12-10, 사용자)**: `ISaveDao.WriteSaveAsync(json, sync)`. `GameSave.Save(sync: true)` = 백그라운드(`OnApplicationPause`) · 종료(`OnApplicationQuit`)만 — 비동기면 프로세스가 먼저 죽어 안 올라감. 나머지(파트 변경 · 배치 · 디버그 · 접속 때 로컬 올리기)는 뒤끝 `UpdateMyData(…, callback)` 비동기 → 끊김 없음. Insert · Load · Delete는 그대로 동기. Firebase는 원래 비동기라 `sync` 무시.
 - **유저 지표 (2026-12-10, 사용자 — 강사님 요청 대시보드)**: 게임 코드는 `Metrics.Log(이벤트, (키, 값)...)`만 부른다(`Server/Metrics.cs`). `IGameServer.Metrics`(`IMetricsSender`)가 받음 — 뒤끝 `BackendMetrics` = `Backend.GameLog.InsertLogV2`(비동기, 콘솔 로그 관리), Firebase `FirebaseMetrics` = `FirebaseAnalytics.LogEvent`(Android · iOS만 실제 전송, 콘솔 반영 몇 시간 ~ 하루 · 바로 보려면 DebugView). 서버는 `ServerConfig.provider`를 따름. 연결 전(`IsOnline` false) 이벤트는 최대 200개 모아 두고 `SetOnline(true)` 때 `Flush`. 에디터에선 `[Metrics] 이름 키=값` 로그. 이벤트 이름은 `MetricEvents`: `session_start`(level · day, `GameSave.Finish`) · `level_up`(level · day, `LevelProgress.ReachLevel`) · `tutorial_step`(step · total, 단계 끝날 때 — step == total = 완료, `TutorialGuide.Run`) · `bankrupt`(day · cash, `PartService` 정산) · `ad_view`(placement, 보상 받았을 때 `AdService`) · `hire`(role · cost, `StaffService.TryHire`) · `place`(kind = object · module · belt · belt_remove · gate · gate_remove · expand — `GameSave.PlacementSaved(save, kind)` 부르는 곳). DAU · 신규 · 리텐션은 두 서버 모두 로그인 · 앱 실행으로 따로 집계(이벤트 안 심음).
-- **동작**: `ServerService`는 씬에 두지 않는다 — `BeforeSceneLoad`에서 1개 만들고 `DontDestroyOnLoad`. `ServerConfig`(`Assets/Resources/ServerConfig.asset`, 없으면 뒤끝)에서 고른 구현(`BackendServer` · `FirebaseServer`)의 `InitializeAsync()` 결과를 `IsInitialized`에.
+- **바뀜 (R5, 2026-12-21)**: 정적 창구 → 인스턴스. 루트 컨테이너가 `ServerService.Create()`(로컬 세이브 동기 읽기)로 만들어 `ISaveStore` · `IServerClock`으로 등록, `Metrics`는 `IMetrics` 인스턴스(연결되면 `Connected` 이벤트로 모아 둔 것 보냄), 이벤트 이름 `MetricEvents`는 Rules로. 게임 코드는 이 폴더를 참조할 수 없다(`APC.Services`). `WriteSave` → `Write`, `DeleteSave` → `Delete`, Play 밖 지우기는 정적 `DeleteLocal`
+- **동작**: `ServerService`는 씬에 두지 않는다 — 루트 컨테이너가 1개 만들고 `DontDestroyOnLoad`. `ServerConfig`(`Assets/Resources/ServerConfig.asset`, 없으면 뒤끝)에서 고른 구현(`BackendServer` · `FirebaseServer`)의 `InitializeAsync()` 결과를 `IsInitialized`에.
 - **지금 쓰는 서버 = Base (2026-12-09)**: `ServerConfig.provider` 0(`BackendServer`) — 게임 정보 개인 테이블 `Save`. **컬럼 나눔 (2026-12-09)**: `version` · `saved_at` + int `level` · `xp` · `carry_step` · `speed_step` · `truck_step` · `cash` · `pad_paid` + JSON 글자 `layout` · `objects` · `belts` · `staff` · `part` · `inventory`. GameSave JSON ↔ 컬럼은 `BackendSaveDao.Map` 한 곳(세이브 필드를 서버에 더하면 한 줄), 바뀐 컬럼만 `UpdateMyData`. 옛 행(`version` 없음)은 `data` 통째로 읽고 다음 저장이 컬럼으로 씀(`data`는 안 지움 — 남은 옛 값). 뒤끝 DB(프리뷰 1.0.1)를 그만 씀: 콘솔 테이블 에디터가 json 컬럼 있는 행을 고치거나 지우지 못함(where에 `"[object Object]"`) · string 컬럼 7개 테이블 생성이 이유 없는 500. `DeleteSaveAsync`는 `rowInDate`를 모르면 먼저 읽어서 찾음(접속 직후 예약 삭제가 Load보다 먼저라 옛 세이브가 되살아나던 것).
 - **최종 스키마 컬럼 (2026-12-15)**: 서버는 여전히 **행 하나**(표 4개로 나누지 않음 — 돈 · 배치가 한 번에 저장됨). 컬럼 = DTO 필드를 `SaveColumns`가 리플렉션으로 자동: `user_*` · `region_*`(int · enum = int, string 그대로, 나머지 JSON 글자) + `staff` · `modules`(JSON 글자), 모두 39개. `user_version`이 없으면 세이브 없음으로 본다. 위 옛 컬럼 이름은 안 씀. 점검 메뉴 `APC/Server/세이브 컬럼 자가 점검`. 뒤끝 실제 쓰기 · 다시 읽기 확인(2026-12-15). 저장 시각은 `user_savedAt` — 옛 `saved_at` 등 옛 컬럼은 행에 남아 있어도 더는 안 바뀐다.
 - **뒤끝 DB (2026-12-08 ~ 09) 삭제 (2026-12-10)**: `BackendDatabaseServer` · `SaveRow` · `ServerProvider.BackendDatabase`(번호 3, 다시 쓰지 않음) · `ServerConfig.databaseUuid` · 패키지 `com.backnd.database` · `com.backnd.tools` · `backnd` 레지스트리 지움. 옛 코드는 git(`d2a9d02` 이전)에.
@@ -2131,7 +2162,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 #### OfflineIndicator
 [Server/OfflineIndicator.cs](../Scripts/Server/OfflineIndicator.cs)
 - **역할**: 오프라인 표시 (2026-12-09, `ServerErrorPopup` 지움 — 게임 멈춤 · 종료 버튼 없음).
-- **동작**: `ServerService.IsOffline` · `OnOfflineChanged`를 보고 `badge`를 켜고 끈다. 첫 연결 중에는 안 켬(시도가 실패한 뒤에만).
+- **동작**: 주입받은 `ServerService`의 `IsOffline` · `OfflineChanged`(R5)를 보고 `badge`를 켜고 끈다. 첫 연결 중에는 안 켬(시도가 실패한 뒤에만).
 - **연결**: Game 씬 `OfflineCanvas`(옛 `ServerErrorCanvas`, 정렬 2000, 레이캐스터 끔) → `Badge`(왼쪽 아래 24px, 170×48, 반투명 어두운 판 + "오프라인" 26pt, 꺼 둠).
 - **주의**: 뒤끝 키 파일 `TheBackendSettings.asset`은 git에 안 올린다(.gitignore) — 키는 따로 받아 넣는다. `FirebaseServer`는 `#if APC_FIREBASE` 안(SDK 넣고 정의 추가해야 동작). 자세한 정리는 나중에.
 
@@ -2153,7 +2184,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 #### SiteModule
 
-[Site/SiteModule.cs](../Scripts/Site/SiteModule.cs)
+[Data/SiteModule.cs](../Scripts/Data/SiteModule.cs) — R5에서 Data로 옮김(`APC.Data`, `SiteLayout`이 프리팹으로 가리킴)
 
 - **역할**: 모듈 프리팹의 루트. 크기(칸 수, 회전 0° 기준)와 칸 크기를 가지고, Scene 뷰에 칸 경계를 그린다.
 - **R4-1 (2026-12-18)**: 칸 배치 단위(크기 · 종류)만. 공간 질의는 `Area` — Site 밖에서는 배치 화면(`ModulePanel`) · 디버그만 이 클래스를 안다
@@ -2532,6 +2563,13 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 어셈블리 `APC.Rules` (`Assets/Scripts/Rules/`, `noEngineReferences`). 게임 클래스는 값을 넘겨 부르기만 한다 — 결과는 옮기기 전과 같아야 한다(R0-3 기준선).
 
+#### Ports (R5, 2026-12-21)
+
+[Rules/Ports/](../Scripts/Rules/Ports/)
+
+- **역할**: Services 층이 구현하는 인터페이스 — `ISaveStore`(로컬 세이브 · 서버 올리기 · 지우기 · `ServerSaveNewer`) · `IServerClock`(`IsReady` · 서버 시각) · `IMetrics`(+ `MetricEvents` 이름) · `IAds`(보상형 광고 · 1일 1회 구제).
+- **연결**: 구현 `Server/ServerService` · `Server/Metrics` · `Ads/AdService`, 등록 `App/ProjectLifetimeScope`. 받는 곳 `GameSave` · `LevelProgress` · `StaffService` · `PartService` · `GameServerClock` · `GameManager` · `StorageRepair` · UI 팝업 3 · `TutorialGuide`.
+
 #### Pricing
 
 [Rules/Pricing.cs](../Scripts/Rules/Pricing.cs)
@@ -2631,7 +2669,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 #### FloatingNotice
 
-[UI/FloatingNotice.cs](../Scripts/UI/FloatingNotice.cs)
+[Visuals/FloatingNotice.cs](../Scripts/Visuals/FloatingNotice.cs) — R5에서 Visuals로 옮김(`APC.Visuals`, 월드 글자)
 
 - **역할**: 월드에 잠깐 떠올랐다(0.8m, 1초) 사라지는 빨간 알림 글자 (static). `Show(template, position, text)` — 원본 월드 글자(폰트 · 외곽선 · `Billboard`)를 복제해 쓴다. 재질은 `CarryConfig.noticeMaterial`(`Fonts/TmoneyRoundWindExtraBold SDF Outline Overlay`, TMP Overlay)로 바꿔 **건물 · 지붕에 가리지 않는다** (2026-11-20, 원본과 아틀라스가 같을 때만). 그림(`ShowIcon`)은 그대로 가려질 수 있음.
 
@@ -2721,6 +2759,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 [UI/TutorialGuide.cs](../Scripts/UI/TutorialGuide.cs)
 
+- **바뀜 (R5)**: 끝낸 열림 안내 키 · 안내 중(`Guiding`)은 씬 서비스 `Core/TutorialProgress`(세이브 `GameSave` · 보관소 넘침 `StorageOverflow`가 봄, 옛 정적 `doneGuides` — 이제 씬을 다시 열면 세이브에서만 채워짐). 지표는 `IMetrics`
+
 - **M56-13 (2026-12-16)**: 열림 안내 사서 놓기 = `BuyPlaceStep(문구, id, 사는 탭, 놓임)` — 보관함에 있으면(`InStorage`) 화살표 · `SetTutorialTab` = 모형 탁자 [배치], 없으면 전화기 사는 탭(`Target`에서 바뀔 때만 잠금 갱신). `ObjectTabStep` · `ShelfStep` · E21이 씀, `ObjectStep` 삭제. `CanGet(id)` = 보관함에 있거나 살 돈.
 - **M56-12 (2026-12-16)**: 첫 튜토리얼 = `튜토리얼_v2` 18단계, **새 게임마다**(`ReplayFirst` 조건 삭제 — 디버그 버튼은 세이브만 지움). 시작 때 사장을 `PlayerStart`(18, −1)로(`MovePlayer`, CharacterController 끄고). 사장실 놓기 단계 · `BossCell` · `WalkCell` 삭제. `ExcelRect(x, y, w, d)` = 엑셀 `배치` 좌표 → 월드 사각형(6 + x, 6 − y), `UnloadSpot` · `ShelfSpot` · `LoadSpot` · `WalkSpot`. `PlaceStep(문구, id, 자리)` = `ObjectPlacer.HintRect` + [물류] 탭 잠금 + 반짝이는 판(`GlowRect`, 몸체 크기), 놓이면 끝. `TruckStep` = [트럭] 탭, 하차 · 상차 트럭 1대 이상. `ObjectStep`은 열림 안내용(모형 탁자 [배치]).
 - **M54-1 (2026-12-15)**: 열림 안내 E14(분류) = 분류 작업대 오브젝트 사서 놓기(`ObjectTabStep`), E15 · E16 = `SortBuilt()`. 모듈 사기 · 놓기 도우미(`BuyModuleStep` · `PlaceModuleStep` 등) 삭제.
@@ -2764,6 +2804,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 #### CashFlyEffect
+
+- **R5**: [Visuals/CashFlyEffect.cs](../Scripts/Visuals/CashFlyEffect.cs)로 옮김(`APC.Visuals`)
 
 - **M53-9**: Game 씬 `target`이 비어 있던 것을 `HUD Canvas/CashHud/Icon`(지갑)으로 연결 — 상차 출고 돈이 여기로 날아감.
 
@@ -3087,7 +3129,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 [UI/ToastQueue.cs](../Scripts/UI/ToastQueue.cs)
 
-- **역할**: Toast 줄 (M50-15, 알바 기획서 v1.7 2.11 · 2.12). `Show(ToastKind, 글, 대상 위치?, 이름표?)`. 순위 `Runaway 1 · Unpaid 2 · TrashFull 3 · Shift 4 · Info 5`, 1 ~ 3 빨강 · 4 ~ 5 남색.
+- **바뀜 (R5)**: 줄 규칙(3개 · 순위로 버리기 · 꺼내기)과 `ToastKind`는 씬 서비스 [Core/Toasts.cs](../Scripts/Core/Toasts.cs) — 게임은 `[Inject] Toasts`의 `Show`를 부르고, 이 화면은 `Attach`(GameLifetimeScope)로 묶여 처음 들어올 때 만들어져 `TryTake`로 꺼낸다. 옛 정적 `Show` · `Current` · `Waiting` 삭제
+- **역할**: Toast 줄 (M50-15, 알바 기획서 v1.7 2.11 · 2.12). `Toasts.Show(ToastKind, 글, 대상 위치?, 이름표?)`. 순위 `Runaway 1 · Unpaid 2 · TrashFull 3 · Shift 4 · Info 5`, 1 ~ 3 빨강 · 4 ~ 5 남색.
 - **동작**: HUD 바로 아래 한 번에 1개 2.5초(실제 시간), 위에서 0.2초 내려옴. 줄 3개 — 넘치면 순위 낮은 것(같으면 오래된 것) 버림, 꺼낼 땐 순위 높은 것(같으면 먼저 온 것). 탭 = `CameraRig.LookAt(대상)`. 대상이 화면 밖이면 가장자리 화살표(노랑 삼각형) + 안쪽 이름표 5초, 화면에 들어오면 숨김. 값은 모두 `임시` 상수.
 - **연결**: 도망(`StaffService.TickArrivals` 일급 밀림 · `StaffWorker.WaitAngry` 못 쉼) · 일급 못 줌(`PartService` 확인 뒤, 파산 아니면) · 쓰레기통 꽉 참(`WaitAngry`, 못 쉬는 알바가 없다가 처음 생길 때) · 고용(`TryHire`) · 배치(`AssignRole` 지금 파트에 놓아 바로 출근) · 열쇠 잘못(`ForkliftKeyHud`).
 - **주의**: 처음 `Show` 때 코드로 만든 오버레이 캔버스(정렬 460). 진동 · 소리 · 위로 밀어 닫기는 없음.
@@ -3097,6 +3140,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 [UI/StaffInfoSheet.cs](../Scripts/UI/StaffInfoSheet.cs)
 
+- **바뀜 (R5)**: 알바 짧게 탭은 `StaffDragger` → 씬 서비스 [Staff/StaffTaps.cs](../Scripts/Staff/StaffTaps.cs) → 여기 `OnTapped`(막 닫은 알바면 그대로, 아니면 열고 카메라 따라가기). `Attach`는 GameLifetimeScope
 - **역할**: 알바 정보 시트, 보기만 (M50-14, GDD 11). 이름 · 직무(색) · 열쇠 · 이동 속도 · 정확도 · 힘 · 일급 · 밀린 일급(₩ · 일) · 스트레스(쉬어야 하면 빨강).
 - **동작**: 처음 `Show` 때 오버레이 캔버스(정렬 450)를 코드로 만든다. 화면 아래 가운데 960 × 280 `임시`, 기준 해상도는 화면 방향마다(세로 1080 × 1920 · 가로 1920 × 1080). 게임은 안 멈추고 매 프레임 글 갱신.
 - **주의**: 다음 탭(`PointerInput` Began) · 팝업(`IsGameplayInputBlocked`) · 해고 · 퇴근이면 닫힘. 레이캐스트 안 받음 — 탭은 게임으로 간다.
@@ -3197,6 +3241,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 #### Billboard
+
+- **R5**: [Visuals/Billboard.cs](../Scripts/Visuals/Billboard.cs) · [Visuals/LabelSpread.cs](../Scripts/Visuals/LabelSpread.cs)로 옮김(`APC.Visuals`)
 
 - **바뀜 (2026-12-21)**: 겹침 밀기 목록 · 0.2초 주기는 씬 서비스 `UI/LabelSpread` — 옛 정적 목록. `KeepApart(text, labelSpread)`로 받는다(`Shelf` · `SharedStorage`). `Separate`(순수 계산)는 정적 그대로
 
@@ -3640,6 +3686,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 ### 4.11 Editor — 에디터 도구
+
+- **SaveMenu (R5, 2026-12-21)**: [Editor/SaveMenu.cs](../Scripts/Editor/SaveMenu.cs) — `APC/Save/Delete Save`(옛 `GameSave` 안 `#if UNITY_EDITOR`). Play 중이면 돌고 있는 `ServerService.Delete()`(서버도), 아니면 `ServerService.DeleteLocal()`.
 
 
 

@@ -17,10 +17,12 @@ namespace APC.Core
         readonly Subject<int> leveledUp = new();
 
         readonly Func<int> dayOf; // 지표 `level_up`의 day (R2-5: 옛 PartService.Instance)
+        readonly APC.Rules.IMetrics metrics; // R5-2: 옛 정적 Server.Metrics
 
-        public LevelProgress(SiteLayout site, Func<int> dayOf = null)
+        public LevelProgress(SiteLayout site, APC.Rules.IMetrics metrics = null, Func<int> dayOf = null)
         {
             this.site = site ? site : throw new ArgumentNullException(nameof(site));
+            this.metrics = metrics;
             this.dayOf = dayOf;
         }
 
@@ -61,7 +63,7 @@ namespace APC.Core
             {
                 level.Value = l;
                 leveledUp.OnNext(l);
-                Server.Metrics.Log(Server.MetricEvents.LevelUp, ("level", l), ("day", dayOf != null ? dayOf() : 0));
+                metrics?.Log(APC.Rules.MetricEvents.LevelUp, ("level", l), ("day", dayOf != null ? dayOf() : 0));
             }
         }
 

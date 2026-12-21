@@ -41,6 +41,8 @@ namespace APC.Staff
     public sealed class StaffService : MonoBehaviour
     {
         [Inject] APC.Staff.ForkliftYards forkliftYards; // R3-1
+        [Inject] APC.Core.Toasts toasts; // R5-2: 옛 정적 UI.ToastQueue
+        [Inject] APC.Rules.IMetrics metrics; // R5-2
         [Inject] APC.Core.Registry<StaffSeat> staffSeats; // R3-3
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
@@ -216,7 +218,7 @@ namespace APC.Staff
                     if (worker.GetRoleForPart(dutyPart) != null) off++;
                     if (worker.GetRoleForPart(part) != null && !worker.StartsTomorrow) on++;
                 }
-                UI.ToastQueue.Show(UI.ToastKind.Shift, Msg("msg_shift", PartService.PartName(part), off, on));
+                toasts.Show(APC.Core.ToastKind.Shift, Msg("msg_shift", PartService.PartName(part), off, on));
             }
             dutyPart = part;
             arrivals.Clear();
@@ -241,7 +243,7 @@ namespace APC.Staff
                 // 일급이 밀렸으면 파트 시작 출근 때 도망 (M50-11) — 밀린 일급은 사라짐. 세이브 불러오기 · 대기 명단에서 놓기는 굴리지 않음
                 if (worker != null && !worker.Fired && worker.GetRoleForPart(part) != null && !worker.StartsTomorrow && worker.RollUnpaidRunaway())
                 {
-                    UI.ToastQueue.Show(UI.ToastKind.Runaway, Msg("msg_runaway", $"{worker.Number}번", Msg("msg_runaway_unpaid")), StaffSpawnPoint.Current != null ? StaffSpawnPoint.Current.transform.position : (Vector3?)null, $"{worker.Number}번"); // M50-15
+                    toasts.Show(APC.Core.ToastKind.Runaway, Msg("msg_runaway", $"{worker.Number}번", Msg("msg_runaway_unpaid")), StaffSpawnPoint.Current != null ? StaffSpawnPoint.Current.transform.position : (Vector3?)null, $"{worker.Number}번"); // M50-15
                     worker.Quit();
                     continue;
                 }
@@ -347,8 +349,8 @@ namespace APC.Staff
             var cost = GetHireCost(candidate);
             wallet.TrySpend(cost);
             candidate.Hired = true;
-            UI.ToastQueue.Show(UI.ToastKind.Info, Msg("msg_alba_hired", $"{worker.Number}번")); // M50-15
-            Server.Metrics.Log(Server.MetricEvents.Hire, ("role", candidate.Role.ToString()), ("cost", cost));
+            toasts.Show(APC.Core.ToastKind.Info, Msg("msg_alba_hired", $"{worker.Number}번")); // M50-15
+            metrics.Log(APC.Rules.MetricEvents.Hire, ("role", candidate.Role.ToString()), ("cost", cost));
             candidatesChanged.OnNext(Unit.Default);
             return true;
         }
@@ -449,7 +451,7 @@ namespace APC.Staff
             worker.SetRoleForPart(part, role);
             ApplyPart(worker, CurrentPart);
             if (role != null && part == CurrentPart && !wasWorking && !worker.StartsTomorrow) // 지금 파트 빈자리에 놓아 바로 출근 (M50-15 msg_alba_placed)
-                UI.ToastQueue.Show(UI.ToastKind.Info, Msg("msg_alba_placed", $"{worker.Number}번"), StaffSpawnPoint.Current != null ? StaffSpawnPoint.Current.transform.position : (Vector3?)null, $"{worker.Number}번");
+                toasts.Show(APC.Core.ToastKind.Info, Msg("msg_alba_placed", $"{worker.Number}번"), StaffSpawnPoint.Current != null ? StaffSpawnPoint.Current.transform.position : (Vector3?)null, $"{worker.Number}번");
             workersChanged.OnNext(Unit.Default);
             return true;
         }

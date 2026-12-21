@@ -6,6 +6,7 @@ using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
+using APC.Visuals;
 
 namespace APC.EditorTools
 {

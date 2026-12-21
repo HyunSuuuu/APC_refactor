@@ -87,7 +87,7 @@ namespace APC.UI
             var roleColor = role is { } r ? rules.GetRoleColor(r) : ReserveColor;
             if (colorBar != null) colorBar.color = roleColor;
             if (avatar != null) avatar.color = roleColor;
-            if (avatarLabel != null) avatarLabel.text = role is { } rv ? HireCard.RoleName(rv).Substring(0, 1) : "대"; // 대기 명단 ("보" = 보관, M50-1)
+            if (avatarLabel != null) avatarLabel.text = role is { } rv ? StaffRules.RoleName(rv).Substring(0, 1) : "대"; // 대기 명단 ("보" = 보관, M50-1)
             nameLabel.text = role == null ? $"{worker.DisplayName}  <size=75%><color=#888888>대기 명단</color></size>" : worker.DisplayName;
             if (worker.StartsTomorrow && role != null) nameLabel.text += $"  <size=75%><color=#4A7BD0>{database.AlbaMessage("msg_tomorrow")}</color></size>"; // M50-3 · 16
             if (worker.HasKeyForPart(part) && role != null) nameLabel.text += "  <size=75%><color=#C9A227>열쇠</color></size>"; // M50-13

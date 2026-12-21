@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace APC.UI
+namespace APC.Visuals
 {
     /// <summary>
     /// 서로 겹치지 않게 미는 월드 글자 목록 (씬 서비스, 옛 Billboard 정적 목록 — 남김 다시 고치기).

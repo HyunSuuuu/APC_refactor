@@ -22,7 +22,7 @@ namespace APC.Core
         int cutsceneCount;
         bool paused;
         bool active; // 설정이 맞아 켜졌다 — 꺼질 때 timeScale 되돌림 (R2-5: 옛 `Instance == this`)
-        Ads.AdService ads;
+        APC.Rules.IAds ads;
 
         public GameDatabase Database => database;
         public ReadOnlyReactiveProperty<GameState> State => state;
@@ -45,7 +45,7 @@ namespace APC.Core
 
         /// <summary>컨테이너가 Awake 전에 부른다 (스코프 실행 순서 −5000).</summary>
         [Inject]
-        void Construct(Wallet wallet, LevelProgress level, PlayerUpgrades upgrades, Site.ObjectInventory objects, Ads.AdService ads)
+        void Construct(Wallet wallet, LevelProgress level, PlayerUpgrades upgrades, Site.ObjectInventory objects, APC.Rules.IAds ads)
         {
             this.ads = ads;
             Wallet = wallet;
@@ -57,7 +57,7 @@ namespace APC.Core
         void Awake()
         {
             // 기본 30 — 저사양 기기가 20~50fps로 흔들려 60 목표면 끊김이 더 보임. 설정 창 · DEBUG에서 고른 값이 있으면 그것 (M41-1)
-            Debugging.FrameLimit.Apply();
+            FrameLimit.Apply();
             Visuals.GraphicsTier.Apply();
 
             var missing = "database";

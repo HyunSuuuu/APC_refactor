@@ -1,4 +1,5 @@
 using UnityEngine;
+using VContainer;
 
 namespace APC.Server
 {
@@ -11,11 +12,21 @@ namespace APC.Server
     {
         [SerializeField, Tooltip("켜고 끌 오프라인 표시 (씬에는 꺼진 채로 저장)")] GameObject badge;
 
-        void Awake() => ServerService.OnOfflineChanged += Refresh;
+        ServerService server;
 
-        void Start() => Refresh(ServerService.IsOffline);
+        [Inject]
+        void Construct(ServerService serverService) // R5-2: 옛 정적 ServerService
+        {
+            server = serverService;
+            server.OfflineChanged += Refresh;
+        }
 
-        void OnDestroy() => ServerService.OnOfflineChanged -= Refresh;
+        void Start() => Refresh(server != null && server.IsOffline);
+
+        void OnDestroy()
+        {
+            if (server != null) server.OfflineChanged -= Refresh;
+        }
 
         void Refresh(bool offline)
         {

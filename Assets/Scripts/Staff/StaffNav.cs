@@ -94,7 +94,7 @@ namespace APC.Staff
         /// 벨트를 놓거나 철거했을 때 (ConveyorBelt, 2026-11-26 — 예전 NavMeshObstacle carving 대신): 경로 둘레 타일만 다시 굽고
         /// 그 방을 지나던 알바만 길을 다시 찾는다. 격자가 아직 없으면 할 것 없음 (만들 때 벨트까지 굽는다).
         /// </summary>
-        internal static void NotifyObstacleChanged(List<Vector3> points, float width)
+        public static void NotifyObstacleChanged(List<Vector3> points, float width)
         {
             if (Shared == null || points.Count == 0) return;
             var min = points[0];

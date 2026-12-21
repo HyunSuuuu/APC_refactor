@@ -11,6 +11,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 using static APC.EditorTools.BuildKit;
+using APC.Visuals;
 
 namespace APC.EditorTools
 {

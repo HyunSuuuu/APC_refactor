@@ -34,7 +34,7 @@ namespace APC.Server
         /// <summary>세이브 DAO (읽기 · 쓰기 · 지우기). 로그인 뒤에 쓴다.</summary>
         ISaveDao Save { get; }
 
-        /// <summary>유저 지표 보내기. 게임 코드는 <see cref="Server.Metrics.Log"/>로 부른다 (연결 전엔 모아 둠).</summary>
+        /// <summary>유저 지표 보내기. 게임 코드는 `Rules.IMetrics`(구현 `Metrics`)로 부른다 (연결 전엔 모아 둠).</summary>
         IMetricsSender Metrics { get; }
 
         /// <summary>서버 현재 시각 (UTC 유닉스 ms). 기기 시계를 바꿔도 영향 없음 — 오프라인 보상 2번 모드가 쓴다.</summary>

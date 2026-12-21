@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using APC.Data;
-using APC.UI;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
+using APC.Visuals;
 
 namespace APC.BrokeCash
 {

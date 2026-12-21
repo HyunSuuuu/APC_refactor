@@ -53,6 +53,18 @@ namespace APC.UI
             if (rig != null && rig.Watching != null) rig.Watch(null);
         }
 
+        /// <summary>씬의 알바 탭에 묶는다 (GameLifetimeScope, R5-2: 옛 StaffDragger의 직접 호출).</summary>
+        public static void Attach(StaffTaps taps) => taps.Tapped += OnTapped;
+
+        /// <summary>시트가 열려 있으면 누른 순간 닫히며 카메라도 돌아온다(Hide) — 같은 알바를 다시 탭한 것이면 그대로 닫힌 채.</summary>
+        static void OnTapped(StaffWorker who)
+        {
+            if (who == null || JustClosed(who)) return;
+            Show(who);
+            var rig = instance.cameraRig;
+            if (rig != null) rig.Watch(who.transform); // 시트 + 카메라가 그 알바를 따라감
+        }
+
         /// <summary>이번 탭이 막 이 알바의 시트를 닫았나 — 같은 알바를 다시 탭하면 닫힌 채로 (StaffDragger가 다시 열지 않음).</summary>
         public static bool JustClosed(StaffWorker who) => instance != null && instance.closedWorker == who && Time.unscaledTime - instance.closedTime < 0.5f; // 탭 = 누르고 떼기 (StaffDragger.HoldSeconds 안)
 
@@ -91,7 +103,7 @@ namespace APC.UI
             var part = partService != null ? Mathf.Max(1, partService.Part.CurrentValue) : 1;
             var role = worker.GetRoleForPart(part);
             var stats = worker.Stats;
-            var head = role is { } r ? $"<color=#{ColorUtility.ToHtmlStringRGB(rules.GetRoleColor(r))}>{HireCard.RoleName(r)}</color>" : "<color=#AAAAAA>대기 명단</color>";
+            var head = role is { } r ? $"<color=#{ColorUtility.ToHtmlStringRGB(rules.GetRoleColor(r))}>{APC.Data.StaffRules.RoleName(r)}</color>" : "<color=#AAAAAA>대기 명단</color>";
             if (worker.HasKeyForPart(part) && role != null) head += "  <color=#E6B645>열쇠</color>";
             var unpaid = worker.UnpaidWage > 0 ? $"   <color=#FF8A4C>밀린 일급 ₩{worker.UnpaidWage:N0} · {worker.UnpaidDays}일</color>" : "";
             var stressColor = worker.NeedsRest ? "#FF6B5E" : "#FFFFFF";

@@ -81,8 +81,11 @@ namespace APC.Offline
         void Awake()
         {
             mode = (OfflineMode)PlayerPrefs.GetInt(ModeKey, (int)OfflineMode.ServerTime);
-            serverClock = new GameServerClock(); // 게임 서버(뒤끝) 시각 (2026-12-04, 예전 google Date 헤더 · EconomyConfig.offlineTimeUrl 삭제)
         }
+
+        /// <summary>게임 서버(뒤끝) 시각 (2026-12-04, 예전 google Date 헤더 · EconomyConfig.offlineTimeUrl 삭제). R5-2: 시계는 주입 — 씬 루트라 Start 전에 들어온다.</summary>
+        [Inject]
+        void Construct(APC.Rules.IServerClock clock) => serverClock = new GameServerClock(clock);
 
         void Start()
         {

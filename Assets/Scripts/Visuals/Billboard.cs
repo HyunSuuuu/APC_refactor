@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-namespace APC.UI
+namespace APC.Visuals
 {
     /// <summary>월드 글자(수량, 이름 등)가 항상 카메라를 향하게 한다.</summary>
     public sealed class Billboard : MonoBehaviour

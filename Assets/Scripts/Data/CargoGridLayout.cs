@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace APC.Logistics
+namespace APC.Data
 {
     /// <summary>바닥에 쌓는 화물 배치 (열 × 행 한 층을 채우고 위로 쌓음). 더미 · 공용 보관소 · 선반이 쓴다.</summary>
     [Serializable]

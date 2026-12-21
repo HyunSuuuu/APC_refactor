@@ -28,6 +28,7 @@ namespace APC.Staff
     public sealed class StaffWorker : MonoBehaviour
     {
         [Inject] APC.Staff.ForkliftYards forkliftYards; // R3-1
+        [Inject] APC.Core.Toasts toasts; // R5-2: 옛 정적 UI.ToastQueue
         APC.Core.Registration<StaffWorker> registration; // 켜진 동안 Registry<StaffWorker>에 (R3-1, 옛 정적 목록)
         [Inject] void BindRegistry(APC.Core.Registry<StaffWorker> registry) => registration.Bind(registry, this);
         [Inject] APC.Core.Registry<APC.Staff.RestSeat> restSeats; // R3-1
@@ -360,7 +361,7 @@ namespace APC.Staff
         }
 
         /// <summary>순간 이동 (벨트 설치에 밀려남, BeltPlacer). 가던 중이면 새 자리에서 같은 목적지로 다시 길을 찾는다.</summary>
-        internal void Warp(Vector3 position)
+        public void Warp(Vector3 position)
         {
             if (!OnNav)
             {
@@ -1608,7 +1609,7 @@ namespace APC.Staff
             }
             if (RunawayRemaining <= 0f)
             {
-                UI.ToastQueue.Show(UI.ToastKind.Runaway, database.AlbaMessage("msg_runaway", $"{Number}번", database.AlbaMessage("msg_runaway_no_rest")), transform.position, $"{Number}번"); // M50-15
+                toasts.Show(APC.Core.ToastKind.Runaway, database.AlbaMessage("msg_runaway", $"{Number}번", database.AlbaMessage("msg_runaway_no_rest")), transform.position, $"{Number}번"); // M50-15
                 ReleaseAll();
                 blockedSince = -1f;
                 Quit();

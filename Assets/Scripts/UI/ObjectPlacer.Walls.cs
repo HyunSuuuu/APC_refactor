@@ -112,7 +112,7 @@ namespace APC.UI
                 points.Add(t.position);
                 WallDoor.MarkDirty();
             }
-            if (stored > 0) ToastQueue.Show(ToastKind.Info, $"벽을 따라 옮길 자리가 없어 {stored}개를 보관함에 넣었어요"); // 배치 화면 밖이라 HUD 토스트
+            if (stored > 0) toasts.Show(APC.Core.ToastKind.Info, $"벽을 따라 옮길 자리가 없어 {stored}개를 보관함에 넣었어요"); // 배치 화면 밖이라 HUD 토스트
             if (points.Count == 0) return;
             StaffNav.NotifyObstacleChanged(points, 3f);
             foreach (var worker in staffWorkers) worker.Replan();

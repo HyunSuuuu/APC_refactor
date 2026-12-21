@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Threading.Tasks;
-using APC.Server;
+using APC.Rules;
 using UnityEngine;
 
 namespace APC.Offline
@@ -30,7 +30,7 @@ namespace APC.Offline
     }
 
     /// <summary>
-    /// 2번: 서버 시계 (2026-12-04 google `Date` 헤더 → 게임 서버(`ServerService.Server`, 지금은 뒤끝 `GetServerTime`, ms 단위)).
+    /// 2번: 서버 시계 (2026-12-04 google `Date` 헤더 → 게임 서버(<see cref="IServerClock"/>, 지금은 뒤끝 `GetServerTime`, ms 단위)).
     /// 받아온 시각을 `realtimeSinceStartup`(기기 시계와 무관하게 흐름)에 묶어 두므로, 실행 중 기기 시계를 바꿔도 종료 시각이 틀어지지 않는다.
     /// </summary>
     public sealed class GameServerClock : IOfflineClock
@@ -38,6 +38,9 @@ namespace APC.Offline
         bool hasAnchor;
         long anchorUnixMs;
         double anchorRealtime;
+        readonly IServerClock server; // R5-2: 옛 정적 ServerService
+
+        public GameServerClock(IServerClock server) => this.server = server;
 
         /// <summary>한 번이라도 서버 시각을 받아왔는가.</summary>
         public bool HasAnchor => hasAnchor;
@@ -50,8 +53,7 @@ namespace APC.Offline
 
         public async Task<(bool ok, long unixMs, long latencyMs)> FetchNowAsync()
         {
-            var server = ServerService.Server;
-            if (server == null || !ServerService.IsInitialized)
+            if (server == null || !server.IsReady)
             {
                 UnityEngine.Debug.LogWarning("[Offline] 서버 시각을 받지 못했습니다: 게임 서버 초기화 안 됨");
                 return (false, 0L, 0L);

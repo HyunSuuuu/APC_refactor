@@ -39,7 +39,7 @@ namespace APC.Logistics
             rt.sizeDelta = new Vector2(260f, 130f);
             var bubble = go.AddComponent<OrderBubble>();
             bubble.Build(font);
-            go.AddComponent<UI.Billboard>().PullToCamera = 8f; // 상차 문 벽에 가리지 않게 카메라 쪽으로 당김 (정사영이라 크기 그대로, `임시`)
+            go.AddComponent<Visuals.Billboard>().PullToCamera = 8f; // 상차 문 벽에 가리지 않게 카메라 쪽으로 당김 (정사영이라 크기 그대로, `임시`)
             return bubble;
         }
 

@@ -25,6 +25,7 @@ namespace APC.UI
     {
         [Inject] APC.Staff.ForkliftYards forkliftYards; // R3-1
         [Inject] APC.Core.GameManager gameManager; // R2-5
+        [Inject] APC.Core.Toasts toasts; // R5-2: 옛 정적 UI.ToastQueue
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
@@ -220,7 +221,7 @@ namespace APC.UI
             if (!worker.HasKey && !StaffWorker.CanHoldKey(worker.Role))
             {
                 head.box.transform.DOShakePosition(0.25f, 8f, 20).SetLink(head.box.gameObject);
-                ToastQueue.Show(ToastKind.Info, database.AlbaMessage("msg_key_wrong_job")); // M50-15 · 16
+                toasts.Show(APC.Core.ToastKind.Info, database.AlbaMessage("msg_key_wrong_job")); // M50-15 · 16
                 return;
             }
             if (worker.HasKey)

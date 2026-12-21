@@ -113,7 +113,7 @@ namespace APC.UI
         void RefreshTrucks(GameManager gm)
         {
             while (truckRows.Count < 3) truckRows.Add(MakeTruckRow(truckRows.Count));
-            var phone = contractPopup != null && contractPopup.OpenedDesk == ContractPopup.Desk.Phone;
+            var phone = contractPopup != null && contractPopup.OpenedDesk == Contracts.Desk.Phone;
             var u = playerUpgrades;
             var config = gm.Database.Logistics;
             var brown = gm.Database.Companies[0];

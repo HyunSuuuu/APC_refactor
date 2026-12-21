@@ -1,4 +1,3 @@
-using APC.Ads;
 using APC.Core;
 using APC.Economy;
 using APC.Staff;
@@ -20,7 +19,7 @@ namespace APC.UI
     {
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.Wallet playerWallet; // R2-5
-        [Inject] APC.Ads.AdService adService; // R2-5
+        [Inject] APC.Rules.IAds adService; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [SerializeField] HireCard[] cards;

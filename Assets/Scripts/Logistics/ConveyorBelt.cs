@@ -145,7 +145,7 @@ namespace APC.Logistics
         public static bool Settled(Cargo cargo, Data.LogisticsConfig config) => Time.time >= cargo.LandedAt + config.BeltPickupDelay; // R2-5: 설정을 인자로
 
         /// <summary>벨트 폭 (m) — 판 · 막는 상자 · 설치 판정이 같이 쓴다 (R2-5: 옛 정적 `Width` — 밖에서는 `LogisticsConfig.BeltWidth`).</summary>
-        internal float Width => database.Logistics.BeltWidth;
+        public float Width => database.Logistics.BeltWidth;
 
         /// <summary>이 벨트의 물류 설정 (게이트가 씀).</summary>
         internal Data.LogisticsConfig Config => database.Logistics;

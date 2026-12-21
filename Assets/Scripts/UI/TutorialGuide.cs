@@ -31,6 +31,15 @@ namespace APC.UI
     public sealed partial class TutorialGuide : MonoBehaviour
     {
         [Inject] APC.Core.Registry<APC.Staff.RestArea> restAreas; // R3-1
+        [Inject] APC.Rules.IMetrics metrics; // R5-2
+        APC.Core.TutorialProgress progress; // R5-2: 옛 정적 doneGuides
+
+        [Inject]
+        void BindProgress(APC.Core.TutorialProgress tutorialProgress)
+        {
+            progress = tutorialProgress;
+            progress.BindGuide(() => Guiding);
+        }
         [Inject] APC.Core.Registry<APC.Interaction.Interactor> interactors; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.OutboundBay> outboundBays; // R3-1
@@ -116,7 +125,6 @@ namespace APC.UI
         static void ResetStatics()
         {
             ReplayFirst = false;
-            doneGuides.Clear();
         }
 
         void Awake()
@@ -214,7 +222,7 @@ namespace APC.UI
         IEnumerator Run()
         {
             var steps = CreateSteps();
-            yield return RunSteps(steps, true, (i, n) => Server.Metrics.Log(Server.MetricEvents.TutorialStep, ("step", i), ("total", n))); // 끝낸 단계 — step == total이면 튜토리얼 완료
+            yield return RunSteps(steps, true, (i, n) => metrics.Log(APC.Rules.MetricEvents.TutorialStep, ("step", i), ("total", n))); // 끝낸 단계 — step == total이면 튜토리얼 완료
             Finish();
         }
 
@@ -330,7 +338,7 @@ namespace APC.UI
                 {
                     Message = "전화로 물건을 주문해요",
                     Begin = () => { ShowGlow(null); popup.SetTutorialTab(ContractPopup.Tab.Object); },
-                    Target = () => DeskPc(ContractPopup.Desk.Phone),
+                    Target = () => DeskPc(Contracts.Desk.Phone),
                     Done = () => popup.IsOpen,
                 },
                 // 2. 설치 — 시작 세트(보관함, 무료)를 전화기 카드로 바로 놓기 (사용자 2026-12-16 '튜토리얼만 바로 놓기')
@@ -419,7 +427,7 @@ namespace APC.UI
                 contractPopup.SetTutorialTab(ContractPopup.Tab.Object);
                 GlowRect(spot);
             },
-            Target = () => Placing() || contractPopup.IsOpen ? null : DeskPc(ContractPopup.Desk.Phone),
+            Target = () => Placing() || contractPopup.IsOpen ? null : DeskPc(Contracts.Desk.Phone),
             NoSpotlight = true, // 전화기 화면에서 이어서 — 줌인이 끊지 않게
             Done = () =>
             {
@@ -435,7 +443,7 @@ namespace APC.UI
         {
             Message = message,
             Begin = () => contractPopup.SetTutorialTab(ContractPopup.Tab.Truck),
-            Target = () => Placing() || contractPopup.IsOpen ? null : DeskPc(ContractPopup.Desk.Phone),
+            Target = () => Placing() || contractPopup.IsOpen ? null : DeskPc(Contracts.Desk.Phone),
             NoSpotlight = true,
             Done = done,
         };
@@ -517,7 +525,7 @@ namespace APC.UI
             glow.transform.position = new Vector3(rect.center.x, 0.07f, rect.center.y);
         }
 
-        Transform DeskPc(ContractPopup.Desk desk) => Find<ContractPC>(pc => pc.Room == desk);
+        Transform DeskPc(Contracts.Desk desk) => Find<ContractPC>(pc => pc.Room == desk);
 
         int ShelvedCount()
         {

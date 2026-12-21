@@ -6,7 +6,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace APC.UI
+namespace APC.Visuals
 {
     /// <summary>
     /// 주운 현금이 HUD 저금통 아이콘으로 날아가는 연출 (GDD 7.6 · 12.1). 달러 아이콘(`Art/Temp/Dollor`)이 플레이어 위치 둘레 원(`startRadius`) 안 무작위 지점에서

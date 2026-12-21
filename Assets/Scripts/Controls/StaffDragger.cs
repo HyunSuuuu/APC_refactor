@@ -20,6 +20,7 @@ namespace APC.Controls
     public sealed class StaffDragger : MonoBehaviour
     {
         [Inject] APC.Staff.ForkliftYards forkliftYards; // R3-1
+        [Inject] APC.Staff.StaffTaps staffTaps; // R5-2
         [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // R3-1
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
@@ -100,13 +101,7 @@ namespace APC.Controls
             if (PointerInput.TryGet(holdPointer, out var tap) && tap.IsEnding && holdWorker != null && holdTime < HoldSeconds
                 && Vector2.Distance(tap.Position, holdStart) <= HoldSlopPx)
             {
-                // 시트가 열려 있으면 누른 순간 닫히며 카메라도 돌아온다(StaffInfoSheet.Hide) — 같은 알바를 다시 탭한 것이면 그대로 닫힌 채
-                if (!APC.UI.StaffInfoSheet.JustClosed(holdWorker))
-                {
-                    APC.UI.StaffInfoSheet.Show(holdWorker);
-                    var rig = cameraRig;
-                    if (rig != null) rig.Watch(holdWorker.transform); // 시트 + 카메라가 그 알바를 따라감
-                }
+                staffTaps.Tap(holdWorker); // 정보 시트 + 카메라 따라가기는 UI.StaffInfoSheet (R5-2)
                 CancelHold();
                 return;
             }
@@ -258,7 +253,7 @@ namespace APC.Controls
             roleLabel.fontSize = RoleFontPx * Screen.height / 1920f;
             var full = !board && role.Value != dragged.Role && !HasSlotNow(role.Value); // 자리 꽉 참 (M50-2) — 놓으면 제자리
             roleLabel.color = full ? FullColor : DropColor;
-            roleLabel.text = board ? "지게차 열쇠" : full ? $"{APC.UI.HireCard.RoleName(role.Value)} 자리 없음" : APC.UI.HireCard.RoleName(role.Value);
+            roleLabel.text = board ? "지게차 열쇠" : full ? $"{StaffRules.RoleName(role.Value)} 자리 없음" : StaffRules.RoleName(role.Value);
             roleLabel.gameObject.SetActive(true);
         }
 

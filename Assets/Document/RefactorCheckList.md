@@ -22,6 +22,7 @@
 - **2026-12-18 (14)**: R2-5 4차 끝 — `GameManager.Instance` 삭제 · 다리 속성 닫음(아래 R2-5 메모). 남은 것: Find 33곳(에디터 · 디버그는 예외 목록), 그다음 R2-6 · R2 완료 확인. MCP 테스트 코드는 `GameManager.Instance` 대신 `FindFirstObjectByType<GameManager>()` · `DebugServices.Get<Wallet/LevelProgress/…>()`
 - **2026-12-18 (15)**: **R2-5 끝** — 5차 Find 13곳 주입, 남긴 Find는 예외 목록(R2-5 메모). 다음 = R2-6 MCP 디버그 통로, 그다음 R2 완료 확인(G1 ~ G6 — G1 · G3은 사람 손)
 - **2026-12-18 (16)**: **R2-6 끝** — MCP 팁을 `DebugServices.Get<T>()`로 고침(릴리즈에서 빼기는 R13으로). R2 6/6. 다음 = R2 완료 확인: G2 · G4 · G5 · G6은 MCP, **G1 · G3은 사람 손 테스트 필요** → 그다음 R3-1. 완료 확인 MCP 몫(G2 · G4 · G5 · G6) 끝 — R2 메모 아래 결과 줄
+- **2026-12-21 (25)**: **R5 끝 · R5 2/2** — 어셈블리 8개(아래 R5 메모) + 컴포지션 루트 `APC.App`. 역참조는 Rules 포트 4개 · 씬 서비스 3개 · 인터페이스 1개 · 등록 뒤집기로 끊음. 컴파일 오류로 막히는지 · 컴파일 시간 확인 끝. 다음 = R6 큰 클래스 분할
 - **2026-12-21 (24)**: **옛 구조 남김 다시 고치기 끝** — 타입 훑기 Find → 등록소 · 정적 상태 목록 3 → 씬 서비스(휴게 쓰레기 주입 빠짐 고침) · 죽은 `StockBalancer` 삭제(R3-1 · R1-2 메모). 다음 = R5 asmdef 층
 - **2026-12-21 (23)**: **R4-3 끝 · R4 4/4** — `IPlacementSpace`(구현 `GridPlacementSpace`, 아래 R4-3 메모). R4 완료 확인 끝(0.25m 실험 통과 · 되돌림). 다음 = 옛 구조 남김 다시 고치기 → R5
 - **2026-12-21 (22)**: **R4-2 끝** — 놓기 규칙 데이터화(`ObjectDefinition.body` m · `snap` · `walk`, `SiteLayout.insideWalls`, 아래 R4-2 메모). 다음 = R4-3 `IPlacementSpace` (옛 구조 남김 다시 고치기는 R4 뒤로)
@@ -104,7 +105,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R2 VContainer 주입 ① | 6 | 6 |
 | R3 등록소 · 기능 컴포넌트 ② | 3 | 3 |
 | R4 공간 · 기능 분리 ③ | 4 | 4 |
-| R5 asmdef 층 ⑥ | 2 | 0 |
+| R5 asmdef 층 ⑥ | 2 | 2 |
 | R6 큰 클래스 분할 ④ | 4 | 0 |
 | R7 튜토리얼 데이터 ⑤ | 3 | 0 |
 | R8 세이브 마이그레이션 ⑩ | 3 | 0 |
@@ -113,7 +114,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **19** |
+| **합계** | **49** | **21** |
 
 ---
 
@@ -225,10 +226,16 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 
 ## R5. asmdef 층 (⑥)
 
-- [ ] **R5-1 층 나누기** — `APC.Rules`(R1) · `APC.Data` · `APC.Game` · `APC.UI` · `APC.Services` · `APC.Debug` · `APC.Editor` + 기존 `APC.Navigation`. 의존은 UI → Game → Rules → Data 한 방향, Services는 Rules의 인터페이스 구현
-- [ ] **R5-2 순환 끊기** — 남은 역참조는 이벤트(R3)나 인터페이스로. 끊은 곳을 메모(Wiki 1장 표 갱신)
+- [x] **R5-1 층 나누기** — `APC.Rules`(R1) · `APC.Data` · `APC.Game` · `APC.UI` · `APC.Services` · `APC.Debug` · `APC.Editor` + 기존 `APC.Navigation`. 의존은 UI → Game → Rules → Data 한 방향, Services는 Rules의 인터페이스 구현
+  - asmdef: `Data/APC.Data` · `Core/APC.Game`(+ asmref: Site · Logistics · Staff · Orders · Economy · Contracts · Interaction · Characters · Cameras · Controls · Visuals · Offline · BrokeCash) · `UI/APC.UI` · `Server/APC.Services`(+ asmref Ads) · `Debugging/APC.Debug` · `Editor/APC.Editor`(에디터 전용) · **`App/APC.App`(새 층: `ProjectLifetimeScope` · `GameLifetimeScope` — 모든 층을 아는 컴포지션 루트)** · `DOTween.Modules`(UI 모듈 확장 메서드용, Assembly-CSharp에서 꺼냄). Rules · Data는 서로 모름, Game → Rules · Data · Navigation
+  - **바뀜**: 층 사이에서 쓰던 `internal` 3개 public(`StaffNav.NotifyObstacleChanged` · `ConveyorBelt.Width` · `StaffWorker.Warp`), `Spawn.Resolver` setter → `Bind` · `Unbind`, 테스트가 Data 형을 직접 참조(옛: Assembly-CSharp 리플렉션, R1-3 shortcut 닫음). UnityEvent에 남은 옛 어셈블리 이름(`CameraRig` 4곳)은 대상 객체로 찾아져 그대로
+- [x] **R5-2 순환 끊기** — 남은 역참조는 이벤트(R3)나 인터페이스로. 끊은 곳을 메모(Wiki 1장 표 갱신)
+  - Data: `CargoGridLayout` · `SiteModule`을 Data로(네임스페이스 `APC.Data`). Services: Rules 포트 `ISaveStore` · `IServerClock` · `IMetrics`(+ `MetricEvents`) · `IAds` — `ServerService` · `Metrics`는 정적 → 인스턴스(루트 등록, 옛 BeforeSceneLoad 자기 생성), `GameSave.Delete`·`PlacementSaved` 인스턴스로, 에디터 메뉴 `APC/Save/Delete Save`는 `Editor/SaveMenu`로
+  - Game → UI: `Billboard` · `LabelSpread` · `FloatingNotice` · `CashFlyEffect` → Visuals(월드 표시) · Toast 줄 규칙 → `Core/Toasts`(화면 `ToastQueue`는 꺼내 보여 주기만) · 끝낸 안내 목록 · 안내 중 → `Core/TutorialProgress` · 알바 탭 → `Staff/StaffTaps`(시트 열기 · 카메라는 `StaffInfoSheet`) · `ContractPC` → `Contracts/IDeskScreen`(`Desk` enum도 여기) · 직무 이름 → `StaffRules.RoleName`. Game → Debug: `FrameLimit` → Core, `UiHitTest`는 Debug가 화면 영역을 등록(`AddArea`)
+  - **바뀜(작은 동작 차이)**: 끝낸 열림 안내 목록이 씬 서비스라 [세이브 지우고 다시 시작]에서 비워짐(옛: 정적이라 남음). Toast · 정보 시트 화면은 `GameLifetimeScope`가 묶음(만드는 때는 그대로 처음 쓸 때). 세이브 없는 시험 씬은 `place` 지표 안 보냄
 
 **완료 확인**: 층을 거꾸로 참조하면 컴파일 에러, 스크립트 1개 수정 시 컴파일 시간(전 · 후) 메모.
+- 결과 (2026-12-21): Data → Game · Game → UI · Game → Services 탐침 파일 = CS0234 컴파일 에러. 컴파일(UI 스크립트 1개 수정, Tundra 빌드 · 도메인 리로드): 전 2.67 ~ 4.05s · 5.1s → 후 UI 1.74s(UI만 다시 컴파일) · Game 1.77s(Game + UI) · 5.3s. 리로드가 대부분이라 체감 차이는 작음. Play: G2 328 · 9 · 9줄 · 52 같음 · 세이브 → 다시 열기 330 · 벨트 6 · 선반 265 같음 · 끝낸 안내 21 복원 · Toast 화면 · 정보 시트 · 지표 로그 확인 · 4배속 35초 에러 0 · EditMode 8/8. **G1(사람 손)은 아직**
 
 ## R6. 큰 클래스 분할 (④)
 

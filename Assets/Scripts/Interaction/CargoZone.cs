@@ -1,8 +1,8 @@
 using APC.Logistics;
-using APC.UI;
 using TMPro;
 using UnityEngine;
 using VContainer;
+using APC.Visuals;
 
 namespace APC.Interaction
 {

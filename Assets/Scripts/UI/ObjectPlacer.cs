@@ -23,6 +23,7 @@ namespace APC.UI
     public sealed partial class ObjectPlacer : MonoBehaviour
     {
         [Inject] APC.Core.Registry<APC.Staff.StaffWorker> staffWorkers; // R3-1
+        [Inject] APC.Core.Toasts toasts; // R5-2: 옛 정적 UI.ToastQueue
         [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1

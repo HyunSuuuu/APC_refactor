@@ -235,7 +235,7 @@ namespace APC.UI
             CollectArea(out siteArea); // 새 벨트가 막는 자리 · 교차 금지에 들어감
             BuildGrid();
             Hint("저장했어요 · 이어서 설치하거나 [나가기]");
-            GameSave.PlacementSaved(save, "belt");
+            save?.PlacementSaved("belt");
         }
 
         /// <summary>
@@ -588,7 +588,7 @@ namespace APC.UI
             CloseRemove();
             CollectArea(out siteArea); // 철거한 벨트 자리가 다시 비었음
             BuildGrid();
-            GameSave.PlacementSaved(save, "belt_remove");
+            save?.PlacementSaved("belt_remove");
         }
 
         void CloseRemove()
@@ -629,7 +629,7 @@ namespace APC.UI
                     b.Cost = Mathf.Max(0, b.Cost - Config.BeltGateCost);
                     Destroy(gate.gameObject);
                     Hint($"게이트를 철거했어요 (₩{refund:N0} 돌려받음)");
-                    GameSave.PlacementSaved(save, "gate_remove");
+                    save?.PlacementSaved("gate_remove");
                     return;
                 }
             }
@@ -649,7 +649,7 @@ namespace APC.UI
             BeltGate.Create(belt, distance);
             belt.Cost += Config.BeltGateCost; // 벨트 철거 · 재배치 환불에 같이 들어감
             Hint("게이트를 설치했어요 — 플레이어만 지나갈 수 있어요");
-            GameSave.PlacementSaved(save, "gate");
+            save?.PlacementSaved("gate");
         }
 
         void UpdatePreview(Vector3 ground)

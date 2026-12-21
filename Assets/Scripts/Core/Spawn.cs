@@ -15,7 +15,16 @@ namespace APC.Core
     public static class Spawn
     {
         /// <summary>지금 Game 스코프의 컨테이너 (`GameLifetimeScope`가 빌드할 때 넣고 사라질 때 비운다). 없으면 그냥 만든다.</summary>
-        public static IObjectResolver Resolver { get; internal set; }
+        public static IObjectResolver Resolver { get; private set; }
+
+        /// <summary>씬 컨테이너가 빌드될 때 (GameLifetimeScope, R5: App 층이라 setter 대신).</summary>
+        public static void Bind(IObjectResolver resolver) => Resolver = resolver;
+
+        /// <summary>그 컨테이너가 닫힐 때 — 다른 씬의 것이면 그대로.</summary>
+        public static void Unbind(IObjectResolver resolver)
+        {
+            if (Resolver == resolver) Resolver = null;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Resolver = null;

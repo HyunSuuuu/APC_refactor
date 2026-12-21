@@ -40,7 +40,7 @@ namespace APC.Logistics
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] Warehouse warehouse; // R2-5
-        [Inject] APC.UI.TutorialGuide tutorialGuide; // R2-5
+        [Inject] APC.Core.TutorialProgress tutorial; // R5-2: 옛 UI.TutorialGuide
         [Inject] CargoPool cargoPool; // R2-5
         const float VanishDelay = 1.6f; // 흩어진 상자가 사라지기 시작할 때 (초)
         const float VanishTime = 0.3f;
@@ -176,7 +176,7 @@ namespace APC.Logistics
             if (capacity <= 0) return; // 고장 중 (용량 0)
             var config = database.Logistics;
             var stored = storage.Stored;
-            var guiding = tutorialGuide != null && tutorialGuide.Guiding; // 안내 중엔 시간 · 확률 판정을 멈춘다 (경고 흔들림은 그대로) — 2026-12-12 사용자
+            var guiding = tutorial.Guiding; // 안내 중엔 시간 · 확률 판정을 멈춘다 (경고 흔들림은 그대로) — 2026-12-12 사용자
             var limit = storage is Shelf shelf ? shelf.Limit : storage is SharedStorage shared ? shared.Limit : capacity;
             if (limit > capacity)
             {

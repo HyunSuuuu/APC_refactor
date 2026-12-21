@@ -22,7 +22,7 @@ namespace APC.Logistics
     {
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
-        [Inject] APC.Ads.AdService adService; // R2-5
+        [Inject] APC.Rules.IAds adService; // R2-5
         [Inject] BrokenStorages broken; // 옛 정적 목록 (남김 다시 고치기)
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Color BrokenTint = new(0.45f, 0.45f, 0.47f);
@@ -335,7 +335,7 @@ namespace APC.Logistics
         void ShowNotice(string text)
         {
             var label = storage.CountLabel;
-            if (label != null) UI.FloatingNotice.Show(label, label.transform.position + Vector3.up * 0.5f, text, database.Carry.NoticeMaterial);
+            if (label != null) Visuals.FloatingNotice.Show(label, label.transform.position + Vector3.up * 0.5f, text, database.Carry.NoticeMaterial);
         }
 
         // ── 고르는 말풍선 (플레이어) ─────────────────────────

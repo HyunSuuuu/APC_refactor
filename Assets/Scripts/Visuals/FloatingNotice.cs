@@ -2,7 +2,7 @@ using DG.Tweening;
 using TMPro;
 using UnityEngine;
 
-namespace APC.UI
+namespace APC.Visuals
 {
     /// <summary>
     /// 월드에 잠깐 떠올랐다 사라지는 알림 글자 ('공간 가득' 등, GDD 7.2 · 5.3). 원본 월드 글자(폰트 · 외곽선 · Billboard)를 복제해 쓰고,

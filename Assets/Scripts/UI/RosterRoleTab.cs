@@ -48,7 +48,7 @@ namespace APC.UI
             if (dot != null) dot.color = color;
             if (label != null)
             {
-                var title = role == StaffRole.Forklift ? "열쇠" : HireCard.RoleName(role); // 씬 글자(옛 스캔 · 운반)는 안 씀 (M50-13)
+                var title = role == StaffRole.Forklift ? "열쇠" : StaffRules.RoleName(role); // 씬 글자(옛 스캔 · 운반)는 안 씀 (M50-13)
                 var amount = max == int.MaxValue ? $"{count}" : $"{count}/{max}";
                 label.textWrappingMode = TextWrappingModes.NoWrap;
                 label.text = open ? $"{title} <color=#7A5C42>({amount})</color>" : $"{title} <color=#8B7B6B>(잠김)</color>";

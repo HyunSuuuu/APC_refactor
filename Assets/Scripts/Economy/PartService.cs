@@ -84,6 +84,8 @@ namespace APC.Economy
     {
         [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Visuals.DayLighting dayLighting; // R2-5
+        [Inject] APC.Core.Toasts toasts; // R5-2: 옛 정적 UI.ToastQueue
+        [Inject] APC.Rules.IMetrics metrics; // R5-2
         [Inject] APC.Core.Wallet playerWallet; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
@@ -379,7 +381,7 @@ namespace APC.Economy
                     worker.UnpaidWage = owed;
                     worker.UnpaidDays = owed > 0 ? worker.UnpaidDays + 1 : 0;
                 }
-                if (result.Unpaid.Count > 0 && !result.GoBankrupt) UI.ToastQueue.Show(UI.ToastKind.Unpaid, database.AlbaMessage("msg_unpaid", result.Unpaid.Count)); // 다음 날 시작 직후 (M50-15 · 16)
+                if (result.Unpaid.Count > 0 && !result.GoBankrupt) toasts.Show(APC.Core.ToastKind.Unpaid, database.AlbaMessage("msg_unpaid", result.Unpaid.Count)); // 다음 날 시작 직후 (M50-15 · 16)
                 if (result.GoBankrupt)
                 {
                     foreach (var worker in new List<StaffWorker>(staff.Workers)) worker.Quit(); // 알바 0명 (M26-6)
@@ -392,7 +394,7 @@ namespace APC.Economy
             if (result.GoBankrupt)
             {
                 SetBankrupt(true);
-                Server.Metrics.Log(Server.MetricEvents.Bankrupt, ("day", Day), ("cash", result.CashAfter));
+                metrics.Log(APC.Rules.MetricEvents.Bankrupt, ("day", Day), ("cash", result.CashAfter));
             }
             else if (Bankrupt && result.CashAfter >= 0) SetBankrupt(false);
             LastSettlement = result.Total;

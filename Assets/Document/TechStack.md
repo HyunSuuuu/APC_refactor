@@ -52,7 +52,7 @@ Git UPM 패키지는 모두 **태그로 버전을 고정**했다 (`Packages/mani
    - 이미 안전 모드에 들어갔다면, 같은 버전의 `Assets/Packages/`를 다른 프로젝트(예: BPCP)에서 `.meta` 파일까지 통째로 복사한다. 그 뒤 `Ctrl+R`로 다시 불러오고 안전 모드를 종료한다.
 3. `Tools > Demigiant > DOTween Utility Panel`에서 아래를 1회 실행한다.
    - **Setup DOTween**: 모듈 활성화. **TextMeshPro** 모듈을 반드시 체크한다 (Pro의 `DOTweenTextMeshPro` — HUD 숫자·MAX 텍스트 연출).
-   - **Create ASMDEF** (선택): 우리 코드를 asmdef로 나눠 DOTween 모듈·Pro 스크립트를 참조해야 할 때만 실행한다. 기본 `Assembly-CSharp`에서 쓰면 필요 없다. 만들 때는 수동으로 만들지 말고 이 버튼을 쓴다 (Pro용 asmdef가 빠지지 않게).
+   - **Create ASMDEF** (선택): 우리 코드를 asmdef로 나눠 DOTween 모듈·Pro 스크립트를 참조해야 할 때만 실행한다. **2026-12-21 R5**: 모듈만 필요해 `DOTween.Modules.asmdef`를 손으로 만듦(5.4) — Pro 스크립트를 우리 코드가 부르게 되면 그때 이 버튼으로 다시 만든다. 기본 `Assembly-CSharp`에서 쓰면 필요 없다. 만들 때는 수동으로 만들지 말고 이 버튼을 쓴다 (Pro용 asmdef가 빠지지 않게).
 4. UnityMCP: `Window > MCP for Unity`에서 서버를 시작한다 (HTTP `localhost:8080/mcp`). Claude Code의 `UnityMCP` 서버가 여기에 연결된다.
 
 ## 4. 도구별 사용처
@@ -131,7 +131,7 @@ Git UPM 패키지는 모두 **태그로 버전을 고정**했다 (`Packages/mani
 ### 5.2b 의존성 주입 (VContainer, 2026-12-18 R2-1)
 
 - 컨테이너 2층: 루트 `ProjectLifetimeScope`(`Assets/Prefabs/ProjectLifetimeScope.prefab`, `DontDestroyOnLoad` — 씬을 다시 열어도 하나) → `Game.unity`의 `GameLifetimeScope`(맨 위 오브젝트). 루트는 `Assets/Settings/VContainerSettings.asset`(Preloaded Assets에 등록)이 띄운다.
-- 씬과 무관한 것(설정 SO · 서버 · 광고 · 지표)은 루트에, 씬 서비스는 Game 스코프에 등록한다. `static Instance`는 R2에서 하나씩 등록으로 바꾼다 (리팩터링 CL R2).
+- 씬과 무관한 것(설정 SO · 서버 · 광고 · 지표)은 루트에, 씬 서비스는 Game 스코프에 등록한다. 두 스코프 스크립트는 `Scripts/App`(어셈블리 `APC.App`, R5) — 서버 · 지표 · 광고는 Rules 포트(`ISaveStore` · `IServerClock` · `IMetrics` · `IAds`)로만 등록. `static Instance`는 R2에서 하나씩 등록으로 바꾼다 (리팩터링 CL R2).
 - `VContainerSettings.DisableScriptModifier = true` — 켜 두면 VContainer가 새로 만든 `*LifetimeScope.cs` 파일을 자기 템플릿으로 덮어쓴다(2026-12-18 실제로 덮임).
 - `LifetimeScope` 실행 순서 −5000 → `GameManager`(−1000)보다 먼저 컨테이너가 만들어진다.
 - 상태 서비스(`Wallet` · `LevelProgress` · `PlayerUpgrades` · `ObjectInventory`)는 Game 스코프가 `Lifetime.Scoped`로 만들고 씬이 닫힐 때 Dispose한다(R2-2). 받는 쪽은 `[Inject]`로 받는다(`GameManager`의 다리 속성은 R2-5에서 닫음). 씬 서비스도 등록돼 있다(R2-3).
@@ -161,7 +161,10 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 - **세이브 스키마 CSV** (2026-12-15): `Assets/Data/Schema/{User · Region · Staff · Module}.csv` = 세이브 칼럼의 원본(3행: 이름 · 타입 · `#한글`, 값 줄 없음). 저장하면 `Scripts/Data/Generated/{이름}Dto.cs`가 다시 만들어지고 서버 컬럼도 따라온다. 새 칼럼의 값 채우기 · 되살리기는 `GameSave`에 손으로. 이름 · 타입을 바꾸거나 빼면 `GameSave.Version`을 올린다.
 - **밸런스 CSV** (2026-12-15): `Assets/Data/Balance/{Economy · Level · Upgrade · Price}.csv` ↔ SO 양방향(`BalanceSync`). CSV를 저장하거나 SO를 Ctrl+S 하면 반대쪽이 따라온다. 엑셀에선 **CSV UTF-8(쉼표로 분리)**로 저장. 잘못된 값은 콘솔 에러 + SO 그대로. 메뉴 `APC/Data/밸런스 CSV 자가 점검`.
 - 진입점은 `Assets/Data/GameDatabase.asset` 하나. 새 테이블은 여기에 연결한다. (예외: 측정용 `NavGridConfig` · `NavBenchmarkConfig`는 메뉴가 에셋 경로로 읽음, 2026-11-24)
-- **어셈블리 정의는 `APC.Navigation` 하나** (`Assets/Scripts/Navigation/`, 2026-11-24): 길찾기 코어를 게임 코드와 떼어 알파로 옮기기 위함. 이 폴더 코드는 `APC.*` 게임 코드를 참조하지 않는다 (UnityEngine만). 나머지는 그대로 Assembly-CSharp. 테스트 프레임워크 대신 `NavSelfTest.Run()` 자기 검사.
+- **어셈블리 층 (2026-12-21 R5, 옛: `APC.Navigation` 하나 + Assembly-CSharp)**: `APC.Rules` · `APC.Data` · `APC.Navigation` ← `APC.Game`(Core asmdef + 게임 폴더마다 `APC.Game.asmref`) ← `APC.UI` · `APC.Debug` ← `APC.App`(컴포지션 루트). `APC.Services`(Server + Ads asmref)는 Rules · Data만 보고 Rules 포트를 구현, `APC.Editor`는 에디터 전용으로 전부 참조. 표 · 끊은 곳은 Wiki 1장.
+  - 규칙: 아래 층은 위 층을 참조하지 않는다(거꾸로 쓰면 CS0234). Game이 UI · 서버를 불러야 하면 Game 쪽에 씬 서비스 · 이벤트(`Toasts` · `StaffTaps`)나 인터페이스(`IDeskScreen`, Rules 포트)를 두고 위 층이 구현 · 구독한다. 묶는 코드는 `App/GameLifetimeScope`에만.
+  - 새 게임 폴더를 만들면 `APC.Game.asmref`를 넣는다(없으면 Assembly-CSharp로 떨어져 게임 코드를 못 부름). 층을 넘는 멤버는 `internal`이 아니라 `public`.
+  - `DOTween.Modules.asmdef`(`Plugins/Demigiant/DOTween/Modules`, 참조 UnityEngine.UI)는 손으로 만듦 — UI 확장(`DOFade` · `DOAnchorPos` …)만 쓰고 Pro 스크립트는 우리 코드가 안 불러 Assembly-CSharp에 둠. 테스트 `APC.Tests`는 Rules · Data를 직접 참조. 길찾기 `APC.Navigation`은 여전히 게임 코드를 모르고 `NavSelfTest.Run()` 자기 검사.
 - Player Settings **Frame Timing Stats 켬** (2026-11-26): 성능 패널이 기기 GPU 시간을 `FrameTimingManager`로 읽는다. 기기 측정 APK는 Development 빌드(GC 할당 수치가 그때만 나옴).
 - 성능 측정은 **Deep Profile을 끄고** 한다 (켜면 C# 코드만 약 100배 느려짐). 메뉴 `APC > Test > Nav Benchmark`는 알아서 끄고 되돌린다.
 - **자주 도는 코드의 GC 규칙** (2026-11-26, 알바 판단 · 매 프레임): ① 목록은 `IReadOnlyList<T>`가 아니라 `List<T>` 그대로 내준다(읽기만, 주석으로 표시) — 인터페이스로 `foreach`하면 열거자가 박싱돼 40B씩 쌓인다. 남의 `IReadOnlyList`는 인덱스로 돈다. ② 바깥 변수를 잡는 람다를 판단마다 만들지 않는다(필드에 값을 두고 switch). ③ 결과용 `Dictionary` · `List`는 호출자가 넘겨 재사용(`Clear` 후 채움). ④ 반복될 수 있는 경고 로그는 `[Conditional("UNITY_EDITOR")]` 함수로 감싼다 — 빌드는 Stack Trace가 `ScriptOnly`라 한 줄마다 스택 수집 + logcat.
