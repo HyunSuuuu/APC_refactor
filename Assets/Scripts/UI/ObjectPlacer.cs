@@ -28,6 +28,7 @@ namespace APC.UI
         [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
         [Inject] APC.Site.SiteWalls siteWalls; // R2-5
+        [Inject] APC.Site.IPlacementSpace space; // R4-3 — 몸체 · 벨트 겹침
         [Inject] APC.Site.Areas areas; // R4-1 — 놓기 판정은 공간(위치 · 구역 · 방)만 본다
         [Inject] APC.UI.LevelUpBanner levelUpBanner; // R2-5
         [Inject] APC.Core.GameManager gameMgr; // R2-5

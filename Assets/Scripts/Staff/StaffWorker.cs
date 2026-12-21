@@ -41,6 +41,7 @@ namespace APC.Staff
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
+        [Inject] APC.Site.IPlacementSpace space; // R4-3
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         // 대기 위치 후보 · 정렬 기준 재사용 (Park마다 List · 클로저 할당 → 알바 100명 GC, 2026-11-25). 메인 스레드 · 재진입 없음
         static readonly List<Vector3> WaitCandidates = new();
@@ -1124,13 +1125,12 @@ namespace APC.Staff
             var best = ClampInside(target, target.transform.position);
             var bestCrowd = int.MaxValue;
             var bestDistance = float.MaxValue;
-            var site = siteGrid;
             foreach (var slot in target.Slots)
             {
                 if (!slot.isActiveAndEnabled) continue;
                 var p = ClampInside(target, slot.transform.position);
                 // 사방 작업 지점(2026-12-01) 중 부지 밖 · 닫힌 칸 쪽은 건너뜀. A* 칸은 안 봄 — 몸체 둘레 장애물 부풀림에 앞 지점도 걸려 있고 길찾기가 가까운 칸으로 붙인다
-                if (site != null && !site.IsWalkable(p)) continue;
+                if (!space.IsWalkable(p)) continue;
                 var crowd = CountNear(p, spacing);
                 var distance = FlatDistance(p, from);
                 if (crowd > bestCrowd || (crowd == bestCrowd && distance >= bestDistance)) continue;

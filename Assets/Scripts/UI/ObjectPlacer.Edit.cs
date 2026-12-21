@@ -444,21 +444,8 @@ namespace APC.UI
             return new Vector3(Axis(p.x, size.x), 0f, Axis(p.z, size.y));
         }
 
-        /// <summary>
-        /// 몸체 = 차지 칸 = 원점 가운데 size (월드 사각형, M32-3). 배치 겹침 · 경계 판정은 몸체만 본다 —
-        /// 작업 자리(상호작용 존)는 칸 수에 안 들어가고, 존끼리는 겹쳐도 되지만 다른 몸체가 존을 덮으면 안 된다.
-        /// </summary>
-        Rect Body(ObjectDefinition definition, Vector3 center, float yaw)
-        {
-            var hx = (definition != null ? definition.body.x : ObjectDefinition.Cell) * 0.5f;
-            var hz = (definition != null ? definition.body.y : ObjectDefinition.Cell) * 0.5f;
-            var rotation = Quaternion.Euler(0f, yaw, 0f);
-            var a = center + rotation * new Vector3(-hx, 0f, -hz);
-            var b = center + rotation * new Vector3(hx, 0f, hz);
-            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.x, b.x), Mathf.Max(a.z, b.z));
-        }
-
-        Rect BodyOf(PlacedObject placed) => Body(Catalog.Get(placed.Id), placed.transform.position, placed.transform.eulerAngles.y);
+        Rect Body(ObjectDefinition definition, Vector3 center, float yaw) => space.Body(definition, center, yaw);
+        Rect BodyOf(PlacedObject placed) => space.BodyOf(placed);
 
         /// <summary>root(놓인 오브젝트 또는 프리팹) 아래 상호작용 존들을 center · yaw에 놓았을 때의 월드 사각형.</summary>
         void ZoneRects(Transform root, Vector3 center, float yaw, List<Rect> result)
@@ -547,14 +534,13 @@ namespace APC.UI
                 return false;
             }
             var inner = Shrink(rect);
-            foreach (var other in placedObjects)
+            if (space.BodyOverlapping(inner, self) is { } hit)
             {
-                if (other == self || !inner.Overlaps(BodyOf(other))) continue;
                 why = "다른 오브젝트와 겹쳐요";
-                SetConflict(BodyOf(other));
+                SetConflict(BodyOf(hit));
                 return false;
             }
-            if (OverlapsBelt(inner)) { why = "컨베이어 벨트 위에는 놓을 수 없어요"; return false; }
+            if (space.OverlapsBelt(inner)) { why = "컨베이어 벨트 위에는 놓을 수 없어요"; return false; }
             // 상 · 하차 입구 모델(6m)은 몸체(4m)보다 넓다 — 입구끼리 겹치면 겹쳐 그려져 깜빡인다 (2026-12-16 사용자)
             if (definition != null && definition.mount != WallMount.None && DoorRect(definition.prefab != null ? definition.prefab.transform : null, true, center, yaw, out var door))
             {
@@ -590,11 +576,10 @@ namespace APC.UI
             ZoneRects(self != null ? self.transform : definition?.prefab != null ? definition.prefab.transform : null, center, yaw, ownZones);
             foreach (var zoneRect in ownZones)
             {
-                foreach (var other in placedObjects)
+                if (space.BodyOverlapping(zoneRect, self, 0.05f) is { } blocker) // Shrink와 같은 0.05
                 {
-                    if (other == self || !zoneRect.Overlaps(Shrink(BodyOf(other)))) continue;
                     why = "작업 자리가 다른 오브젝트에 막혀요";
-                    SetConflict(BodyOf(other));
+                    SetConflict(BodyOf(blocker));
                     return false;
                 }
             }
@@ -706,28 +691,6 @@ namespace APC.UI
         {
             conflictRect = rect;
             hasConflict = true;
-        }
-
-        /// <summary>벨트 경로가 지나는 1m 칸과 겹치나 (경로를 0.25m씩 따라가며 칸을 본다).</summary>
-        bool OverlapsBelt(Rect inner)
-        {
-            foreach (var belt in conveyorBelts)
-            {
-                var points = belt.Points;
-                for (var i = 1; i < points.Count; i++)
-                {
-                    var a = points[i - 1];
-                    var b = points[i];
-                    var steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(a, b) / 0.25f));
-                    for (var s = 0; s <= steps; s++)
-                    {
-                        var p = Vector3.Lerp(a, b, (float)s / steps);
-                        var tile = new Rect(Mathf.Floor(p.x), Mathf.Floor(p.z), 1f, 1f);
-                        if (inner.Overlaps(tile)) return true;
-                    }
-                }
-            }
-            return false;
         }
 
         // ── 격자 그리기 ────────────────────────────────────────

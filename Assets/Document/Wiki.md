@@ -2177,6 +2177,14 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 
+#### IPlacementSpace · GridPlacementSpace
+
+[Site/IPlacementSpace.cs](../Scripts/Site/IPlacementSpace.cs) · [Site/GridPlacementSpace.cs](../Scripts/Site/GridPlacementSpace.cs)
+
+- **역할**: 바닥 차지 질의 (R4-3) — 열린 바닥 · 걷는 바닥 · 몸체 사각형 · 몸체 겹침 · 벨트 자리를 월드 좌표(m)로. 놓기 · 벨트 · 알바는 칸 집합을 직접 보지 않는다. 자유 배치가 오면 구현만 바꾼다
+- **동작**: `GridPlacementSpace` = 열린 바닥은 `SiteGrid` 모듈 칸, 몸체는 `ObjectDefinition.body` 사각형(회전 반영), 벨트 자리는 경로가 지나는 1m 칸(0.25m씩 따라감). 몸체 · 벨트는 등록소를 그때그때 훑는다. 부지 없는 씬에서 `IsWalkable` = true
+- **연결**: `GameLifetimeScope` 함수 등록(`IPlacementSpace`). 쓰는 곳 `ObjectPlacer`(`CanPlaceAt` · 고르기 · 그리기) · `BeltPlacer`(`IsOpen` · `OpenRects`) · `StaffWorker.ChooseStand`(`IsWalkable`)
+
 #### SiteGrid
 
 - **M28-2 (2026-11-29)**: `Place(id, 칸, 회전)` = 산 구역을 열린 빈 공간 칸에 짓기(빈 공간 타일 끔 · 팝 · `OnUnlocked`). 배치 화면 [적용]이 부른다.

@@ -22,6 +22,7 @@ namespace APC.Core
             builder.Register(r => r.Resolve<GameDatabase>().Objects is { } catalog ? new Site.ObjectInventory(catalog, r.Resolve<Wallet>(), r.Resolve<LevelProgress>(), r.Resolve<Registry<Site.PlacedObject>>()) : null, Lifetime.Scoped);
             builder.Register(typeof(Registry<>), Lifetime.Scoped); // 켜진 기능 목록 (R3-1) — 형마다 하나, 씬과 함께 사라짐
             builder.Register<Staff.ForkliftYards>(Lifetime.Scoped);
+            builder.Register<Site.IPlacementSpace>(r => new Site.GridPlacementSpace(r.Resolve<Site.SiteGrid>(), r.Resolve<GameDatabase>(), r.Resolve<Registry<Site.PlacedObject>>(), r.Resolve<Registry<Logistics.ConveyorBelt>>()), Lifetime.Scoped); // 바닥 차지 질의 (R4-3)
             builder.Register(r => new Site.Areas(r.Resolve<Site.SiteGrid>(), r.Resolve<GameDatabase>()), Lifetime.Scoped); // 공간 찾기 (R4-1) — 바깥 코드는 SiteModule 대신 이것. 함수 등록 = SiteGrid → SiteExpansion → Areas 순환 검사를 피함
             builder.Register<Logistics.CarriedIndex>(Lifetime.Scoped); // R3-1 // 지게차 주차 자리 질의 (R3-1, 옛 ForkliftYard 정적 함수)
             Scene<GameManager>(builder);

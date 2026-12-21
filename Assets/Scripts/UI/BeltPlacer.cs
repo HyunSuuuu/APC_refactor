@@ -40,6 +40,7 @@ namespace APC.UI
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
+        [Inject] APC.Site.IPlacementSpace space; // R4-3 — 열린 바닥
         [Inject] Core.GameSave save; // R2-5
         [SerializeField, Tooltip("저장 · 취소 · 안내 · 비용 묶음 (꺼진 채)")] GameObject ui;
         [SerializeField] Button saveButton;
@@ -78,7 +79,6 @@ namespace APC.UI
 
         public bool IsActive { get; private set; }
 
-        readonly HashSet<Vector2Int> openCells = new();  // 열린 모듈 칸 (SiteGrid 칸)
         readonly List<bool> hiddenWasActive = new();
         readonly List<Rect> facilityRects = new();       // 시설 · 깔린 벨트 자리 (x = 월드 x, y = 월드 z)
         readonly List<Vector3> points = new(); // 확정한 점. 0 = Start 존 중심
@@ -1317,7 +1317,7 @@ namespace APC.UI
             return true;
         }
 
-        bool IsOpen(Vector2 xz) => openCells.Contains(siteGrid.WorldToCell(new Vector3(xz.x, 0f, xz.y)));
+        bool IsOpen(Vector2 xz) => space.IsOpen(new Vector3(xz.x, 0f, xz.y));
 
         // ── 밀어내기 (M20-4) — 길 막힘 검사는 삭제 (2026-12-14 사용자: 길을 막아도 설치) ──
 
@@ -1553,20 +1553,15 @@ namespace APC.UI
 
         // ── 격자 · 막힌 칸 ───────────────────────────────────
 
-        /// <summary>열린 모듈 칸 + 시설 · 깔린 벨트 사각형을 모은다 (M20-4: 2m 격자 없음 — 판정은 사각형으로).</summary>
+        /// <summary>열린 바닥(IPlacementSpace) 범위 + 시설 · 깔린 벨트 사각형을 모은다 (M20-4: 2m 격자 없음 — 판정은 사각형으로).</summary>
         void CollectArea(out Bounds area)
         {
-            openCells.Clear();
             facilityRects.Clear();
-            var grid = siteGrid;
-            var moduleSize = database.Site.CellSize;
             area = default;
             var first = true;
-            foreach (var cell in grid.OpenedCells)
+            foreach (var open in space.OpenRects)
             {
-                openCells.Add(cell);
-                var center = grid.CellCenter(cell);
-                var b = new Bounds(new Vector3(center.x, 0f, center.z), new Vector3(moduleSize, 0f, moduleSize));
+                var b = new Bounds(new Vector3(open.center.x, 0f, open.center.y), new Vector3(open.width, 0f, open.height));
                 if (first) area = b;
                 else area.Encapsulate(b);
                 first = false;
@@ -1621,10 +1616,9 @@ namespace APC.UI
             verts.Clear();
             colors.Clear();
             tris.Clear();
-            var moduleSize = database.Site.CellSize;
-            foreach (var cell in openCells)
+            foreach (var open in space.OpenRects)
             {
-                AddRect(siteGrid.CellCenter(cell), new Vector2(moduleSize * 0.98f, moduleSize * 0.98f), OverlayHeight, gridColor);
+                AddRect(new Vector3(open.center.x, 0f, open.center.y), open.size * 0.98f, OverlayHeight, gridColor);
             }
             foreach (var rect in facilityRects)
             {
