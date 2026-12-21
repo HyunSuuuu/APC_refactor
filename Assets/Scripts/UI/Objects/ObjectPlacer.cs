@@ -1,13 +1,11 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using APC.Cameras;
-using APC.Controls;
 using APC.Core;
 using APC.Site;
 using DG.Tweening;
 using R3;
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using VContainer;
 
@@ -17,10 +15,11 @@ namespace APC.UI
     /// 오브젝트 배치 화면 (M31-5, GDD 19b 2026-11-30): HUD [배치] 팝업의 [오브젝트] → 팝업을 닫고 3D 부지를 비스듬히 위에서(`PlacementCameraConfig`) 본다. 게임은 멈춘다.
     /// 위 = [구역](칸 지도 팝업으로) · [닫기], 오른쪽 아래 = [시점 회전] · [되돌리기], 아래 = 보관함 카드 줄(테두리 = 강화 단계 흰 → 동 → 은 → 금).
     /// 적용 = 고른 오브젝트 위 [확인](✓) 아이콘 (2026-12-15 사용자, 옛 [적용] 버튼 삭제).
-    /// 빈 곳을 끌면 카메라 이동, 두 손가락 · 휠 = 줌. 놓기 · 옮기기 · 돌리기 · 빼기 · 검사 · 격자 = ObjectPlacer.Edit.cs, 적용 · 되돌리기 · 동선 검사 = ObjectPlacer.Apply.cs.
-    /// 적용 안 한 변경이 있으면 [닫기] · [구역]에서 확인창 → [버리기]면 되돌리고 나간다.
+    /// 빈 곳을 끌면 카메라 이동, 두 손가락 · 휠 = 줌. 적용 안 한 변경이 있으면 [닫기] · [구역]에서 확인창 → [버리기]면 되돌리고 나간다.
+    /// R6-3: partial 4파일 → 클래스. 이 클래스 = 열기 · 닫기 · 확인창 · 카드 줄 · 안내 토스트 · 화살표. 입력 `ObjectPointer`, 편집 동작 `ObjectEditor`,
+    /// 원래 자리 기록 · 적용 `ObjectEdits`, 놓기 판정 `ObjectRules`, 동선 `ObjectRoutes`, 벽 `ObjectWallGeometry` · `ObjectWallPusher`, 격자 `ObjectOverlay`, [최종 형태] `ObjectAutoFill`.
     /// </summary>
-    public sealed partial class ObjectPlacer : MonoBehaviour
+    public sealed class ObjectPlacer : MonoBehaviour
     {
         [Inject] APC.Core.Registry<APC.Staff.StaffWorker> staffWorkers; // R3-1
         [Inject] APC.Core.Toasts toasts; // R5-2: 옛 정적 UI.ToastQueue
@@ -75,21 +74,24 @@ namespace APC.UI
         [SerializeField] Button confirmYes;
         [SerializeField] Button confirmNo;
 
+        [Header("고른 오브젝트 (2단계)")]
+        [SerializeField, Tooltip("고른 오브젝트 위 [확인] [돌리기] [빼기] 아이콘 묶음")] GameObject selectPanel;
+        [SerializeField, Tooltip("[확인] = 적용 + 보관함에서 꺼낸 것이면 같은 것을 하나 더 (2026-12-15 사용자)")] Button confirmButton;
+        [SerializeField] Button rotateButton;
+        [SerializeField] Button removeButton;
+        [SerializeField, Tooltip("고른 오브젝트 화면 위치에서 패널까지 (px)")] Vector2 selectPanelOffset = new(0f, 170f);
+        [SerializeField] Color okColor = new(0.25f, 0.9f, 0.35f, 0.55f);
+        [SerializeField] Color badColor = new(1f, 0.2f, 0.2f, 0.6f);
+        [SerializeField, Range(0f, 1f), Tooltip("작업 자리 칸 색 진하기 (오브젝트 칸 대비)")] float workAlpha = 0.45f;
+        [SerializeField] Color gridLineColor = new(1f, 1f, 1f, 0.35f);
+        [SerializeField, Range(0f, 0.3f), Tooltip("화면 가장자리 이만큼(비율) 안으로 끌면 카메라가 따라감")] float edgePan = 0.08f;
+        [SerializeField, Min(0f), Tooltip("가장자리 따라가기 속도 (px/초)")] float edgePanSpeed = 900f;
+        [SerializeField, Min(0), Tooltip("카드에서 꺼낼 때 화면 가운데에서 놓을 자리를 찾는 반경 (m, 배치 칸 0.5m씩 찾음)")] int spotSearch = 8;
+        [SerializeField, Min(0), Tooltip("돌린 모양이 제자리에 안 들어가면 옆으로 옮겨 찾는 반경 (m, 배치 칸 0.5m씩 찾음, M38 `임시`)")] int rotateSearch = 3;
+
+
         System.Action pendingLeave;
         System.Action pendingCancel;
-
-        /// <summary>[닫기] · [구역]: 적용 안 한 변경이 있으면 확인창 → [버리기]면 되돌리고 진행, [취소]면 onCancel 후 유지.</summary>
-        void ConfirmLeave(System.Action leave, System.Action onCancel = null)
-        {
-            if (!HasChanges)
-            {
-                leave();
-                return;
-            }
-            pendingLeave = leave;
-            pendingCancel = onCancel;
-            confirmPanel.SetActive(true);
-        }
 
         public bool IsActive { get; private set; }
 
@@ -98,7 +100,17 @@ namespace APC.UI
         readonly List<bool> hiddenWasActive = new();
         GameObject hiddenSettings; // 배치 화면이 끈 설정 버튼 (켜져 있던 때만)
         System.IDisposable inventorySub;
-        readonly HashSet<int> uiPointers = new();
+        System.Action afterEnd; // BeginWith: 닫은 뒤 (전화기로 돌아가기)
+        Image hintArrow;
+
+        ObjectRules rules;
+        ObjectRoutes routes;
+        ObjectEdits edits;
+        ObjectEditor editor;
+        ObjectPointer pointer;
+        ObjectWallPusher wallPusher;
+        ObjectAutoFill autoFill;
+        ObjectOverlay overlay;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -113,7 +125,33 @@ namespace APC.UI
         /// <summary>첫 튜토리얼 (M56-12, `튜토리얼_v2` `배치` 탭): HintId 오브젝트는 이 몸체 자리(월드 x · z)에만 놓인다 · 전화기 카드가 보관함의 무료 물건을 바로 놓기로. null = 끔.</summary>
         public static Rect? HintRect;
 
-        System.Action afterEnd; // BeginWith: 닫은 뒤 (전화기로 돌아가기)
+        /// <summary>부품은 처음 쓸 때 만든다 (주입이 끝난 뒤 — Start · 열기 · [최종 형태]).</summary>
+        void EnsureParts()
+        {
+            if (rules != null) return;
+            var walls = new ObjectWallGeometry(siteWalls, siteGrid, areas);
+            rules = new ObjectRules(areas, space, placedObjects, interactionZones, gameDatabase, walls);
+            routes = new ObjectRoutes(areas, siteGrid, placedObjects, conveyorBelts, interactionZones, rules, gameDatabase);
+            edits = new ObjectEdits(rules, routes, areas, placedObjects, staffWorkers, inventoryService, staffService, siteExpansion, save, this, Reshadow);
+            editor = new ObjectEditor(rules, edits, areas, placedObjects, inventoryService,
+                new ObjectEditorView(selectPanel, removeButton, selectPanelOffset, spotSearch, rotateSearch, edgePan, edgePanSpeed), Hint, Reshadow);
+            pointer = new ObjectPointer(editor, wheelZoom);
+            wallPusher = new ObjectWallPusher(rules, walls, areas, placedObjects, staffWorkers, inventoryService, toasts, gameDatabase, gameObject, () => IsActive, Reshadow);
+            autoFill = new ObjectAutoFill(rules, routes, areas, siteGrid, placedObjects, interactionZones, inventoryService, Reshadow);
+        }
+
+        /// <summary>[닫기] · [구역]: 적용 안 한 변경이 있으면 확인창 → [버리기]면 되돌리고 진행, [취소]면 onCancel 후 유지.</summary>
+        void ConfirmLeave(System.Action leave, System.Action onCancel = null)
+        {
+            if (!edits.HasChanges)
+            {
+                leave();
+                return;
+            }
+            pendingLeave = leave;
+            pendingCancel = onCancel;
+            confirmPanel.SetActive(true);
+        }
 
         /// <summary>배치 화면을 열고 보관함의 id 하나를 바로 꺼낸다 (튜토리얼 전화기 카드, M56-12). 닫으면 onEnd.</summary>
         public void BeginWith(string id, System.Action onEnd)
@@ -121,10 +159,8 @@ namespace APC.UI
             Begin();
             if (!IsActive) return;
             afterEnd = onEnd;
-            PickCard(id, 1);
+            editor.PickCard(id, 1);
         }
-
-        Image hintArrow;
 
         void UpdateHintArrow()
         {
@@ -140,7 +176,7 @@ namespace APC.UI
         {
             if (HintId == null) return null;
             if (placedObjects.CountPlaced(HintId) == 0) return cards.Find(c => c.name.StartsWith(HintId + "_"));
-            if (!HasChanges) return (RectTransform)closeButton.transform;
+            if (!edits.HasChanges) return (RectTransform)closeButton.transform;
             return selectPanel.activeInHierarchy ? (RectTransform)confirmButton.transform : null;
         }
 
@@ -148,7 +184,7 @@ namespace APC.UI
         {
             if (zoneButton != null) zoneButton.onClick.AddListener(() => ConfirmLeave(ToZones));
             closeButton.onClick.AddListener(() => ConfirmLeave(End));
-            undoButton.onClick.AddListener(Revert);
+            undoButton.onClick.AddListener(() => editor.Revert());
             confirmYes.onClick.AddListener(() =>
             {
                 confirmPanel.SetActive(false);
@@ -166,12 +202,21 @@ namespace APC.UI
                 cancel?.Invoke();
             });
             confirmPanel.SetActive(false);
-            confirmButton.onClick.AddListener(ConfirmSelected);
-            rotateButton.onClick.AddListener(RotateSelected);
+            confirmButton.onClick.AddListener(() => editor.ConfirmSelected());
+            rotateButton.onClick.AddListener(() => editor.RotateSelected());
             if (viewButton != null) viewButton.onClick.AddListener(() => { if (rig != null) rig.RotateClockwise(); });
-            removeButton.onClick.AddListener(RemoveSelected);
+            removeButton.onClick.AddListener(() => editor.RemoveSelected());
             selectPanel.SetActive(false);
             ui.SetActive(false);
+        }
+
+        void Start()
+        {
+            EnsureParts();
+            var grid = siteGrid;
+            if (grid == null) return;
+            grid.OnMoved.Subscribe(_ => wallPusher.Schedule()).AddTo(this);
+            grid.OnUnlocked.Subscribe(_ => wallPusher.Schedule()).AddTo(this);
         }
 
         void OnDestroy()
@@ -185,6 +230,7 @@ namespace APC.UI
             if (IsActive || Camera.main == null) return;
             rig = Camera.main.GetComponent<CameraRig>();
             if (rig == null) return;
+            EnsureParts();
             IsActive = true;
             placementLabels.Enter(); // 용량 글자 숨김 (2026-12-15)
             gameMgr.OpenPopup(); // 게임 멈춤 + 이동 · 상호작용 막음
@@ -212,7 +258,10 @@ namespace APC.UI
             rig.BeginTopDown(ZoneBounds(center), config.MoveDuration, config.Pitch, config.Yaw, true);
 
             ui.SetActive(true);
-            BeginEditing();
+            editor.Rig = rig;
+            editor.Reset();
+            overlay = new ObjectOverlay(rules, areas, gameDatabase.Logistics.BeltOverlayMaterial, new ObjectOverlayColors(okColor, badColor, gridLineColor, workAlpha));
+            edits.Begin();
             var inventory = inventoryService;
             inventorySub = inventory?.Changed.Subscribe(_ => BuildCards());
             BuildCards();
@@ -223,7 +272,7 @@ namespace APC.UI
         public void End()
         {
             if (!IsActive) return;
-            if (HasChanges) Revert();
+            if (edits.HasChanges) editor.Revert();
             IsActive = false;
             placementLabels.Exit();
             confirmPanel.SetActive(false);
@@ -231,8 +280,10 @@ namespace APC.UI
             pendingCancel = null;
             inventorySub?.Dispose();
             inventorySub = null;
-            uiPointers.Clear();
-            EndEditing();
+            pointer.Clear();
+            editor.End();
+            overlay?.Dispose();
+            overlay = null;
             HideToast();
             ui.SetActive(false);
             for (var i = 0; i < hideWhileActive.Length; i++) hideWhileActive[i].SetActive(hiddenWasActive[i]);
@@ -240,7 +291,7 @@ namespace APC.UI
             hiddenSettings = null;
             rig.EndTopDown();
             gameMgr.ClosePopup();
-            ScheduleWallPush(); // 벽에 박히게 놓은 것은 배치 화면을 나간 뒤 안쪽 격자로 (ObjectPlacer.Walls)
+            wallPusher.Schedule(); // 벽에 박히게 놓은 것은 배치 화면을 나간 뒤 안쪽 격자로 (ObjectWallPusher)
             var then = afterEnd;
             afterEnd = null;
             then?.Invoke();
@@ -295,9 +346,16 @@ namespace APC.UI
                 card.Find("Name").GetComponent<TMP_Text>().text = stage > 1 ? $"{definition.displayName} {stage}단계" : definition.displayName;
                 card.Find("Count").GetComponent<TMP_Text>().text = $"×{count}";
                 var id = definition.id;
-                card.GetComponent<Button>().onClick.AddListener(() => PickCard(id, stage));
+                card.GetComponent<Button>().onClick.AddListener(() => editor.PickCard(id, stage));
                 cards.Add(card);
             }
+        }
+
+        /// <summary>구운 그림자를 다음 프레임에 한 번 다시 굽는다 (고르기 바뀜 · 되돌림 · 적용, 2026-12-01). 고른 오브젝트는 `BakedShadows.Excluded`로 빠진다.</summary>
+        void Reshadow()
+        {
+            var grid = siteGrid;
+            if (grid != null && grid.TryGetComponent<Visuals.BakedShadows>(out var shadows)) shadows.BakeNextFrame();
         }
 
         /// <summary>안내 토스트: 팝 → toastSeconds 뒤 사라짐. warn = 경고 모양 (삼각 아이콘 · 연붉은 판 · 붉은 테두리 · 글로우).</summary>
@@ -357,41 +415,28 @@ namespace APC.UI
             if (!IsActive) return;
             UpdateHintArrow();
             if (confirmPanel.activeSelf) return; // 확인창: 지도 입력 안 받음
-            var drag = new List<PointerSample>(2);
-            var released = false;
-            foreach (var pointer in PointerInput.Active)
-            {
-                if (pointer.Phase == UnityEngine.InputSystem.TouchPhase.Began && UiHitTest.IsOverUi(pointer.Position)) uiPointers.Add(pointer.Id);
-                if (pointer.IsEnding)
-                {
-                    released |= !uiPointers.Contains(pointer.Id);
-                    uiPointers.Remove(pointer.Id);
-                    continue;
-                }
-                if (!uiPointers.Contains(pointer.Id)) drag.Add(pointer);
-            }
-            if (released && drag.Count == 0) EndDrag();
-            if (drag.Count == 1)
-            {
-                // 누른 순간: 오브젝트 위면 고르고 끌기, 빈 곳이면 고르기 풀고 카메라 (2단계)
-                if (drag[0].Phase == UnityEngine.InputSystem.TouchPhase.Began) Press(drag[0].Position);
-                if (draggingObject) DragTo(drag[0].Position);
-                else if (drag[0].Delta.sqrMagnitude > 0f) rig.PanTopDown(drag[0].PreviousPosition, drag[0].Position);
-            }
-            else if (drag.Count >= 2)
-            {
-                var before = Vector2.Distance(drag[0].PreviousPosition, drag[1].PreviousPosition);
-                var now = Vector2.Distance(drag[0].Position, drag[1].Position);
-                if (before > 1f && now > 1f) rig.ZoomTopDown(before / now);
-            }
-            var mouse = Mouse.current;
-            if (mouse != null && !UiHitTest.IsOverUi(mouse.position.ReadValue()))
-            {
-                var scroll = mouse.scroll.ReadValue().y;
-                if (!Mathf.Approximately(scroll, 0f)) rig.ZoomTopDown(scroll > 0f ? 1f / wheelZoom : wheelZoom);
-            }
-            DrawOverlay();
-            PlaceSelectPanel();
+            pointer.Read(rig);
+            overlay.Draw(editor.Selected, edits.BlockedRects);
+            editor.PlaceSelectPanel();
+        }
+
+        // ── 디버그 [최종 형태] (2026-12-03) ─────────────────────
+
+        /// <summary>
+        /// 디버그 [최종 형태]: 열린 칸(빈 바닥 포함, M53-10)마다 1m 칸을 훑으며 ids를 돌아가며 놓는다 (id마다 counts개까지, 돈 없음 · 보관함에 있으면 거기서 꺼냄).
+        /// 판정은 배치 화면과 같고 놓을 때마다 동선 검사 (`ObjectAutoFill`). only = 그 구역에만. 놓은 수.
+        /// </summary>
+        public int DebugFill(IReadOnlyList<string> ids, IReadOnlyList<int> counts, Area only = null, bool fromEnd = false)
+        {
+            EnsureParts();
+            return autoFill.Fill(ids, counts, only, fromEnd);
+        }
+
+        /// <summary>[최종 형태] 정해진 자리에 하나 (M54 분류 작업대): 못 놓으면 null. 동선 검사는 뒤에 오는 DebugFill이 한다.</summary>
+        public GameObject DebugPlaceAt(string id, Vector3 point, float yaw)
+        {
+            EnsureParts();
+            return autoFill.PlaceAt(id, point, yaw);
         }
     }
 }

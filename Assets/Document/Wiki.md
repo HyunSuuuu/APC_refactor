@@ -2912,6 +2912,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 #### ObjectPlacer
 
+- **R6-3 나눔 (2026-12-21)**: `UI/Objects/ObjectPlacer.cs`(partial 아님) + 같은 폴더 클래스 9 — `ObjectPointer`(입력) · `ObjectRules`(몸체 · `CanPlaceAt` · 자리 찾기 · 벽 자리, `HasConflict` · `ConflictRect` 인스턴스) · `ObjectWallGeometry`(벽 겹침) · `ObjectWallPusher`(벽 밀어내기 · 따라 옮기기, 예약은 `Schedule`) · `ObjectRoutes`(동선 `Blocked`) · `ObjectEdits`(바뀐 목록 · `TryApply` · `Revert`) · `ObjectEditor`(고르기 · 끌기 · 선택 패널 버튼) · `ObjectOverlay`(바닥 그림, IDisposable) · `ObjectAutoFill`(`DebugFill` · `DebugPlaceAt`). 아래 옛 메모의 `ObjectPlacer.Edit` · `Apply` · `Walls`는 이 클래스들로 옮겨졌다.
 - **M56-12 (2026-12-16)**: 첫 튜토리얼 — `HintRect`(정적, 월드 x · z): `HintId` 오브젝트는 몸체 가운데가 이 자리(0.3m 안)일 때만 놓임(`반짝이는 자리에 놓으세요`), 꺼낼 때 그 자리부터 찾고 카메라도 그 자리로, [확인] 뒤 연속 꺼내기 없음. `BeginWith(id, onEnd)` = 배치 화면 + 보관함에서 바로 꺼냄, 닫으면 `onEnd`(전화기 다시 열기).
 - **2026-12-16**: `Snap(definition, …)` — `BeltAligned`(하차 팔레트 · 작업대 있는 보관함이 있는 오브젝트)는 짝수 칸 축 중심을 1m 격자에, 둘레 찾기 걸음도 1m(`Step`). 출구와 보관함 가운데 축이 같은 격자에 맞게.
 - **2026-12-16 (입구)**: `CanPlaceAt` — 벽에 붙는 오브젝트끼리 입구 모델(`Exit` 렌더러, `DoorRect`) 바닥 사각형이 `DoorGap`(벽 한 칸 1m) 안으로 가까우면 못 놓음 — 입구 사이엔 항상 벽 하나. `WallDoor.width` = 입구 모델 폭 6m(벽이 입구와 안 겹침).
