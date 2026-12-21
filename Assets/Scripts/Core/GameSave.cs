@@ -260,20 +260,20 @@ namespace APC.Core
             foreach (var w in service.Workers)
             {
                 if (w == null || w.Fired) continue;
-                var part = w.SavePart(); // 1 ~ 3, 0 = 대기 명단
+                var part = w.Duty.SavePart(); // 1 ~ 3, 0 = 대기 명단
                 staff.Add(new StaffDto
                 {
                     id = staff.Count + 1, // 고용 순서
                     name = "", // 이름은 아직 없음 (화면은 `알바 N`)
-                    role = part > 0 ? w.GetRoleForPart(part).Value : StaffRole.Idle,
+                    role = part > 0 ? w.Duty.GetRoleForPart(part).Value : StaffRole.Idle,
                     part = part - 1,
                     costume = w.Costume,
                     personalities = w.Stats.personalities,
-                    hasForkliftKey = w.KeyParts != 0,
-                    state = w.StartsTomorrow ? StaffDayState.Tomorrow : w.WorkedToday ? StaffDayState.Worked : StaffDayState.NotWorked, // 내일부터 = 오늘 이미 일함 (M50-3)
-                    currentStress = w.Stress,
-                    unpaidDays = w.UnpaidDays,
-                    unpaidWage = w.UnpaidWage,
+                    hasForkliftKey = w.Duty.KeyParts != 0,
+                    state = w.Duty.StartsTomorrow ? StaffDayState.Tomorrow : w.Duty.WorkedToday ? StaffDayState.Worked : StaffDayState.NotWorked, // 내일부터 = 오늘 이미 일함 (M50-3)
+                    currentStress = w.Stress.Value,
+                    unpaidDays = w.Duty.UnpaidDays,
+                    unpaidWage = w.Duty.UnpaidWage,
                     strength = w.Stats.carry,
                     accuracy = w.Stats.accuracy,
                     moveSpeed = w.Stats.moveSpeed,
@@ -305,7 +305,7 @@ namespace APC.Core
                 var worker = service.Spawn(s.role, StatsOf(s.moveSpeed, s.strength, s.accuracy, s.stressMax, s.personalities), s.costume);
                 if (worker == null) continue;
                 worker.RestoreState(s.part + 1, s.role, s.hasForkliftKey, s.state != StaffDayState.NotWorked, s.currentStress, s.unpaidWage, s.unpaidDays);
-                worker.StartsTomorrow = s.state == StaffDayState.Tomorrow;
+                worker.Duty.StartsTomorrow = s.state == StaffDayState.Tomorrow;
                 service.ApplyPart(worker, now); // 지금 파트 직무로 출근 · 없으면 퇴근 (M37)
             }
         }

@@ -61,7 +61,7 @@ namespace APC.Staff
 
         void LateUpdate()
         {
-            var ratio = worker.StressMax > 0f ? worker.Stress / worker.StressMax : 0f;
+            var ratio = worker.Stress.Max > 0f ? worker.Stress.Value / worker.Stress.Max : 0f;
             // 보임 · 색은 바뀔 때만 건드린다 (최적화 2차 4.6 — foreach (Transform)이 알바마다 매 프레임 GC를 냈다)
             var show = ratio > 0f && RestArea.AnyOpen(restAreas, restSeats);
             if (show != visible)
@@ -86,8 +86,8 @@ namespace APC.Staff
 
         void UpdateAngry()
         {
-            var remaining = worker.RunawayRemaining;
-            var seconds = remaining >= 0f ? Mathf.CeilToInt(remaining) : worker.UnpaidDays > 0 ? 1000 + worker.UnpaidDays : -1;
+            var remaining = worker.Stress.RunawayRemaining;
+            var seconds = remaining >= 0f ? Mathf.CeilToInt(remaining) : worker.Duty.UnpaidDays > 0 ? 1000 + worker.Duty.UnpaidDays : -1;
             if (seconds == shownSeconds) return;
             shownSeconds = seconds;
             if (angry == null)

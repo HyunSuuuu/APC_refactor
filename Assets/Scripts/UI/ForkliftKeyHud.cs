@@ -161,7 +161,7 @@ namespace APC.UI
                 ((RectTransform)head.box.transform).anchoredPosition = point;
                 var holder = worker.HasKey;
                 var pending = flying.Contains(worker);
-                var wrongJob = !StaffWorker.CanHoldKey(worker.Role); // 하차 · 분류 = 못 받음 (M50-1)
+                var wrongJob = !StaffDuty.CanHoldKey(worker.Role); // 하차 · 분류 = 못 받음 (M50-1)
                 head.box.color = holder || pending ? HolderColor : wrongJob ? WrongJobColor : free ? GiveColor : LockedColor;
                 head.key.enabled = holder && !pending; // 날아오는 중엔 안착할 때 켠다
                 head.button.interactable = !pending && (holder || wrongJob || free);
@@ -218,7 +218,7 @@ namespace APC.UI
             if (staff == null || worker == null || flying.Contains(worker)) return;
             var icon = Current.icon;
             var from = icon != null ? ToCanvas(icon.position) : ToCanvas(transform.position);
-            if (!worker.HasKey && !StaffWorker.CanHoldKey(worker.Role))
+            if (!worker.HasKey && !StaffDuty.CanHoldKey(worker.Role))
             {
                 head.box.transform.DOShakePosition(0.25f, 8f, 20).SetLink(head.box.gameObject);
                 toasts.Show(APC.Core.ToastKind.Info, database.AlbaMessage("msg_key_wrong_job")); // M50-15 · 16

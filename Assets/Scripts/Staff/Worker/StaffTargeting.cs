@@ -1,0 +1,280 @@
+using System.Collections.Generic;
+using APC.Core;
+using APC.Data;
+using APC.Interaction;
+using APC.Logistics;
+using UnityEngine;
+
+namespace APC.Staff
+{
+    /// <summary>
+    /// 알바가 갈 존 · 서는 위치 고르기 (R6-1, 옛 StaffWorker 메서드). 직무별 존 목록(정적 캐시) · 몰림 세기 · 분류 · 수리 대상 찾기.
+    /// </summary>
+    internal sealed class StaffTargeting
+    {
+        // 대기 위치는 어떤 존 사각형에서도 이만큼(m) 떨어진다 (몸이 존에 걸쳐 바닥 색이 켜지지 않게, 알바 반경 0.3 근처)
+        const float WaitZoneClearance = 0.2f;
+
+        /// <summary>분류 작업대 1개에 분류 알바 1명 (M54-1, GDD 7.2a — 옛: 같이 스캔 최대 `MaxScanners`). 플레이어는 같이 할 수 있다.</summary>
+        const int StaffPerSortStation = 1;
+
+        // 직무별로 볼 존을 미리 나눠 둔다 (2026-11-27). 판단마다 존 전체(TycoonTest 약 190개)를 돌며 직무와 상관없는 존까지 확인하던 것.
+        // 종류(타입 · 보관 종류)만으로 나눈다 — IsRoleZone은 상태와 무관해 목록 안이면 그대로 맞다 (R6-1: 옛 IsRoleZone · CouldBeRoleZone 둘을 하나로)
+        internal static readonly List<CargoZone> DropZones = new();
+        static readonly List<CargoZone>[] RoleZones = { new(), new(), new(), new(), new(), new(), new(), new() }; // StaffRole 값 순서 (3 = 옛 반품 · 5 = 스캔 · 6 = 검수 · 7 = 대기실, 비어 있음 — TryScan · M35-1)
+        static int zoneListVersion = -1;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => zoneListVersion = -1;
+
+        readonly StaffWorker w;
+
+        internal StaffTargeting(StaffWorker worker) => w = worker;
+
+        /// <summary>
+        /// 갈 존 고르기 (2026-11-19). drop = 들고 있는 화물을 받는 존, 아니면 할 일이 있는 역할 존.
+        /// 점수 = 가장 가까운 서는 위치 후보까지 거리 + 그 존을 맡은 같은 직무 수 × 몰림 벌점. 동시 인원 상한은 없다.
+        /// 집을 때 벌점(`WorkCrowdPenalty`)은 내려놓을 때(`CrowdPenalty`)보다 크다 — 먼 일감도 비지 않게 (M50-7).
+        /// </summary>
+        public bool Find(bool drop, out CargoZone bestZone)
+        {
+            bestZone = null;
+            var bestScore = float.MaxValue;
+            var from = w.transform.position;
+
+            RefreshZoneLists(w.interactionZones);
+            var candidates = drop ? DropZones : RoleZones[(int)w.Role];
+            for (var i = 0; i < candidates.Count; i++)
+            {
+                var cargoZone = candidates[i];
+                if (!IsSettled(cargoZone)) continue;
+                var ok = drop ? cargoZone.CanReceiveAny(w.interactor)
+                    : IsRoleZone(w.Role, cargoZone) && cargoZone.HasCargoFor(w.interactor); // 하차 칸 빈자리 · 선반 빈자리 · 수요는 존 규칙에 이미 들어 있다
+                if (!ok) continue;
+
+                var score = NearestSlotDistance(cargoZone, from) + CountSameRoleAt(cargoZone, drop) * (drop ? w.rules.CrowdPenalty : w.rules.WorkCrowdPenalty);
+                if (score >= bestScore) continue;
+                bestZone = cargoZone;
+                bestScore = score;
+            }
+            return bestZone != null;
+        }
+
+        /// <summary>그 존에 가고 있거나 일하는 같은 직무 알바 수 (나 빼고). 집을 존이면 거기서 집어 나르는 중인 알바도 센다.</summary>
+        int CountSameRoleAt(CargoZone target, bool drop)
+        {
+            var n = 0;
+            foreach (var other in w.Workers)
+            {
+                if (other == w || other.Role != w.Role) continue;
+                if (other.TargetZone == target || (!drop && other.pickZone == target && other.stack.Count.CurrentValue > 0)) n++;
+            }
+            return n;
+        }
+
+        /// <summary>아무도 고치지 않고 다른 알바도 가지 않는 가장 가까운 고장(터진 파레트 · 선반)의 둘레 존. 없으면 null.</summary>
+        public CargoZone NearestRepair()
+        {
+            if (w.brokenStorages.Count == 0) return null;
+            CargoZone best = null;
+            var bestDistance = float.MaxValue;
+            var from = w.transform.position;
+            RefreshZoneLists(w.interactionZones);
+            foreach (var candidate in DropZones)
+            {
+                if (candidate.Repair is not { IsBroken: true, Repairer: null } repair || !IsSettled(candidate) || RepairTaken(repair)) continue;
+                var distance = NearestSlotDistance(candidate, from);
+                if (distance >= bestDistance) continue;
+                best = candidate;
+                bestDistance = distance;
+            }
+            return best;
+        }
+
+        bool RepairTaken(StorageRepair repair)
+        {
+            foreach (var other in w.Workers)
+            {
+                if (other != w && other.job.Repairing && other.job.Zone != null && other.job.Zone.Repair == repair) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// 분류 알바가 갈 분류 작업대 (GDD 7.2a): 분류할 상자가 있고 다른 분류 알바가 맡지 않은 가장 가까운 곳 (빈 분류대부터, M50-7).
+        /// </summary>
+        public InteractionZone NearestScanStation()
+        {
+            InteractionZone best = null;
+            var bestDistance = float.MaxValue;
+            var from = w.transform.position;
+            foreach (var candidate in w.interactionZones)
+            {
+                if (candidate is not IScanStation station || candidate.Slots.Length == 0 || !IsSettled(candidate)) continue;
+                if (!station.StaffScanWanted || !station.HasScanRoom(w.interactor) || ScanTakersOther(candidate) >= StaffPerSortStation) continue;
+                var distance = NearestSlotDistance(candidate, from) + ScanTakersOther(candidate) * w.rules.WorkCrowdPenalty;
+                if (distance >= bestDistance) continue;
+                best = candidate;
+                bestDistance = distance;
+            }
+            return best;
+        }
+
+        /// <summary>이 스캔 자리로 가거나 스캔 중인 다른 알바 수.</summary>
+        int ScanTakersOther(InteractionZone target)
+        {
+            var n = 0;
+            foreach (var other in w.Workers)
+            {
+                if (other != w && other.job.Scanning && other.job.ScanStation == target) n++;
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// 서는 위치 고르기 (2026-11-19). 부지 안 후보(WorkSlot) 중 다른 알바가 `standSpacing` 안에 가장 적은 곳 (같으면 가까운 곳).
+        /// 모두 차 있으면 후보 둘레를 `standSpacing`씩 넓혀 가며 존 안 · 걸을 수 있는 빈 곳을 찾는다. 없으면 가장 덜 붐비는 후보 (겹쳐 섬).
+        /// 어느 경우든 존 가장자리에서 `zoneEdgeMargin` 안쪽이다.
+        /// </summary>
+        public Vector3 ChooseStand(InteractionZone target)
+        {
+            var from = w.transform.position;
+            var spacing = w.rules.StandSpacing;
+            var best = ClampInside(target, target.transform.position);
+            var bestCrowd = int.MaxValue;
+            var bestDistance = float.MaxValue;
+            foreach (var slot in target.Slots)
+            {
+                if (!slot.isActiveAndEnabled) continue;
+                var p = ClampInside(target, slot.transform.position);
+                // 사방 작업 지점(2026-12-01) 중 부지 밖 · 닫힌 칸 쪽은 건너뜀. A* 칸은 안 봄 — 몸체 둘레 장애물 부풀림에 앞 지점도 걸려 있고 길찾기가 가까운 칸으로 붙인다
+                if (!w.space.IsWalkable(p)) continue;
+                var crowd = CountNear(p, spacing);
+                var distance = FlatDistance(p, from);
+                if (crowd > bestCrowd || (crowd == bestCrowd && distance >= bestDistance)) continue;
+                best = p;
+                bestCrowd = crowd;
+                bestDistance = distance;
+            }
+            if (bestCrowd <= 0) return best;
+
+            // 다 차 있음 → 존 안에서 비켜 서기 (가까운 둘레부터)
+            for (var ring = 1; ring <= 4; ring++)
+            {
+                var found = false;
+                var ringBest = best;
+                var ringDistance = float.MaxValue;
+                foreach (var slot in target.Slots)
+                {
+                    if (!slot.isActiveAndEnabled) continue;
+                    var center = slot.transform.position;
+                    for (var i = 0; i < 8; i++)
+                    {
+                        var angle = i * Mathf.PI * 0.25f;
+                        var p = center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (spacing * ring);
+                        if (!TrySnapInside(target, p, out var snapped) || CountNear(snapped, spacing) > 0) continue;
+                        var distance = FlatDistance(snapped, from);
+                        if (distance >= ringDistance) continue;
+                        ringBest = snapped;
+                        ringDistance = distance;
+                        found = true;
+                    }
+                }
+                if (found) return ringBest;
+            }
+            return best;
+        }
+
+        /// <summary>존 사각형을 가장자리에서 zoneEdgeMargin만큼 줄인 안쪽으로 점을 넣는다.</summary>
+        Vector3 ClampInside(InteractionZone target, Vector3 world)
+        {
+            var t = target.transform;
+            var local = t.InverseTransformPoint(world);
+            var hx = Mathf.Max(0f, target.Size.x * 0.5f - w.rules.ZoneEdgeMargin);
+            var hz = Mathf.Max(0f, target.Size.y * 0.5f - w.rules.ZoneEdgeMargin);
+            local.x = Mathf.Clamp(local.x, -hx, hx);
+            local.z = Mathf.Clamp(local.z, -hz, hz);
+            return t.TransformPoint(local);
+        }
+
+        /// <summary>점을 존 안쪽으로 넣고 바닥에 붙인다. 붙인 점이 여전히 존 안쪽(가장자리 여유 절반 이상)이면 true. 격자 칸이라 소품 검사도 포함.</summary>
+        bool TrySnapInside(InteractionZone target, Vector3 world, out Vector3 snapped)
+        {
+            if (!w.mover.TrySnapWalkable(ClampInside(target, world), out snapped)) return false;
+            var local = target.transform.InverseTransformPoint(snapped);
+            var margin = w.rules.ZoneEdgeMargin * 0.5f;
+            return Mathf.Abs(local.x) <= target.Size.x * 0.5f - margin && Mathf.Abs(local.z) <= target.Size.y * 0.5f - margin;
+        }
+
+        /// <summary>다른 알바(가는 · 일하는 · 대기 위치 포함, 나 빼고) 중 점에서 radius 안에 있는 수.</summary>
+        public int CountNear(Vector3 point, float radius)
+        {
+            var n = 0;
+            foreach (var other in w.Workers)
+            {
+                if (other == w || other.leaving) continue;
+                if (FlatDistance(other.OccupiedPosition, point) < radius) n++;
+            }
+            return n;
+        }
+
+        public static void RefreshZoneLists(Registry<InteractionZone> all) // R3-1: 목록을 인자로
+        {
+            if (zoneListVersion == InteractionZone.ListVersion) return;
+            zoneListVersion = InteractionZone.ListVersion;
+            DropZones.Clear();
+            foreach (var list in RoleZones) list.Clear();
+            if (all == null) return; // 컨테이너 없는 씬
+            for (var i = 0; i < all.Count; i++)
+            {
+                if (all[i] is not CargoZone zone || zone.Slots.Length == 0) continue;
+                DropZones.Add(zone);
+                for (var role = 0; role < RoleZones.Length; role++)
+                    if (IsRoleZone((StaffRole)role, zone)) RoleZones[role].Add(zone);
+            }
+        }
+
+        /// <summary>그 직무가 집으러 가는 존 (종류만 봄, 상태와 무관).</summary>
+        public static bool IsRoleZone(StaffRole role, CargoZone zone) => role switch
+        {
+            // 하차 알바 = 하차 칸 미분류 → 분류 테이블, 분류 테이블이 없으면(Lv.1) 하차 칸 → 선반 (2026-12-11, 옛 M45-3 운반 몫)
+            StaffRole.Unload => zone is TruckPickupZone || (zone is StorageZone unload && unload.Storage.Kind == StorageKind.Pallet),
+            StaffRole.Sort => zone is StorageZone storage && storage.Storage.Kind == StorageKind.Sorted, // 운반 = 분류대 → 선반만 (2026-12-11)
+            StaffRole.Pick => zone is ShelfZone, // 상차 = 선반 → 트럭 바로 (2026-12-11, 옛 M24-3 중간 공간 삭제)
+            _ => false,
+        };
+
+        static float NearestSlotDistance(InteractionZone target, Vector3 from)
+        {
+            var best = float.MaxValue;
+            foreach (var slot in target.Slots)
+            {
+                if (!slot.isActiveAndEnabled) continue;
+                best = Mathf.Min(best, FlatDistance(slot.transform.position, from));
+            }
+            return best < float.MaxValue ? best : FlatDistance(target.transform.position, from);
+        }
+
+        /// <summary>존이 제자리 크기(1)인가. 해금 · 재배치 팝 연출 중(크기 0 → 1)인 존은 위치 계산이 틀어지므로 쓰지 않는다.</summary>
+        public static bool IsSettled(InteractionZone target) => Mathf.Abs(target.transform.lossyScale.x - 1f) < 0.01f;
+
+        public static float FlatDistance(Vector3 a, Vector3 b)
+        {
+            a.y = 0f;
+            b.y = 0f;
+            return Vector3.Distance(a, b);
+        }
+
+        /// <summary>어떤 존 사각형에서 WaitZoneClearance 안에 있는가 (대기 자리가 존 바닥을 막지 않게).</summary>
+        public static bool NearAnyZone(Registry<InteractionZone> all, Vector3 point) // R3-1: 목록을 인자로
+        {
+            if (all == null) return false;
+            foreach (var other in all)
+            {
+                var local = other.transform.InverseTransformPoint(point);
+                if (Mathf.Abs(local.x) <= other.Size.x * 0.5f + WaitZoneClearance && Mathf.Abs(local.z) <= other.Size.y * 0.5f + WaitZoneClearance) return true;
+            }
+            return false;
+        }
+    }
+}

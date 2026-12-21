@@ -155,8 +155,8 @@ namespace APC.Debugging
             runMaxFrameMs = 0f;
             runHitches = 0;
             runGcCount0 = System.GC.CollectionCount(0);
-            runPaths0 = StaffWorker.PathRequests;
-            runNoPath0 = StaffWorker.NoPathCount;
+            runPaths0 = StaffMover.PathRequests;
+            runNoPath0 = StaffMover.NoPathCount;
         }
 
         void ResetInterval()

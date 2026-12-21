@@ -83,19 +83,19 @@ namespace APC.UI
         public void Bind(StaffWorker worker, StaffRules rules, int part, bool selected)
         {
             Worker = worker;
-            var role = worker.GetRoleForPart(part);
+            var role = worker.Duty.GetRoleForPart(part);
             var roleColor = role is { } r ? rules.GetRoleColor(r) : ReserveColor;
             if (colorBar != null) colorBar.color = roleColor;
             if (avatar != null) avatar.color = roleColor;
             if (avatarLabel != null) avatarLabel.text = role is { } rv ? StaffRules.RoleName(rv).Substring(0, 1) : "대"; // 대기 명단 ("보" = 보관, M50-1)
             nameLabel.text = role == null ? $"{worker.DisplayName}  <size=75%><color=#888888>대기 명단</color></size>" : worker.DisplayName;
-            if (worker.StartsTomorrow && role != null) nameLabel.text += $"  <size=75%><color=#4A7BD0>{database.AlbaMessage("msg_tomorrow")}</color></size>"; // M50-3 · 16
-            if (worker.HasKeyForPart(part) && role != null) nameLabel.text += "  <size=75%><color=#C9A227>열쇠</color></size>"; // M50-13
-            if (worker.UnpaidWage > 0) nameLabel.text += $"  <size=75%><color=#E0662B>₩{worker.UnpaidWage:N0} 밀림</color></size>"; // M50-11
+            if (worker.Duty.StartsTomorrow && role != null) nameLabel.text += $"  <size=75%><color=#4A7BD0>{database.AlbaMessage("msg_tomorrow")}</color></size>"; // M50-3 · 16
+            if (worker.Duty.HasKeyForPart(part) && role != null) nameLabel.text += "  <size=75%><color=#C9A227>열쇠</color></size>"; // M50-13
+            if (worker.Duty.UnpaidWage > 0) nameLabel.text += $"  <size=75%><color=#E0662B>₩{worker.Duty.UnpaidWage:N0} 밀림</color></size>"; // M50-11
             if (fireButton != null) fireButton.interactable = staffService == null || staffService.CanFire(worker); // 밀린 일급을 못 내면 회색 (M50-12)
 
             var stats = worker.Stats;
-            var forkliftCarry = worker.HasKeyForPart(part) && StaffWorker.CanHoldKey(role) ? $" (지게차 {rules.GetCarry(StaffRole.Forklift, stats.carry)}개)" : ""; // 열쇠 = 힘 × 배수 (M50-1)
+            var forkliftCarry = worker.Duty.HasKeyForPart(part) && StaffDuty.CanHoldKey(role) ? $" (지게차 {rules.GetCarry(StaffRole.Forklift, stats.carry)}개)" : ""; // 열쇠 = 힘 × 배수 (M50-1)
             if (valuesOnly)
             {
                 speedLabel.text = $"{stats.moveSpeed}/{rules.StatMax}";

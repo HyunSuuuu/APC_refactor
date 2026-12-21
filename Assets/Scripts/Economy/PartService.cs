@@ -310,7 +310,7 @@ namespace APC.Economy
             {
                 foreach (var worker in staff.Workers)
                 {
-                    var owed = worker.UnpaidWage + staff.GetDayWage(worker);
+                    var owed = worker.Duty.UnpaidWage + staff.GetDayWage(worker);
                     if (owed <= 0) continue;
                     if (owed <= Mathf.Max(0, pool))
                     {
@@ -378,8 +378,8 @@ namespace APC.Economy
                     {
                         if (who == worker) owed = amount;
                     }
-                    worker.UnpaidWage = owed;
-                    worker.UnpaidDays = owed > 0 ? worker.UnpaidDays + 1 : 0;
+                    worker.Duty.UnpaidWage = owed;
+                    worker.Duty.UnpaidDays = owed > 0 ? worker.Duty.UnpaidDays + 1 : 0;
                 }
                 if (result.Unpaid.Count > 0 && !result.GoBankrupt) toasts.Show(APC.Core.ToastKind.Unpaid, database.AlbaMessage("msg_unpaid", result.Unpaid.Count)); // 다음 날 시작 직후 (M50-15 · 16)
                 if (result.GoBankrupt)

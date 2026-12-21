@@ -101,16 +101,16 @@ namespace APC.UI
             scaler.referenceResolution = landscape ? new Vector2(1920f, 1080f) : new Vector2(1080f, 1920f);
             var rules = database.Staff;
             var part = partService != null ? Mathf.Max(1, partService.Part.CurrentValue) : 1;
-            var role = worker.GetRoleForPart(part);
+            var role = worker.Duty.GetRoleForPart(part);
             var stats = worker.Stats;
             var head = role is { } r ? $"<color=#{ColorUtility.ToHtmlStringRGB(rules.GetRoleColor(r))}>{APC.Data.StaffRules.RoleName(r)}</color>" : "<color=#AAAAAA>대기 명단</color>";
-            if (worker.HasKeyForPart(part) && role != null) head += "  <color=#E6B645>열쇠</color>";
-            var unpaid = worker.UnpaidWage > 0 ? $"   <color=#FF8A4C>밀린 일급 ₩{worker.UnpaidWage:N0} · {worker.UnpaidDays}일</color>" : "";
-            var stressColor = worker.NeedsRest ? "#FF6B5E" : "#FFFFFF";
+            if (worker.Duty.HasKeyForPart(part) && role != null) head += "  <color=#E6B645>열쇠</color>";
+            var unpaid = worker.Duty.UnpaidWage > 0 ? $"   <color=#FF8A4C>밀린 일급 ₩{worker.Duty.UnpaidWage:N0} · {worker.Duty.UnpaidDays}일</color>" : "";
+            var stressColor = worker.Stress.Full ? "#FF6B5E" : "#FFFFFF";
             label.text = $"<size=120%>{worker.DisplayName}</size>   {head}\n"
                 + $"이동 속도 {stats.moveSpeed}/{rules.StatMax}   정확도 {rules.GetAccuracy(stats.accuracy)}%   힘 {stats.carry}/{rules.StatMax}\n"
                 + $"일급 ₩{rules.GetWage(stats.Total):N0}{unpaid}\n"
-                + $"스트레스 <color={stressColor}>{Mathf.FloorToInt(worker.Stress)}/{Mathf.RoundToInt(worker.StressMax)}</color>";
+                + $"스트레스 <color={stressColor}>{Mathf.FloorToInt(worker.Stress.Value)}/{Mathf.RoundToInt(worker.Stress.Max)}</color>";
         }
 
         static StaffInfoSheet Build()

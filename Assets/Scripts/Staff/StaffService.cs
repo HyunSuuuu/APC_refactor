@@ -173,8 +173,8 @@ namespace APC.Staff
                     var excess = CountRoleForPart(role, part) - SlotCount(role);
                     for (var i = workers.Count - 1; i >= 0 && excess > 0; i--)
                     {
-                        if (workers[i].GetRoleForPart(part) != role) continue;
-                        workers[i].SetRoleForPart(part, null);
+                        if (workers[i].Duty.GetRoleForPart(part) != role) continue;
+                        workers[i].Duty.SetRoleForPart(part, null);
                         excess--;
                         changed = true;
                     }
@@ -186,8 +186,8 @@ namespace APC.Staff
                 var excess = CountKeysForPart(part) - KeyCount;
                 for (var i = workers.Count - 1; i >= 0 && excess > 0; i--)
                 {
-                    if (!workers[i].HasKeyForPart(part)) continue;
-                    workers[i].SetKeyForPart(part, false);
+                    if (!workers[i].Duty.HasKeyForPart(part)) continue;
+                    workers[i].Duty.SetKeyForPart(part, false);
                     if (part == CurrentPart) workers[i].KeyChanged();
                     excess--;
                     changed = true;
@@ -215,8 +215,8 @@ namespace APC.Staff
                 foreach (var worker in workers)
                 {
                     if (worker == null || worker.Fired) continue;
-                    if (worker.GetRoleForPart(dutyPart) != null) off++;
-                    if (worker.GetRoleForPart(part) != null && !worker.StartsTomorrow) on++;
+                    if (worker.Duty.GetRoleForPart(dutyPart) != null) off++;
+                    if (worker.Duty.GetRoleForPart(part) != null && !worker.Duty.StartsTomorrow) on++;
                 }
                 toasts.Show(APC.Core.ToastKind.Shift, Msg("msg_shift", PartService.PartName(part), off, on));
             }
@@ -241,7 +241,7 @@ namespace APC.Staff
             {
                 var worker = arrivals.Dequeue();
                 // 일급이 밀렸으면 파트 시작 출근 때 도망 (M50-11) — 밀린 일급은 사라짐. 세이브 불러오기 · 대기 명단에서 놓기는 굴리지 않음
-                if (worker != null && !worker.Fired && worker.GetRoleForPart(part) != null && !worker.StartsTomorrow && worker.RollUnpaidRunaway())
+                if (worker != null && !worker.Fired && worker.Duty.GetRoleForPart(part) != null && !worker.Duty.StartsTomorrow && worker.Duty.RollUnpaidRunaway(database.Staff))
                 {
                     toasts.Show(APC.Core.ToastKind.Runaway, Msg("msg_runaway", $"{worker.Number}번", Msg("msg_runaway_unpaid")), StaffSpawnPoint.Current != null ? StaffSpawnPoint.Current.transform.position : (Vector3?)null, $"{worker.Number}번"); // M50-15
                     worker.Quit();
@@ -256,7 +256,7 @@ namespace APC.Staff
         public void SetShift(StaffWorker worker, int part, bool on)
         {
             if (worker == null) return;
-            var role = worker.Role != StaffRole.Idle ? worker.Role : worker.GetRoleForPart(0);
+            var role = worker.Role != StaffRole.Idle ? worker.Role : worker.Duty.GetRoleForPart(0);
             AssignRole(worker, part, on ? role : null);
         }
 
@@ -389,7 +389,7 @@ namespace APC.Staff
         public int CountKeysForPart(int part)
         {
             var n = 0;
-            foreach (var worker in workers) if (worker.HasKeyForPart(part)) n++;
+            foreach (var worker in workers) if (worker.Duty.HasKeyForPart(part)) n++;
             return n;
         }
 
@@ -401,9 +401,9 @@ namespace APC.Staff
         {
             if (part < 1) part = CurrentPart;
             if (worker == null || worker.Fired || part < 1) return false;
-            var give = !worker.HasKeyForPart(part);
-            if (give && (!KeysOpen || KeyCount - CountKeysForPart(part) <= 0 || !StaffWorker.CanHoldKey(worker.GetRoleForPart(part)))) return false;
-            worker.SetKeyForPart(part, give);
+            var give = !worker.Duty.HasKeyForPart(part);
+            if (give && (!KeysOpen || KeyCount - CountKeysForPart(part) <= 0 || !StaffDuty.CanHoldKey(worker.Duty.GetRoleForPart(part)))) return false;
+            worker.Duty.SetKeyForPart(part, give);
             if (part == CurrentPart) worker.KeyChanged();
             workersChanged.OnNext(Unit.Default);
             return true;
@@ -412,7 +412,7 @@ namespace APC.Staff
         /// <summary>디버그 [최종 형태]: 세 파트 모두 열쇠 (빈 열쇠 확인 없음).</summary>
         public void GiveKeyAllParts(StaffWorker worker)
         {
-            for (var p = 1; p <= PartService.PartsPerDay; p++) worker.SetKeyForPart(p, true);
+            for (var p = 1; p <= PartService.PartsPerDay; p++) worker.Duty.SetKeyForPart(p, true);
             worker.KeyChanged();
         }
 
@@ -439,18 +439,18 @@ namespace APC.Staff
             if (role != null)
             {
                 if (!IsRoleOpen(role.Value)) return false;
-                if (worker.GetRoleForPart(part) != role && !HasSlot(role.Value, part)) return false; // 자리 꽉 참 (M50-2)
+                if (worker.Duty.GetRoleForPart(part) != role && !HasSlot(role.Value, part)) return false; // 자리 꽉 참 (M50-2)
                 Assigned++;
                 // 알바 1명 = 칸 1개 = 파트 1개 (M50-3): 다른 파트 칸에서 뺀다
-                var workingNow = part == CurrentPart && worker.GetRoleForPart(part) != null && !worker.OffDuty && worker.gameObject.activeSelf;
-                for (var p = 1; p <= PartService.PartsPerDay; p++) if (p != part) worker.SetRoleForPart(p, null);
+                var workingNow = part == CurrentPart && worker.Duty.GetRoleForPart(part) != null && !worker.OffDuty && worker.gameObject.activeSelf;
+                for (var p = 1; p <= PartService.PartsPerDay; p++) if (p != part) worker.Duty.SetRoleForPart(p, null);
                 // 오늘 이미 일한 알바를 오늘 남은 파트 칸에 놓으면 내일부터 (지금 그 파트에서 일하는 중이면 직무만 바뀜)
-                if (part >= CurrentPart && CurrentPart >= 1 && worker.WorkedToday && !workingNow) worker.StartsTomorrow = true;
+                if (part >= CurrentPart && CurrentPart >= 1 && worker.Duty.WorkedToday && !workingNow) worker.Duty.StartsTomorrow = true;
             }
-            var wasWorking = part == CurrentPart && worker.GetRoleForPart(part) != null && !worker.OffDuty && worker.gameObject.activeSelf;
-            worker.SetRoleForPart(part, role);
+            var wasWorking = part == CurrentPart && worker.Duty.GetRoleForPart(part) != null && !worker.OffDuty && worker.gameObject.activeSelf;
+            worker.Duty.SetRoleForPart(part, role);
             ApplyPart(worker, CurrentPart);
-            if (role != null && part == CurrentPart && !wasWorking && !worker.StartsTomorrow) // 지금 파트 빈자리에 놓아 바로 출근 (M50-15 msg_alba_placed)
+            if (role != null && part == CurrentPart && !wasWorking && !worker.Duty.StartsTomorrow) // 지금 파트 빈자리에 놓아 바로 출근 (M50-15 msg_alba_placed)
                 toasts.Show(APC.Core.ToastKind.Info, Msg("msg_alba_placed", $"{worker.Number}번"), StaffSpawnPoint.Current != null ? StaffSpawnPoint.Current.transform.position : (Vector3?)null, $"{worker.Number}번");
             workersChanged.OnNext(Unit.Default);
             return true;
@@ -461,8 +461,8 @@ namespace APC.Staff
         {
             foreach (var worker in workers)
             {
-                if (worker.KeyParts == 0) continue;
-                for (var p = 1; p <= PartService.PartsPerDay; p++) worker.SetKeyForPart(p, false);
+                if (worker.Duty.KeyParts == 0) continue;
+                for (var p = 1; p <= PartService.PartsPerDay; p++) worker.Duty.SetKeyForPart(p, false);
                 worker.KeyChanged();
             }
             workersChanged.OnNext(Unit.Default);
@@ -471,8 +471,8 @@ namespace APC.Staff
         /// <summary>대기 명단으로 돌린다 = 모든 파트에서 뺌 → 퇴근하듯 나가 맵에서 사라짐 (M50-4, 옛 대기실).</summary>
         public bool MoveToReserve(StaffWorker worker)
         {
-            if (worker == null || worker.Fired || !workers.Contains(worker) || worker.InReserve) return false;
-            for (var p = 1; p <= PartService.PartsPerDay; p++) worker.SetRoleForPart(p, null);
+            if (worker == null || worker.Fired || !workers.Contains(worker) || worker.Duty.InReserve) return false;
+            for (var p = 1; p <= PartService.PartsPerDay; p++) worker.Duty.SetRoleForPart(p, null);
             ApplyPart(worker, CurrentPart);
             workersChanged.OnNext(Unit.Default);
             return true;
@@ -485,26 +485,26 @@ namespace APC.Staff
         internal void ApplyPart(StaffWorker worker, int part)
         {
             if (worker == null || worker.Fired) return;
-            var role = worker.GetRoleForPart(part);
-            if (role == null || worker.StartsTomorrow) // 대기 명단 = 맵에 없음 (M50-4, 옛 대기실) · 내일부터 (M50-3)
+            var role = worker.Duty.GetRoleForPart(part);
+            if (role == null || worker.Duty.StartsTomorrow) // 대기 명단 = 맵에 없음 (M50-4, 옛 대기실) · 내일부터 (M50-3)
             {
-                if (worker.InReserve && worker.Role != StaffRole.Idle) worker.Assign(StaffRole.Idle);
+                if (worker.Duty.InReserve && worker.Role != StaffRole.Idle) worker.Assign(StaffRole.Idle);
                 SetDuty(worker, false);
                 return;
             }
             if (worker.Role != role.Value) worker.Assign(role.Value);
             SetDuty(worker, true);
-            if (part >= 1 && role != StaffRole.Idle) worker.DayShare = 1f; // 오늘 일함 — 일급 하루 1번 (M50-3)
+            if (part >= 1 && role != StaffRole.Idle) worker.Duty.DayShare = 1f; // 오늘 일함 — 일급 하루 1번 (M50-3)
         }
 
-        public bool IsInReserve(StaffWorker worker) => worker != null && !worker.Fired && worker.InReserve;
+        public bool IsInReserve(StaffWorker worker) => worker != null && !worker.Fired && worker.Duty.InReserve;
 
         public int CountReserve()
         {
             var n = 0;
             foreach (var worker in workers)
             {
-                if (worker.InReserve) n++;
+                if (worker.Duty.InReserve) n++;
             }
             return n;
         }
@@ -515,7 +515,7 @@ namespace APC.Staff
             var n = 0;
             foreach (var worker in workers)
             {
-                if (worker.GetRoleForPart(part) == null) n++;
+                if (worker.Duty.GetRoleForPart(part) == null) n++;
             }
             return n;
         }
@@ -525,7 +525,7 @@ namespace APC.Staff
             var n = 0;
             foreach (var worker in workers)
             {
-                if (worker.GetRoleForPart(part) == role) n++;
+                if (worker.Duty.GetRoleForPart(part) == role) n++;
             }
             return n;
         }
@@ -561,15 +561,15 @@ namespace APC.Staff
             worker.Number = ++hireCount;
             worker.name = $"Staff_{worker.Number}";
             worker.Setup(role, stats, costume);
-            worker.PartShare = CurrentPartShare();
+            worker.Duty.PartShare = CurrentPartShare();
             var parts = partService;
             if (parts != null && parts.Part.CurrentValue > 0 && !parts.Tutorial) // 고용한 파트만 그 직무 (M26-2 → M37 파트별 직무). 대기(Idle)면 원래 보관함
             {
                 for (var p = 1; p <= PartService.PartsPerDay; p++)
-                    if (p != parts.Part.CurrentValue) worker.SetRoleForPart(p, null);
+                    if (p != parts.Part.CurrentValue) worker.Duty.SetRoleForPart(p, null);
             }
             workers.Add(worker);
-            if (worker.InReserve) worker.HideInReserve(); // 직무를 받을 때까지 화면에 없다 (2026-12-14)
+            if (worker.Duty.InReserve) worker.HideInReserve(); // 직무를 받을 때까지 화면에 없다 (2026-12-14)
             else FacilityPop.Play(worker.transform, database.Logistics.FacilityPopDuration);
             workersChanged.OnNext(Unit.Default);
             return worker;
@@ -579,18 +579,18 @@ namespace APC.Staff
         public bool Fire(StaffWorker worker)
         {
             if (worker == null || !CanFire(worker)) return false;
-            if (worker.UnpaidWage > 0) wallet.TrySpend(worker.UnpaidWage);
+            if (worker.Duty.UnpaidWage > 0) wallet.TrySpend(worker.Duty.UnpaidWage);
             worker.Fire(); // Remove가 명단에서 뺀다
             return true;
         }
 
         /// <summary>해고할 수 있다 = 밀린 일급을 낼 재화가 있다 (M50-12, 해고 버튼 회색).</summary>
         public bool CanFire(StaffWorker worker)
-            => worker != null && (worker.UnpaidWage <= 0 || wallet.Cash.CurrentValue >= worker.UnpaidWage);
+            => worker != null && (worker.Duty.UnpaidWage <= 0 || wallet.Cash.CurrentValue >= worker.Duty.UnpaidWage);
 
         /// <summary>오늘 알바비 = 일급 × (오늘 일했으면 1) (M50-3, 옛 M26-4: 파트 수 × 남은 시간 비율). 밀린 일급(`UnpaidWage`)은 따로.</summary>
         public int GetDayWage(StaffWorker worker)
-            => Mathf.CeilToInt(database.Staff.GetWage(worker.Stats.Total) * worker.DayShare - 0.001f);
+            => Mathf.CeilToInt(database.Staff.GetWage(worker.Stats.Total) * worker.Duty.DayShare - 0.001f);
 
         /// <summary>파트가 끝날 때 (PartService): 근무 중인 알바는 이 파트 몫을 오늘 근무에 더한다.</summary>
         public void CountPartWorked()
@@ -599,9 +599,9 @@ namespace APC.Staff
             {
                 if (!worker.OffDuty && worker.Role != StaffRole.Idle)
                 {
-                    worker.DayShare = 1f; // 일급 하루 1번 (M50-3, 옛: 파트 수 × 비율). 옛 연속 스트레스 퇴사(M44-6)는 삭제 (M50-7)
+                    worker.Duty.DayShare = 1f; // 일급 하루 1번 (M50-3, 옛: 파트 수 × 비율). 옛 연속 스트레스 퇴사(M44-6)는 삭제 (M50-7)
                 }
-                worker.PartShare = 1f;
+                worker.Duty.PartShare = 1f;
             }
         }
 
@@ -610,8 +610,8 @@ namespace APC.Staff
         {
             foreach (var worker in workers)
             {
-                worker.DayShare = 0f;
-                worker.StartsTomorrow = false; // 다음 날 그 칸으로 출근 (M50-3)
+                worker.Duty.DayShare = 0f;
+                worker.Duty.StartsTomorrow = false; // 다음 날 그 칸으로 출근 (M50-3)
             }
             workersChanged.OnNext(Unit.Default);
         }

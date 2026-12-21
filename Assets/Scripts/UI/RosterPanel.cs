@@ -240,7 +240,7 @@ namespace APC.UI
             if (staff == null || worker == null) return;
             if (role == StaffRole.Forklift) // 열쇠 칸에 놓기 = 열쇠 주기 (직무는 그대로, M50-13)
             {
-                if (!worker.HasKeyForPart(selectedPart)) staff.ToggleKey(worker, selectedPart);
+                if (!worker.Duty.HasKeyForPart(selectedPart)) staff.ToggleKey(worker, selectedPart);
                 Refresh();
                 return;
             }
@@ -295,7 +295,7 @@ namespace APC.UI
             if (worker == null) return;
             if (inspectOverlay != null && inspectOverlay.activeSelf) inspectOverlay.SetActive(false);
             pendingFire = worker;
-            var unpaid = worker.UnpaidWage > 0 ? $"\n밀린 일급 {worker.UnpaidWage:N0}원을 함께 내요" : ""; // M50-12
+            var unpaid = worker.Duty.UnpaidWage > 0 ? $"\n밀린 일급 {worker.Duty.UnpaidWage:N0}원을 함께 내요" : ""; // M50-12
             confirmLabel.text = $"{worker.DisplayName}을(를) 해고할까요?\n<size=75%>고용금은 돌려받지 않습니다{unpaid}</size>";
             confirm.SetActive(true);
         }
@@ -402,8 +402,8 @@ namespace APC.UI
                     chip.transform.SetAsLastSibling();
                 }
                 else if (activeColumn != null && (selectedRole == StaffRole.Forklift
-                             ? StaffWorker.CanHoldKey(w.GetRoleForPart(selectedPart)) // 열쇠 칸 = 그 파트 보관 · 상차 알바
-                             : w.GetRoleForPart(selectedPart) == selectedRole))
+                             ? StaffDuty.CanHoldKey(w.Duty.GetRoleForPart(selectedPart)) // 열쇠 칸 = 그 파트 보관 · 상차 알바
+                             : w.Duty.GetRoleForPart(selectedPart) == selectedRole))
                 {
                     var card = NextCard(ref roleWorkers, activeColumn);
                     card.SetDraggable(true);
@@ -485,7 +485,7 @@ namespace APC.UI
         {
             for (var p = 1; p <= Economy.PartService.PartsPerDay; p++)
             {
-                if (worker.GetRoleForPart(p) != null) return p;
+                if (worker.Duty.GetRoleForPart(p) != null) return p;
             }
             return selectedPart;
         }
@@ -501,7 +501,7 @@ namespace APC.UI
 
         RosterColumn ColumnFor(StaffWorker worker)
         {
-            var role = worker.GetRoleForPart(selectedPart);
+            var role = worker.Duty.GetRoleForPart(selectedPart);
             foreach (var column in columns)
             {
                 if (column == null) continue;

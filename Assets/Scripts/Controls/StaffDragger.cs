@@ -259,7 +259,7 @@ namespace APC.Controls
 
         /// <summary>주차 지게차 위에 놓으면 열쇠를 받을 수 있는가 (M38-3 → M50-1: 지금 보관 · 상차 알바이고 열쇠가 없고 빈 열쇠가 있을 때).</summary>
         bool CanBoardForklift(StaffWorker worker) =>
-            worker != null && StaffWorker.CanHoldKey(worker.Role) && !worker.HasKey && staffService.HasFreeForklift;
+            worker != null && StaffDuty.CanHoldKey(worker.Role) && !worker.HasKey && staffService.HasFreeForklift;
 
         static Sprite RingSprite()
         {

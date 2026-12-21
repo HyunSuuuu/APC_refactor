@@ -60,7 +60,7 @@ namespace APC.Debugging
             }
             yield return Drive(null, config.WarmupSeconds, false);
 
-            int requests0 = StaffWorker.PathRequests, noPath0 = StaffWorker.NoPathCount;
+            int requests0 = StaffMover.PathRequests, noPath0 = StaffMover.NoPathCount;
             BeginProfilerLog("실제 알바");
             recorder.BeginPhase($"실제 알바 {total}명", "실제 알바");
             var start = Time.realtimeSinceStartupAsDouble;
@@ -68,8 +68,8 @@ namespace APC.Debugging
             var stats = recorder.EndPhase();
             EndProfilerLog();
             stats.Seconds = Time.realtimeSinceStartupAsDouble - start;
-            stats.PathRequests = StaffWorker.PathRequests - requests0;
-            stats.PathFailures = StaffWorker.NoPathCount - noPath0;
+            stats.PathRequests = StaffMover.PathRequests - requests0;
+            stats.PathFailures = StaffMover.NoPathCount - noPath0;
             phases.Add(stats);
 
             var rate = stats.PathRequests / stats.Seconds;
