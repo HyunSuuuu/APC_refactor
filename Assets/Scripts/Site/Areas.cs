@@ -23,6 +23,7 @@ namespace APC.Site
         internal float CellSize => layout.CellSize;
         internal string IdOf(SiteModule module) => grid != null ? grid.IdOf(module) : null;
         internal ObjectZone ZoneOf(string id) => id != null && layout != null && layout.TryGetPlacement(id, out var p) ? p.zone : ObjectZone.Empty;
+        internal bool InsideWallsOf(string id) => id != null && layout != null && layout.TryGetPlacement(id, out var p) && p.insideWalls;
 
         /// <summary>모듈의 공간 (Site 안 · 모듈 재배치 화면용).</summary>
         public Area Of(SiteModule module)

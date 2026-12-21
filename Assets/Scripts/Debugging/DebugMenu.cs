@@ -507,7 +507,7 @@ namespace APC.Debugging
                 var def = gm.Database.Objects.Get(f[0]);
                 if (def == null) continue;
                 var yaw = def.mount == APC.Data.WallMount.Right ? 180f : def.mount == APC.Data.WallMount.Left ? 0f
-                    : Mathf.Abs(def.size.x * APC.Data.ObjectDefinition.Cell - w) < 0.01f ? 0f : 90f;
+                    : Mathf.Abs(def.body.x - w) < 0.01f ? 0f : 90f;
                 rows.Add((f[0], new Vector3(6f + x + w * 0.5f, 0f, 6f - y - d * 0.5f), yaw)); // 부지 왼쪽 위 = 월드 (6, 6)
                 want[f[0]] = (want.TryGetValue(f[0], out var n) ? n : 0) + 1;
             }

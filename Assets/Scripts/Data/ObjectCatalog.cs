@@ -26,6 +26,14 @@ namespace APC.Data
     /// <summary>기능 = 업무에 쓰임, 일반 = 꾸미기 (GDD 19b 오브젝트 배치).</summary>
     public enum ObjectKind { Function, Decor }
 
+    /// <summary>몸체 위를 걷는 법 (R4-2, 옛: 코드가 선반 · 분류대 · 벽 오브젝트를 골라 냄).</summary>
+    public enum BodyWalk
+    {
+        Block,     // 몸체 전체를 막음
+        Colliders, // 모델 충돌체만 막음 — 안쪽 통로 · 작업 자리를 걷는다 (ㄷ자 선반 M45-6, 분류 작업대 M54)
+        Over,      // 막지 않음 — 팔레트 · 작업 자리 위를 걷는다 (하차 · 상차 벽 오브젝트 M53-7)
+    }
+
     /// <summary>오브젝트 한 종류 (M31-1, GDD 19b). 칸 수 = 몸체만 — 작업 자리(상호작용 존, 사방)는 칸에 안 들어간다 (M32-3).</summary>
     [Serializable]
     public sealed class ObjectDefinition
@@ -36,7 +44,9 @@ namespace APC.Data
         [Tooltip("저장 · 보관함 키. 바꾸면 세이브가 깨진다")] public string id;
         public string displayName;
         public ObjectKind kind;
-        [Tooltip("몸체 0.5m 칸 수 (x = 가로, y = 앞뒤, 3 = 1.5m). 회전 0° 기준 — 프리팹 원점 = 몸체 가운데. 상호작용 존은 칸에 안 들어감 (M32-3)")] public Vector2Int size = new(2, 2);
+        [Tooltip("몸체 크기 (m, x = 가로 · y = 앞뒤). 회전 0° 기준 — 프리팹 원점 = 몸체 가운데. 상호작용 존은 안 들어감 (M32-3). 배치 칸(0.5m)은 여기서 뽑는다 (R4-2)")] public Vector2 body = Vector2.one;
+        [Tooltip("배치 간격 (m). 벨트가 붙는 하차 팔레트 · 분류 작업대 = 1 — 짝수 칸 축의 중심이 1m 격자에 (2026-12-16 사용자)"), Min(Cell)] public float snap = Cell;
+        [Tooltip("몸체 위를 걷는 법 (R4-2)")] public BodyWalk walk;
         [Tooltip("놓을 수 있는 구역. 꾸미기는 All")] public ObjectZone zones = ObjectZone.All;
         [Tooltip("외곽 벽에 붙여 놓음 (M53-7): 몸체 바깥 변 = 그쪽 바깥 벽, 회전 없음, 벽 문(WallDoor)이 벽을 비움")] public WallMount mount;
         [Tooltip("배치에서 뺄 수 없음 (옮기기 · 돌리기는 됨). 빠져 있으면 [적용] 불가")] public bool required;
@@ -52,6 +62,9 @@ namespace APC.Data
         [Tooltip("선반 색 = 받는 회사 (M30-1). 비우면 색 없음")] public CompanyDefinition company;
         [Tooltip("놓을 프리팹 (M31-2에서 채움)")] public GameObject prefab;
         public Sprite icon;
+
+        /// <summary>몸체가 차지하는 배치 칸 수 (색인 — 진짜 값은 body m).</summary>
+        public Vector2Int Cells => new(Mathf.Max(1, Mathf.RoundToInt(body.x / Cell)), Mathf.Max(1, Mathf.RoundToInt(body.y / Cell))); 
     }
 
     /// <summary>
@@ -82,7 +95,7 @@ namespace APC.Data
             {
                 if (string.IsNullOrEmpty(definition.id)) Debug.LogWarning($"[ObjectCatalog] id가 빈 오브젝트: {definition.displayName}", this);
                 else if (!seen.Add(definition.id)) Debug.LogWarning($"[ObjectCatalog] id 중복: {definition.id}", this);
-                if (definition.size.x < 1 || definition.size.y < 1) Debug.LogWarning($"[ObjectCatalog] {definition.id}: 크기 {definition.size}가 1칸보다 작음", this);
+                if (definition.body.x < ObjectDefinition.Cell || definition.body.y < ObjectDefinition.Cell) Debug.LogWarning($"[ObjectCatalog] {definition.id}: 크기 {definition.body}m가 한 칸(0.5m)보다 작음", this);
                 if (definition.kind == ObjectKind.Decor && definition.required) Debug.LogWarning($"[ObjectCatalog] {definition.id}: 꾸미기는 필수일 수 없음", this);
             }
         }

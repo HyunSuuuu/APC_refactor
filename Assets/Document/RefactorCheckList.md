@@ -22,6 +22,7 @@
 - **2026-12-18 (14)**: R2-5 4차 끝 — `GameManager.Instance` 삭제 · 다리 속성 닫음(아래 R2-5 메모). 남은 것: Find 33곳(에디터 · 디버그는 예외 목록), 그다음 R2-6 · R2 완료 확인. MCP 테스트 코드는 `GameManager.Instance` 대신 `FindFirstObjectByType<GameManager>()` · `DebugServices.Get<Wallet/LevelProgress/…>()`
 - **2026-12-18 (15)**: **R2-5 끝** — 5차 Find 13곳 주입, 남긴 Find는 예외 목록(R2-5 메모). 다음 = R2-6 MCP 디버그 통로, 그다음 R2 완료 확인(G1 ~ G6 — G1 · G3은 사람 손)
 - **2026-12-18 (16)**: **R2-6 끝** — MCP 팁을 `DebugServices.Get<T>()`로 고침(릴리즈에서 빼기는 R13으로). R2 6/6. 다음 = R2 완료 확인: G2 · G4 · G5 · G6은 MCP, **G1 · G3은 사람 손 테스트 필요** → 그다음 R3-1. 완료 확인 MCP 몫(G2 · G4 · G5 · G6) 끝 — R2 메모 아래 결과 줄
+- **2026-12-21 (22)**: **R4-2 끝** — 놓기 규칙 데이터화(`ObjectDefinition.body` m · `snap` · `walk`, `SiteLayout.insideWalls`, 아래 R4-2 메모). 다음 = R4-3 `IPlacementSpace` (옛 구조 남김 다시 고치기는 R4 뒤로)
 - **2026-12-18 (21)**: **R4-1 끝** — `Area`(월드 사각형 · 구역 데이터 · Content · 방 사각형) + `Areas`(위치 · id · 놓인 것으로 찾기). Site 밖에서 `SiteModule`을 아는 곳 = 배치 화면(`ModulePanel`) · 디버그 · 배치 데이터뿐. 다음 = **옛 구조 남김 다시 고치기**(R3-1 남김: 정적 상태 목록 3 · 타입 훑기 Find 7 · `FacilityPanel` 순서, R1-2 `StockBalancer` 주문 수량) → R4-2
 - **2026-12-18 (20)**: **R4-4 끝** — 놓인 오브젝트 세이브를 월드 좌표로(옛 세이브 변환, 아래 R4-4 메모). 다음 = R4-1 `Area`
 - **2026-12-18 (19)**: **R3-3 끝 · R3 3/3** — `StaffSeat` 기능 컴포넌트(아래 R3-3 메모). R3 완료 확인: G2 · G5 MCP 같음, G1 사람 손 = 아직. `SiteModule`을 묻는 코드는 Site 밖에 아직 15파일(모듈 화면 · 배치 · 세이브 — 목표, R4 이후). 다음 = R4
@@ -100,7 +101,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R1 테스트 · 순수 규칙 | 3 | 3 |
 | R2 VContainer 주입 ① | 6 | 6 |
 | R3 등록소 · 기능 컴포넌트 ② | 3 | 3 |
-| R4 공간 · 기능 분리 ③ | 4 | 2 |
+| R4 공간 · 기능 분리 ③ | 4 | 3 |
 | R5 asmdef 층 ⑥ | 2 | 0 |
 | R6 큰 클래스 분할 ④ | 4 | 0 |
 | R7 튜토리얼 데이터 ⑤ | 3 | 0 |
@@ -110,7 +111,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **17** |
+| **합계** | **49** | **18** |
 
 ---
 
@@ -203,7 +204,9 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
   - `Site/Area`(월드 `Bounds` m · `Zone` · `IsOpenFloor` · `IsRoom` · `TryRoomRect` · `Content` · `Owns` · `Inbound`/`Outbound`/`Yard`/`Floor`/`HasBay`) + 씬 서비스 `Site/Areas`(`At(위치)` · `Find(id)` · `Of(놓인 것)` · `Open` · `All`, 함수 등록 — 순환 검사 피함). **바뀜**: 구역 종류가 데이터(`SiteLayout.ModulePlacement.zone`, 옛: id 앞글자 shortcut) · 놓기 판정 도우미(`ModuleAt` · `ModuleRect` · `ZoneOf` · `RoomRect` …)를 `ObjectPlacer`에서 `Area`로 · `GameSave` · `StaffNav`의 `FindModule` 복사본 삭제 · `SiteModule`은 칸 크기 · 종류만(R3-2 속성은 `Area`로)
   - 옮긴 곳: `ObjectPlacer` 4파일 · `GameSave` · `StaffNav` · `ConveyorBelt.Touches(Area)` · `OutboundBay` · `SharedStorage` · `RoomSign` · `ForkliftYard.Close(Area)` · Site 안(`SiteWalls` · `SiteBackground` · `SiteExpansion`) · `ModulePanel`. 남은 `SiteModule`: `ModulePanel`(배치 화면) · `DebugMenu` · `SiteLayout` 데이터 · 에디터 도구. 이름 정리(`ExpansionPad` 등)는 안 함
   - Play: G2 328 · 9 · 52 같음 · 열린 공간 98 구역 = 옛 규칙 0 차이 · 주차장 16 = 옛 16 · 세이브 → 다시 열기 330 = 330 · 4배속 35초 에러 0
-- [ ] **R4-2 놓기 규칙 데이터화** — `ObjectDefinition`에 허용 구역 · 벽 붙기(왼쪽 · 오른쪽) · 몸체 크기(m). 코드 분기(하차는 왼쪽 벽 등)를 이 값 읽기로
+- [x] **R4-2 놓기 규칙 데이터화** — `ObjectDefinition`에 허용 구역 · 벽 붙기(왼쪽 · 오른쪽) · 몸체 크기(m). 코드 분기(하차는 왼쪽 벽 등)를 이 값 읽기로
+  - 허용 구역(`zones`) · 벽 붙기(`mount`)는 이미 데이터. **바뀜**: 몸체 `size`(0.5m 칸 수) → `body`(m, 칸 수는 `Cells` 색인) · 프리팹 훑기(`BeltAligned`) → `snap`(m) · `Shelf`/`SortColorCells`/벽 오브젝트 고르기 → `walk`(`BodyWalk`) · "구역 = Rest면 방 벽 안" → `SiteLayout.insideWalls`(`Area.InsideWalls`). 값은 옛 규칙 그대로 에셋에 채움(37종: snap 1 = Unload · SortStation, Colliders = 선반 4 · SortStation, Over = 하차 · 상차 5)
+  - Play: G2 328 · 9 · 52 같음 · 세이브 → 다시 열기 330 = 330 · 4배속 35초 에러 0
 - [ ] **R4-3 `IPlacementSpace`** — 겹침 · 놓기 검사를 인터페이스 하나로(구현 = 지금 0.5m 칸). `ObjectPlacer` · `BeltGate` · `ConveyorBelt` · `StaffWorker`가 칸 집합을 직접 묻지 않게
 - [x] **R4-4 좌표 점검** — 세이브 · 배치 · 튜토리얼 `HintRect`가 월드 좌표만 쓰는지 확인, 칸 번호를 저장하는 곳이 있으면 바꿈
   - 점검: 벨트 · 합류 지점 · 튜토리얼 `HintRect` = 월드. 모듈 자리 = 칸 번호(`ModuleDto.col · row`, 서버 스키마 생성 파일 — 그대로), 놓인 오브젝트 = 모듈 Content 기준 → **월드로 바꿈 (사용자 선택: 지금 바꾸기)**

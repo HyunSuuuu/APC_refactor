@@ -271,11 +271,12 @@ namespace APC.UI
             var blockers = new List<Rect>();
             foreach (var placed in placedObjects)
             {
-                if (Catalog.Get(placed.Id) is { mount: not WallMount.None }) continue; // 하차 · 상차 오브젝트는 옛 모듈처럼 팔레트 · 작업 자리 위를 걷는다 (M53-7)
+                var walk = Catalog.Get(placed.Id)?.walk ?? BodyWalk.Block;
+                if (walk == BodyWalk.Over) continue; // 하차 · 상차 오브젝트는 옛 모듈처럼 팔레트 · 작업 자리 위를 걷는다 (M53-7)
                 var body = BodyOf(placed);
-                // ㄷ자 선반 (M45-6): 몸체 8 × 8 안쪽(작업 자리)은 걸을 수 있다 — 모델 조각 충돌체만 막음.
-                // 분류 작업대(M54)도 같음: 10 × 10 안 통로 · 작업 자리는 걷고 분류대 모델만 막음 (몸체 전체로 막으면 제 작업 자리에 못 가 '동선을 막을 수 없어요')
-                if (placed.TryGetComponent<Shelf>(out _) || placed.TryGetComponent<SortColorCells>(out _))
+                // 충돌체만 (R4-2 데이터): ㄷ자 선반(M45-6) 8 × 8 안쪽 · 분류 작업대(M54) 10 × 10 안 통로 · 작업 자리는 걷고 모델 조각만 막음
+                // (몸체 전체로 막으면 제 작업 자리에 못 가 '동선을 막을 수 없어요')
+                if (walk == BodyWalk.Colliders)
                 {
                     foreach (var col in placed.GetComponentsInChildren<BoxCollider>())
                     {

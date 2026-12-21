@@ -16,7 +16,9 @@ MonoBehaviour:
   - id: ShelfBrown
     displayName: "\uBE68\uAC15 \uC120\uBC18 (\uC77C\uBC18)"
     kind: 0
-    size: {x: 6, y: 4}
+    body: {x: 3, y: 2}
+    snap: 0.5
+    walk: 1
     zones: 8
     mount: 0
     required: 0
@@ -35,7 +37,9 @@ MonoBehaviour:
   - id: ShelfGreen
     displayName: "\uCD08\uB85D \uC120\uBC18 (\uC74C\uC2DD)"
     kind: 0
-    size: {x: 6, y: 4}
+    body: {x: 3, y: 2}
+    snap: 0.5
+    walk: 1
     zones: 8
     mount: 0
     required: 0
@@ -54,7 +58,9 @@ MonoBehaviour:
   - id: ShelfBlue
     displayName: "\uD30C\uB791 \uC120\uBC18 (\uC804\uC790)"
     kind: 0
-    size: {x: 6, y: 4}
+    body: {x: 3, y: 2}
+    snap: 0.5
+    walk: 1
     zones: 8
     mount: 0
     required: 0
@@ -73,7 +79,9 @@ MonoBehaviour:
   - id: ShelfPurple
     displayName: "\uBCF4\uB77C \uC120\uBC18 (\uAC00\uAD6C)"
     kind: 0
-    size: {x: 6, y: 4}
+    body: {x: 3, y: 2}
+    snap: 0.5
+    walk: 1
     zones: 8
     mount: 0
     required: 0
@@ -92,7 +100,9 @@ MonoBehaviour:
   - id: BossComputer
     displayName: "\uCEF4\uD4E8\uD130"
     kind: 0
-    size: {x: 4, y: 6}
+    body: {x: 2, y: 3}
+    snap: 0.5
+    walk: 0
     zones: 16
     mount: 0
     required: 1
@@ -111,7 +121,9 @@ MonoBehaviour:
   - id: OfficeComputer
     displayName: "\uC13C\uD130 \uBAA8\uD615 \uD0C1\uC790"
     kind: 0
-    size: {x: 4, y: 6}
+    body: {x: 2, y: 3}
+    snap: 0.5
+    walk: 0
     zones: 16
     mount: 0
     required: 1
@@ -130,7 +142,9 @@ MonoBehaviour:
   - id: HrDesk
     displayName: "\uC778\uC0AC \uCC45\uC0C1"
     kind: 0
-    size: {x: 6, y: 6}
+    body: {x: 3, y: 3}
+    snap: 0.5
+    walk: 0
     zones: 16
     mount: 0
     required: 1
@@ -149,7 +163,9 @@ MonoBehaviour:
   - id: PiggyBank
     displayName: "\uB3FC\uC9C0 \uC800\uAE08\uD1B5"
     kind: 0
-    size: {x: 4, y: 4}
+    body: {x: 2, y: 2}
+    snap: 0.5
+    walk: 0
     zones: 16
     mount: 0
     required: 1
@@ -168,7 +184,9 @@ MonoBehaviour:
   - id: Sofa
     displayName: "\uD734\uAC8C\uC2E4 \uC758\uC790 (2\uC790\uB9AC)"
     kind: 0
-    size: {x: 6, y: 2}
+    body: {x: 3, y: 1}
+    snap: 0.5
+    walk: 0
     zones: 32
     mount: 0
     required: 0
@@ -187,7 +205,9 @@ MonoBehaviour:
   - id: Table
     displayName: "\uD14C\uC774\uBE14"
     kind: 0
-    size: {x: 4, y: 4}
+    body: {x: 2, y: 2}
+    snap: 0.5
+    walk: 0
     zones: 32
     mount: 0
     required: 0
@@ -206,7 +226,9 @@ MonoBehaviour:
   - id: VendingMachine
     displayName: "\uC790\uD310\uAE30"
     kind: 0
-    size: {x: 4, y: 2}
+    body: {x: 2, y: 1}
+    snap: 0.5
+    walk: 0
     zones: 32
     mount: 0
     required: 0
@@ -225,7 +247,9 @@ MonoBehaviour:
   - id: SnackBasket
     displayName: "\uAC04\uC2DD \uBC14\uAD6C\uB2C8"
     kind: 1
-    size: {x: 6, y: 4}
+    body: {x: 3, y: 2}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -244,7 +268,9 @@ MonoBehaviour:
   - id: TrashBin
     displayName: "\uC4F0\uB808\uAE30\uD1B5"
     kind: 0
-    size: {x: 2, y: 2}
+    body: {x: 1, y: 1}
+    snap: 0.5
+    walk: 0
     zones: 32
     mount: 0
     required: 0
@@ -263,7 +289,9 @@ MonoBehaviour:
   - id: DecorSofa
     displayName: "\uC18C\uD30C"
     kind: 1
-    size: {x: 6, y: 4}
+    body: {x: 3, y: 2}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -282,7 +310,9 @@ MonoBehaviour:
   - id: DecorSofaTable
     displayName: "\uC18C\uD30C \uD0C1\uC790"
     kind: 1
-    size: {x: 4, y: 2}
+    body: {x: 2, y: 1}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -301,7 +331,9 @@ MonoBehaviour:
   - id: DecorWaterPurifier
     displayName: "\uC815\uC218\uAE30"
     kind: 1
-    size: {x: 2, y: 2}
+    body: {x: 1, y: 1}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -320,7 +352,9 @@ MonoBehaviour:
   - id: DecorTrashBin
     displayName: "\uC4F0\uB808\uAE30\uD1B5 (\uAFB8\uBBF8\uAE30)"
     kind: 1
-    size: {x: 2, y: 2}
+    body: {x: 1, y: 1}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -339,7 +373,9 @@ MonoBehaviour:
   - id: DecorVending
     displayName: "\uC790\uD310\uAE30 (\uAFB8\uBBF8\uAE30)"
     kind: 1
-    size: {x: 2, y: 2}
+    body: {x: 1, y: 1}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -358,7 +394,9 @@ MonoBehaviour:
   - id: DecorOfficeShelfBox
     displayName: "\uC0AC\uBB34\uC2E4 \uCC45\uC7A5 (\uC0C1\uC790)"
     kind: 1
-    size: {x: 2, y: 2}
+    body: {x: 1, y: 1}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -377,7 +415,9 @@ MonoBehaviour:
   - id: DecorOfficeShelfDocs
     displayName: "\uC0AC\uBB34\uC2E4 \uCC45\uC7A5 (\uC11C\uB958)"
     kind: 1
-    size: {x: 2, y: 2}
+    body: {x: 1, y: 1}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -396,7 +436,9 @@ MonoBehaviour:
   - id: DecorPlantPot
     displayName: "\uD654\uBD84"
     kind: 1
-    size: {x: 2, y: 2}
+    body: {x: 1, y: 1}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -415,7 +457,9 @@ MonoBehaviour:
   - id: DecorTulip
     displayName: "\uD2A4\uB9BD"
     kind: 1
-    size: {x: 2, y: 2}
+    body: {x: 1, y: 1}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -434,7 +478,9 @@ MonoBehaviour:
   - id: DecorTreeSmall
     displayName: "\uC791\uC740 \uB098\uBB34"
     kind: 1
-    size: {x: 4, y: 4}
+    body: {x: 2, y: 2}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -453,7 +499,9 @@ MonoBehaviour:
   - id: DecorTreeLarge
     displayName: "\uD070 \uB098\uBB34"
     kind: 1
-    size: {x: 4, y: 4}
+    body: {x: 2, y: 2}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -472,7 +520,9 @@ MonoBehaviour:
   - id: DecorPalmTree
     displayName: "\uC57C\uC790\uC218"
     kind: 1
-    size: {x: 6, y: 6}
+    body: {x: 3, y: 3}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -491,7 +541,9 @@ MonoBehaviour:
   - id: DecorHandPallet
     displayName: "\uD578\uB4DC \uD30C\uB81B\uD2B8 \uD2B8\uB7ED"
     kind: 1
-    size: {x: 2, y: 4}
+    body: {x: 1, y: 2}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -510,7 +562,9 @@ MonoBehaviour:
   - id: DecorRolltainer
     displayName: "\uB864\uD14C\uC774\uB108"
     kind: 1
-    size: {x: 2, y: 4}
+    body: {x: 1, y: 2}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -529,7 +583,9 @@ MonoBehaviour:
   - id: DecorWagon
     displayName: "\uC65C\uAC74"
     kind: 1
-    size: {x: 4, y: 2}
+    body: {x: 2, y: 1}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -548,7 +604,9 @@ MonoBehaviour:
   - id: DecorPalletBlue
     displayName: "\uBE48 \uD314\uB808\uD2B8 (\uD30C\uB791)"
     kind: 1
-    size: {x: 4, y: 4}
+    body: {x: 2, y: 2}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -567,7 +625,9 @@ MonoBehaviour:
   - id: DecorPalletPurple
     displayName: "\uBE48 \uD314\uB808\uD2B8 (\uBCF4\uB77C)"
     kind: 1
-    size: {x: 4, y: 4}
+    body: {x: 2, y: 2}
+    snap: 0.5
+    walk: 0
     zones: -1
     mount: 0
     required: 0
@@ -586,7 +646,9 @@ MonoBehaviour:
   - id: Forklift
     displayName: "\uC9C0\uAC8C\uCC28"
     kind: 0
-    size: {x: 4, y: 6}
+    body: {x: 2, y: 3}
+    snap: 0.5
+    walk: 0
     zones: 64
     mount: 0
     required: 0
@@ -605,7 +667,9 @@ MonoBehaviour:
   - id: Unload
     displayName: "\uD558\uCC28"
     kind: 0
-    size: {x: 8, y: 12}
+    body: {x: 4, y: 6}
+    snap: 1
+    walk: 2
     zones: 128
     mount: 1
     required: 0
@@ -624,7 +688,9 @@ MonoBehaviour:
   - id: LoadBrown
     displayName: "\uC0C1\uCC28 \uBE68\uAC15"
     kind: 0
-    size: {x: 8, y: 12}
+    body: {x: 4, y: 6}
+    snap: 0.5
+    walk: 2
     zones: 128
     mount: 2
     required: 0
@@ -643,7 +709,9 @@ MonoBehaviour:
   - id: LoadGreen
     displayName: "\uC0C1\uCC28 \uCD08\uB85D"
     kind: 0
-    size: {x: 8, y: 12}
+    body: {x: 4, y: 6}
+    snap: 0.5
+    walk: 2
     zones: 128
     mount: 2
     required: 0
@@ -662,7 +730,9 @@ MonoBehaviour:
   - id: LoadBlue
     displayName: "\uC0C1\uCC28 \uD30C\uB791"
     kind: 0
-    size: {x: 8, y: 12}
+    body: {x: 4, y: 6}
+    snap: 0.5
+    walk: 2
     zones: 128
     mount: 2
     required: 0
@@ -681,7 +751,9 @@ MonoBehaviour:
   - id: LoadPurple
     displayName: "\uC0C1\uCC28 \uBCF4\uB77C"
     kind: 0
-    size: {x: 8, y: 12}
+    body: {x: 4, y: 6}
+    snap: 0.5
+    walk: 2
     zones: 128
     mount: 2
     required: 0
@@ -700,7 +772,9 @@ MonoBehaviour:
   - id: SortStation
     displayName: "\uBD84\uB958 \uC791\uC5C5\uB300"
     kind: 0
-    size: {x: 20, y: 20}
+    body: {x: 10, y: 10}
+    snap: 1
+    walk: 1
     zones: 128
     mount: 0
     required: 0

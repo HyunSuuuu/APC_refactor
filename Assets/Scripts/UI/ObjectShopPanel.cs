@@ -545,7 +545,7 @@ namespace APC.UI
                 ConfigureAutoSize(nameTxt, 18f, 30f, true);
 
                 var infoTxt = card.Find("Info").GetComponent<TMP_Text>();
-                infoTxt.text = $"{definition.size.x * ObjectDefinition.Cell:0.#}×{definition.size.y * ObjectDefinition.Cell:0.#}m · {group.Title}"; // 몸체 크기 (M32-3)
+                infoTxt.text = $"{definition.body.x:0.#}×{definition.body.y:0.#}m · {group.Title}"; // 몸체 크기 (M32-3)
                 ConfigureAutoSize(infoTxt, 15f, 22f, true);
 
                 var ownedTxt = card.Find("Owned").GetComponent<TMP_Text>();

@@ -30,6 +30,7 @@ namespace APC.Data
             [Tooltip("화면에 보이는 이름 — 괄호 앞까지만 씀 (예: \"선반 구역 B (…)\" → 선반 구역 B). 비우면 id")] public string content;
             [Min(0), Tooltip("빈 공간 칸: 이 장이 되면 열린다 (M28-1). 0 · 1 = 처음부터 (isStartArea와 같이 씀)")] public int stage;
             [Tooltip("구역 종류 — 어떤 오브젝트를 놓을 수 있나 (R4-1, 옛: id 앞글자). 빈 바닥 모듈은 무시")] public ObjectZone zone;
+            [Tooltip("방 벽 안쪽에만 놓음 — 모듈보다 방이 작은 휴게실 (2026-12-12 사용자, R4-2 옛: 구역 = Rest)")] public bool insideWalls;
 
             /// <summary>다른 배치와 같이 해금되는 배치인가.</summary>
             public bool IsLinked => !string.IsNullOrEmpty(unlockWith);

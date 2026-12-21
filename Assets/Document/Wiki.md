@@ -749,7 +749,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 | [StampConfig](../Scripts/Data/StampConfig.cs) | `StampConfig` | 계약 PC **도장 연출**: 누르기 배율 · 시간, 카드 위 머무는 시간, 복귀 시간 · 이징, 자국 · 필터, 흔들림 · 사유 시간, 계약 후 팝업 닫힘 지연. **`GameDatabase`가 아니라** Build Site가 `Stamp` · `StampCard` · `ContractPopup`에 직접 연결 (없으면 만들고, 연결이 비면 기본값 `OrDefault`) |
 
-| [ObjectCatalog](../Scripts/Data/ObjectCatalog.cs) | `ObjectCatalog` | 오브젝트 목록 (M31-1, 2026-11-30): `ObjectDefinition` = id · 이름 · `ObjectKind`(기능/꾸미기) · 칸 수(**몸체만**, 프리팹 원점 = 몸체 가운데 — M32-3에서 `workRows` 삭제, 작업 자리 = 프리팹 상호작용 존) · `ObjectZone` 플래그(놓을 구역) · 필수 · 가격 · 해금 레벨 · 최대 개수 · 상자 수 · 선반 색 회사 · 프리팹(M31-2에서 채움) · 아이콘. `Get(id)`, `OnValidate`가 id 중복 · 크기 오류를 경고. `GameDatabase.Objects`. 지금 33종 — 기능 16(선반 4색 · 분류 팔레트 4색 · 스캔 작업대 · 방 컴퓨터 3 · 저금통 · 휴게실 3) + 꾸미기 17(사무실 7 · 식물 5 · 물류 소품 5 `Objects/Decor_*`, 모델 = Prop fbx + `M_Prop`, 모델 가운데를 뿌리에 맞추고 BoxCollider), 수치 `임시` |
+| [ObjectCatalog](../Scripts/Data/ObjectCatalog.cs) | `ObjectCatalog` | 오브젝트 목록 (M31-1, 2026-11-30): `ObjectDefinition` = id · 이름 · `ObjectKind`(기능/꾸미기) · 칸 수(**몸체만**, 프리팹 원점 = 몸체 가운데 — M32-3에서 `workRows` 삭제, 작업 자리 = 프리팹 상호작용 존) · `ObjectZone` 플래그(놓을 구역) · 필수 · 가격 · 해금 레벨 · 최대 개수 · 상자 수 · 선반 색 회사 · 프리팹(M31-2에서 채움) · 아이콘. `Get(id)`, `OnValidate`가 id 중복 · 크기 오류를 경고. `GameDatabase.Objects`. **R4-2 (2026-12-18)**: 몸체 = `body`(m, 옛 0.5m 칸 수 `size` 삭제 — 칸 수는 `Cells`가 뽑는 색인) · `snap`(배치 간격 m, 하차 · 분류 작업대 1) · `walk`(`BodyWalk` 막음 / 충돌체만(선반 · 분류 작업대) / 위로(하차 · 상차)) — `ObjectPlacer`가 종류를 직접 고르지 않고 이 값을 읽는다. 지금 33종 — 기능 16(선반 4색 · 분류 팔레트 4색 · 스캔 작업대 · 방 컴퓨터 3 · 저금통 · 휴게실 3) + 꾸미기 17(사무실 7 · 식물 5 · 물류 소품 5 `Objects/Decor_*`, 모델 = Prop fbx + `M_Prop`, 모델 가운데를 뿌리에 맞추고 BoxCollider), 수치 `임시` |
 | [PlacementCameraConfig](../Scripts/Data/PlacementCameraConfig.cs) | `PlacementCameraConfig` | 배치 화면 카메라 (M31-1): 각도 60° · 거리 18(10~30) · 줌 · 끌기 감도 · 옮겨 가는 시간 · 시야각. `Pose(focus, distance)`로 자리 · 회전. `GameDatabase.PlacementCamera`(비면 기본값 `OrDefault`). `startModules`(2026-12-13, 2 `임시`) = 오브젝트 배치를 열 때 가까운 구역 가운데로 모듈 N칸 넓이를 담게 줌아웃(`ObjectPlacer.ZoneBounds`) |
 | [NavGridConfig](../Scripts/Data/NavGridConfig.cs) | `NavGridConfig` | A* 격자 (2026-11-24): 칸 0.5m · 장애물 키우기 0.5 · 타일 2m · 장애물 높이 띠 0.3~2.0 · 붙이기 반경 2m · 프레임당 길찾기 20. `GameDatabase.NavGrid`(비면 기본값 `OrDefault`, 2026-11-25 A* 토글) · 측정 도구는 에셋 경로로 |
 
@@ -762,6 +762,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 #### SiteLayout (자세히)
 
 - **역할**: 부지의 설계도. 모듈 하나마다 `ModulePlacement`가 있다.
+- **`insideWalls` (R4-2)**: 방 벽 안쪽에만 놓음(옛: 구역 = Rest 코드 분기) — 지금 켠 배치 없음
 - **`zone` (R4-1, 2026-12-18)**: 그 배치의 구역 종류(`ObjectZone`) — 어떤 오브젝트를 놓을 수 있나. 옛 id 앞글자 규칙(In · Out · Scan · Store · Office/Boss/Hr · Rest · Forklift, 나머지 Empty)으로 세 에셋을 채움. 빈 바닥 모듈은 무시
 - **오른쪽 · 아래로 넓어짐 (M52-4, 2026-12-15 사용자)**: 맨 위 행 = 3 × 1 사무실. 에셋의 0행 → **4행**, −1행 → **5행**(id `Empty_R4C*` · `Empty_R5C*`가 다시 이름과 맞음). 아래 줄은 옛 기록.
 - ~~**위 · 오른쪽으로 넓어짐 (2026-12-11, 사용자)**~~: 3 · 5장 빈 칸(`Empty_R4C*` · `Empty_R5C*`, id는 옛 이름 그대로)과 그 줄 기본 자리 모듈이 4 → **0행**, 5 → **−1행**. 칸 범위는 `StageBounds(장)` = 장 1 ~ n 배치 칸을 감싼 `RectInt` — `Stage.size`(1행부터 셈)로 범위를 구하지 않는다.
@@ -2166,7 +2167,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 [Site/Area.cs](../Scripts/Site/Area.cs) · [Site/Areas.cs](../Scripts/Site/Areas.cs)
 
 - **역할**: 공간 하나(`Area`)와 공간 찾기 씬 서비스(`Areas`, R4-1). 놓기 · 세이브 · 벨트 · 알바는 `SiteModule` 대신 이것만 본다. 지금 공간을 만드는 색인은 모듈 칸 — 자유 배치가 오면 `Areas`의 색인만 바꾼다
-- **동작**: `Area` = 월드 `Bounds`(m) · `Zone`(`SiteLayout.ModulePlacement.zone`, 빈 바닥은 Empty) · `IsOpenFloor` · `IsRoom` · `TryRoomRect`(방 안쪽, 옛 `ObjectPlacer.RoomRect`) · `Content` · `Owns(c)` · 안의 기능 `Inbound`/`Outbound`/`Yard`/`Floor`/`HasBay`(매번 `GetComponentInChildren(true)` — 칸은 놓는 오브젝트라 캐시 안 함). 위치 · 회전은 그때그때 읽는다. `Areas` = `At(위치)` · `Find(id)`(잠긴 건 null, 꺼진 건 포함) · `Of(놓인 것 / 모듈)` · `Open` · `All`
+- **동작**: `Area` = 월드 `Bounds`(m) · `Zone`(`SiteLayout.ModulePlacement.zone`, 빈 바닥은 Empty) · `IsOpenFloor` · `IsRoom` · `InsideWalls`(R4-2) · `TryRoomRect`(방 안쪽, 옛 `ObjectPlacer.RoomRect`) · `Content` · `Owns(c)` · 안의 기능 `Inbound`/`Outbound`/`Yard`/`Floor`/`HasBay`(매번 `GetComponentInChildren(true)` — 칸은 놓는 오브젝트라 캐시 안 함). 위치 · 회전은 그때그때 읽는다. `Areas` = `At(위치)` · `Find(id)`(잠긴 건 null, 꺼진 건 포함) · `Of(놓인 것 / 모듈)` · `Open` · `All`
 - **연결**: `GameLifetimeScope`에 함수 등록(`SiteGrid` → `SiteExpansion` → `Areas` 순환 검사를 피함). 쓰는 곳 `ObjectPlacer` · `GameSave` · `StaffNav` · `ConveyorBelt.Touches` · `OutboundBay` · `SharedStorage` · `RoomSign` · `ForkliftYard.Close` · `SiteWalls` · `SiteBackground` · `SiteExpansion` · `ModulePanel`
 - **주의**: 새 배치(`SiteLayout`)를 넣으면 `zone`을 꼭 고른다 — 비워 두면 None이라 아무것도 못 놓는다
 

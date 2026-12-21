@@ -418,37 +418,24 @@ namespace APC.UI
         {
             if (definition == null) return Vector2Int.one;
             var quarter = Mathf.RoundToInt(yaw / 90f) & 1;
-            return quarter == 1 ? new Vector2Int(definition.size.y, definition.size.x) : definition.size;
+            var cells = definition.Cells;
+            return quarter == 1 ? new Vector2Int(cells.y, cells.x) : cells;
         }
 
         /// <summary>차지 칸 가운데를 배치 칸(ObjectDefinition.Cell)에 맞춘다 (홀수 칸 = 칸 가운데, 짝수 칸 = 칸 경계).</summary>
         Vector3 Snap(ObjectDefinition definition, Vector3 p, Vector2Int size)
         {
             var snapped = Snap(p, size);
-            if (!BeltAligned(definition)) return snapped;
-            // 벨트가 붙는 것(하차 팔레트 · 분류 작업대)은 짝수 칸 축의 중심을 1m 격자에 — 출구 3개 · 보관함 가운데 축이 같은 격자에 맞는다 (2026-12-16 사용자)
-            if ((size.x & 1) == 0) snapped.x = Mathf.Round(p.x);
-            if ((size.y & 1) == 0) snapped.z = Mathf.Round(p.z);
+            var step = Step(definition);
+            if (step <= ObjectDefinition.Cell) return snapped;
+            // 배치 간격이 칸보다 큰 것(하차 팔레트 · 분류 작업대 = 1m)은 짝수 칸 축의 중심을 그 격자에 — 출구 3개 · 보관함 가운데 축이 같은 격자에 맞는다 (2026-12-16 사용자)
+            if ((size.x & 1) == 0) snapped.x = Mathf.Round(p.x / step) * step;
+            if ((size.y & 1) == 0) snapped.z = Mathf.Round(p.z / step) * step;
             return snapped;
         }
 
-        static readonly Dictionary<ObjectDefinition, bool> beltAligned = new();
-
-        /// <summary>하차 팔레트(Pallet 보관함) · 분류 작업대(작업대 있는 보관함)가 있는 오브젝트.</summary>
-        bool BeltAligned(ObjectDefinition definition)
-        {
-            if (definition == null || definition.prefab == null) return false;
-            if (beltAligned.TryGetValue(definition, out var aligned)) return aligned;
-            foreach (var storage in definition.prefab.GetComponentsInChildren<SharedStorage>(true))
-            {
-                if (storage.Kind == StorageKind.Pallet || storage.Bench != null) aligned = true;
-            }
-            beltAligned[definition] = aligned;
-            return aligned;
-        }
-
-        /// <summary>둘레를 찾아볼 걸음: 벨트가 붙는 것은 1m (Snap과 같은 격자).</summary>
-        float Step(ObjectDefinition definition) => BeltAligned(definition) ? 1f : ObjectDefinition.Cell;
+        /// <summary>둘레를 찾아볼 걸음 = 배치 간격 (Snap과 같은 격자, R4-2 데이터).</summary>
+        float Step(ObjectDefinition definition) => definition != null ? definition.snap : ObjectDefinition.Cell;
 
         Vector3 Snap(Vector3 p, Vector2Int size)
         {
@@ -463,8 +450,8 @@ namespace APC.UI
         /// </summary>
         Rect Body(ObjectDefinition definition, Vector3 center, float yaw)
         {
-            var hx = (definition != null ? definition.size.x : 1) * 0.5f * ObjectDefinition.Cell;
-            var hz = (definition != null ? definition.size.y : 1) * 0.5f * ObjectDefinition.Cell;
+            var hx = (definition != null ? definition.body.x : ObjectDefinition.Cell) * 0.5f;
+            var hz = (definition != null ? definition.body.y : ObjectDefinition.Cell) * 0.5f;
             var rotation = Quaternion.Euler(0f, yaw, 0f);
             var a = center + rotation * new Vector3(-hx, 0f, -hz);
             var b = center + rotation * new Vector3(hx, 0f, hz);
@@ -552,7 +539,7 @@ namespace APC.UI
             var anywhere = module.IsOpenFloor;
             if (definition != null && !anywhere && (definition.zones & module.Zone) == 0) { why = $"{definition.displayName}은(는) 이 구역에 놓을 수 없어요"; return false; }
             // 휴게실은 모듈보다 방(벽)이 작다 — 벽 밖 띠(문 앞 등)에 놓이지 않게 방 안쪽만 (2026-12-12 사용자)
-            if (module.Zone == ObjectZone.Rest && module.TryRoomRect(out var room)
+            if (module.InsideWalls && module.TryRoomRect(out var room)
                 && (rect.xMin < room.xMin - 0.01f || rect.xMax > room.xMax + 0.01f || rect.yMin < room.yMin - 0.01f || rect.yMax > room.yMax + 0.01f))
             {
                 why = "휴게실 벽 안에 놓으세요";

@@ -39,6 +39,8 @@ namespace APC.Site
         public bool IsOpenFloor => module.Kind == SiteModule.ModuleKind.Empty;
         /// <summary>구역 종류 (데이터: SiteLayout.zone, 옛: id 앞글자). 빈 바닥 = Empty.</summary>
         public ObjectZone Zone => IsOpenFloor ? ObjectZone.Empty : owner.ZoneOf(Id);
+        /// <summary>놓는 것은 방 벽 안쪽에만 (데이터: SiteLayout.insideWalls, R4-2).</summary>
+        public bool InsideWalls => !IsOpenFloor && owner.InsideWallsOf(Id);
         /// <summary>벽으로 둘러싼 방 (사무실 · 휴게실).</summary>
         public bool IsRoom => module.transform.Find("Walls/OfficeWall_side_N") != null;
 

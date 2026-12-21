@@ -1417,7 +1417,7 @@ namespace APC.UI
                     if (d == wall) continue;
                     var horizontal = d.x != 0f;
                     var along = horizontal ? Vector3.forward : Vector3.right;
-                    // 면마다 가운데 + 양옆 3개, 변 가운데 기준 대칭 (2026-12-16 사용자) — 하차 · 분류 작업대는 중심이 1m 격자 위(ObjectPlacer.BeltAligned)라 보관함 가운데 축과 맞는다
+                    // 면마다 가운데 + 양옆 3개, 변 가운데 기준 대칭 (2026-12-16 사용자) — 하차 · 분류 작업대는 중심이 1m 격자 위(ObjectDefinition.snap = 1)라 보관함 가운데 축과 맞는다
                     foreach (var offset in Lanes)
                     {
                         var lane = c + along * offset; // 칸 중심에 다시 맞추면 0.5m 치우친다
