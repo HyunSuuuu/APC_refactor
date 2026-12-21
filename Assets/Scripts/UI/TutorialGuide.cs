@@ -272,7 +272,6 @@ namespace APC.UI
             var grid = siteGrid;
             if (grid != null && !grid.IsUnlocked(BossId)) grid.Unlock(BossId); // 디버그로 멈춰도 사장실은 있게
             ShowGlow(null);
-            ModulePanel.ClearDragHint();
             ObjectPlacer.HintId = null;
             ObjectPlacer.HintRect = null;
             if (contractPopup != null) contractPopup.SetTutorialTab(null);

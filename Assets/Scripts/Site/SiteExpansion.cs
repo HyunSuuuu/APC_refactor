@@ -79,17 +79,6 @@ namespace APC.Site
         /// <summary>샀는가 (보관함에 있거나 이미 놓음).</summary>
         public bool Owns(string id) => owned.Contains(id) || grid.IsUnlocked(id);
 
-        /// <summary>보관함 = 샀지만 아직 안 놓은 구역 id (산 순서).</summary>
-        public List<string> Inventory()
-        {
-            var list = new List<string>();
-            foreach (var placement in Catalog)
-            {
-                if (owned.Contains(placement.id) && !grid.IsUnlocked(placement.id)) list.Add(placement.id);
-            }
-            return list;
-        }
-
         [SerializeField, Tooltip("새 게임에 산 것으로 보관함에 드는 구역 (M46-3 무료 시작 세트 — 플레이어가 [배치]에서 놓음). M53부터 비어 있음")] string[] startOwned = { };
 
         /// <summary>가진 지게차 대수 = 놓인 지게차 오브젝트 수 (M53-4). 옛 [구역] 탭 구역 · 지게차 사기(`Buy` · `BuyForklift`)는 M55-1에서 삭제.</summary>
@@ -111,19 +100,6 @@ namespace APC.Site
             if (pad != null) pad.RestorePaid(padPaid);
             shopChanged.OnNext(Unit.Default);
         }
-
-        /// <summary>보관함 구역을 지었다 (배치 [적용] 뒤 SiteGrid.Place가 성공하면).</summary>
-        public void NotifyPlaced() => shopChanged.OnNext(Unit.Default);
-
-        /// <summary>보관함 회수 시 소유 목록에 id가 포함되도록 보장한다.</summary>
-        public void EnsureOwned(string id)
-        {
-            if (string.IsNullOrEmpty(id)) return;
-            if (owned.Add(id)) shopChanged.OnNext(Unit.Default);
-        }
-
-        /// <summary>구역 소유 · 보관함 변경을 알린다.</summary>
-        public void NotifyShopChanged() => shopChanged.OnNext(Unit.Default);
 
         void Awake()
         {

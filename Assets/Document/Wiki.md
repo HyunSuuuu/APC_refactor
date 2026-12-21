@@ -472,7 +472,7 @@ SiteUnlocker : 울타리를 다음 구역으로 옮김
 
 
 
-모듈 재배치 (GDD 4.4): 계약 PC `모듈` 탭(ModulePanel) 미니맵에서 끌어 놓기 · 칸 누르고 [회전] → [적용] (적용 안 하고 닫으면 확인창 → 버림)
+모듈 재배치 (GDD 4.4): ~~계약 PC `모듈` 탭(ModulePanel) 미니맵~~ R6-4 삭제 — 지금 부르는 곳은 장 확장(`SiteExpansion`) · [최종 형태]뿐
 
 SiteGrid.ApplyArrangement(칸 + yaw) → 모듈 통째로 이동 · 회전(선반 · 상자 · 작업 지점 · 주차 트럭 함께) → OnMoved
 
@@ -2980,60 +2980,16 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 
-#### ModulePanel
+#### TapHint
 
-- **3 × 1 사무실 칸 이름 (2026-12-15 사용자)**: `OfficeRoomName` — 가로 3칸 모듈은 왼쪽 칸부터 `사장실` · `사무실` · `인사 담당실`(옛: 세 칸 모두 `사무실 3 × 1`). SiteLayout `BossRoom` 설명도 `사장실 · 사무실 · 인사 담당실 (3 × 1, 고정)`.
-- **2026-12-11**: 칸 지도 = `SiteRect`(`StageBounds(마지막 장)`, 행 −1 ~ 3) — 옛 `SiteSize` · `Rows` 대신 `MinRow` · `MaxRow`.
-- **오브젝트 버튼 손짓 (2026-12-14)**: 끌기 손짓이 없고 `ObjectPlacer.HintId`가 아직 안 놓였으면 [오브젝트 배치]를 가리킴(`PlaceButton`).
-- **끌기 손짓 (2026-12-11)**: [UI/ModulePanel.Hint.cs](../Scripts/UI/ModulePanel.Hint.cs) — 정적 `SetDragHint(id, 칸)` · `ClearDragHint`. **강조 끄기 (2026-12-13 사용자)**: `Step.NoSpotlight` = 줌인 강조 없이 화살표 · 배너만 — 상차 'N개를 채우면 트럭이 떠나요'(1개 싣자마자 선반 줌인으로 흐름이 끊김). **바뀜 (2026-12-13)**: 목표 여러 개 — `AddDragHint`로 이어 붙이면 보관함에 남은 첫 목표부터 가리키고, 다 놓으면 [적용]. 튜토리얼 `PlaceStep(문구, params id)`가 하차 · 보관 · 상차(`In1` · `Store1` · `Out1`)를 한 단계로(모두 지어져야 끝) → 다음 단계 선반. 켜진 패널의 `LateUpdate`가 주황 삼각형(`GuideArrow.CreateTriangle`)을 보관함 그 모듈 → 도면 칸으로 1.4초마다 미끄러뜨림, 보관함에 없고 바뀐 게 있으면 [배치 적용] 위에서 콕콕. `OnEnable`이 `SyncShopInventory` — [구역] 탭에서 사고 [배치] 탭으로 오면 보관함이 비어 보이던 것 고침.
-- **M46-2 (2026-12-11, 레벨디자인 엑셀)**: `Fits` — 하차는 트럭 쪽이 **오른쪽(회전 180)**, 상차는 **왼쪽(회전 0)** 바깥일 때만(옛: 어느 쪽이든 바깥). 안내 글자도 같이.
-- **지게차 구역 치우기 (2026-12-10, 사용자)**: 보관함으로 치우는 배치에 지게차 구역이 있으면 `DeferForForklifts` — `StaffService.ReturnAllKeys` + `ForkliftYard.Close` 뒤, 탄 지게차가 0대가 되면 이번 배치를 통째로 적용(탄 알바가 없으면 바로). 기다리는 동안 [적용]을 다시 누르면 `지게차를 구역에 세우는 중이에요`. 기다리는 중 게임을 끄면 그 배치는 저장 안 됨(`shortcut`).
-- **M36-2 D2 (2026-12-02)**: 사무실 방(`ContractPC`가 있는 모듈) 문 규칙 — `Fits`(하차 · 상차 = 트럭 쪽 바깥, 사무실 = 문 앞 칸 `DoorSide`가 열린 칸 — 2026-12-12 "다른 사무실 아님" 삭제)를 [회전] · `TryFitPlacing` · `TryFitInbound`가 같이 씀. `BlockedDoor`가 [배치 적용] 전에 바뀐 방 · 바뀐 문 앞 칸만 다시 검사. 도면 문 쪽 하늘색 막대(`DoorBarColor`). ~~이어서 `EnclosedCell`(BFS) 갇힌 칸 검사~~ → **삭제** (2026-12-12 사용자 — 방 둘레 복도로 방 칸도 지나감). `IsRoomAt` · `roomAfterDrop`(Drop 맞바꿈 뒤 방 판정)도 같이 삭제. `SiteGrid.FixRoomDoors`도 닫힌 칸만 막힘으로 봄.
-- **M33-3 (2026-12-01)**: 보관 구역 칸 색 = `storageColor` 하나(갈색 `8C5C33`) — 옛 `StoreColor`는 id 다섯째 글자(회사 A~D)로 품목 띠 색을 골랐음.
-- **M28-2 (2026-11-29) — HUD 구역 배치 화면**: 칸 지도 = 마지막 장 부지(5 × 5) + **보관함 전환**(`stagedInventory`, 끌거나 골라 빈 공간에 놓으면 `placing` → [적용] 때 `SiteGrid.Place`). 아직 안 열린 칸 = `N장에 열림`. **모든 구역 이동**(사무실 칸 포함, `CanMove` — **바뀜** M52-3: 여러 칸 모듈 = 3 × 1 사무실은 못 옮기고 못 돌림, `Apply`도 건너뜀 — 칸 3개에 같은 모듈이 들어 있어 마지막 칸으로 밀렸음, 2026-12-15 버그), 하차 · 상차(`IsLot`)는 트럭 쪽이 **지금 열린 칸 밖**을 볼 때만(`TruckSideOutside`), 새 구역 방향 = 배치 회전부터 맞는 쪽(`TryFitNew`). 놓을 예정 칸은 옮길 수 없음(되돌리기). 칸 높이 최소 40(6줄). 장이 없는 씬은 옛 6 × 4 규칙.
-- **배치구역 UI 개편 (2026-12-01)**: 독립 보관함 패널을 없애고 그 공간만큼 도면을 확대(가로 2단 · 세로 스택). 도면 위 툴바에 [해금보기/전체보기](반대 상태만 표시, 열려있는 칸 바운딩 박스만 노출 · 잠김 칸 숨김), [-/+] 그리드 확대·축소(`0.6~2.0x`), ~~[보관함(N)/설명창] 토글~~ → **M33-4**: 토글 버튼 삭제, 그 자리는 평소엔 보관함 패널, 도면 칸을 고른 동안만 설명창(`inventoryOpen => selected == null`). 도면이 뷰포트보다 클 때는 상하좌우 화살표 버튼(`scrollLeft/Right/Up/Down`)과 빈 칸 드래그 스크롤을 함께 지원.
-[UI/ModulePanel.cs](../Scripts/UI/ModulePanel.cs)
+[UI/TapHint.cs](../Scripts/UI/TapHint.cs)
 
-- **역할**: 계약 PC 팝업의 `모듈` 탭 페이지 (GDD 4.4, M12-2). 6 × 4 부지 미니맵에서 하차 · 보관 · 반품 칸을 끌어다 놓아 자리를 바꾸고, 칸을 눌러 고른 뒤 [회전]으로 90°씩 돌린다 (M20-3).
-
-- **동작**: `Begin()`(팝업 열 때) = `SiteGrid.ModuleAt`으로 칸마다 모듈을 찍어 `original` · `staged`에 둔다. `Drop(source, target)` = 대상이 빈 공간 · 보관 · 반품이면 `staged`에서 자리 맞바꿈(이동 · 교체), 고정 모듈 · 잠긴 칸 · 바깥이면 실패(칸 흔들림 + 사유 글자 1.5초). [되돌리기] = `staged` ← `original`. [적용](`ApplyNow`) = `SiteGrid.ApplyArrangement`(칸 + `stagedYaw`) 뒤 `Begin()`으로 새 기준 (2026-11-26). **바뀜 (2026-12-13 사용자)**: [적용] = 배치 저장만(`pendingStaged` · `pendingYaw` · `pendingReturn` · `pendingPlacing` + `Signature`), `UnsavedChanges`가 저장한 그대로면 0(버튼 · `HasChanges`). `ContractPopup.CloseThen`이 `then`(오브젝트 · 벨트 배치) 전에 `FlushPending` = 저장본을 되살려 `Apply` + 세이브. `Begin`도 먼저 `FlushPending`. 정적 `IsPendingPlace(id)` = 튜토리얼 배치 단계가 지은 것으로 봄. 지게차 반납 대기(`DeferForForklifts`)는 옛 그대로 바로 적용. `HasChanges` · `ConfirmDiscard(onConfirm)` = 적용 안 한 채 닫을 때 `ContractPopup.CloseThen`이 부르는 확인창(루트 캔버스 맨 위, 처음 쓸 때 생성).
-
-  - `Build()` = 하이어라키에 배치된 `applyButton` · `SheetUi`(`BindSheetUi`) · `ModuleDiscardConfirm`(`BindConfirm`)에 이벤트 리스너와 런타임 스프라이트(`GridSprite`/`FadeSprite`, 비어 있을 때만)를 연결. `ContractPopup.Awake`가 부른다. 씬의 옛 `rotateButton` · `Hint`는 숨김.
-
-  - 탭 흐름(시안): `Select` = 옮길 수 있는 모듈을 고른 상태면 같은 칸 → 해제, 다른 칸 → `Drop`. 아니면 그 칸을 고름(아무 칸). `BeginDrag`(끌기 시작) = 고르고 `RenderMarks`만. `RenderMarks` = `ModuleCell.SetMarks`(고른 칸 호박색 굵게, 놓을 수 있는 칸 깜박임, 종류별 얇은 테두리, 바뀐 모듈 초록 점).
-
-  - 화면 구성은 [ModulePanel.Layout.cs](../Scripts/UI/ModulePanel.Layout.cs) (partial, 시안 module_placement_ui_mobile.html × 약 2.4, 가로 · 세로 같은 부품). `Layout(portrait, headerLine, bottom, side)` — `portrait` = 책상 팝업의 방향 플래그, 위 = 종이 머리 구분선 아래 + 30, 여백에 `contentInset` 28을 더함, 도면 안쪽 여백 `boardPadding` 40. **가로** = 왼쪽(범례 · 도면 · 위치 바) | 오른쪽 `landscapeSideRatio` 0.32 너비(설명 카드 = 세로로 긴 카드: 왼쪽 위 배지 · 이름 / 태그 · 여러 줄 안내 · 오른쪽 아래 버튼, 경고, 버튼 줄). **세로** = 위부터 범례(`Legend`) → 도면(`Board` = `ScrollRect` + `RectMask2D`, 안에 `GridPattern`(런타임 텍스처) · `Content`(`ColumnHeaders` + 칸) · `FadeLeft/Right` · 화살표) → 위치 바(`ScrollBar`: 끌 수 있는 `Scrollbar` = `scroll.horizontalScrollbar`, 터치 높이 44) → 경고 배너(`BeltWarning`, 있을 때만 — 생기면 도면 높이 다시 잡음) → 설명 카드(`InfoCard` 세로 높이 184: 색 배지 · 이름 · 태그 알약 · 안내(자동 크기 18~24, 2026-11-26 문구 줄임) | `Rotate`(돌릴 수 있을 때만) `Cancel`) → [되돌리기] [배치 적용](2 : 3, 시안 색, 세로는 안여백 안에서 24 내림). 사유 글자 = 도면 위쪽 어두운 알약(`ToastBack`, 길이 = 글자에 맞춤 · 최대 도면 폭, 넘으면 글자 자동 축소, 사라지면 글자 오브젝트를 끔). 글씨 크기는 `designFonts`로 시안 값 (세로 팝업의 작은 글씨 1.2배를 덮음). 칸 높이 = 4행 + 열 번호가 도면 높이에 맞게(`cellHeightRange` 90~220), 가로 × `cellAspect` 1.14, 도면이 넓으면 칸을 넓혀 채움(가로 화면은 보통 스크롤 없음). 호출: `ContractPopup.LayoutModules` (`SetLayout` 끝 · 방향이 그대로인 `Open`).
-
-  - 하차장(`InboundBay`가 있는 모듈, prefab Kind는 Fixed 그대로)도 끌 수 있다. 트럭 쪽(로컬 −x: yaw 0 서 · 90 북 · 180 동 · 270 남) 이웃 칸이 `siteCells`(잠긴 칸 포함 부지) 밖이어야 하고, 지금 방향이 안 되면 시계 방향으로 되는 첫 방향으로 자동 회전 `임시`, 아무 방향도 안 되면 실패. 맞바꾸는 상대가 하차장이어도 같은 검사.
-
-  - `Select(cell)`(ModuleCell 누르기) = 빈 공간이 아닌 옮길 수 있는 칸을 고름(`selectedScale` 1.08). `Rotate`([회전]) = 시계 90° → 안 되면 시계 180° → 둘 다 안 되면 반시계 90°(`TryQuarterTurn`, 2026-12-03 — 옛 시계 · 반시계 90°만은 반대편 방향만 될 때 못 돌렸다), 하차 · 상차는 트럭 쪽이 바깥, 사무실 방은 문 앞이 열린 방향만(`Fits`) — 없으면 흔들림 + 사유. 180°는 칸 연출이 90°씩 두 번(`SpinCell` quarters). `rotateButton`이 비면 [되돌리기]를 복사해 왼쪽에 만든다 (shortcut). 스캔 모듈(`Module_Scan`, 2026-11-26부터 Kind Movable) = `scanColor`. 하차장 칸 = 이름 + 색 `inboundColor` + 주차장 쪽 변 바깥에 붉은 바(`ModuleCell.ShowTruckSide`, `truckBarColor` · `truckBarThickness` 14px). 사유 글자(`Reason`)는 미니맵 위 (0, 372) · 폭 1100 · 줄바꿈 없음 (2026-11-26, [회전]과 겹침 · 두 줄 방지).
-
-  - 옮기거나 **돌린** 모듈에 걸친 벨트도 안내 · 철거 · 전액 환불 (`BeltsOnMoved`).
-
-  - 칸 색: 빈 공간 흰색, 고정 어두운 회색, 보관 = 그 회사 품목 띠 색(id `Store` + 회사 id), 반품 파랑, 잠긴 칸 반투명 회색 `잠김`. 부지 밖 칸은 숨김. 이름 = `SiteLayout.GetDisplayName`.
-
-- **연결**: `cellTemplate`(`ModuleCell`, 꺼진 채 · 위치 = (1,1) 칸) → 실행 때 24칸 생성(`cellStep` 210 × 160). Build Site의 `BuildModulePage`가 만든다.
-
-- **주의**: 미니맵 변경은 [적용] 전까지 부지에 적용되지 않는다 (탭을 바꿔도 유지). 칸 위치 · 크기 · 부모는 `Render`가 매번 다시 잡는다 (끌던 칸이 패널 밑에 남아도 복구).
-
-
-
-#### ModuleCell
-
-[UI/ModuleCell.cs](../Scripts/UI/ModuleCell.cs)
-
-- **역할**: 미니맵 칸 1개. `Cell`(열, 행) · `Draggable`(보관 · 반품 · 하차장). 누르기만 하면(끌기 없음) `ModulePanel.Select` (M20-3). 끌면 맨 위로 올라가 손가락을 따라가고, 놓으면 레이캐스트로 아래 칸을 찾아 `ModulePanel.Drop`.
-
-- **동작**: 끌기 시작하면 자기 복제본을 원래 자리에 반투명 자리 표시(`_Ghost`, `ModuleCell` 꺼짐, `ghostAlpha`)로 남기고, 놓으면 지운다. 자리 표시 위에 놓으면 제자리.
-
-  - 세로 도면 (2026-11-26): 못 끄는 칸을 끌면 끌기 이벤트를 부모 `ScrollRect`로 넘김(좌우 스크롤). 끄는 칸은 패널 밑으로 꺼내 마스크에 안 잘리고, 화면 좌표를 `ModulePanel.SetDragPoint`로 알려 자동 스크롤. `Resize(size)` = 칸 + 글자 칸 크기. `SetMarks(border, width, pulse, changed)` = 테두리(pulse = 알파 깜박임) + 오른쪽 위 초록 점. 테두리 = 첫 자식 `Ring`(칸과 같은 `UISprite` 9슬라이스, 가운데 비움 `fillCenter` 끔) — 칸 밖 width + 안쪽 1.5(둥근 모서리 틈 깊이 = 반지름 5 × (1 − 1/√2)), 두께는 `pixelsPerUnitMultiplier` = 스프라이트 테두리 10 × (캔버스 PPU 100 ÷ 스프라이트 PPU 200) ÷ 두께 (2026-11-27 — 예전 UI `Outline`은 칸을 대각선 4방향으로 밀어 복사해 고른 칸 7 · 놓을 칸 6 두께에서 겹친 사각형 선이 격자처럼 보이고 모서리가 깨졌음). 끌기 시작하면 `ModulePanel.BeginDrag`.
-
-- **주의**: 놓을 칸은 **레이캐스트를 다시 켜기 전에** 찾는다 (켜면 맨 위에 있는 끌던 칸 자신이 잡혀 늘 제자리로 돌아가던 버그, 2026-11-16).
-
-
+- **역할**: 튜토리얼 손짓 화살표(정적) — `CreateArrow` · `TapPoint`(콕콕 누르는 자리) · `Show(ref 화살표, 부모, 대상)`. `ObjectPlacer`(카드 → [확인] → [닫기]) · `ContractPopup`([배치] 탭)이 쓴다.
+- **R6-4 (2026-12-21)**: 옛 `ModulePanel.Hint`에서 누르기만 옮김. 옛 칸 지도 `ModulePanel`(partial 3파일 2,135줄) · `ModuleCell`(372줄)은 삭제 — 모듈이 사장실(고정) 하나뿐이라 옮기기 · 회전 · 보관함 · [적용]을 쓸 길이 없었다(GDD 4.4). 같이 지운 것: `SiteGrid.Place` · `ReturnModuleToEmpty` · `RestoreEmptyTile`, `SiteExpansion.Inventory` · `NotifyPlaced` · `EnsureOwned` · `NotifyShopChanged`, `ForkliftYard.Close` · `ForkliftYards.Closing`(`Open` = 자리 1개 이상), `StaffService.ReturnAllKeys`, `ObjectPlacer` [구역 배치](`zoneButton` · `ToZones`) · `ContractPopup.OpenPlacement`, Game 씬 `ModulePage` 2벌 · `ModuleDiscardConfirm` · `ObjectPlacer/UI/ZoneButton`.
 
 #### ContractPopup
 
+- **R6-4 (2026-12-21)**: 모형 탁자 `배치` 탭(`Tab.Place`, 옛 `Tab.Module` · 필드 `placeTab` ← `moduleTab` `FormerlySerializedAs`)은 페이지가 없다 — 누르면 `CloseThen(objectPlacer.Begin)`. 튜토리얼이 `Tab.Place`로 잠그면 첫 탭(`설비`) 페이지를 보이고 `배치`만 눌림, `ObjectPlacer.HintId`가 아직 안 놓였으면 `UpdatePlaceHint`가 [배치] 탭에 손짓(`TapHint`). 닫기 확인창 · `FlushPending` · `LayoutModules` 삭제, `CloseThen(then)` 인자 하나.
 - **바뀜 (M56-3, 2026-12-16)**: 책상마다 탭 — 컴퓨터 `스탯`, 모형 탁자 `설비 | 트럭 | 배치 | 벨트(Lv.3~)`, 전화기 `트럭 | 물류 | 쉼 | 꾸미기`(보충: `Tab.Rest` · `Tab.Decor` = `Wire`에서 `ObjectTab` 복제한 `ContractPopupView.RestTab` · `DecorTab`, 페이지는 `ObjectPage` 같이 씀 → `SelectTab`이 `ObjectShopPanel.SetCategory`), 인사 책상 `공고 | 배치 | 목록`. `BossTabs` 삭제(`ShowView` switch), `OpenPlacement` = 모형 탁자 [배치], [오브젝트 배치] 버튼은 모형 탁자에서만.
 
 - **바뀜 (M55-1, 2026-12-16 사용자)**: 사장실 `구역`(구역 구매) 탭 삭제 — `Tab.Zone` · `ContractPopupView.ZoneTab` · `zoneShopPage` · 제목 `구역 구매` 삭제, `ZoneShopPanel.cs`와 씬 `ZoneShopPage`(Game · RenderingTest · TycoonTest, 가로 · 세로) 삭제. 사장실 탭 = `스탯 | 배치 | 벨트 | 오브젝트 | 트럭(선물 전)`.

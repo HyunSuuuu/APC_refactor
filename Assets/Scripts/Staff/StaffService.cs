@@ -456,18 +456,6 @@ namespace APC.Staff
             return true;
         }
 
-        /// <summary>지게차 구역을 보관함으로 치울 때 (2026-12-10 사용자): 모든 열쇠 반납 — 직무는 그대로 (M50-1). 탄 알바는 배달 → 구역에 세운다.</summary>
-        public void ReturnAllKeys()
-        {
-            foreach (var worker in workers)
-            {
-                if (worker.Duty.KeyParts == 0) continue;
-                for (var p = 1; p <= PartService.PartsPerDay; p++) worker.Duty.SetKeyForPart(p, false);
-                worker.KeyChanged();
-            }
-            workersChanged.OnNext(Unit.Default);
-        }
-
         /// <summary>대기 명단으로 돌린다 = 모든 파트에서 뺌 → 퇴근하듯 나가 맵에서 사라짐 (M50-4, 옛 대기실).</summary>
         public bool MoveToReserve(StaffWorker worker)
         {

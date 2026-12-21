@@ -612,41 +612,6 @@ namespace APC.EditorTools
             return popup;
         }
 
-        // ── 계약 PC 팝업 모듈 탭 (GDD 4.4, M12-2) ───────────────────────
-
-        /// <summary>6 × 4 미니맵 (칸 200 × 150, 간격 10 — 칸은 실행 때 템플릿에서 만듦) + 안내 · 사유 글자 + [되돌리기].</summary>
-        static ModulePanel BuildModulePage(RectTransform panelRect)
-        {
-            var dark = new Color(0.25f, 0.22f, 0.2f);
-            var page = UIRect("ModulePage", panelRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-
-            var cellImage = UIImage("CellTemplate", page, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(225f, -215f), new Vector2(200f, 150f),
-                Color.white, BuiltinSprite("UI/Skin/UISprite.psd"));
-            cellImage.type = Image.Type.Sliced;
-            cellImage.raycastTarget = true; // 끌기 · 놓을 곳
-            cellImage.gameObject.AddComponent<CanvasGroup>();
-            var label = UIText("Label", cellImage.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(184f, 130f), "", 34f, TitleFont, dark);
-            label.enableAutoSizing = true;
-            label.fontSizeMin = 20f;
-            label.fontSizeMax = 34f;
-            var cell = cellImage.gameObject.AddComponent<ModuleCell>();
-            SetRef(cell, "background", cellImage);
-            SetRef(cell, "label", label);
-            cellImage.gameObject.SetActive(false);
-
-            var hint = UIText("Hint", page, new Vector2(0.5f, 0.5f), new Vector2(-420f, -385f), new Vector2(560f, 50f), "보관 · 반품 칸을 끌어다 놓기 · 닫으면 적용", 28f, BodyFont, dark);
-            hint.alignment = TMPro.TextAlignmentOptions.Left;
-            var reason = UIText("Reason", page, new Vector2(0.5f, 0.5f), new Vector2(150f, -385f), new Vector2(520f, 50f), "", 32f, TitleFont, new Color(0.85f, 0.15f, 0.15f));
-            reason.gameObject.SetActive(false);
-            var reset = DialogButton("Reset", page, new Vector2(560f, -385f), "되돌리기", new Color(0.6f, 0.58f, 0.55f));
-
-            var panel = page.gameObject.AddComponent<ModulePanel>();
-            SetRef(panel, "cellTemplate", cell);
-            SetRef(panel, "resetButton", reset);
-            SetRef(panel, "reasonLabel", reason);
-            return panel;
-        }
-
         /// <summary>카메라 버튼 글자를 한글이 나오는 TMP로 바꾼다 (M1에서 만든 버튼은 기본 Text).</summary>
         static void FixCameraButton()
         {
@@ -701,7 +666,7 @@ namespace APC.EditorTools
             var hireTab = TabButton("HireTab", panelRect, new Vector2(150f, -60f), "고용");
             var rosterTab = TabButton("RosterTab", panelRect, new Vector2(390f, -60f), "배치");
             var upgradeTab = TabButton("UpgradeTab", panelRect, new Vector2(630f, -60f), "업그레이드");
-            var moduleTab = TabButton("ModuleTab", panelRect, new Vector2(870f, -60f), "모듈");
+            var placeTab = TabButton("PlaceTab", panelRect, new Vector2(870f, -60f), "배치");
 
             var close = UIImage("Close", panelRect, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-60f, -60f), new Vector2(90f, 90f),
                 new Color(0.85f, 0.4f, 0.35f), BuiltinSprite("UI/Skin/UISprite.psd"));
@@ -721,8 +686,7 @@ namespace APC.EditorTools
             SetRef(popup, "rosterPage", BuildRosterPage(panelRect).gameObject);
             SetRef(popup, "upgradeTab", upgradeTab);
             SetRef(popup, "upgradePage", BuildUpgradePage(panelRect).gameObject);
-            SetRef(popup, "moduleTab", moduleTab);
-            SetRef(popup, "modulePage", BuildModulePage(panelRect));
+            SetRef(popup, "placeTab", placeTab);
             SetRef(popup, "stampArea", BuildStamp(panelRect)); // 고용 탭 도장 (카드보다 위에 그려지게 마지막에)
             root.SetAsLastSibling();
         }

@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace APC.UI
@@ -19,7 +20,7 @@ namespace APC.UI
         [SerializeField] Button hireTab;
         [SerializeField] Button rosterTab;
         [SerializeField, Tooltip("A책상 `스탯` (적재 도구 · 이동 속도)")] Button upgradeTab;
-        [SerializeField] Button moduleTab;
+        [SerializeField, FormerlySerializedAs("moduleTab"), Tooltip("모형 탁자 `배치` — 누르면 창을 닫고 오브젝트 배치 화면 (R6-4, 옛 칸 지도 탭)")] Button placeTab;
         [SerializeField, Tooltip("B책상 `설비` (선반 단계)")] Button facilityTab;
         [SerializeField, Tooltip("B책상 `트럭` (트럭 단계)")] Button truckTab;
         [SerializeField, Tooltip("B책상 `벨트` (컨베이어 벨트 설치)")] Button beltTab;
@@ -29,14 +30,12 @@ namespace APC.UI
         [SerializeField] GameObject hirePage;
         [SerializeField] GameObject rosterPage;
         [SerializeField] GameObject upgradePage;
-        [SerializeField, Tooltip("모듈 재배치 미니맵 (GDD 4.4)")] ModulePanel modulePage;
         [SerializeField] GameObject facilityPage;
         [SerializeField] GameObject truckPage;
         [SerializeField] GameObject beltPage;
         [SerializeField, Tooltip("오브젝트 구매 페이지 (ObjectShopPanel, M31-4)")] GameObject objectPage;
         [SerializeField, Tooltip("벨트 탭 [설치] → 팝업 닫고 설치 상태 (BeltPlacer)")] Button beltInstallButton;
         [SerializeField, Tooltip("도장 + 안내 글자 (고용 탭에서만 보임)")] GameObject stampArea;
-        [SerializeField, Tooltip("HUD [배치]로 열었을 때만 보이는 [오브젝트 배치] 단일 버튼 (M31-5)")] Button objectsButton;
 
         [Header("클립보드")]
         [SerializeField] RectTransform paperFront;
@@ -60,7 +59,7 @@ namespace APC.UI
         public Button HireTab => hireTab;
         public Button RosterTab => rosterTab;
         public Button UpgradeTab => upgradeTab;
-        public Button ModuleTab => moduleTab;
+        public Button PlaceTab => placeTab;
         public Button FacilityTab => facilityTab;
         public Button TruckTab => truckTab;
         public Button BeltTab => beltTab;
@@ -69,13 +68,11 @@ namespace APC.UI
         public GameObject HirePage => hirePage;
         public GameObject RosterPage => rosterPage;
         public GameObject UpgradePage => upgradePage;
-        public ModulePanel ModulePage => modulePage;
         public GameObject FacilityPage => facilityPage;
         public GameObject TruckPage => truckPage;
         public GameObject BeltPage => beltPage;
         public Button BeltInstallButton => beltInstallButton;
         public GameObject StampArea => stampArea;
-        public Button ObjectsButton => objectsButton;
         public RectTransform PaperFront => paperFront;
         public RectTransform PaperBack1 => paperBack1;
         public RectTransform PaperBack2 => paperBack2;

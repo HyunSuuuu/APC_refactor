@@ -35,14 +35,12 @@ namespace APC.UI
         [Inject] APC.Core.GameManager gameMgr; // R2-5
         [Inject] APC.Site.ObjectInventory inventoryService; // R2-5
         [Inject] APC.Data.GameDatabase gameDatabase; // R2-5
-        [Inject] APC.UI.ContractPopup contractPopup; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] Core.GameSave save; // R2-5
         [Inject] SettingsPopup settings; // R2-5
         [SerializeField, Tooltip("위 버튼 줄 · 아래 카드 줄 묶음 (꺼진 채)")] GameObject ui;
-        [SerializeField, Tooltip("[구역 배치] → 오브젝트 배치 종료 후 구역 배치 팝업으로")] Button zoneButton;
         [SerializeField] Button undoButton;
         [SerializeField] Button closeButton;
         [SerializeField, Tooltip("[시점] 카메라를 시계 방향 90° (CameraRig.RotateClockwise — HUD [↻]와 같은 회전, 나가도 유지) (M43-3)")] Button viewButton;
@@ -140,7 +138,7 @@ namespace APC.UI
             autoFill = new ObjectAutoFill(rules, routes, areas, siteGrid, placedObjects, interactionZones, inventoryService, Reshadow);
         }
 
-        /// <summary>[닫기] · [구역]: 적용 안 한 변경이 있으면 확인창 → [버리기]면 되돌리고 진행, [취소]면 onCancel 후 유지.</summary>
+        /// <summary>[닫기]: 적용 안 한 변경이 있으면 확인창 → [버리기]면 되돌리고 진행, [취소]면 onCancel 후 유지.</summary>
         void ConfirmLeave(System.Action leave, System.Action onCancel = null)
         {
             if (!edits.HasChanges)
@@ -164,12 +162,7 @@ namespace APC.UI
 
         void UpdateHintArrow()
         {
-            var to = confirmPanel.activeSelf ? null : HintTarget();
-            if (hintArrow != null) hintArrow.gameObject.SetActive(to != null);
-            if (to == null) return;
-            if (hintArrow == null) hintArrow = ModulePanel.CreateHintArrow(ui.transform);
-            hintArrow.transform.SetAsLastSibling();
-            hintArrow.transform.position = ModulePanel.TapPoint(to);
+            TapHint.Show(ref hintArrow, ui.transform, confirmPanel.activeSelf ? null : HintTarget());
         }
 
         RectTransform HintTarget()
@@ -182,7 +175,6 @@ namespace APC.UI
 
         void Awake()
         {
-            if (zoneButton != null) zoneButton.onClick.AddListener(() => ConfirmLeave(ToZones));
             closeButton.onClick.AddListener(() => ConfirmLeave(End));
             undoButton.onClick.AddListener(() => editor.Revert());
             confirmYes.onClick.AddListener(() =>
@@ -295,13 +287,6 @@ namespace APC.UI
             var then = afterEnd;
             afterEnd = null;
             then?.Invoke();
-        }
-
-        /// <summary>[구역 배치] — 칸 지도(구역 배치) 팝업으로.</summary>
-        void ToZones()
-        {
-            End();
-            if (contractPopup != null) contractPopup.OpenPlacement();
         }
 
         /// <summary>그 지점이 든 모듈 칸 (없으면 그 지점 둘레 한 칸) — 카메라가 이 칸을 채운다.</summary>

@@ -7,7 +7,7 @@ namespace APC.UI
     /// <summary>
     /// 책상 팝업 가로 · 세로 화면 바꾸기 (세로 UI 분리 2026-11-27).
     /// 가로 = <c>landscapeView</c>(`Body`), 세로 = <c>portraitView</c>(`BodyPortrait`) — 모양은 씬에서 각각 잡고, 화면 방향 플래그에 맞는 한 벌만 켠다.
-    /// 아직 코드로 놓는 것: 탭 자리(책상마다 탭 3 · 4개, 세로 = 종이 아래 가로 줄) · 모듈 탭(ModulePanel.Layout, 세로 UI 분리 5단계).
+    /// 아직 코드로 놓는 것: 탭 자리(책상마다 탭 3 · 4개, 세로 = 종이 아래 가로 줄).
     /// </summary>
     public sealed partial class ContractPopup
     {
@@ -16,12 +16,6 @@ namespace APC.UI
         [SerializeField, Min(0f), Tooltip("탭 사이. 탭들이 합쳐서 종이 아래 너비를 채운다")] float tabGap = 12f;
         [SerializeField, Range(0.5f, 4f), Tooltip("9슬라이스 pixelsPerUnitMultiplier. 키우면 띠(가로 라인)가 윗변 쪽으로 올라가고 모서리가 작아진다")] float tabRound = 1.4f;
         [SerializeField, Min(0f), Tooltip("선택 탭 윗변이 종이 밑으로 들어간 길이 (안 고른 탭은 +7). 키우면 탭 전체가 올라간다")] float portraitTabTuck = 28f;
-
-        // 모듈 탭 세로 배치(ModulePanel.Layout)에 넘기는 값 — 굽기 전 세로 배치와 같은 선 (5단계에서 씬으로 옮기면 지운다)
-        const float PaperInset = 34f;       // 종이 더미 ↔ 판 가장자리 (BodyPortrait)
-        const float PageEdge = 56f + 22f;   // 페이지 가장자리 ↔ 내용
-        const float TrayTabClearance = 18f; // 도장 받침 아래 ↔ 탭 윗변
-        float TrayBottom => PaperInset + portraitTabTuck + 7f + TrayTabClearance;
 
         static readonly Vector2 Center = new(0.5f, 0.5f);
 
@@ -45,7 +39,6 @@ namespace APC.UI
         void OnValidate()
         {
             if (!Application.isPlaying || !IsOpen || !portrait || shownTabs == null) return;
-            LayoutModules(); // 모듈 탭 아래 선이 탭 값에 따라 바뀐다
             PlaceTabs();
             for (var i = 0; i < tabs.Length; i++) SetTabLook(i, i == current, true);
         }
@@ -96,16 +89,6 @@ namespace APC.UI
                     }
                 }
             }
-        }
-
-        /// <summary>
-        /// 모듈 탭 배치 (시안 module_placement_ui_mobile, 가로 · 세로 공통 부품) — 판정은 지금 화면 방향 portrait.
-        /// 페이지 안, 종이 머리 구분선 아래부터. 좌우 = PageEdge, 아래 = 세로는 종이 밑으로 들어간 탭을 피해(도장 받침과 같은 선).
-        /// </summary>
-        void LayoutModules()
-        {
-            var bottom = portrait ? TrayBottom - (PaperInset - 22f) : 22f + 30f;
-            modulePage.Layout(portrait, paperFront.Find("HeaderLine") as RectTransform, bottom, PageEdge);
         }
     }
 }

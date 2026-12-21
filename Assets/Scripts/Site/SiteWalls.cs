@@ -540,7 +540,7 @@ namespace APC.Site
         static Vector2Int PillarKey(Vector3 end) => new(Mathf.RoundToInt(end.x * 10f), Mathf.RoundToInt(end.z * 10f));
 
         /// <summary>
-        /// 벽으로 둘러싼 방 모듈인가 — OfficeWalls 메뉴가 세운 방 벽이 있다 (사장실 · 사무실 · 인사 담당실 · 휴게실). 프리팹 에셋에도 쓴다 (ModulePanel).
+        /// 벽으로 둘러싼 방 모듈인가 — OfficeWalls 메뉴가 세운 방 벽이 있다 (사장실 · 사무실 · 인사 담당실 · 휴게실). 프리팹 에셋에도 쓴다.
         /// **바뀜** (2026-12-11 사용자 — 휴게실도 사무실 벽 규칙): 옛 판정 = 계약 PC가 있는 모듈.
         /// </summary>
         public static bool IsRoom(SiteModule module) => module != null && module.transform.Find("Walls/OfficeWall_side_N") != null;

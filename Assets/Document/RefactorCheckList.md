@@ -22,6 +22,7 @@
 - **2026-12-18 (14)**: R2-5 4차 끝 — `GameManager.Instance` 삭제 · 다리 속성 닫음(아래 R2-5 메모). 남은 것: Find 33곳(에디터 · 디버그는 예외 목록), 그다음 R2-6 · R2 완료 확인. MCP 테스트 코드는 `GameManager.Instance` 대신 `FindFirstObjectByType<GameManager>()` · `DebugServices.Get<Wallet/LevelProgress/…>()`
 - **2026-12-18 (15)**: **R2-5 끝** — 5차 Find 13곳 주입, 남긴 Find는 예외 목록(R2-5 메모). 다음 = R2-6 MCP 디버그 통로, 그다음 R2 완료 확인(G1 ~ G6 — G1 · G3은 사람 손)
 - **2026-12-18 (16)**: **R2-6 끝** — MCP 팁을 `DebugServices.Get<T>()`로 고침(릴리즈에서 빼기는 R13으로). R2 6/6. 다음 = R2 완료 확인: G2 · G4 · G5 · G6은 MCP, **G1 · G3은 사람 손 테스트 필요** → 그다음 R3-1. 완료 확인 MCP 몫(G2 · G4 · G5 · G6) 끝 — R2 메모 아래 결과 줄
+- **2026-12-21 (29)**: **R6-4 끝 · R6 4/4 항목** — 칸 지도 `ModulePanel` · `ModuleCell` 삭제, 모형 탁자 `배치` 탭 = 바로 오브젝트 배치(아래 R6-4 메모). R6 완료 확인(600줄 넘는 게임 클래스 없음)은 아직 — 남은 것 SettlementPopup 865 · SiteWalls 789 · ConveyorBelt 763 · ObjectShopPanel 676 · SharedStorage 633 · StaffService 619. 다음 = 이 6개 나누기(R6 완료 확인용) 또는 R7. 씬 Game.unity를 에디터에서 고쳐 저장했다(옛 씬 GameVertical · RenderingTest · TycoonTest · _Recovery는 빌드에 없어 안 고침 — 열면 빠진 스크립트)
 - **2026-12-21 (28)**: **R6-3 끝 · R6 3/4** — `ObjectPlacer` partial 4파일 → `UI/Objects/` 클래스 10(아래 R6-3 메모). 다음 = R6-4 `ModulePanel` · `ModuleCell`(둘 다 남기고 이름 · 나누기 정리), 그다음 600줄 넘는 나머지(SettlementPopup 865 · SiteWalls 789 · ConveyorBelt 763 · ObjectShopPanel 676 · SharedStorage 633 · StaffService 631). TutorialGuide는 R7에서. 주의: [최종 형태] 뒤 하차 팔레트가 없어진 벨트 3줄이 남아 저장이 `MissingReferenceException` — 옛부터 있던 것, 테스트는 저장 전에 그 벨트를 지움
 - **2026-12-21 (27)**: **R6-2 끝 · R6 2/4** — `BeltPlacer` 1,727 → 343줄 + `UI/Belt/` 7클래스(아래 R6-2 메모). 다음 = R6-3 `ObjectPlacer`, 그다음 R6-4 · 600줄 넘는 나머지. MCP 팁: [최종 형태]는 동기 구간이 길어 `execute_code`가 응답을 못 받는다 — `EditorApplication.delayCall`로 예약하고 로그로 결과 확인(다시 보내면 두 번 돈다)
 - **2026-12-21 (26)**: **R6-1 끝 · R6 1/4** — `StaffWorker` 1,790 → 592줄, 상태 객체 12 + 부품 9(아래 R6-1 메모). 다음 = R6-2 `BeltPlacer`, 그다음 R6-3 · R6-4 · 600줄 넘는 나머지(SettlementPopup · SiteWalls · ConveyorBelt · ObjectShopPanel · SharedStorage · StaffService). TutorialGuide는 R7에서
@@ -95,7 +96,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 3. 원격 설정(R11)을 Firebase Remote Config로 할지 뒤끝 차트로 할지
 4. 팀원 참여 범위 (어떤 R을 맡는지)
 5. 저사양 기준 기기 모델 · 목표 fps (G7)
-6. `Assets/Lab` · `Assets/Skripts/Test.cs` · `UI/ModulePanel`(모듈 삭제 뒤 남은 2,011줄)을 아직 쓰는지
+6. `Assets/Lab` · `Assets/Skripts/Test.cs`를 아직 쓰는지 (`UI/ModulePanel`은 R6-4에서 삭제, 사용자 2026-12-21)
 
 ---
 
@@ -109,7 +110,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R3 등록소 · 기능 컴포넌트 ② | 3 | 3 |
 | R4 공간 · 기능 분리 ③ | 4 | 4 |
 | R5 asmdef 층 ⑥ | 2 | 2 |
-| R6 큰 클래스 분할 ④ | 4 | 3 |
+| R6 큰 클래스 분할 ④ | 4 | 4 |
 | R7 튜토리얼 데이터 ⑤ | 3 | 0 |
 | R8 세이브 마이그레이션 ⑩ | 3 | 0 |
 | R9 저사양 ⑦⑧ | 5 | 0 |
@@ -117,7 +118,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **24** |
+| **합계** | **49** | **25** |
 
 ---
 
@@ -254,7 +255,10 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
   - `UI/Objects/` 10파일, 가장 큰 것 `ObjectPlacer` 442줄 = 열기 · 닫기 · 카드 · 안내 · 화살표 · `BeginWith` · `Debug*`. 입력 `ObjectPointer`, 자리 판정 `ObjectRules`(몸체 · `CanPlaceAt` · 자리 찾기 · 벽 자리), 벽 겹침 `ObjectWallGeometry`, 벽 밀어내기 `ObjectWallPusher`, 동선 `ObjectRoutes`, 바뀐 목록 · 적용 · 되돌리기 `ObjectEdits`, 고르기 · 끌기 · 패널 버튼 `ObjectEditor`, 바닥 그림 `ObjectOverlay`(열 때 만들고 닫을 때 Dispose), [최종 형태] 채우기 `ObjectAutoFill`
   - **바뀜**: partial 삭제(4파일 → 클래스 10). `HasConflict` · `ConflictRect`가 정적 → `ObjectRules` 인스턴스, 벽 캐시도 인스턴스. 옛 `Apply` = `ObjectEdits.TryApply`(월드 · 저장) + 부르는 쪽 `Select(null)` · 안내로 나눔(옛은 `Select(null)`이 조금 앞 — 결과 같음). 씬 직렬화 필드 이름 · 바깥 API 그대로
   - 테스트: 초반 배치 고정 시험(선반 4 + 하차 꺼내기 · 회전 · 끌기 · 확인 연속 · 철거, 기존 6개 끌기 · 회전 · 확인/되돌리기) 옛 코드와 결과 글자까지 같음. [최종 형태] G2 328 · 9 · 9줄 · 52, 오브젝트 330개 자리 · 방향 옛과 같음, 벽 따라 옮김 로그 18줄 같음. 세이브 왕복 벨트 6줄 · 오브젝트 330 같음, 4배속 35초 에러 0, EditMode 8/8
-- [ ] **R6-4 모듈 잔재 UI** — `ModulePanel` · `ModuleCell`(6절 6번 답에 따라) 삭제 또는 이름 · 역할 정리
+- [x] **R6-4 모듈 잔재 UI** — `ModulePanel` · `ModuleCell`(6절 6번 답에 따라) 삭제 또는 이름 · 역할 정리
+  - **삭제**(사용자 2026-12-21): 칸 지도 `ModulePanel`(partial 3파일 2,135줄) · `ModuleCell`(372줄). 모듈이 사장실(고정) 하나뿐이고 보관함도 늘 비어 옮기기 · 회전 · 보관함 · [적용]을 쓸 길이 없었다. 손짓 화살표는 `UI/TapHint`(정적)로
+  - **바뀜** (GDD 4.4 · 4.3 확정): 모형 탁자 `배치` 탭(`Tab.Place`) = 누르면 창을 닫고 오브젝트 배치 화면(옛: 칸 지도 페이지 안 [오브젝트 배치] 버튼). 튜토리얼 잠금이면 `설비` 페이지를 보이고 `배치`만 눌림 + [배치] 탭 손짓. 오브젝트 배치 화면 [구역 배치] 버튼 삭제. 튜토리얼 E12 글자 `[적용]` → `[확인]`. 같이 지운 죽은 코드: `SiteGrid.Place` · `ReturnModuleToEmpty`, `SiteExpansion.Inventory` 외 3, `ForkliftYard.Close` · `ForkliftYards.Closing`, `StaffService.ReturnAllKeys`. Game 씬에서 `ModulePage` 2벌 · 확인창 · `ZoneButton` 삭제(오브젝트 139개, 빠진 스크립트 0)
+  - 테스트: 모형 탁자 열기 = `PlaceTab · TruckTab · FacilityTab`(Lv.15 + `BeltTab`), [배치] 누르기 → 창 닫힘 · 배치 화면 열림. `Tab.Place` 잠금 → `설비`·`트럭` 못 누름 · 손짓이 [배치] 탭 위(9px). 컴퓨터 · 전화기 탭 그대로. G2 328 · 9 · 9줄 · 52, 4배속 35초 에러 0, EditMode 8/8. 사람 손 테스트 아직
 
 **완료 확인**: 600줄 넘는 게임 클래스 없음(Editor · Debug 제외), G1 · G2 같음.
 

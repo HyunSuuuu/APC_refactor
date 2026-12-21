@@ -23,24 +23,7 @@ namespace APC.Staff
         public int Count => all.Count;
 
         /// <summary>열쇠를 줄 수 있는 자리가 있는가.</summary>
-        public bool Open
-        {
-            get
-            {
-                foreach (var yard in all) if (!yard.IsClosing) return true;
-                return false;
-            }
-        }
-
-        /// <summary>보관함으로 치우려고 탄 지게차를 다 세우기를 기다리는 구역이 있는가 (ModulePanel이 그동안 [적용]을 막음).</summary>
-        public bool Closing
-        {
-            get
-            {
-                foreach (var yard in all) if (yard.IsClosing) return true;
-                return false;
-            }
-        }
+        public bool Open => all.Count > 0; // 옛 '치우는 중' 구역 제외는 칸 지도와 함께 삭제 (R6-4)
 
         internal int IndexOf(ForkliftYard yard) => all.IndexOf(yard);
 

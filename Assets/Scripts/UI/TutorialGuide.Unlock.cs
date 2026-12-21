@@ -94,7 +94,6 @@ namespace APC.UI
             currentUnlock = null;
             stepIndex = -1;
             ShowGlow(null);
-            ModulePanel.ClearDragHint();
             ObjectPlacer.HintId = null;
             if (contractPopup != null)
                 contractPopup.SetTutorialTab(null);
@@ -257,10 +256,10 @@ namespace APC.UI
                     Owned = () => startStage >= 2, // 이번 실행 전에 Lv.2가 됨 (옛 세이브)
                     Steps = () => new List<Step>
                     {
-                        DeskStep("놓인 것을 옮길 수 있어요 — 센터 모형 탁자 앞에 서세요", Contracts.Desk.Office, ContractPopup.Tab.Module),
+                        DeskStep("놓인 것을 옮길 수 있어요 — 센터 모형 탁자 앞에 서세요", Contracts.Desk.Office, ContractPopup.Tab.Place),
                         new()
                         {
-                            Message = "옮기는 건 무료예요 — 끌어서 옮기고 [적용] (안 옮기려면 닫기)",
+                            Message = "옮기는 건 무료예요 — 끌어서 옮기고 [확인] (안 옮기려면 닫기)",
                             Begin = () => contractPopup.SetTutorialTab(null),
                             Done = () => !contractPopup.IsOpen && !Placing(),
                         },
@@ -577,7 +576,7 @@ namespace APC.UI
                 Target = () =>
                 {
                     var stored = InStorage(id);
-                    var tab = stored ? ContractPopup.Tab.Module : buyTab;
+                    var tab = stored ? ContractPopup.Tab.Place : buyTab;
                     if (locked != tab) contractPopup.SetTutorialTab(locked = tab);
                     return Placing() ? null : DeskPc(stored ? Contracts.Desk.Office : Contracts.Desk.Phone);
                 },

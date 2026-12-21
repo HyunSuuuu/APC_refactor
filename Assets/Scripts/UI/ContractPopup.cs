@@ -14,7 +14,7 @@ namespace APC.UI
     /// 인사 담당실 = `공고 | 배치 | 목록`(M50-13, 옛 `고용 | 명부`), 사무실 = `설비 | 트럭`(강화만), 사장실 = `스탯 | 배치 | 벨트 | 오브젝트`(사는 곳 = 사장실, M46-2 — 옛: 사무실이 구역 · 벨트 · 오브젝트 구매, `구역` 탭은 M55-1 삭제). 옛: A책상 `고용 | 배치 | 스탯` · B책상. 열려 있는 동안 게임이 멈춘다.
     /// 모양은 클립보드 (UI 샘플 ClipboardScene 방식, 2026-11-19): 나무 판 위 종이 더미, 오른쪽 인덱스 탭(선택 탭은 앞 종이 위로),
     /// 탭을 바꾸면 종이가 흔들리고(셔플) 새 페이지가 아래에서 떠오르며 제목이 튄다.
-    /// 모듈 탭(ModulePanel)의 재배치는 [적용]으로 부지에 반영하고, 적용하지 않고 닫으면 확인창을 띄운다.
+    /// 모형 탁자 `배치` 탭은 페이지가 없다 — 누르면 창을 닫고 오브젝트 배치 화면(ObjectPlacer)을 연다 (R6-4, 옛 칸 지도 ModulePanel 삭제).
     /// 고용 탭(HirePanel)은 오른쪽 아래 도장(Stamp)을 후보 카드에 찍어 고용한다 (고용해도 열린 채). 배치 탭(RosterPanel)은 알바 카드를 끌어 역할 변경 · 해고.
     /// 계약 탭은 계약 시스템 삭제로 없앴다 (2026-11-13, GDD 6.3). 열면 고용 탭.
     /// 이 오브젝트는 항상 켜 두고, 자식 body만 켜고 끈다.
@@ -27,6 +27,7 @@ namespace APC.UI
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [Inject] BeltPlacer beltPlacer; // R2-5
+        [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R6-4 — [배치] 탭 손짓
         [SerializeField, Tooltip("가로 화면 한 벌 (판 · 탭 · 페이지, 2026-11-27). 화면 참조는 모두 여기에")] ContractPopupView landscapeView;
         [SerializeField, Tooltip("세로 화면 한 벌 (모양은 씬에서 따로). 비우면 세로에서도 가로 화면을 그대로 쓴다")] ContractPopupView portraitView;
         [SerializeField, Min(0.5f), Tooltip("닫기(X) 버튼 배율 (씬 크기 × 이 값, 2026-11-26 1.5배 → 다시 × 1.25)")] float closeButtonScale = 1.875f;
@@ -40,7 +41,7 @@ namespace APC.UI
         Button hireTab => view.HireTab;
         Button rosterTab => view.RosterTab;
         Button upgradeTab => view.UpgradeTab;
-        Button moduleTab => view.ModuleTab;
+        Button placeTab => view.PlaceTab;
         Button facilityTab => view.FacilityTab;
         Button truckTab => view.TruckTab;
         Button beltTab => view.BeltTab;
@@ -56,7 +57,6 @@ namespace APC.UI
         GameObject truckPage => view.TruckPage;
         GameObject beltPage => view.BeltPage;
         Button beltInstallButton => view.BeltInstallButton;
-        ModulePanel modulePage => view.ModulePage;
         GameObject stampArea => view.StampArea;
         RectTransform paperFront => view.PaperFront;
         RectTransform paperBack1 => view.PaperBack1;
@@ -67,7 +67,7 @@ namespace APC.UI
         TMP_Text sheetDesc => view.SheetDesc;
 
         // 순서 = Tab
-        static readonly string[] Titles = { "알바 공고", "알바 배치", "스탯 강화", "구역 배치", "설비 강화", "트럭 강화", "벨트 설치", "물류 오브젝트 구매", "알바 목록", "쉼 오브젝트 구매", "꾸미기 구매" };
+        static readonly string[] Titles = { "알바 공고", "알바 배치", "스탯 강화", "오브젝트 배치", "설비 강화", "트럭 강화", "벨트 설치", "물류 오브젝트 구매", "알바 목록", "쉼 오브젝트 구매", "꾸미기 구매" };
 
         Sequence transition;
         RectMask2D[] shuffleMasks; // 셔플 동안 끈 마스크 (명부 목록 등)
@@ -78,6 +78,7 @@ namespace APC.UI
         float[] tabY;      // 위부터 탭 자리 (처음 배치의 hire · roster · upgrade 자리)
         float tabX;
         int current = -1;
+        UnityEngine.UI.Image placeHint; // [배치] 탭 손짓 (튜토리얼이 놓을 오브젝트가 아직 없을 때)
 
         public bool IsOpen { get; private set; }
 
@@ -107,7 +108,7 @@ namespace APC.UI
         /// <summary>지금 화면(view) 한 벌의 버튼을 연결하고 탭 색 · 자리를 기억한다 (Awake에서 화면마다 한 번).</summary>
         void Wire()
         {
-            foreach (var label in moduleTab.GetComponentsInChildren<TMP_Text>(true)) label.text = "배치"; // [구역] 구매 탭은 삭제 (M55-1, 2026-12-16 — 살 구역이 없음)
+            foreach (var label in placeTab.GetComponentsInChildren<TMP_Text>(true)) label.text = "배치";
             if (view.ListTab == null) // 인사 담당실 3탭 (M50-13): 공고 · 배치 · 목록
             {
                 view.ListTab = Core.Spawn.Instantiate(rosterTab, rosterTab.transform.parent);
@@ -128,18 +129,12 @@ namespace APC.UI
             {
                 if (beltPlacer != null) beltPlacer.Begin();
             }));
-            if (view.ObjectsButton != null)
-            {
-                view.ObjectsButton.onClick.AddListener(() => CloseThen(() =>
-                {
-                    if (objectPlacer != null) objectPlacer.Begin(); // 칸 지도 → 3D 오브젝트 배치 (M31-5)
-                }));
-            }
             view.TabColors = new Color[tabs.Length];
             for (var i = 0; i < tabs.Length; i++)
             {
                 var index = (Tab)i;
-                tabs[i].onClick.AddListener(() => SelectTab(index, false));
+                if (index == Tab.Place) tabs[i].onClick.AddListener(() => CloseThen(() => { if (objectPlacer != null) objectPlacer.Begin(); }));
+                else tabs[i].onClick.AddListener(() => SelectTab(index, false));
                 view.TabColors[i] = tabs[i].image.color;
             }
             var y0 = Rect(hireTab).anchoredPosition.y;
@@ -147,7 +142,6 @@ namespace APC.UI
             view.TabY = new float[tabs.Length]; // 사장실 Lv.2 = 탭 6개 (스탯 · 구역 · 배치 · 벨트 · 오브젝트 · 트럭)
             for (var i = 0; i < view.TabY.Length; i++) view.TabY[i] = y0 + step * i;
             view.TabX = Rect(hireTab).anchoredPosition.x;
-            modulePage.Build(); // 모듈 탭이 만드는 버튼 · 세로 UI
             Rect(closeButton).localScale *= closeButtonScale;
             SetViewArrays();
         }
@@ -162,10 +156,9 @@ namespace APC.UI
 
         void SetViewArrays()
         {
-            tabs = new[] { hireTab, rosterTab, upgradeTab, moduleTab, facilityTab, truckTab, beltTab, objectTab, listTab, restTab, decorTab };
-            // `배치` = 칸 지도(ModulePanel). 옛 `구역` = 구역 구매(ZoneShopPanel)는 M55-1에서 삭제 (모듈이 다 오브젝트가 됨, M53 · M54)
-            modulePage.gameObject.SetActive(false);
-            pages = new[] { hirePage, rosterPage, upgradePage, modulePage.gameObject, facilityPage, truckPage, beltPage, objectPage, rosterPage, objectPage, objectPage }; // 쉼 · 꾸미기 = 오브젝트 페이지를 분류만 바꿔 (M56-3 보충) // 목록 = 배치 페이지를 목록 모양으로 (M50-13)
+            tabs = new[] { hireTab, rosterTab, upgradeTab, placeTab, facilityTab, truckTab, beltTab, objectTab, listTab, restTab, decorTab };
+            // `배치` = 페이지 없음(누르면 오브젝트 배치). 옛 칸 지도(ModulePanel)는 R6-4, 옛 `구역` 구매(ZoneShopPanel)는 M55-1에서 삭제
+            pages = new[] { hirePage, rosterPage, upgradePage, null, facilityPage, truckPage, beltPage, objectPage, rosterPage, objectPage, objectPage }; // 쉼 · 꾸미기 = 오브젝트 페이지를 분류만 바꿔 (M56-3 보충) // 목록 = 배치 페이지를 목록 모양으로 (M50-13)
             tabColors = view.TabColors;
             tabY = view.TabY;
             tabX = view.TabX;
@@ -173,10 +166,11 @@ namespace APC.UI
 
         int lastScreenW, lastScreenH;
 
-        // 열려 있는 동안 화면이 돌거나 해상도가 바뀌면 가로 · 세로 화면을 바꿔 켜거나(같은 책상 · 같은 탭) 탭 · 모듈 배치를 다시 잡는다.
+        // 열려 있는 동안 화면이 돌거나 해상도가 바뀌면 가로 · 세로 화면을 바꿔 켜거나(같은 책상 · 같은 탭) 탭 자리를 다시 잡는다.
         // LateUpdate = HUD CanvasScaler(OrientationCanvasScaler가 기준 해상도를 바꿈)가 Update에서 크기를 다시 잡은 뒤
         void LateUpdate()
         {
+            UpdatePlaceHint();
             if (!IsOpen) return;
             if (portraitView != null && IsPortrait() != portrait)
             {
@@ -193,9 +187,16 @@ namespace APC.UI
                 lastScreenW = Screen.width;
                 lastScreenH = Screen.height;
                 Canvas.ForceUpdateCanvases();
-                LayoutModules();
                 PlaceTabs();
             }
+        }
+
+        /// <summary>튜토리얼이 놓을 오브젝트(ObjectPlacer.HintId)가 아직 없으면 [배치] 탭을 콕콕 (옛 칸 지도 페이지의 [오브젝트 배치] 손짓, 2026-12-14).</summary>
+        void UpdatePlaceHint()
+        {
+            var show = IsOpen && ObjectPlacer.HintId != null && placeTab.gameObject.activeInHierarchy && Site.PlacedObjects.CountPlaced(placedObjects, ObjectPlacer.HintId) == 0;
+            if (placeHint != null && show && placeHint.transform.parent != panel) placeHint.transform.SetParent(panel, false); // 가로 · 세로 화면을 바꾸면 따라감
+            TapHint.Show(ref placeHint, panel, show ? Rect(placeTab) : null);
         }
 
         static RectTransform Rect(Component c) => (RectTransform)c.transform;
@@ -215,7 +216,7 @@ namespace APC.UI
             TutorialTab = tab;
             if (!IsOpen) return;
             ApplyTutorialLock();
-            if (tab is { } t && System.Array.IndexOf(shownTabs, tabs[(int)t]) >= 0) SelectTab(t, false);
+            if (tab is { } t && pages[(int)t] != null && System.Array.IndexOf(shownTabs, tabs[(int)t]) >= 0) SelectTab(t, false);
         }
 
         bool LockedHere() => TutorialTab is { } t && shownTabs != null && System.Array.IndexOf(shownTabs, tabs[(int)t]) >= 0;
@@ -251,12 +252,6 @@ namespace APC.UI
         /// <summary>열려 있는 컴퓨터 (닫혀 있으면 마지막으로 연 것).</summary>
         public Desk OpenedDesk => openDesk;
 
-        /// <summary>
-        /// 센터 모형 탁자 `배치` 탭으로 연다 (M56-3, 옛 사장실 컴퓨터 M33-1): 칸 지도(모듈 배치) — 보관함 구역 놓기 · 옮기기 · 돌리기 · [적용],
-        /// [오브젝트 배치] → 3D 오브젝트 배치. 오브젝트 배치 화면의 [구역 배치]가 부른다.
-        /// </summary>
-        public void OpenPlacement() => Open(Desk.Office, Tab.Module);
-
         /// <summary>지금 화면을 켜고 연 책상의 탭만 놓은 뒤 tab 페이지를 바로 보인다 (열 때 · 열린 채 화면을 바꿀 때).</summary>
         void ShowView(int tab)
         {
@@ -265,39 +260,30 @@ namespace APC.UI
             body.SetActive(true);
             group.alpha = 1f;
             panel.localScale = Vector3.one;
-            Canvas.ForceUpdateCanvases(); // 모듈 탭은 아직 코드 배치 — 켠 뒤에 새 캔버스 크기로 (세로 UI 분리 5단계에서 없앰)
-            LayoutModules();
-            modulePage.Begin();
             var beltOpen = levelProgress.Level.CurrentValue >= database.Logistics.BeltUnlockLevel; // 벨트는 Lv.3부터 (M56-1, 옛 M45-4 Lv.2)
             shownTabs = openDesk switch
             {
-                Desk.Office => beltOpen ? new[] { facilityTab, truckTab, moduleTab, beltTab } : new[] { facilityTab, truckTab, moduleTab },
+                Desk.Office => beltOpen ? new[] { facilityTab, truckTab, placeTab, beltTab } : new[] { facilityTab, truckTab, placeTab },
                 Desk.Boss => new[] { upgradeTab },
                 Desk.Phone => new[] { truckTab, objectTab, restTab, decorTab }, // 트럭 · 물류 · 쉼 · 꾸미기 (M56-3 보충, 사용자 2026-12-16). 트럭 강화는 모형 탁자 (M56-7)
                 _ => new[] { hireTab, rosterTab, listTab },
             };
             foreach (var t in tabs) t.gameObject.SetActive(System.Array.IndexOf(shownTabs, t) >= 0);
-            if (view.ObjectsButton != null) view.ObjectsButton.gameObject.SetActive(openDesk == Desk.Office);
             PlaceTabs();
             ApplyTutorialLock();
             if (LockedHere()) tab = (int)TutorialTab.Value; // 튜토리얼 · 열림 안내가 고른 탭으로 연다
+            if (pages[tab] == null) tab = (int)Tab.Facility; // [배치]는 페이지가 없다 — 모형 탁자 첫 탭을 보이고 [배치]만 눌리게
             current = -1;
             SelectTab((Tab)tab, true);
         }
 
         public void Close() => CloseThen(null);
 
-        /// <summary>닫고 나서 then. 모듈 탭에 [적용]하지 않은 배치가 있으면 확인창 → [확인]이면 버리고 닫음, [취소]면 onCancel 후 열린 채 (GDD 4.4, 2026-11-26).</summary>
-        public void CloseThen(System.Action then, System.Action onCancel = null)
+        /// <summary>닫고 나서 then.</summary>
+        public void CloseThen(System.Action then)
         {
             if (!IsOpen) return;
-            if (modulePage.HasChanges)
-            {
-                modulePage.ConfirmDiscard(() => CloseThen(then, onCancel), onCancel);
-                return;
-            }
             IsOpen = false;
-            modulePage.FlushPending(); // [적용]으로 저장한 모듈 배치는 창을 닫을 때 짓는다 (2026-12-13 사용자) — then(오브젝트 배치 등)보다 먼저
             then?.Invoke();
 
             transition?.Kill();
@@ -313,7 +299,7 @@ namespace APC.UI
                 });
         }
 
-        public enum Tab { Hire, Roster, Upgrade, Module, Facility, Truck, Belt, Object, List, Rest, Decor } // Object = 전화기 `물류`, Rest · Decor = 전화기 `쉼` · `꾸미기` (M56-3 보충)
+        public enum Tab { Hire, Roster, Upgrade, Place, Facility, Truck, Belt, Object, List, Rest, Decor } // Object = 전화기 `물류`, Rest · Decor = 전화기 `쉼` · `꾸미기` (M56-3 보충)
 
         // 선택 탭 크기 = 펀치 시작 크기, 펀치 최대 크기 = 시작 × (1 + TabPunch)
         const float ActiveTabScale = 1.03f;
@@ -335,7 +321,7 @@ namespace APC.UI
 
             for (var i = 0; i < tabs.Length; i++)
             {
-                pages[i].SetActive(pages[i] == pages[index]); // 배치 · 목록은 같은 페이지 (M50-13)
+                if (pages[i] != null) pages[i].SetActive(pages[i] == pages[index]); // 배치 · 목록은 같은 페이지 (M50-13)
                 SetTabLook(i, i == index, instant);
             }
             if (pages[index].TryGetComponent<RosterPanel>(out var roster)) roster.SetListMode(tab == Tab.List);
