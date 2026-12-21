@@ -10,7 +10,7 @@ namespace APC.Contracts
 {
     /// <summary>
     /// 회사 입고 (GDD 6.3). 계약 시스템은 삭제했다 (2026-11-13): 회사는 **입고 시작 레벨이 되면 자동으로** 들어온다.
-    /// 들어오면 ① 입고 트럭이 그 회사도 고르기 시작하고(가중치, StockBalancer) ② 그 회사 주문이 생기기 시작한다 (OrderService가 OnContracted를 구독).
+    /// 들어오면 ① 입고 트럭이 그 회사도 고르기 시작하고(가중치) ② 그 회사 주문이 생기기 시작한다 (OrderService가 OnContracted를 구독).
     /// `Contracted` · `OnContracted` 이름은 기존 구독자를 위해 그대로 둔다 (= 입고 중인 회사). 씬에 하나 둔다.
     /// </summary>
     public sealed class ContractService : MonoBehaviour

@@ -22,6 +22,7 @@
 - **2026-12-18 (14)**: R2-5 4차 끝 — `GameManager.Instance` 삭제 · 다리 속성 닫음(아래 R2-5 메모). 남은 것: Find 33곳(에디터 · 디버그는 예외 목록), 그다음 R2-6 · R2 완료 확인. MCP 테스트 코드는 `GameManager.Instance` 대신 `FindFirstObjectByType<GameManager>()` · `DebugServices.Get<Wallet/LevelProgress/…>()`
 - **2026-12-18 (15)**: **R2-5 끝** — 5차 Find 13곳 주입, 남긴 Find는 예외 목록(R2-5 메모). 다음 = R2-6 MCP 디버그 통로, 그다음 R2 완료 확인(G1 ~ G6 — G1 · G3은 사람 손)
 - **2026-12-18 (16)**: **R2-6 끝** — MCP 팁을 `DebugServices.Get<T>()`로 고침(릴리즈에서 빼기는 R13으로). R2 6/6. 다음 = R2 완료 확인: G2 · G4 · G5 · G6은 MCP, **G1 · G3은 사람 손 테스트 필요** → 그다음 R3-1. 완료 확인 MCP 몫(G2 · G4 · G5 · G6) 끝 — R2 메모 아래 결과 줄
+- **2026-12-21 (24)**: **옛 구조 남김 다시 고치기 끝** — 타입 훑기 Find → 등록소 · 정적 상태 목록 3 → 씬 서비스(휴게 쓰레기 주입 빠짐 고침) · 죽은 `StockBalancer` 삭제(R3-1 · R1-2 메모). 다음 = R5 asmdef 층
 - **2026-12-21 (23)**: **R4-3 끝 · R4 4/4** — `IPlacementSpace`(구현 `GridPlacementSpace`, 아래 R4-3 메모). R4 완료 확인 끝(0.25m 실험 통과 · 되돌림). 다음 = 옛 구조 남김 다시 고치기 → R5
 - **2026-12-21 (22)**: **R4-2 끝** — 놓기 규칙 데이터화(`ObjectDefinition.body` m · `snap` · `walk`, `SiteLayout.insideWalls`, 아래 R4-2 메모). 다음 = R4-3 `IPlacementSpace` (옛 구조 남김 다시 고치기는 R4 뒤로)
 - **2026-12-18 (21)**: **R4-1 끝** — `Area`(월드 사각형 · 구역 데이터 · Content · 방 사각형) + `Areas`(위치 · id · 놓인 것으로 찾기). Site 밖에서 `SiteModule`을 아는 곳 = 배치 화면(`ModulePanel`) · 디버그 · 배치 데이터뿐. 다음 = **옛 구조 남김 다시 고치기**(R3-1 남김: 정적 상태 목록 3 · 타입 훑기 Find 7 · `FacilityPanel` 순서, R1-2 `StockBalancer` 주문 수량) → R4-2
@@ -140,6 +141,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 - [x] **R1-2 순수 규칙 추출** — Unity를 쓰지 않는 계산만 `APC.Rules` asmdef로 옮긴다: `PriceOf` 공식, 오프라인 보상(`OfflineFormula`), 주문 수량 · 가중치(`StockBalancer`), 레벨 · XP 표 읽기. 원본 클래스는 이 함수를 부르기만 한다
   - `Assets/Scripts/Rules/APC.Rules.asmdef`(엔진 참조 없음): `Pricing.NextPrice` · `WeightedPick.Pick` · `LevelTable.EarnedFor` 새로, `OfflineFormula.cs`는 파일째 옮김(GUID · 네임스페이스 그대로). `ObjectInventory.PriceOf` · `StockBalancer.PickByWeight` · `LevelProgress.EarnedFor`는 부르기만
   - 확인: 옛 `Mathf` 식과 9만 3,808경우 같음(처음엔 float 자르기 빠져 5,392경우 1 차이 → 고침). Play: 가격 = price_of.csv p1, 색 4,000번 40/30/20/10% 비율, 오프라인 G6 13,619, 에러 0. 주문 수량(`StockBalancer`의 연속 3대 제한 · 적재)은 상태 · `CompanyDefinition`에 묶여 그대로 둠
+  - **다시 고침 (2026-12-21)**: 확인해 보니 `StockBalancer`의 연속 3대 제한 · 하차 적재는 원본 `3144dd22`(2026-11-24)부터 부르는 곳 없는 죽은 코드 → `StockBalancer` 삭제, `OrderService`가 `Rules.WeightedPick` 직접. EditMode 8/8 통과
 - [x] **R1-3 첫 테스트** — G3 · G4 · G6 값을 테스트로. 세이브 JSON 왕복(직렬화 → 역직렬화 같은 값) 1개
   - `Tests/EditMode/RulesTests.cs` 6개: G4 실제 `ObjectCatalog` × `Pricing` = price_of.csv(37종 × 10) · 무료/고정값 · G3 `SiteLayout.asset` 레벨 표 15개 · G6 오프라인 공식(상한 · 되돌린 시계 · 최소 0 · 내림/올림) · `WeightedPick` 경계 · 세이브 JSON 왕복(v11 · 알바 39)
   - 게임 형은 Assembly-CSharp라 이름 + 리플렉션으로 읽음(R5에서 직접 참조로). G6 원본 금액은 그때 알바 상태라 다시 못 만들어 손계산 값으로 공식만 확인

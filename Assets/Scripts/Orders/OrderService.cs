@@ -99,7 +99,7 @@ namespace APC.Orders
                 }
             }
             if (candidates.Count == 0) return null; // 선반에 아직 모자람
-            var first = StockBalancer.PickByWeight(candidates);
+            var first = Rules.WeightedPick.Pick(candidates, c => c.Weight, Random.value); // 회사 가중치 비율 (GDD 8.1, 옛 StockBalancer)
             var total = first.GetOutboundCapacity(upgrades.LoadStage);
             if (!firstOrderMade && Economy.PartService.TutorialPhase(partService)) total = Mathf.Min(total, Economy.PartService.TutorialBoxes); // 튜토리얼 첫 상차 트럭 8개 (튜토리얼_1 설정)
             var lines = new List<OrderLine> { new(first, total) };

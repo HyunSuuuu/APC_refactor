@@ -1,4 +1,4 @@
-# 앙팡물류센터 — 스크립트 위키
+﻿# 앙팡물류센터 — 스크립트 위키
 
 
 
@@ -406,7 +406,7 @@ OrderService.Update: 이후 레벨 구간 간격(Lv.1~3 15초)마다 주문 1건
 
 
 
-1. `InboundQueue`: 시작 때 1대, 그 뒤 **하차 칸마다 따로** `inboundArrivalInterval`(30초 정확히, M46-4)마다 그 칸으로 트럭 1대 도착(2026-12-10) (색 = 선반 있는 입고 색 중 `StockBalancer`). 기다리는 하차 칸이 있으면 바로 넘기고, 없으면 도로 대기 자리에 줄 (최대 `inboundQueueSize` 3대, 차면 도착 멈춤)
+1. `InboundQueue`: 시작 때 1대, 그 뒤 **하차 칸마다 따로** `inboundArrivalInterval`(30초 정확히, M46-4)마다 그 칸으로 트럭 1대 도착(2026-12-10) (색 뽑기 없음 — 2026-11-24 하차 스캔으로 삭제, GDD 6.3). 기다리는 하차 칸이 있으면 바로 넘기고, 없으면 도로 대기 자리에 줄 (최대 `inboundQueueSize` 3대, 차면 도착 멈춤)
 
 2. `InboundBay`: 빈 칸이 되면 `Request` → 줄 맨 앞이 작아지며 사라지고 줄이 한 칸씩 당겨짐 (줄이 비면 다음 도착을 기다림)
 
@@ -514,7 +514,7 @@ PartService: 하루 3파트(오전 · 오후 · 새벽, 180초씩) — 새벽이
 
 
 
-**회사 가중치** (`StockBalancer`, GDD 6.3): 입고 트럭 색은 입고 중이고 선반이 있는 색의 `weight` 비율(40/30/20/10)로 고르고, 같은 색은 최대 3대 연속 (M13-1). 교착 방지 규칙(GDD 7.8)은 2026-11-13 삭제 — 흐름이 막혀도 둔다. 주문은 아직 재고 비례 (M11-2에서 바꿈).
+**회사 가중치** (GDD 6.3 · 8.1): 상차 주문 색을 `weight` 비율(40/30/20/10)로 고른다(`Rules.WeightedPick`). 하차 트럭 색 뽑기 · 3대 연속 제한은 2026-11-24 삭제. 교착 방지 규칙(GDD 7.8)은 2026-11-13 삭제 — 흐름이 막혀도 둔다. 주문은 아직 재고 비례 (M11-2에서 바꿈).
 
 
 
@@ -2020,19 +2020,9 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 
-#### StockBalancer
+#### ~~StockBalancer~~ (2026-12-21 삭제)
 
-[Orders/StockBalancer.cs](../Scripts/Orders/StockBalancer.cs)
-
-- **역할**: 하차 트럭 · 상차 주문 색 고르기 (static 클래스).
-
-- **동작**: `PickByWeight`(공개, 주문 색) · `PickInboundCompany` — 둘 다 **회사 `Weight` 비율**(40/30/20/10) (GDD 6.3 · 8.1). `PickInboundCompany`는 **같은 색 최대 3대 연속** — 모든 하차 칸이 같은 정적 카운터를 쓴다. 후보가 1색뿐이면 제한하지 않는다 (M13-1). `ComposeInboundLoad` — 트럭 전부 그 회사 품목(1종), 수 = `CompanyDefinition.GetInboundCapacity(PlayerUpgrades.TruckStep)` — B책상에서 산 트럭 단계(갈 · 초 · 파 10 · 15 · 20, 보라 4 고정), 도착할 때 정해짐 (M16-4, 옛 '레벨 4가 되면 저절로 2단계' 삭제). 교착 방지 가중치(재고 · 부족량)는 M11-2에서 삭제.
-
-
-
-### 4.7b Economy — 파트 · 정산 · 저금통
-
-
+- 하차 색 뽑기 · 같은 색 3대 연속 · 하차 적재는 원본 `3144dd22`(2026-11-24 하차 스캔, GDD 6.3 바뀜)부터 부르는 곳이 없던 죽은 코드라 지움. 상차 주문 색은 `OrderService`가 `Rules.WeightedPick`을 바로 부른다
 
 #### PartService
 
@@ -2555,7 +2545,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 [Rules/WeightedPick.cs](../Scripts/Rules/WeightedPick.cs)
 
 - **역할**: `Pick(items, weight, roll01)` — 합 × roll01에서 앞부터 가중치를 빼 0 아래가 된 것, 못 고르면 마지막.
-- **연결**: `StockBalancer.PickByWeight`가 `Random.value`를 넘긴다(하차 트럭 · 상차 주문 색).
+- **연결**: `OrderService`가 `Random.value`를 넘긴다(상차 주문 색, 옛 `StockBalancer.PickByWeight`).
 
 #### LevelTable
 
