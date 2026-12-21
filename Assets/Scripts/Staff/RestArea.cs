@@ -63,6 +63,7 @@ namespace APC.Staff
         }
 
         [Inject] Core.Registry<RestSeat> restSeats; // R3-1 (옛 정적 RestSeat.All)
+        [Inject] RestTrashCarry trashCarry; // 옛 RestTrash 정적 (남김 다시 고치기)
         static readonly Core.Registry<RestSeat> NoSeats = new();
         Core.Registry<RestSeat> Seats => restSeats ?? NoSeats; // 부지 어디든 (M53-3)
 
@@ -79,7 +80,7 @@ namespace APC.Staff
             var side = (sofa.TrashCount % 3 - 1) * 0.45f + Random.Range(-0.1f, 0.1f);
             var position = at.position + forward * (trashForward + Random.Range(-0.1f, 0.1f)) + right * side;
             position.y = sofa.transform.position.y;
-            sofa.AddTrash(RestTrash.Spawn(sofa.transform, trashModel, position, trashScale));
+            sofa.AddTrash(trashCarry.Spawn(sofa.transform, trashModel, position, trashScale));
         }
 
         /// <summary>디버그: 모든 소파 앞 쓰레기를 count개까지 (최대 `trashPerSofa`).</summary>

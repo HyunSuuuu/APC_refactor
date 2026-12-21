@@ -11,17 +11,12 @@ namespace APC.UI
         Vector3 basePosition; // 부모 로컬 — 당기기 전 자리
         float pull;
 
-        // 서로 겹치지 않게 미는 글자들 (KeepApart). 직교 카메라라 줌은 상관없고, 글자 폭 · 시점 회전 · 선반 이동만 자리를 바꾼다 → 매 프레임 안 풀고 0.2초마다
-        const float SpreadInterval = 0.2f;
-        const float SpreadGap = 0.12f;  // 글자 사이 (m) `임시`
+        // 서로 겹치지 않게 미는 글자 (KeepApart) — 목록 · 밀기는 씬 서비스 LabelSpread
         const float NudgeSpeed = 8f;    // 밀려나는 빠르기 (초당 m) `임시`
-        static readonly List<Billboard> apart = new();
-        static readonly List<Billboard> shown = new();
-        static readonly List<Rect> boxes = new();
-        static float nextSpread;
-        TMP_Text label;
+        LabelSpread spread;
+        internal TMP_Text label;
         Vector2 nudge; // 화면 오른쪽 · 위로 민 거리 (m)
-        Vector2 nudgeGoal;
+        internal Vector2 nudgeGoal;
 
         /// <summary>
         /// 놓인 자리에서 카메라 쪽으로 이만큼(m) 당겨 그린다 — 높이 쌓인 상자에 가리지 않게 (보관 수량 글자, 2026-12-09 `임시`).
@@ -47,34 +42,14 @@ namespace APC.UI
         }
 
         /// <summary>이 글자를 다른 KeepApart 글자와 화면에서 겹치지 않게 민다 (선반 · 파레트 용량, 2026-12-14 사용자). PullToCamera와 같이 쓴다.</summary>
-        public void KeepApart(TMP_Text text)
+        public void KeepApart(TMP_Text text, LabelSpread labels)
         {
-            if (label == null) apart.Add(this);
+            if (labels == null) return; // 컨테이너 없는 씬 — 밀지 않음
+            if (spread == null) (spread = labels).Add(this);
             label = text;
         }
 
-        void OnDestroy() => apart.Remove(this);
-
-        static void Spread(Transform cam)
-        {
-            shown.Clear();
-            boxes.Clear();
-            foreach (var board in apart)
-            {
-                board.nudgeGoal = Vector2.zero;
-                if (!board.isActiveAndEnabled || !board.label.enabled || string.IsNullOrEmpty(board.label.text)) continue;
-                var bounds = board.label.textBounds;
-                var scale = board.transform.lossyScale;
-                var size = new Vector2(bounds.size.x * scale.x + SpreadGap, bounds.size.y * scale.y + SpreadGap);
-                var anchor = board.Anchor;
-                var center = new Vector2(Vector3.Dot(anchor, cam.right) + bounds.center.x * scale.x, Vector3.Dot(anchor, cam.up) + bounds.center.y * scale.y);
-                board.nudgeGoal = -center;
-                shown.Add(board);
-                boxes.Add(new Rect(center - size * 0.5f, size));
-            }
-            Separate(boxes);
-            for (var i = 0; i < shown.Count; i++) shown[i].nudgeGoal += boxes[i].center;
-        }
+        void OnDestroy() => spread?.Remove(this);
 
         /// <summary>겹친 네모를 적게 겹친 쪽 축으로 반씩 밀어낸다. 순서 · 자리가 같으면 결과도 같다 (떨리지 않음).</summary>
         public static void Separate(List<Rect> rects)
@@ -104,7 +79,7 @@ namespace APC.UI
             }
         }
 
-        Vector3 Anchor => transform.parent != null ? transform.parent.TransformPoint(basePosition) : basePosition;
+        internal Vector3 Anchor => transform.parent != null ? transform.parent.TransformPoint(basePosition) : basePosition;
 
         void LateUpdate()
         {
@@ -119,11 +94,7 @@ namespace APC.UI
             var position = Anchor - cameraTransform.forward * pull;
             if (label != null)
             {
-                if (Time.unscaledTime >= nextSpread)
-                {
-                    nextSpread = Time.unscaledTime + SpreadInterval;
-                    Spread(cameraTransform);
-                }
+                spread.Tick(cameraTransform);
                 nudge = Vector2.MoveTowards(nudge, nudgeGoal, NudgeSpeed * Time.unscaledDeltaTime);
                 position += cameraTransform.right * nudge.x + cameraTransform.up * nudge.y;
             }

@@ -160,13 +160,13 @@ namespace APC.UI
                         {
                             Message = "지나가면 주워요 — 쓰레기 옆을 걸어요",
                             Target = () => Find<Staff.RestTrash>(_ => true),
-                            Done = () => Staff.RestTrash.Carried > 0 || Find<Staff.RestTrash>(_ => true) == null,
+                            Done = () => trashCarry.Carried > 0 || Find<Staff.RestTrash>(_ => true) == null,
                         },
                         new()
                         {
                             Message = "쓰레기통 앞에 서 있으면 버려요",
                             Target = () => Find<Staff.TrashBinZone>(_ => true),
-                            Done = () => Staff.RestTrash.Carried == 0,
+                            Done = () => trashCarry.Carried == 0,
                         },
                     },
                 },

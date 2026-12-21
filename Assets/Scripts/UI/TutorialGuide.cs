@@ -53,6 +53,7 @@ namespace APC.UI
         [Inject] VContainer.IObjectResolver resolver; // 켜진 기능 목록(Registry<T>)을 형마다 — 옛 Find<T> (남김 다시 고치기)
         [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // 옛 Find (남김 다시 고치기)
         [Inject] APC.Core.Registry<CameraModeButton> cameraButtons; // 옛 Find (남김 다시 고치기)
+        [Inject] APC.Staff.RestTrashCarry trashCarry; // 옛 RestTrash 정적 (남김 다시 고치기)
         [Inject] APC.Core.Registry<Shelf> shelves; // 옛 Find (남김 다시 고치기)
         [Inject] Core.GameSave save; // R2-5
         sealed class Step

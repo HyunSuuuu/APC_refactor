@@ -23,6 +23,7 @@ namespace APC.Logistics
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Ads.AdService adService; // R2-5
+        [Inject] BrokenStorages broken; // 옛 정적 목록 (남김 다시 고치기)
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Color BrokenTint = new(0.45f, 0.45f, 0.47f);
         static readonly Color BrokenText = new(0.9f, 0.15f, 0.15f);
@@ -33,7 +34,6 @@ namespace APC.Logistics
         const float KnockInterval = 0.45f;
         const float PromptHeight = 3.6f;
         static readonly Color Grey = new(0.7f, 0.7f, 0.7f);
-        static readonly List<StorageRepair> BrokenList = new();
 
         IOverflowStorage storage;
         Transform body; // 연출 중심 — 선반 = 뿌리, 파레트 = 판 둘레 존 (하차 · 상차 보관함은 모듈 전체라서)
@@ -55,22 +55,13 @@ namespace APC.Logistics
         Image fixButton;
         Image adButton;
 
-        /// <summary>고장 난 것 전부 (알바가 고칠 것 찾기). 읽기만.</summary>
-        public static List<StorageRepair> AllBroken => BrokenList;
-
         public bool IsBroken { get; private set; }
 
         /// <summary>지금 고치는 사람 (없으면 null). 다른 사람은 못 고친다.</summary>
         public Interactor Repairer => repairer;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => BrokenList.Clear();
-
-        /// <summary>디버그 (DebugMenu): 고장 난 것 전부 돈 수리처럼 바로 고침 (돈은 안 씀).</summary>
-        public static void DebugFixAll()
-        {
-            for (var i = BrokenList.Count - 1; i >= 0; i--) BrokenList[i].Fix(paid: true);
-        }
+        /// <summary>디버그 (BrokenStorages.DebugFixAll): 돈 수리처럼 바로 고침 (돈은 안 씀).</summary>
+        internal void DebugFix() => Fix(paid: true);
 
         /// <param name="models">기울이고 회색으로 칠할 모델 (선반 모델 · 파레트 판 `Box_Interaction` — 판은 찌그러뜨림).</param>
         /// <param name="body">말풍선 · 두드림 · 연기 중심.</param>
@@ -90,7 +81,7 @@ namespace APC.Logistics
 
         void OnEnable()
         {
-            if (IsBroken && !cleanupOnly && !BrokenList.Contains(this)) BrokenList.Add(this);
+            if (IsBroken && !cleanupOnly) broken?.Add(this);
         }
 
         void OnDestroy()
@@ -100,7 +91,7 @@ namespace APC.Logistics
 
         void OnDisable()
         {
-            BrokenList.Remove(this);
+            broken?.Remove(this);
             StopRepair();
             HidePrompt();
         }
@@ -117,7 +108,7 @@ namespace APC.Logistics
                 SetLabel(CountdownText("수습 중", database.Logistics.RepairSeconds), new Color(1f, 0.6f, 0.2f));
                 return;
             }
-            BrokenList.Add(this);
+            broken?.Add(this);
 
             block ??= new MaterialPropertyBlock();
             tinted.Clear();
@@ -201,7 +192,7 @@ namespace APC.Logistics
             StopRepair();
             HidePrompt();
             IsBroken = false;
-            BrokenList.Remove(this);
+            broken?.Remove(this);
             for (var i = 0; i < models.Length; i++)
             {
                 models[i].DOKill();

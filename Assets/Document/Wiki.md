@@ -1401,6 +1401,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 #### StorageRepair
 
+- **바뀜 (2026-12-21)**: 고장 목록은 씬 서비스 `Logistics/BrokenStorages`(고장 난 순서, `Count` · `DebugFixAll`) — 옛 정적 `AllBroken`. `StaffWorker.TryRepair` · `DebugMenu`가 읽는다
+
 - **2026-12-16**: `cleanupOnly`(수습 중 색 라인)도 플레이어에게 말풍선 — 돈 · 광고 버튼만(직접 수리 없음), 내면 바로 끝.
 [Logistics/StorageRepair.cs](../Scripts/Logistics/StorageRepair.cs) (2026-12-10)
 
@@ -1751,6 +1753,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 - **바뀜 (M44-4)**: `vending` = 간식(자판기 · ~~간식 바구니~~) — 재고 `stockMax` 10 `임시`(`Stock` · `TakeOne`), 머리 위 TMP `n/10`(0이면 빨강). 플레이어(`CashCollector.All[0]`)가 첫 자리 점 1.6m `임시` 안이면 무료로 가득 + 펀치. 재고는 저장 안 함(불러오면 가득).
 
 #### RestTrash
+
+- **바뀜 (2026-12-21)**: 손에 든 쓰레기 · 모델별 풀 · `Carried` · `Spawn` · `ClearCarried`는 씬 서비스 `Staff/RestTrashCarry` — 옛 정적. `RestArea`(남기기) · `Interactor` · `TrashBinZone` · `TutorialGuide`가 쓴다. 새 쓰레기는 `AddComponent` 뒤 서비스가 직접 주입(R3-1 때 빠져 주울 때 null 에러가 날 뻔함)
 
 [Staff/RestTrash.cs](../Scripts/Staff/RestTrash.cs) (2026-12-10)
 - **M53-6**: `Spawn(parent, …)` = 소파 자식, 크기는 부모 크기를 빼고 맞춤. `Owner`(RestSeat) — 주우면 그 소파 목록에서 빠짐 (옛 `RestArea.Remove`).
@@ -3203,6 +3207,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 #### Billboard
+
+- **바뀜 (2026-12-21)**: 겹침 밀기 목록 · 0.2초 주기는 씬 서비스 `UI/LabelSpread` — 옛 정적 목록. `KeepApart(text, labelSpread)`로 받는다(`Shelf` · `SharedStorage`). `Separate`(순수 계산)는 정적 그대로
 
 [UI/Billboard.cs](../Scripts/UI/Billboard.cs)
 

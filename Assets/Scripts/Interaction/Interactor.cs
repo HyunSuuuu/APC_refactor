@@ -12,6 +12,7 @@ namespace APC.Interaction
     public sealed class Interactor : MonoBehaviour
     {
         [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // R3-1
+        [Inject] APC.Staff.RestTrashCarry trashCarry; // 옛 RestTrash 정적 (남김 다시 고치기)
         // 이 속도(m/s) 이하면 가만히 있는 것으로 본다. 이동 방식(조이스틱·네비메시)과 무관하게 위치 변화로 판단한다.
         const float StillSpeed = 0.05f;
 
@@ -133,7 +134,7 @@ namespace APC.Interaction
         /// <summary>작업 고정: 이 출처의 화물을 더 집어도 되는가.</summary>
         internal bool CanPickOrigin(CargoOrigin origin)
         {
-            if (!RestrictToTarget && Staff.RestTrash.Carried > 0) return false; // 플레이어가 휴게실 쓰레기를 들고 있으면 상자 못 듦 (M44-5)
+            if (!RestrictToTarget && trashCarry != null && trashCarry.Carried > 0) return false; // 플레이어가 휴게실 쓰레기를 들고 있으면 상자 못 듦 (M44-5)
             if (!TaskLock || stack == null) return true;
             foreach (var cargo in stack.Items)
             {

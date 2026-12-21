@@ -21,6 +21,7 @@ namespace APC.Logistics
 
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
+        [Inject] UI.LabelSpread labelSpread; // 옛 Billboard 정적 목록 (남김 다시 고치기)
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] CargoPool cargoPool; // R2-5
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -218,7 +219,7 @@ namespace APC.Logistics
             if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 용량 글자 숨김 (2026-11-30)
             if (!countLabel.TryGetComponent<UI.Billboard>(out var billboard)) return;
             billboard.PullToCamera = LabelPull;
-            billboard.KeepApart(countLabel);
+            billboard.KeepApart(countLabel, labelSpread);
         }
 
         public void Store(Cargo cargo)

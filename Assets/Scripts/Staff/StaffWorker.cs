@@ -42,6 +42,7 @@ namespace APC.Staff
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] APC.Site.IPlacementSpace space; // R4-3
+        [Inject] APC.Logistics.BrokenStorages brokenStorages; // 옛 StorageRepair 정적 목록
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         // 대기 위치 후보 · 정렬 기준 재사용 (Park마다 List · 클로저 할당 → 알바 100명 GC, 2026-11-25). 메인 스레드 · 재진입 없음
         static readonly List<Vector3> WaitCandidates = new();
@@ -1016,7 +1017,7 @@ namespace APC.Staff
         /// </summary>
         bool TryRepair()
         {
-            if (StorageRepair.AllBroken.Count == 0) return false;
+            if (brokenStorages.Count == 0) return false;
             CargoZone best = null;
             var bestDistance = float.MaxValue;
             var from = transform.position;
