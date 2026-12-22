@@ -30,11 +30,14 @@ namespace APC.Data
         /// <summary>지금 세이브 버전 (출시 = 1).</summary>
         public const int Current = 1;
 
-        /// <summary>
-        /// 출시 전 마지막 개발 버전 (원본 `GameSave.Version` 11, M56-6). 이 세이브는 출시 버전 1과 같은 모양이라 숫자만 바꾼다.
-        /// shortcut: 출시 버전이 11에 닿으면 숫자가 겹친다 — 그 전에 이 변환을 지운다 (테스트 `Current_IsBelowPreRelease`가 막음).
-        /// </summary>
+        /// <summary>출시 전 마지막 개발 버전 (원본 `GameSave.Version` 11, M56-6). 출시 버전 1과 같은 모양이라 숫자만 바꾼다.</summary>
         public const int PreRelease = 11;
+
+        /// <summary>
+        /// 개발 버전 4 ~ 10 (원본은 버전이 다르면 새로 시작) — 앱보다 새 버전이 아니라 너무 옛것으로 친다.
+        /// shortcut: 출시 버전이 4에 닿으면 개발 번호와 겹친다 — 그 전에 개발 버전 처리(`DevFirst` · `PreRelease` 변환)를 지운다 (테스트 `Current_IsBelowDevVersions`가 막음).
+        /// </summary>
+        public const int DevFirst = 4;
 
         static readonly ISaveMigration[] Chain =
         {
@@ -44,7 +47,11 @@ namespace APC.Data
         public static IReadOnlyList<ISaveMigration> Steps => Chain;
 
         /// <summary>json을 current 버전으로. result = 변환된 JSON(그대로면 원본), from = 파일의 버전. 깨진 JSON은 예외.</summary>
-        public static SaveVersionCheck Migrate(string json, out string result, out int from) => Migrate(json, Chain, Current, out result, out from);
+        public static SaveVersionCheck Migrate(string json, out string result, out int from)
+        {
+            var check = Migrate(json, Chain, Current, out result, out from);
+            return check == SaveVersionCheck.Future && from >= DevFirst && from < PreRelease ? SaveVersionCheck.TooOld : check;
+        }
 
         public static SaveVersionCheck Migrate(string json, IReadOnlyList<ISaveMigration> chain, int current, out string result, out int from)
         {

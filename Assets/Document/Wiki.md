@@ -680,10 +680,10 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 [Data/Save/SaveMigrations.cs](../Scripts/Data/Save/SaveMigrations.cs)
 
-- **역할**: 세이브 버전 · 변환 사슬 (R8, 2026-12-22). `Current` = 지금 버전(출시 1), `PreRelease` = 개발 마지막 버전 11(→ 1, 모양 같음).
+- **역할**: 세이브 버전 · 변환 사슬 (R8, 2026-12-22). `Current` = 지금 버전(출시 1), `PreRelease` = 개발 마지막 버전 11(→ 1, 모양 같음), `DevFirst` = 4 — 개발 버전 4 ~ 10은 Future가 아니라 TooOld(옛처럼 새로 시작).
 - **동작**: `Migrate(json, out result, out from)` — `user.version`부터 `From`이 맞는 `ISaveMigration`을 차례로 `Apply(JObject)`, 단계마다 `user.version`을 `To`로. 결과 `SaveVersionCheck` = Current · Migrated · Future(앱보다 새 — 변환 없음) · TooOld(변환 길 없음). 깨진 JSON은 예외(`GameSave.Read`가 잡음). 사슬 · 버전을 넘기는 겹치기(`Migrate(json, chain, current, …)`)는 테스트용.
 - **연결**: `GameSave.Read`. 스키마(`Assets/Data/Schema/*.csv`)를 바꾸면 `Current`를 올리고 `Chain`에 변환을 더하고 픽스처 테스트를 둔다.
-- **주의**: Newtonsoft(`com.unity.nuget.newtonsoft-json`)를 쓴다. 출시 버전이 11에 닿기 전에 `PreRelease` 변환을 지운다.
+- **주의**: Newtonsoft(`com.unity.nuget.newtonsoft-json`)를 쓴다. 출시 버전이 4에 닿기 전에 개발 버전 처리(`DevFirst` · `PreRelease`)를 지운다 — 테스트 `Current_IsBelowDevVersions`가 막음. 테스트 = `Assets/Tests/EditMode/SaveMigrationTests.cs`(픽스처 `save_final_form.json` v11 · `save_v1.json`)
 
 #### GameSave
 
