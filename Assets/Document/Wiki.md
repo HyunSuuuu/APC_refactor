@@ -1786,6 +1786,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 #### ForkliftWaitBubble
 
 [Staff/ForkliftWaitBubble.cs](../Scripts/Staff/ForkliftWaitBubble.cs)
+- **R9-5**: LateUpdate → `Ticker`(ILateUpdate), 방향 = `Billboards.Facing`.
 
 - **역할**: 지게차 대기 말풍선 (2026-12-10, 사용자 — GDD 5.1 `지게차 열쇠`). 열쇠를 받았는데 구역에 서 있는 지게차가 없어 구역 앞에서 기다리는 알바 머리 위 `·` → `··` → `···` 반복 (`DotSeconds` 0.4초 `임시`, 옛 `지게차 대기` 글자).
 - **연결**: `StaffWorker`가 처음 기다릴 때 만든다(`UpdateWaitBubble` · `waitingAtYard`). 스캔 말풍선(`ScanIndicator`)과 같은 월드 캔버스 · 스프라이트 · 글꼴 · 높이(`LogisticsConfig`).
@@ -1862,6 +1863,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 #### StressGauge
+
+- **R9-5**: LateUpdate → `Ticker`(ILateUpdate), 방향 = `Billboards.Facing`(같으면 안 씀).
 
 - **M50-10**: `StaffWorker.RunawayRemaining`이 0 이상이면 막대 위 빨간 `화남 n초`(TMP `Angry`, 처음 필요할 때 만듦, 초가 바뀔 때만 글자 갱신). 막대가 숨어도 보임. 옛 불만 `!`(M44-6)는 M50-7에서 삭제.
 
@@ -3255,8 +3258,9 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 - **연결**: 만드는 곳 = `RoomSignBuilder`. (옛 `StatusAnchor` 휴게실 상태 아이콘 자리는 삭제 — 문 옆 입간판 `RestStatusStand`로, 2026-12-11 사용자)
 
 
-#### Billboard
+#### Billboard · Billboards
 
+- **R9-5 (2026-12-22) 한 시스템**: [Visuals/Billboards.cs](../Scripts/Visuals/Billboards.cs) — 씬 서비스(VContainer `IPostLateTickable`, 모든 LateUpdate 뒤 = 카메라 이동 뒤). 카메라 방향을 프레임마다 한 번 읽어 `Facing` · `Forward` · `Right` · `Up`으로 내주고, 켜진 `Billboard`(OnEnable/OnDisable로 들고 남, 주입이 늦으면 주입 때)를 돌린다. 글자는 회전 · 위치가 달라질 때만 transform에 씀. `LabelSpread.Tick`도 여기서 한 번. 코드로 붙일 때는 `Billboard.AddTo(go)`(주입까지 — `OutboundBay` · `RestSeat` · `OrderBubble`). 머리 위 표시(`StressGauge` · `ForkliftWaitBubble`)는 `Ticker` Late + `Billboards.Facing`
 - **R5**: [Visuals/Billboard.cs](../Scripts/Visuals/Billboard.cs) · [Visuals/LabelSpread.cs](../Scripts/Visuals/LabelSpread.cs)로 옮김(`APC.Visuals`)
 
 - **바뀜 (2026-12-21)**: 겹침 밀기 목록 · 0.2초 주기는 씬 서비스 `UI/LabelSpread` — 옛 정적 목록. `KeepApart(text, labelSpread)`로 받는다(`Shelf` · `SharedStorage`). `Separate`(순수 계산)는 정적 그대로

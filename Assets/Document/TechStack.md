@@ -130,6 +130,7 @@ Git UPM 패키지는 모두 **태그로 버전을 고정**했다 (`Packages/mani
 - 코루틴은 실행한 오브젝트가 꺼지면 함께 멈춘다. `Awaitable`을 쓸 때는 `destroyCancellationToken`을 넘겨서 오브젝트가 사라지면 취소되게 한다.
 - 풀링하는 오브젝트(상자, 현금)의 트윈은 반환할 때 `Kill()`, 일반 오브젝트는 `SetLink(gameObject)`.
 - **게임 객체 틱은 `Ticker`** (2026-12-22, 리팩터링 R9-4): 여러 개 생기는 게임 객체(존 · 선반 · 알바 · 벨트 …)는 `Update` · `LateUpdate` 대신 `Core.IUpdate` · `ILateUpdate` + `TickSlot`(Wiki `Ticker`). 할 일이 없는 동안은 `tick.Stop`으로 빠진다(고장 · 사람 있음 같은 조건). 싱글턴 · UI는 Unity `Update` 그대로. Ticker는 모든 MonoBehaviour Update 뒤에 돈다 — 같은 프레임 순서가 필요하면 `DefaultExecutionOrder`가 아니라 이 점을 본다
+- **카메라를 보는 것은 `Billboards`** (R9-5): 월드 글자는 `Billboard`(코드로 붙이면 `Billboard.AddTo`), 머리 위 표시는 `Billboards.Facing`을 쓴다. 각자 `Camera.main`을 찾지 않는다
 
 ### 5.2b 의존성 주입 (VContainer, 2026-12-18 R2-1)
 

@@ -8,8 +8,11 @@ namespace APC.Staff
     /// 막대 위 글자(처음 필요할 때 TMP를 만듦): 휴게실이 쓰레기 가득이라 못 쉬면 빨간 `화남 n초`(도망까지 남은 시간, M50-10),
     /// 아니면 일급이 밀렸을 때 주황 `₩ n일`(M50-11). 실행 때 알바마다 만든다 (스프라이트 2장, 그림자 없음).
     /// </summary>
-    public sealed class StressGauge : MonoBehaviour
+    public sealed class StressGauge : MonoBehaviour, APC.Core.ILateUpdate
     {
+        APC.Core.TickSlot tick; // R9-5: Unity LateUpdate 대신 Ticker, 카메라 방향은 Billboards 한 곳에서
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
+        [Inject] Visuals.Billboards billboards;
         [Inject] APC.Core.Registry<APC.Staff.RestSeat> restSeats; // R3-1
         [Inject] APC.Core.Registry<APC.Staff.RestArea> restAreas; // R3-1
         [Inject] APC.Core.GameManager gameManager; // R2-5
@@ -59,7 +62,10 @@ namespace APC.Staff
             return renderer;
         }
 
-        void LateUpdate()
+        void OnEnable() => tick.Start(this);
+        void OnDisable() => tick.Stop(this);
+
+        void APC.Core.ILateUpdate.OnLateUpdate()
         {
             var ratio = worker.Stress.Max > 0f ? worker.Stress.Value / worker.Stress.Max : 0f;
             // 보임 · 색은 바뀔 때만 건드린다 (최적화 2차 4.6 — foreach (Transform)이 알바마다 매 프레임 GC를 냈다)
@@ -72,8 +78,7 @@ namespace APC.Staff
             }
             UpdateAngry();
             if (!show && shownSeconds < 0) return;
-            var camera = Camera.main;
-            if (camera != null) transform.rotation = camera.transform.rotation; // 화면을 본다
+            if (billboards != null && billboards.HasCamera && transform.rotation != billboards.Facing) transform.rotation = billboards.Facing; // 화면을 본다 (같으면 안 씀)
             if (!show) return;
             if (!Mathf.Approximately(shown, ratio))
             {

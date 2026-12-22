@@ -9,13 +9,15 @@ namespace APC.Staff
     /// 지게차 대기 말풍선 (2026-12-10 사용자, 지게차KEY 기획 Q12): 열쇠를 받았는데 구역에 서 있는 지게차가 없어 기다리는 알바 머리 위 `·` → `··` → `···` 반복 (2026-12-10 사용자 — 옛: `지게차 대기` 글자).
     /// 스캔 말풍선(ScanIndicator)과 같은 월드 캔버스 · 스프라이트 · 글꼴 · 높이(LogisticsConfig). StaffWorker가 처음 기다릴 때 만든다.
     /// </summary>
-    public sealed class ForkliftWaitBubble : MonoBehaviour
+    public sealed class ForkliftWaitBubble : MonoBehaviour, APC.Core.ILateUpdate
     {
+        APC.Core.TickSlot tick; // R9-5: Unity LateUpdate 대신 Ticker, 카메라 방향은 Billboards 한 곳에서
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
+        [Inject] Visuals.Billboards billboards;
         [Inject] APC.Data.GameDatabase database; // R2-5
         static readonly string[] Dots = { "·", "··", "···" };
         const float DotSeconds = 0.4f; // 점 하나 늘어나는 간격 `임시`
 
-        Camera cam;
         TMP_Text text;
         int dots = -1;
 
@@ -71,12 +73,14 @@ namespace APC.Staff
             if (gameObject.activeSelf != show) gameObject.SetActive(show);
         }
 
-        void LateUpdate()
+        void OnEnable() => tick.Start(this);
+        void OnDisable() => tick.Stop(this);
+
+        void APC.Core.ILateUpdate.OnLateUpdate()
         {
-            if (cam == null) cam = Camera.main;
             var owner = transform.parent;
             transform.position = owner.position + Vector3.up * database.Logistics.ScanIndicatorHeight;
-            if (cam != null) transform.rotation = cam.transform.rotation;
+            if (billboards != null && billboards.HasCamera) transform.rotation = billboards.Facing;
             var n = (int)(Time.time / DotSeconds) % Dots.Length;
             if (n != dots) text.text = Dots[dots = n];
         }

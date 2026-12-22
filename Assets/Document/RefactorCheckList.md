@@ -7,10 +7,10 @@
 ## 인수인계
 
 ### 0. 현재 위치 (작업마다 고침)
-- **끝난 마일스톤**: R1 · R2 · R3 · R4 · R5 · R6(항목 4/4 — 완료 확인 '600줄 넘는 클래스 없음'은 6개 남아 미룸) · R7(항목 3/3 — 완료 확인 G1은 사람 손 아직) · R8. R0은 3/4(G1 · G3 사람 손 · G7 나중). R9는 3/5
-- **진행 중**: 없음 — R9-4 끝 (R9-3은 G7 뒤 판단으로 보류)
-- **다음**: R9-5 빌보드 · 머리 위 UI(`Billboard` 337개가 아직 Unity LateUpdate). R9-3은 G7(기기) 뒤 판단. 사람 손 남음: R7 G1. R6 완료 확인용 600줄 넘는 6개 나누기는 따로
-- **마지막 커밋**: R9-4 (아래 (37) 줄) · 원격 `origin/main`은 R8-3 `6b76683c`까지 push
+- **끝난 마일스톤**: R1 · R2 · R3 · R4 · R5 · R6(항목 4/4 — 완료 확인 '600줄 넘는 클래스 없음'은 6개 남아 미룸) · R7(항목 3/3 — 완료 확인 G1은 사람 손 아직) · R8. R0은 3/4(G1 · G3 사람 손 · G7 나중). R9는 4/5
+- **진행 중**: R9 완료 확인 — R9-5 끝, R9-3 판단 · 전후 측정 남음
+- **다음**: R9-3 판단 · R9 완료 확인(R8 끝 코드와 같은 세션 비교). 사람 손 남음: R7 G1. R6 완료 확인용 600줄 넘는 6개 나누기는 따로
+- **마지막 커밋**: R9-5 (아래 (38) 줄) · 원격 `origin/main`은 R8-3 `6b76683c`까지 push
 - 전체 이력은 아래 1절(오래된 것부터)
 
 ### 1. 지금 상태
@@ -38,6 +38,7 @@
 - **2026-12-22 (35)**: **R9-1 · R9-2 1부** — 더미 위 상자 = `CargoInfo` struct, 그리기 = `CargoRenderer`(아래 R9-1 메모). 같은 세션 A/B(측정 메뉴 `APC/측정/상자 부하 (R9)`, 상자 약 2만 1천 개): 25.90 → 22.90ms, Cargo GameObject 9,406 → 907, Transform 88,681 → 48,249, 채우기 48.4 → 16.3초. 벨트 · 분기는 2부. 다음 = R9-1 2부
 - **2026-12-22 (36)**: **R9-1 · R9-2 끝 · R9 2/5** — 벨트 위 상자도 데이터(`ConveyorBelt.Slot`) + `CargoRenderer`(`ICargoDrawn` — 더미 · 벨트 공통). 시험: 벨트 6줄 운반(최대 28개, 벨트 아래 `Cargo` GameObject 0) · 철거 되돌림 2/2 · 분기 `SplitAt` 후 10/10 도착, 오류 0, EditMode 16/16. 다음 = R9-3 판단
 - **2026-12-22 (37)**: **R9-4 끝 · R9 3/5** — `Core.Ticker`(아래 R9-4 메모). Unity가 부르던 게임 객체 Update · LateUpdate 약 1,800 → Ticker 387 + 281(할 일 없는 존 · 수리는 빠짐). 같은 세션 A/B(상자 부하 메뉴): 14.96 → 14.18ms. `BeltGate` 주입 빠짐(R2-5 회귀) 고침. EditMode 20/20. R9-3은 G7 뒤로 미룸. 다음 = R9-5
+- **2026-12-22 (38)**: **R9-5 끝 · R9 4/5** — `Visuals.Billboards` 한 시스템(아래 R9-5 메모). 다음 = R9-3 판단 · R9 완료 확인
 - **2026-12-21 (28)**: **R6-3 끝 · R6 3/4** — `ObjectPlacer` partial 4파일 → `UI/Objects/` 클래스 10(아래 R6-3 메모). 다음 = R6-4 `ModulePanel` · `ModuleCell`(둘 다 남기고 이름 · 나누기 정리), 그다음 600줄 넘는 나머지(SettlementPopup 865 · SiteWalls 789 · ConveyorBelt 763 · ObjectShopPanel 676 · SharedStorage 633 · StaffService 631). TutorialGuide는 R7에서. 주의: [최종 형태] 뒤 하차 팔레트가 없어진 벨트 3줄이 남아 저장이 `MissingReferenceException` — 옛부터 있던 것, 테스트는 저장 전에 그 벨트를 지움
 - **2026-12-21 (27)**: **R6-2 끝 · R6 2/4** — `BeltPlacer` 1,727 → 343줄 + `UI/Belt/` 7클래스(아래 R6-2 메모). 다음 = R6-3 `ObjectPlacer`, 그다음 R6-4 · 600줄 넘는 나머지. MCP 팁: [최종 형태]는 동기 구간이 길어 `execute_code`가 응답을 못 받는다 — `EditorApplication.delayCall`로 예약하고 로그로 결과 확인(다시 보내면 두 번 돈다)
 - **2026-12-21 (26)**: **R6-1 끝 · R6 1/4** — `StaffWorker` 1,790 → 592줄, 상태 객체 12 + 부품 9(아래 R6-1 메모). 다음 = R6-2 `BeltPlacer`, 그다음 R6-3 · R6-4 · 600줄 넘는 나머지(SettlementPopup · SiteWalls · ConveyorBelt · ObjectShopPanel · SharedStorage · StaffService). TutorialGuide는 R7에서
@@ -128,12 +129,12 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R6 큰 클래스 분할 ④ | 4 | 4 |
 | R7 튜토리얼 데이터 ⑤ | 3 | 3 |
 | R8 세이브 마이그레이션 ⑩ | 3 | 3 |
-| R9 저사양 ⑦⑧ | 5 | 3 |
+| R9 저사양 ⑦⑧ | 5 | 4 |
 | R10 글자 · 로그 ⑨ | 2 | 0 |
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **34** |
+| **합계** | **49** | **35** |
 
 ---
 
@@ -324,7 +325,9 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
   - `Core.Ticker`(VContainer `IPostTickable` · `IPostLateTickable`) + `IUpdate` · `ILateUpdate` + `TickSlot`. 옮김 = 게임 객체 21종(Wiki `Ticker` 목록). 조건부: `StorageRepair` = 고장 동안만, `InteractionZone` = 사람이 있는 동안만(`AlwaysUpdates` = 스캔 팔레트 · 금 존). 싱글턴 · UI는 그대로, 머리 위 표시는 R9-5
   - 알바 판단: 옛 방식(알바마다 `ThinkInterval` + 프레임당 `MaxThinksPerFrame` + 차례 큐)이 이미 프레임마다 일부만 판단하므로 간격 뜻은 유지(1/N로 바꾸면 반응 간격이 알바 수에 따라 달라져 동작이 바뀜). `StaffThinkBudget` 정적 → Game 스코프 하나
   - **바뀜**: Ticker는 모든 Update · LateUpdate 뒤(옛 Update끼리 순서는 정해져 있지 않았음). 고침: `BeltGate.Create` 주입(R2-5부터 게이트가 안 됐음). 테스트 `TickerTests` 4개, Lv.15 Play 오류 0 · 선반 0 → 20 · 수리 들고남 · 게이트 멈춤
-- [ ] **R9-5 빌보드 · 머리 위 UI** — `StressGauge` · `ForkliftWaitBubble` · `Billboard`를 한 시스템(또는 셰이더 빌보드)으로
+- [x] **R9-5 빌보드 · 머리 위 UI** — `StressGauge` · `ForkliftWaitBubble` · `Billboard`를 한 시스템(또는 셰이더 빌보드)으로
+  - `Visuals.Billboards`(씬 서비스, PostLateTick): 카메라 방향 한 번 → `Billboard` 337개를 돌림, 달라질 때만 transform에 씀, `LabelSpread.Tick` 한 번. `StressGauge` · `ForkliftWaitBubble`은 `Ticker` Late + `Billboards.Facing`. 코드로 붙이는 글자는 `Billboard.AddTo`(주입)
+  - 셰이더 빌보드는 안 함: TMP 재질을 바꿔야 하고 글자 밀어내기(위치)는 어차피 CPU. **바뀜**: 글자가 카메라 이동 뒤에 돌아 한 프레임 늦던 것이 없어짐(옛 LateUpdate끼리 순서는 정해져 있지 않았음). 테스트: 337개 모두 등록 · 카메라를 봄, 게이지 7/7, 오류 0, EditMode 20/20
 
 **완료 확인**: 상자 1만 개 측정(원본 CL 미결) · G2 · G7 전후 비교표, 기능 G1 · G5 같음.
 

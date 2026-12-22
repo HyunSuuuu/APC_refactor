@@ -113,7 +113,7 @@ namespace APC.Staff
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.outlineWidth = 0.2f;
             text.outlineColor = Color.black;
-            text.gameObject.AddComponent<Visuals.Billboard>();
+            Visuals.Billboard.AddTo(text.gameObject); // R9-5: 주입까지 (Billboards 목록)
             return text;
         }
     }
