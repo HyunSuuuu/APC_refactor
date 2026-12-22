@@ -23,6 +23,10 @@ namespace APC.EditorTools
             (new ProfilerCategory("PlayerLoop"), "BehaviourUpdate"),
             (new ProfilerCategory("PlayerLoop"), "LateBehaviourUpdate"),
             (ProfilerCategory.Scripts, "CargoRenderer.LateTick"),
+            (ProfilerCategory.Scripts, "Ticker.Update"),          // R9-4 (옛 코드엔 없음)
+            (ProfilerCategory.Scripts, "Ticker.LateUpdate"),
+            (ProfilerCategory.Scripts, "Tick.ConveyorBelt"),      // R9-3 판단 — 벨트 이동 몫
+            (ProfilerCategory.Scripts, "Billboards.PostLateTick"), // R9-5
             (new ProfilerCategory("PlayerLoop"), "PostLateUpdate.UpdateAllRenderers"),
             (ProfilerCategory.Memory, "GC Allocated In Frame"),
             (ProfilerCategory.Render, "Draw Calls Count"),
