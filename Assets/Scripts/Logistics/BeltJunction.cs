@@ -40,6 +40,7 @@ namespace APC.Logistics
         public static BeltJunction Create(Vector3 point, Data.LogisticsConfig config) // R2-5: 설정을 인자로
         {
             var junction = new GameObject("BeltJunction").AddComponent<BeltJunction>();
+            Core.Spawn.Resolver?.Inject(junction); // 등록소 Bind — 빠지면 세이브 · 철거 · 부지 판정이 지점을 못 봄 (R3-1 회귀, 2026-12-22 점검에서 발견)
             junction.transform.position = new Vector3(point.x, 0f, point.z);
             if (config.BeltJunction.model != null)
             {

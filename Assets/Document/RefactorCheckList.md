@@ -10,7 +10,7 @@
 - **끝난 마일스톤**: R1 · R2 · R3 · R4 · R5 · R6(항목 4/4 — 완료 확인 '600줄 넘는 클래스 없음'은 6개 남아 미룸) · R7(항목 3/3 — 완료 확인 G1은 사람 손 아직) · R8 · R9(항목 5/5 — 완료 확인 G1 · G7은 사람 손 · 기기 아직). R0은 3/4(G1 · G3 사람 손 · G7 나중)
 - **진행 중**: 없음 — R9 끝. 전체 점검 보고서 `Reports/RefactorReport_2026-12-22.html`
 - **다음**: R10 글자 · 로그. 사람 손 남음: R7 G1. R6 완료 확인용 600줄 넘는 6개 나누기는 따로
-- **마지막 커밋**: R9 완료 확인 (아래 (39) 줄) · 원격 `origin/main`은 R8-3 `6b76683c`까지 push
+- **마지막 커밋**: 전체 점검 · `BeltJunction` 주입 회귀 고침 (아래 (40) 줄) · 원격 `origin/main`은 R8-3 `6b76683c`까지 push
 - 전체 이력은 아래 1절(오래된 것부터)
 
 ### 1. 지금 상태
@@ -39,6 +39,7 @@
 - **2026-12-22 (36)**: **R9-1 · R9-2 끝 · R9 2/5** — 벨트 위 상자도 데이터(`ConveyorBelt.Slot`) + `CargoRenderer`(`ICargoDrawn` — 더미 · 벨트 공통). 시험: 벨트 6줄 운반(최대 28개, 벨트 아래 `Cargo` GameObject 0) · 철거 되돌림 2/2 · 분기 `SplitAt` 후 10/10 도착, 오류 0, EditMode 16/16. 다음 = R9-3 판단
 - **2026-12-22 (37)**: **R9-4 끝 · R9 3/5** — `Core.Ticker`(아래 R9-4 메모). Unity가 부르던 게임 객체 Update · LateUpdate 약 1,800 → Ticker 387 + 281(할 일 없는 존 · 수리는 빠짐). 같은 세션 A/B(상자 부하 메뉴): 14.96 → 14.18ms. `BeltGate` 주입 빠짐(R2-5 회귀) 고침. EditMode 20/20. R9-3은 G7 뒤로 미룸. 다음 = R9-5
 - **2026-12-22 (38)**: **R9-5 끝 · R9 4/5** — `Visuals.Billboards` 한 시스템(아래 R9-5 메모). 다음 = R9-3 판단 · R9 완료 확인
+- **2026-12-22 (40)**: **전체 점검 · 회귀 1건 고침** — 자동 점검(스크립트 347개)이 `BeltJunction.Create`의 주입 빠짐을 찾음: 지점이 `Registry<BeltJunction>`에 안 들어가 세이브(벨트가 지점 대신 가까운 보관소로 이어짐) · 철거 · 설치 화면이 지점을 못 봄. R3-1부터, `BeltGate`(R9-4)와 같은 종류. `Spawn.Resolver.Inject` 한 줄 — Play: 등록 0 → 1, 지우면 0. 보고서 `Reports/RefactorReport_2026-12-22.html`
 - **2026-12-22 (39)**: **R9 끝 (5/5)** — R9-3 판단 = 안 함(벨트 0.06ms). 완료 확인 표(R9 아래): 평상시 Lv.15 12.52 → 10.73ms, 부하 때 Cargo GameObject 9,352 → 877. G1 · G7 아직. 전체 점검 보고서 만듦. 다음 = R10
 - **2026-12-21 (28)**: **R6-3 끝 · R6 3/4** — `ObjectPlacer` partial 4파일 → `UI/Objects/` 클래스 10(아래 R6-3 메모). 다음 = R6-4 `ModulePanel` · `ModuleCell`(둘 다 남기고 이름 · 나누기 정리), 그다음 600줄 넘는 나머지(SettlementPopup 865 · SiteWalls 789 · ConveyorBelt 763 · ObjectShopPanel 676 · SharedStorage 633 · StaffService 631). TutorialGuide는 R7에서. 주의: [최종 형태] 뒤 하차 팔레트가 없어진 벨트 3줄이 남아 저장이 `MissingReferenceException` — 옛부터 있던 것, 테스트는 저장 전에 그 벨트를 지움
 - **2026-12-21 (27)**: **R6-2 끝 · R6 2/4** — `BeltPlacer` 1,727 → 343줄 + `UI/Belt/` 7클래스(아래 R6-2 메모). 다음 = R6-3 `ObjectPlacer`, 그다음 R6-4 · 600줄 넘는 나머지. MCP 팁: [최종 형태]는 동기 구간이 길어 `execute_code`가 응답을 못 받는다 — `EditorApplication.delayCall`로 예약하고 로그로 결과 확인(다시 보내면 두 번 돈다)
