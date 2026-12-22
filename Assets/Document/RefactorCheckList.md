@@ -8,9 +8,9 @@
 
 ### 0. 현재 위치 (작업마다 고침)
 - **끝난 마일스톤**: R1 · R2 · R3 · R4 · R5 · R6(항목 4/4 — 완료 확인 '600줄 넘는 클래스 없음'은 6개 남아 미룸) · R7(항목 3/3 — 완료 확인 G1은 사람 손 아직). R0은 3/4(G1 · G3 사람 손 · G7 나중)
-- **진행 중**: 없음 — R7 항목 끝
-- **다음**: R7 G1(사람 손: 새 게임 첫 튜토리얼 18단계 · 열림 안내 몇 개를 직접) → R8 세이브 마이그레이션. R6 완료 확인용 600줄 넘는 6개 나누기는 따로
-- **마지막 커밋**: R7-3 (아래 (32) 줄) · 원격 `origin/main`은 R6-4 `6509b59f`까지 push
+- **진행 중**: R8 세이브 마이그레이션 — R8-1 · R8-2 끝 (2/3)
+- **다음**: R8-3 픽스처 테스트(v11 파일 → 최신 → 값 비교) → R8 완료 확인(가짜 v1 → v2). 사람 손 남음: R7 G1. R6 완료 확인용 600줄 넘는 6개 나누기는 따로
+- **마지막 커밋**: R8-1 · R8-2 (아래 (33) 줄) · 원격 `origin/main`은 R7-3 `45bb9888`까지 push
 - 전체 이력은 아래 1절(오래된 것부터)
 
 ### 1. 지금 상태
@@ -33,6 +33,7 @@
 - **2026-12-22 (30)**: **R7-1 끝 · R7 1/3** — 첫 튜토리얼 18단계를 `Assets/Data/Tables/TutorialStep.csv` → `TutorialStepTable` SO(GameDatabase `tutorialSteps`)로. 코드는 종류(`TutorialTarget` · `TutorialDone`)만 — `TutorialGuide.Steps.cs`가 줄 → 단계(아래 R7-1 메모). 열림 안내 E02 ~ E22는 아직 코드(R7-2 · R7-3). 다음 = R7-2
 - **2026-12-22 (31)**: **R7-2 끝 · R7 2/3** — 열림 안내 E02 ~ E22 단계 57줄도 `TutorialStep.csv`로, 단계 코드(`TapStep` · `DeskStep` · `BuyPlaceStep` 등 9개) 삭제 → 종류 32 + 대상 24(아래 R7-2 메모). 열림 · 가짐 · 저장 키 조건은 아직 코드(`CreateUnlocks`). 다음 = R7-3
 - **2026-12-22 (32)**: **R7-3 끝 · R7 3/3** — 열림 안내 목록 21줄을 `Assets/Data/Tables/TutorialGuide.csv` → `TutorialGuideTable`로(저장 키 · 단계 묶음 · 지역 · 열림 AND · 가짐 OR, 조건 종류 `TutorialCondition` 40개). `CreateUnlocks` 손 목록 · `NewRegion` · `MoreInbound` · `BeltPrice` 삭제(아래 R7-3 메모). 완료 확인 MCP 몫(순서 바꿔 다시 가져오기) 통과, G1 아직. 다음 = R7 G1(사람 손) → R8
+- **2026-12-22 (33)**: **R8-1 · R8-2 끝 · R8 2/3** — 세이브 버전 1 + 변환 사슬 `SaveMigrations`(Data, `ISaveMigration`), 앱보다 새 세이브는 읽지 않고 저장도 막음 + 알림(아래 메모). 두 항목은 한 코드라 한 커밋. Newtonsoft를 manifest에 직접(옛: MCP 패키지 통해서만 — R13에서 MCP를 빼면 깨질 뻔). 다음 = R8-3
 - **2026-12-21 (28)**: **R6-3 끝 · R6 3/4** — `ObjectPlacer` partial 4파일 → `UI/Objects/` 클래스 10(아래 R6-3 메모). 다음 = R6-4 `ModulePanel` · `ModuleCell`(둘 다 남기고 이름 · 나누기 정리), 그다음 600줄 넘는 나머지(SettlementPopup 865 · SiteWalls 789 · ConveyorBelt 763 · ObjectShopPanel 676 · SharedStorage 633 · StaffService 631). TutorialGuide는 R7에서. 주의: [최종 형태] 뒤 하차 팔레트가 없어진 벨트 3줄이 남아 저장이 `MissingReferenceException` — 옛부터 있던 것, 테스트는 저장 전에 그 벨트를 지움
 - **2026-12-21 (27)**: **R6-2 끝 · R6 2/4** — `BeltPlacer` 1,727 → 343줄 + `UI/Belt/` 7클래스(아래 R6-2 메모). 다음 = R6-3 `ObjectPlacer`, 그다음 R6-4 · 600줄 넘는 나머지. MCP 팁: [최종 형태]는 동기 구간이 길어 `execute_code`가 응답을 못 받는다 — `EditorApplication.delayCall`로 예약하고 로그로 결과 확인(다시 보내면 두 번 돈다)
 - **2026-12-21 (26)**: **R6-1 끝 · R6 1/4** — `StaffWorker` 1,790 → 592줄, 상태 객체 12 + 부품 9(아래 R6-1 메모). 다음 = R6-2 `BeltPlacer`, 그다음 R6-3 · R6-4 · 600줄 넘는 나머지(SettlementPopup · SiteWalls · ConveyorBelt · ObjectShopPanel · SharedStorage · StaffService). TutorialGuide는 R7에서
@@ -122,13 +123,13 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R5 asmdef 층 ⑥ | 2 | 2 |
 | R6 큰 클래스 분할 ④ | 4 | 4 |
 | R7 튜토리얼 데이터 ⑤ | 3 | 3 |
-| R8 세이브 마이그레이션 ⑩ | 3 | 0 |
+| R8 세이브 마이그레이션 ⑩ | 3 | 2 |
 | R9 저사양 ⑦⑧ | 5 | 0 |
 | R10 글자 · 로그 ⑨ | 2 | 0 |
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **28** |
+| **합계** | **49** | **30** |
 
 ---
 
@@ -292,8 +293,12 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 
 ## R8. 세이브 마이그레이션 (⑩)
 
-- [ ] **R8-1 버전 1 고정** — 새 `SaveDto` 버전 = 1. 버전이 다르면 버리던 `GameSave` 로직(원본 `GameSave.cs:386`)을 마이그레이션 호출로
-- [ ] **R8-2 변환 사슬** — `ISaveMigration { from, to, Apply(json) }`을 차례로 적용. 미래 버전(앱보다 새 세이브)은 읽지 않고 알림
+- [x] **R8-1 버전 1 고정** — 새 `SaveDto` 버전 = 1. 버전이 다르면 버리던 `GameSave` 로직(원본 `GameSave.cs:386`)을 마이그레이션 호출로
+  - `SaveMigrations.Current = 1`, `GameSave.Version` 상수 삭제. `GameSave.Read` = `SaveMigrations.Migrate` → Current · Migrated는 읽고, TooOld는 옛처럼 백업 + 새로 시작. 개발 마지막 버전 11 = `PreRelease` → 1(모양 같음, 숫자만). 4 ~ 10은 길이 없어 새로 시작(옛과 같음)
+  - 서버 세이브(Firebase · 뒤끝)도 로컬 JSON으로 받은 뒤 같은 `Read`를 지나므로 같은 경로
+- [x] **R8-2 변환 사슬** — `ISaveMigration { from, to, Apply(json) }`을 차례로 적용. 미래 버전(앱보다 새 세이브)은 읽지 않고 알림
+  - `ISaveMigration { From, To, Apply(JObject) }` — `user.version`에서 `From`이 맞는 단계를 차례로, 버전 숫자는 사슬이 고침. 결과 `SaveVersionCheck`(Current · Migrated · Future · TooOld). shortcut: 출시 버전이 11에 닿으면 `PreRelease`와 겹침 — R8-3 테스트가 막음
+  - **바뀜**: Future = 읽지 않고 `futureSave`로 저장을 막음(새 게임으로 덮어쓰지 않음) + Toast `임시`(GDD 19 `확정`). 테스트: v11 픽스처를 로컬 세이브로 → 불러옴(Lv.15) · `CaptureUser.version` = 1, 버전 99 → 안 읽음 · `Save()`를 직접 불러도 · Play를 끝내도 파일 md5 같음. EditMode 8/8. 테스트 파일은 지움
 - [ ] **R8-3 픽스처 테스트** — 버전마다 세이브 파일 1개를 `Fixtures`에 넣고 "옛 파일 → 최신 → 값 비교" 테스트. 서버 세이브(Firebase · 뒤끝)도 같은 경로
 
 **완료 확인**: 가짜 v1 → v2 변환(필드 이름 바꾸기)으로 실험 후 되돌림, G5 같음.

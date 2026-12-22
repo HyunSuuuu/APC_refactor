@@ -676,6 +676,15 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 
+#### SaveMigrations
+
+[Data/Save/SaveMigrations.cs](../Scripts/Data/Save/SaveMigrations.cs)
+
+- **역할**: 세이브 버전 · 변환 사슬 (R8, 2026-12-22). `Current` = 지금 버전(출시 1), `PreRelease` = 개발 마지막 버전 11(→ 1, 모양 같음).
+- **동작**: `Migrate(json, out result, out from)` — `user.version`부터 `From`이 맞는 `ISaveMigration`을 차례로 `Apply(JObject)`, 단계마다 `user.version`을 `To`로. 결과 `SaveVersionCheck` = Current · Migrated · Future(앱보다 새 — 변환 없음) · TooOld(변환 길 없음). 깨진 JSON은 예외(`GameSave.Read`가 잡음). 사슬 · 버전을 넘기는 겹치기(`Migrate(json, chain, current, …)`)는 테스트용.
+- **연결**: `GameSave.Read`. 스키마(`Assets/Data/Schema/*.csv`)를 바꾸면 `Current`를 올리고 `Chain`에 변환을 더하고 픽스처 테스트를 둔다.
+- **주의**: Newtonsoft(`com.unity.nuget.newtonsoft-json`)를 쓴다. 출시 버전이 11에 닿기 전에 `PreRelease` 변환을 지운다.
+
 #### GameSave
 
 - **바뀜 (R5, 2026-12-21)**: 세이브 저장소 = 주입 `ISaveStore`(옛 정적 `ServerService`), 지표 = `IMetrics`, 끝낸 안내 = `TutorialProgress`. `Delete` · `PlacementSaved(kind)`는 인스턴스(호출 = `save?.PlacementSaved(...)`). 에디터 메뉴 `APC/Save/Delete Save`는 `Editor/SaveMenu`로
@@ -684,6 +693,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 - **바뀜 (R4-4, 2026-12-18)**: 놓인 오브젝트 `PlacedObjectDto.position` · `yaw`는 월드 좌표 + `world = true`. 옛 세이브(`world` 없음)는 Content 기준으로 읽음. 불러올 때 월드 세이브가 있으면 오브젝트 만들기 전에 `grid.NotifyMoved()`(방 Content 바깥 벽 옮김을 끝냄), 되돌리기는 회전 · 위치만(배치 팝 중 크기 0 대비). 모듈 자리는 칸 번호(`ModuleDto.col · row`, 서버 스키마) 그대로
 - **M56-1 (2026-12-16)**: `Version` 9 → 10 — 15레벨 · 10 × 10 부지로 옛 세이브는 안 읽음.
+- **바뀜 (R8, 2026-12-22)**: 버전 상수 삭제 → [Data/Save/SaveMigrations.cs](../Scripts/Data/Save/SaveMigrations.cs) `Current`(= 1). `Read`는 `SaveMigrations.Migrate`로 — Migrated(옛 버전 → 변환) · Current는 읽고, TooOld는 `BackupLocal` 뒤 새로 시작, **Future(앱보다 새 버전)는 읽지 않고 `futureSave` = `Save`가 아무것도 안 씀** + `Toasts` 알림. 서버 세이브도 로컬 JSON이 된 뒤 같은 `Read`
 - **최종 스키마 (2026-12-15)**: `Version` 6 → 7. 세이브 = [SaveDto](../Scripts/Data/SaveDto.cs) `user` · `region` · `staff[]` · `modules[]`, 칼럼 원본은 `Assets/Data/Schema/{User · Region · Staff · Module}.csv`(`CsvRowCodeGen`이 `{이름}Dto.cs` 생성). `CaptureUser` · `CaptureRegion` · `CaptureStaff` · `CaptureModules` · `CaptureBelts` ↔ `LoadEconomy` · `LoadStructure` · `LoadStaff` · `LoadBelts`. CSV에 칼럼을 더하면 DTO · 서버 컬럼은 자동, **값을 채우고 되살리는 줄은 여기 손으로** 더한다. 버전이 다르면 새로 시작하고 옛 파일은 `save_local.old.json`(`ServerService.BackupLocal`). 아래 덩어리(`LayoutData` 등) · `MigrateShelves` 설명은 옛 기록.
 - **M52-3 (2026-12-15)**: `Version` 5 → 6 — 사무실 3 × 1 모듈이 맨 위 행으로 옮겨 옛 세이브는 안 읽음.
 - **M51-2 (2026-12-14)**: `Version` 4 → 5 — 인사 담당실 · 사무실 모듈 삭제로 옛 세이브는 안 읽고 새로 시작.

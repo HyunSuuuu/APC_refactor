@@ -39,7 +39,8 @@ namespace APC.Core
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
-        const int Version = 11; // 11 = 트럭 칸 [상차, 하차] 대수 · 단계 (M56-6, 2026-12-16), 10 = 15레벨 · 10 × 10 (M56-1, 2026-12-16), 9 = 분류 모듈 → 분류 작업대 오브젝트 (M54-1, 2026-12-15), 8 = 모듈 삭제 · 오브젝트화 시작 (M53-2, 2026-12-15), 7 = 최종 스키마 (User · Region · Staff · Module, 2026-12-15), 6 = 사무실 3 × 1 모듈 · 맨 위 행 (M52-3, 2026-12-15), 5 = 인사 담당실 · 사무실 모듈 삭제 (M51-2, 2026-12-14), 4 = 레벨 = 장 · 누적 번 돈 (M46-1) — 옛 세이브는 안 읽고 새로 시작 (사용자)
+        [Inject] APC.Core.Toasts toasts; // R8: 앱보다 새 세이브 알림
+        // 세이브 버전 = SaveMigrations.Current (R8, 출시 = 1). 옛 개발 버전 11(M56-6)은 변환 사슬이 1로 받고, 4 ~ 10은 새로 시작 (옛 기록은 git `GameSave.cs` 원본)
 
         [SerializeField, Tooltip("끄면 시작할 때 불러오지 않는다 (저장은 그대로)")] bool loadOnStart = true;
 
@@ -50,6 +51,7 @@ namespace APC.Core
         string uid = ""; // 마지막으로 안 서버 계정 (오프라인 저장에도 남게)
         bool ready;   // 불러오기를 끝냈다 — 그전에는 저장하지 않음 (시작 상태로 덮어쓰지 않게)
         bool blocked; // 세이브를 지우고 다시 시작하는 중 — 나가며 저장하지 않음
+        bool futureSave; // 앱보다 새 버전 세이브가 있다 — 읽지도 덮어쓰지도 않는다 (R8)
 
         /// <summary>디버그 · 측정 전용: 켜 두면 이번 실행은 저장하지 않는다 (사용자 세이브로 측정할 때, 2026-12-05).</summary>
         public static bool DebugBlockSave { get; set; }
@@ -129,7 +131,7 @@ namespace APC.Core
         public System.Threading.Tasks.Task Save(bool reconnect = false, bool sync = false)
         {
             var gm = gameManager;
-            if (!ready || blocked || DebugBlockSave || gm == null || partService == null || partService.Part.CurrentValue <= 0) return System.Threading.Tasks.Task.CompletedTask; // 파트 시작 전(튜토리얼 · 시작 연출)은 저장 안 함
+            if (!ready || blocked || futureSave || DebugBlockSave || gm == null || partService == null || partService.Part.CurrentValue <= 0) return System.Threading.Tasks.Task.CompletedTask; // 파트 시작 전(튜토리얼 · 시작 연출)은 저장 안 함
             uid = saveStore.UserId ?? uid;
             var data = new SaveDto { user = CaptureUser(gm), staff = CaptureStaff(), modules = CaptureModules() };
             data.region = CaptureRegion(gm, data);
@@ -162,7 +164,7 @@ namespace APC.Core
                 ownedAreas = expansion != null ? expansion.OwnedIds.ToArray() : Array.Empty<string>(),
                 padPaid = expansion != null && expansion.Pad != null ? expansion.Pad.Paid : 0,
                 guides = tutorialProgress.Export().ToArray(),
-                version = Version,
+                version = SaveMigrations.Current,
                 savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
                 strength = playerUpgrades.CarryStep.CurrentValue,
                 accuracy = Unused,
@@ -389,9 +391,24 @@ namespace APC.Core
         {
             try
             {
-                var data = JsonUtility.FromJson<SaveDto>(json);
-                if (data?.user != null && data.user.version == Version) return data; // 빠진 목록은 JsonUtility가 빈 목록으로 채운다
-                Debug.LogWarning($"[GameSave] 세이브 버전이 {Version}이 아니어서 처음부터 시작합니다 — 옛 파일은 save_local.old.json으로 남깁니다");
+                switch (SaveMigrations.Migrate(json, out var migrated, out var from))
+                {
+                    case SaveVersionCheck.Future:
+                        futureSave = true; // 업데이트 전까지 이 세이브를 지킨다 — 새 게임으로 덮어쓰지 않음
+                        Debug.LogWarning($"[GameSave] 세이브 버전 {from}이 앱({SaveMigrations.Current})보다 새로워 읽지 않고 저장도 하지 않습니다 — 앱을 업데이트하세요");
+                        if (toasts != null) toasts.Show(ToastKind.Info, "새 버전에서 저장한 세이브예요 — 앱을 업데이트해 주세요");
+                        return null;
+                    case SaveVersionCheck.Migrated:
+                        Debug.Log($"[GameSave] 세이브 버전 {from} → {SaveMigrations.Current}");
+                        break;
+                    case SaveVersionCheck.TooOld:
+                        Debug.LogWarning($"[GameSave] 세이브 버전 {from}은 바꿀 수 없어 처음부터 시작합니다 — 옛 파일은 save_local.old.json으로 남깁니다");
+                        saveStore.BackupLocal();
+                        return null;
+                }
+                var data = JsonUtility.FromJson<SaveDto>(migrated);
+                if (data?.user != null) return data; // 빠진 목록은 JsonUtility가 빈 목록으로 채운다
+                Debug.LogWarning("[GameSave] 세이브에 user가 없어 처음부터 시작합니다 — 옛 파일은 save_local.old.json으로 남깁니다");
             }
             catch (Exception e)
             {
