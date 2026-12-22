@@ -10,8 +10,10 @@ namespace APC.Logistics
     /// 하차 스캔 표시 (GDD 7.2a): 스캔하는 사람 머리 위 원형 게이지 + 말풍선(`스캔 중`). 하차 칸 공간 둘레 존(StorageZone)마다 하나를 실행 중에 만든다.
     /// 월드 캔버스, 카메라를 향해 돌린다. 스프라이트 · 글꼴 · 글자 · 높이는 LogisticsConfig.
     /// </summary>
-    public sealed class ScanIndicator : MonoBehaviour
+    public sealed class ScanIndicator : MonoBehaviour, APC.Core.ILateUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         [Inject] APC.Data.GameDatabase database; // R2-5
         Image fill;
         Transform target;
@@ -86,7 +88,10 @@ namespace APC.Logistics
             Place();
         }
 
-        void LateUpdate()
+        void OnEnable() => tick.Start(this);
+        void OnDisable() => tick.Stop(this);
+
+        void APC.Core.ILateUpdate.OnLateUpdate()
         {
             if (target != null) Place();
         }

@@ -30,8 +30,10 @@ namespace APC.Logistics
     /// 가득 찬 채 `OverflowBurstDelay`(5초) 지나면 파레트 상자는 한쪽으로 넘어지고, 선반은 연기와 함께 터진다 → 상자는 모두 사라지고 고장 (`StorageRepair`).
     /// 덜 차면 시간은 처음부터. SharedStorage · Shelf가 Awake에서 붙인다.
     /// </summary>
-    public sealed class StorageOverflow : MonoBehaviour
+    public sealed class StorageOverflow : MonoBehaviour, APC.Core.IUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         APC.Core.Registration<StorageOverflow> registration; // 켜진 동안 Registry<StorageOverflow>에 (옛 Find — 남김 다시 고치기)
         [Inject] void BindRegistry(APC.Core.Registry<StorageOverflow> registry) => registration.Bind(registry, this);
 
@@ -111,11 +113,12 @@ namespace APC.Logistics
             return null;
         }
 
-        void OnEnable() => registration.Enable(this);
+        void OnEnable() { registration.Enable(this); tick.Start(this); }
 
         void OnDisable()
         {
             registration.Disable(this);
+            tick.Stop(this);
             StopWarning();
         }
 
@@ -171,7 +174,7 @@ namespace APC.Logistics
             if (now) Burst();
         }
 
-        void Update()
+        void APC.Core.IUpdate.OnUpdate()
         {
             var capacity = storage.Capacity;
             if (capacity <= 0) return; // 고장 중 (용량 0)

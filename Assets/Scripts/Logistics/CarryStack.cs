@@ -13,8 +13,10 @@ namespace APC.Logistics
     /// 머리 위 운반 스택 (GDD 5.3, 체크리스트 M2-2). 플레이어와 알바가 같이 쓴다.
     /// 품목이 섞여도 되고, 중간 상자가 빠지면 위 상자들이 내려앉는다.
     /// </summary>
-    public sealed class CarryStack : MonoBehaviour
+    public sealed class CarryStack : MonoBehaviour, APC.Core.ILateUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [SerializeField, Tooltip("스택 바닥 위치 (머리 위). 출렁 연출로 크기가 바뀌므로 다른 것을 자식으로 두지 않는다")]
@@ -81,8 +83,8 @@ namespace APC.Logistics
         /// <summary>어느 스택이든 화물이 들어오거나 나가면 +1 (`CarriedIndex` 다시 세기, 2026-11-26).</summary>
         public static int Version { get; private set; }
 
-        void OnEnable() => Version++;
-        void OnDisable() => Version++;
+        void OnEnable() { Version++; tick.Start(this); }
+        void OnDisable() { Version++; tick.Stop(this); }
 
         public void SetCapacity(int value) => capacity.Value = Mathf.Max(1, value);
 
@@ -129,7 +131,7 @@ namespace APC.Logistics
             return null;
         }
 
-        void LateUpdate()
+        void APC.Core.ILateUpdate.OnLateUpdate()
         {
             var deltaTime = Time.deltaTime;
             if (config == null || deltaTime <= 0f) return;

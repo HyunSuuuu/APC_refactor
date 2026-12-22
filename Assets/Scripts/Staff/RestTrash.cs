@@ -11,8 +11,10 @@ namespace APC.Staff
     /// **M44-5 (규칙 1210)**: 상자를 들고 있으면 줍지 않고, 한 번에 `MaxCarried`(임시)까지. 쓰레기를 들고 있으면 상자를 못 든다 (Interactor.CanPickOrigin).
     /// 주운 쓰레기는 택배처럼 손(운반 스택 바닥)에 쌓인다 (2026-12-11, 머리 위 개수 글자 삭제).
     /// </summary>
-    public sealed class RestTrash : MonoBehaviour
+    public sealed class RestTrash : MonoBehaviour, APC.Core.IUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         APC.Core.Registration<RestTrash> registration; // 켜진 동안 Registry<RestTrash>에 (옛 Find — 남김 다시 고치기)
         [Inject] void BindRegistry(APC.Core.Registry<RestTrash> registry) => registration.Bind(registry, this);
 
@@ -30,7 +32,7 @@ namespace APC.Staff
         /// <summary>남긴 소파 (주우면 그 소파 목록에서 빠짐).</summary>
         internal RestSeat Owner { get; set; }
 
-        void Update()
+        void APC.Core.IUpdate.OnUpdate()
         {
             if (picked || cashCollectors.Count == 0) return;
             var player = cashCollectors[0];
@@ -54,7 +56,7 @@ namespace APC.Staff
             transform.DOLocalRotateQuaternion(Quaternion.Euler(0f, Random.Range(-25f, 25f), 0f) * localBase, 0.3f).SetLink(gameObject);
         }
 
-        void OnEnable() => registration.Enable(this);
-        void OnDisable() => registration.Disable(this);
+        void OnEnable() { registration.Enable(this); tick.Start(this); }
+        void OnDisable() { registration.Disable(this); tick.Stop(this); }
     }
 }

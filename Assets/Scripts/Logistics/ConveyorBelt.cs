@@ -36,8 +36,10 @@ namespace APC.Logistics
     /// 벨트 위 화물은 아무 스택 · 더미에도 없으므로 누구도 집지 못한다. 벨트는 벽처럼 막는다 — 사람 · 알바가 못 지나감 (M20-4).
     /// R9-1: 벨트 위 상자는 데이터(`CargoInfo` + 거리)이고 `CargoRenderer`가 그린다. GameObject는 Start에서 첫 칸으로 뛰어오르는 동안만.
     /// </summary>
-    public sealed class ConveyorBelt : MonoBehaviour, ICargoDrawn
+    public sealed class ConveyorBelt : MonoBehaviour, ICargoDrawn, APC.Core.IUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         APC.Core.Registration<ConveyorBelt> registration; // 켜진 동안 Registry<ConveyorBelt>에 (R3-1, 옛 정적 목록)
         [Inject] void BindRegistry(APC.Core.Registry<ConveyorBelt> registry) => registration.Bind(registry, this);
         [Inject] APC.Data.GameDatabase database; // R2-5
@@ -443,11 +445,11 @@ namespace APC.Logistics
 
         static bool Owned(object part, Site.Area area) => part is Component c && c != null && area.Owns(c);
 
-        void OnEnable() => registration.Enable(this);
+        void OnEnable() { registration.Enable(this); tick.Start(this); }
 
-        void OnDisable() => registration.Disable(this);
+        void OnDisable() { registration.Disable(this); tick.Stop(this); }
 
-        void Update()
+        void APC.Core.IUpdate.OnUpdate()
         {
             var dt = Time.deltaTime;
             if (dt <= 0f || (start as Object) == null || (end as Object) == null || Halted) return; // 게이트를 지나는 동안 멈춤 (M28-4)

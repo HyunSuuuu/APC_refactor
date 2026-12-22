@@ -10,8 +10,10 @@ namespace APC.Staff
     /// **M53-4 (2026-12-15 사용자, GDD 4.2)**: 지게차 구역 모듈 삭제 → 오브젝트 상점 '지게차' = 이 컴포넌트가 붙은 주차 자리 1개 + 지게차 1대(2 × 3m).
     /// 대수 = 놓인 자리 수(`Count`), 서 있는 지게차 = 자리 수 − 탄 알바 수. 자리가 여러 개라 탈 때 · 세울 때 가장 가까운 자리.
     /// </summary>
-    public sealed class ForkliftYard : MonoBehaviour
+    public sealed class ForkliftYard : MonoBehaviour, APC.Core.IUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         [Inject] APC.Data.GameDatabase database; // R2-5
         [SerializeField, Tooltip("주차 자리 (지게차가 서는 곳 · 방향)")] Transform[] spots;
         [SerializeField, Tooltip("서 있는 지게차 모델 (Prop Forklift)")] GameObject forkliftModel;
@@ -28,11 +30,11 @@ namespace APC.Staff
         [Inject] void BindRegistry(APC.Core.Registry<ForkliftYard> registry) => registration.Bind(registry, this);
         [Inject] ForkliftYards yards; // R3-1
 
-        void OnEnable() => registration.Enable(this);
+        void OnEnable() { registration.Enable(this); tick.Start(this); }
 
-        void OnDisable() => registration.Disable(this);
+        void OnDisable() { registration.Disable(this); tick.Stop(this); }
 
-        void Update()
+        void APC.Core.IUpdate.OnUpdate()
         {
             if (forkliftModel == null) return;
             var on = yards != null && yards.IndexOf(this) < yards.FreeCount; // 서 있는 것 = 목록 앞쪽 (탄 알바 수만큼 빠짐)

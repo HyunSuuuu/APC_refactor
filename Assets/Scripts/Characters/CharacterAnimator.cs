@@ -8,8 +8,10 @@ namespace APC.Characters
     /// 빈손 = idle / walk, 맨손으로 들기 = carry_idle / carry_move, 구루마 = push_wagon_idle / push_wagon, 롤테이너 = push_rolltainer_idle / push_rolltainer (GDD 5.3, 2026-11-18), 지게차 = riding, 잡혀 끌리는 알바 = handling.
     /// Animator는 자식 중 켜진 모델의 것을 쓴다 (알바는 모델 여러 개 중 하나만 켜짐). 상태 이름은 컨트롤러의 상태 이름과 같다.
     /// </summary>
-    public sealed class CharacterAnimator : MonoBehaviour
+    public sealed class CharacterAnimator : MonoBehaviour, APC.Core.ILateUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
+        [VContainer.Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         static readonly int Idle = Animator.StringToHash("idle");
         static readonly int Walk = Animator.StringToHash("walk");
         static readonly int CarryIdle = Animator.StringToHash("carry_idle");
@@ -43,8 +45,11 @@ namespace APC.Characters
         /// <summary>보관함을 직접 수리하는 동안 (StorageRepair, 2026-12-12 사용자): packing 반복. 끌려가기(handling) 다음 순서.</summary>
         public bool UsePacking { get; set; }
 
+        void OnDisable() => tick.Stop(this);
+
         void OnEnable()
         {
+            tick.Start(this);
             lastPosition = transform.position;
             current = 0;
         }
@@ -81,7 +86,7 @@ namespace APC.Characters
             }
         }
 
-        void LateUpdate()
+        void APC.Core.ILateUpdate.OnLateUpdate()
         {
             UpdateRoofClip();
             if (animator == null || !animator.isActiveAndEnabled)

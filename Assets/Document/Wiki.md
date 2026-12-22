@@ -591,6 +591,16 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 - **쓰는 형**: `PlacedObject` · `ShelfSlot` · `WallDoor` · `WallFadeTarget` · `ObserveOutline` · `CashCollector` · `BeltJunction` · `InboundBay` · `OutboundBay` · `ConveyorBelt` · `SharedStorage` · `InteractionZone` · `RestSeat` · `RestArea` · `StaffWorker` · `ForkliftYard` · `Interactor`.
 - **주의**: 부모 클래스(`InteractionZone`)에 붙이면 자식 존 전부가 그 목록에 든다. 순서가 뜻을 갖는 목록만 `Swap`(지게차 자리).
 
+#### Ticker · TickSlot
+
+[Core/Ticker.cs](../Scripts/Core/Ticker.cs) — R9-4 (2026-12-22)
+
+- **역할**: 게임 객체 틱. 수가 많은 컴포넌트의 옛 `Update` · `LateUpdate`를 Unity가 하나씩 부르지 않고 목록 하나로 돈다. `IUpdate.OnUpdate` · `ILateUpdate.OnLateUpdate`를 구현한 객체를 `Add` · `Remove`(두 번 넣어도 한 번).
+- **동작**: VContainer `IPostTickable` · `IPostLateTickable` — 같은 단계 맨 뒤(모든 MonoBehaviour Update 뒤 · 모든 LateUpdate 뒤). 도는 중에 빠지면 자리만 비우고 끝나고 순서대로 당김, 도는 중에 들어오면 다음 프레임부터. 한 객체 예외는 `Debug.LogException` 뒤 나머지 계속. 프로파일러 = `Ticker.Update` 아래 형마다 `Tick.형이름`.
+- **연결**: 컴포넌트는 `TickSlot tick` + `[Inject] void BindTicker(Ticker)` + 돌 때 `tick.Start(this)` · 멈출 때 `tick.Stop(this)`(OnDisable에서도). `Registration`처럼 주입이 늦으면(씬 오브젝트 · AddComponent 뒤 주입) 주입 때 들어간다. 등록 = `GameLifetimeScope`(`RegisterEntryPoint<Ticker>().AsSelf()`).
+- **쓰는 형**: 늘 — `StorageOverflow` · `Interactor` · `StaffWorker` · `RestSeat` · `RestTrash` · `OutboundBay` · `ConveyorBelt` · `ForkliftYard` · `ForkliftLift` · `InboundTruck` · `BeltGate`, Late = `Shelf` · `CarryStack` · `CharacterAnimator` · `TruckRig` · `ScanIndicator`. 조건부 — `StorageRepair`(고장 난 동안만), `InteractionZone`(사람이 있는 동안만, `AlwaysUpdates`면 늘 — 스캔 팔레트 `StorageZone` · `TruckPickupZone`). 싱글턴 · UI(`CameraRig` · 팝업 · HUD …)는 Unity `Update` 그대로. 머리 위 표시(`Billboard` · `StressGauge` · `ForkliftWaitBubble`)는 R9-5.
+- **주의**: 새 게임 객체 컴포넌트는 `Update` 대신 이것을 쓴다. `Spawn`이나 `Resolver.Inject`를 거치지 않고 `AddComponent`만 하면 주입이 없어 돌지 않는다.
+
 #### ProjectLifetimeScope · GameLifetimeScope
 
 [App/ProjectLifetimeScope.cs](../Scripts/App/ProjectLifetimeScope.cs) · [App/GameLifetimeScope.cs](../Scripts/App/GameLifetimeScope.cs)
@@ -1049,6 +1059,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 [Interaction/InteractionZone.cs](../Scripts/Interaction/InteractionZone.cs)
 
 - **역할**: 모든 존의 바탕. 영역(`size`, 루트 기준 XZ 사각형), 안에 있는 interactor 목록, 바닥 색 표시, 작업 지점(`Slots`, 자식 `WorkSlot`). `Active`로 켜진 모든 존을 본다.
+- **R9-4 (2026-12-22)**: 옛 `Update` → `OnUpdate`(자식은 override, `base.OnUpdate()`). `Ticker`에는 사람이 있는 동안만 든다(`Enter` · `Exit` · `OnEnable`에서 `RefreshTick`). 사람이 없어도 돌아야 하는 존은 `AlwaysUpdates` = true(스캔 팔레트 · 금 존).
 
 - **동작**: `FindAt(위치)`는 등록된 존을 순서대로 보고 처음 맞는 것을 돌려준다 — 존 바닥 사각형(`WorldRect`)을 프레임마다 한 번 계산해 두고 비교 (2026-11-25, 사람마다 `InverseTransformPoint`면 알바 100명 × 존 193개 = 5ms). 존이 켜지고 꺼지면 다시 계산. `Active`(List) · `Slots`(배열)는 foreach 박싱을 없애려고 구체 타입 — 읽기만 한다. 바닥 색은 `FloorProgress`에 따라 idle → active로 바뀐다 (`MaterialPropertyBlock`으로 재질 복사 없이).
 
@@ -1392,6 +1403,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 [Logistics/BeltGate.cs](../Scripts/Logistics/BeltGate.cs)
 - **역할**: 컨베이어 게이트 (M28-4) — 벨트 한 칸을 플레이어만 지나가게. 플레이어가 게이트 칸(벨트 방향 ±0.5 · 옆 여유 0.6)에 들어오면 그 벨트 `BeltBlock` 충돌체와 `Physics.IgnoreCollision` → 나가면 되돌림. `Occupied`면 벨트 `Halted`(멈춤). 알바 A* 격자는 그대로 막힘.
 - **연결**: 벨트 설치 화면 [게이트] 모드(`BeltPlacer.GateClick`, ₩30 `beltGateCost` 바로 냄, 다시 누르면 철거 · 환불), `ConveyorBelt.Gates`. 모양 = 노란 판 + 기둥 2 + 가로대 `임시`.
+- **R9-4 (2026-12-22) 고침**: `Create`가 `AddComponent` 뒤 주입을 안 해 `playerMover`가 비어 있었다(R2-5부터 — 게이트가 플레이어를 못 보고 벨트도 안 멈춤). 이제 `Spawn.Resolver.Inject`.
 
 #### SortColorCells
 
@@ -1863,7 +1875,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 [Staff/Worker/StaffWorker.cs](../Scripts/Staff/Worker/StaffWorker.cs)
 
-- **R6-1 나눔 (2026-12-21)**: `Staff/Worker/` 폴더. `StaffWorker` = 주입 · 생명주기 · 바깥 API · `Update`(판단 예산 → `state.Tick`) · `Think`(할 일 고르기) · 공용 전환(`Hold` · `Abort` · `ReleaseAll` · `Arrived`). 상태 = `StaffState`(공유 싱글턴, `Phase` · `Tick` · `Released`): `ThinkState`(Idle · Waiting · Parked) · `WorkTripState`(`Go` · `TryScan` · `TryRepair` · `StillValid`) · `WorkState` · `ParkTripState` · `LeaveTripState` · `YardTripState`(지게차 타기 · 세우기 · 대기 말풍선) · `RestTripState` · `RestQueueState`(`WaitAngry`) · `QueueWaitingState` · `RestState`. 부품 = `StaffDuty`(파트별 직무 · 열쇠 · 시급 · 일급 · 밀린 일급, `worker.Duty`) · `StaffStress`(`worker.Stress` — `Value` · `Max` · `Full` · `RunawayRemaining`) · `StaffMover`(A* 이동, 정적 `PathRequests` · `NoPathCount`) · `StaffJob`(대상 · 서는 위치 · 일 종류) + `StaffReservation`(트럭 · 선반 빈자리 · 수요 예약) · `StaffTargeting`(직무별 존 목록 · `Find` · `ChooseStand` · `IsRoleZone`) · `StaffWaitSpot`(대기 위치) · `StaffRestVisit`(휴게 자리) · `StaffThinkBudget`(판단 예산 · `ThinkScale` · `TakeMaxThinksPerFrame`). 아래 옛 설명의 메서드 이름은 이 클래스들로 옮겨짐
+- **R6-1 나눔 (2026-12-21)**: `Staff/Worker/` 폴더. `StaffWorker` = 주입 · 생명주기 · 바깥 API · `Update`(판단 예산 → `state.Tick`) · `Think`(할 일 고르기) · 공용 전환(`Hold` · `Abort` · `ReleaseAll` · `Arrived`). 상태 = `StaffState`(공유 싱글턴, `Phase` · `Tick` · `Released`): `ThinkState`(Idle · Waiting · Parked) · `WorkTripState`(`Go` · `TryScan` · `TryRepair` · `StillValid`) · `WorkState` · `ParkTripState` · `LeaveTripState` · `YardTripState`(지게차 타기 · 세우기 · 대기 말풍선) · `RestTripState` · `RestQueueState`(`WaitAngry`) · `QueueWaitingState` · `RestState`. 부품 = `StaffDuty`(파트별 직무 · 열쇠 · 시급 · 일급 · 밀린 일급, `worker.Duty`) · `StaffStress`(`worker.Stress` — `Value` · `Max` · `Full` · `RunawayRemaining`) · `StaffMover`(A* 이동, 정적 `PathRequests` · `NoPathCount`) · `StaffJob`(대상 · 서는 위치 · 일 종류) + `StaffReservation`(트럭 · 선반 빈자리 · 수요 예약) · `StaffTargeting`(직무별 존 목록 · `Find` · `ChooseStand` · `IsRoleZone`) · `StaffWaitSpot`(대기 위치) · `StaffRestVisit`(휴게 자리) · `StaffThinkBudget`(판단 예산 · `ThinkScale` · `TakeMaxThinksPerFrame` — R9-4부터 정적 클래스가 아니라 Game 스코프 하나, 알바는 `[Inject] thinkBudget`, 디버그는 `DebugServices.Get`). 아래 옛 설명의 메서드 이름은 이 클래스들로 옮겨짐
 
 - **2026-12-11 직무 정리**: `IsRoleZone` · `CouldBeRoleZone` — 하차 = 트럭 옆 · 하차 팔레트(분류 테이블이 없으면 하차 칸 → 선반까지, 그때 `PickBudget`), 운반(`Sort`) = 분류대(`Sorted`) → 선반만, 상차(`Pick`) = `ShelfZone` → 트럭 바로(예약 없음, `ShelfZone.TryGive`가 주문 수요만큼). 옛 운반의 하차 칸 → 선반(M45-3) · 선반 → 중간 공간(M24-3), 상차의 중간 공간 → 트럭 삭제. `StaffDragger`: 선반에 끌어 놓으면 상차.
 - **지게차 열쇠 — 바뀜 (M50-1, 2026-12-14)**: 지게차 직무 없음. `keyParts`(파트 비트, 세이브 `keyParts`) · `CanHoldKey`(보관 Sort · 상차 Pick만) · `HasKeyForPart` · `SetKeyForPart` · `HasKey`(지금 직무 + 지금 파트) · `KeyChanged`(다시 판단). `SetRoleForPart`가 하차 · 분류 · 대기로 바뀌면 그 파트 열쇠를 지움. 일 범위는 직무 그대로(옛 Forklift 존 규칙 · 하차 트럭 `LargeRoom` 예약 삭제), 아래 `NeedsYard` · 대기 말풍선이 `Role == Forklift` 대신 `HasKey`. `KeyReturnRole` 삭제. 불러오기: 옛 지게차 직무 → 대기 명단(`RestoreState`). 옛 설명 — (2026-12-10, 사용자 — GDD 18장 98): 지게차 직무 = 그 파트 열쇠, 타고 있는지는 `riding`으로 따로(`Riding` · `CountRiding`). `ApplyRide`가 모습 · 적재량(탔을 때만 × 4) · 상자 자리 · 그림자를 맞춤. `Think` 맨 앞 `NeedsYard`(빈손일 때): 열쇠 있는데 안 탐 → `GoYard`로 구역까지 걸어가 탐(서 있는 지게차가 없으면 `Hold`로 기다림), 탔는데 열쇠 없음 · 쉬러(`WantsRest`) · 퇴근 · 해고 → 배달을 먼저 끝낸 뒤 구역에 세우고 내림. `KeyReturnRole` = 열쇠를 받기 전 직무(HUD에서 거두면 여기로, 저장 안 함 — 모르면 대기실). 옛 '그 자리에 세워 두고 쉬기'(`ParkForklift` · `GoBackToForklift`) 삭제, 꺼지면(`OnDisable`) `riding = false`.

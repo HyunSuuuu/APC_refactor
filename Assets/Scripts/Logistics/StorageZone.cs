@@ -104,9 +104,11 @@ namespace APC.Logistics
             return storage.CanScan; // 남은 빈자리가 없으면 스캔하지 않는다 — 스캔된 상자 · 찌그러진 상자 집기를 막지 않게
         }
 
-        protected override void Update()
+        protected override bool AlwaysUpdates => IsPallet; // 스캔 팔레트: 떠난 사람 게이지 · 표시 정리도 매 프레임
+
+        protected override void OnUpdate()
         {
-            base.Update();
+            base.OnUpdate();
             if (!IsPallet) return;
             var config = database.Logistics;
 

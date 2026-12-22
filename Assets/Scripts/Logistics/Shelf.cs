@@ -14,8 +14,10 @@ namespace APC.Logistics
     /// 화면에는 제자리 칸 수(선반 1개 12 · 보라 8)까지만 상자를 그린다 — 넘는 상자는 더미 뒤쪽에 데이터로만(`VisibleMax`) 두었다가
     /// 앞 칸이 비면 당겨져 보인다 (2026-12-10, R9-1: 모든 상자가 데이터 — 옛 `packed` 목록을 더미 하나로 합침).
     /// </summary>
-    public sealed class Shelf : MonoBehaviour, IOverflowStorage
+    public sealed class Shelf : MonoBehaviour, IOverflowStorage, APC.Core.ILateUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         APC.Core.Registration<Shelf> registration; // 켜진 동안 Registry<Shelf>에 (옛 Find — 남김 다시 고치기)
         [Inject] void BindRegistry(APC.Core.Registry<Shelf> registry) => registration.Bind(registry, this);
 
@@ -83,7 +85,7 @@ namespace APC.Logistics
         }
 
         // 플레이어를 가리는 동안만 모델 · 상자에 구멍을 뚫는다 (2026-12-13). 날아오는 상자는 착지한 뒤부터 — 손에서 떠나자마자 사라져 보이지 않게
-        void LateUpdate()
+        void APC.Core.ILateUpdate.OnLateUpdate()
         {
             var covers = false;
             foreach (var r in modelRenderers)
@@ -294,12 +296,14 @@ namespace APC.Logistics
         void OnEnable()
         {
             registration.Enable(this);
+            tick.Start(this);
             pile.Shown = true;
         }
 
         void OnDisable()
         {
             registration.Disable(this);
+            tick.Stop(this);
             pile.Shown = false; // 보관함에 들어간 선반 — 상자는 데이터로 남고 안 그림 (M31-3)
         }
     }

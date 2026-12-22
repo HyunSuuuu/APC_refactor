@@ -10,8 +10,10 @@ namespace APC.Logistics
     /// 바퀴 = 트럭이 앞뒤로 움직인 거리만큼 로컬 x축으로 굴림. 문 = 주차하면 열고 떠날 때 닫음 (Bay가 `SetDoorsOpen`).
     /// 모델 갈아 끼우기(`SetModel`)도 여기 — 하차 트럭(회사 색 × 단계) · 상차 트럭(일반 갈색 × 단계)이 같이 쓴다 (옛 InboundTruck.SetModel).
     /// </summary>
-    public sealed class TruckRig : MonoBehaviour
+    public sealed class TruckRig : MonoBehaviour, APC.Core.ILateUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         [Inject] APC.Data.GameDatabase database; // R2-5
         /// <summary>렌더링 원인 가르기용 (2026-12-04, RenderingTest 씬의 `RenderingProbe`만 바꿈). Normal 외에는 측정 전용.</summary>
         public enum DebugMode { Normal, NoRig, Plain, Hidden }
@@ -194,9 +196,10 @@ namespace APC.Logistics
             return created;
         }
 
-        void OnEnable() => lastPosition = transform.position;
+        void OnEnable() { lastPosition = transform.position; tick.Start(this); }
+        void OnDisable() => tick.Stop(this);
 
-        void LateUpdate()
+        void APC.Core.ILateUpdate.OnLateUpdate()
         {
             if (model == null) return;
             if (DebugView == DebugMode.NoRig)

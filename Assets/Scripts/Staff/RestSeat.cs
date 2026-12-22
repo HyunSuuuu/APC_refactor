@@ -11,8 +11,10 @@ namespace APC.Staff
     /// 재고 `stockMax`(임시), 비면 플레이어가 `RefillRadius` 안에 들어오면 무료로 가득 채운다. 의자 = 앉는 자리(쓰레기가 놓이면 못 씀).
     /// **M53-6**: 소파 앞 쓰레기(`RestTrash`)를 소파마다 들고 있다 — 이 오브젝트 자식이라 옮기면 같이 가고, 보관함으로 치우면 같이 사라진다.
     /// </summary>
-    public sealed class RestSeat : MonoBehaviour
+    public sealed class RestSeat : MonoBehaviour, APC.Core.IUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         APC.Core.Registration<RestSeat> registration; // 켜진 동안 Registry<RestSeat>에 (R3-1, 옛 정적 목록)
         [Inject] void BindRegistry(APC.Core.Registry<RestSeat> registry) => registration.Bind(registry, this);
         [Inject] APC.Core.Registry<APC.Logistics.CashCollector> cashCollectors; // R3-1
@@ -31,8 +33,8 @@ namespace APC.Staff
 
 
 
-        void OnEnable() => registration.Enable(this);
-        void OnDisable() => registration.Disable(this);
+        void OnEnable() { registration.Enable(this); tick.Start(this); }
+        void OnDisable() { registration.Disable(this); tick.Stop(this); }
 
         public Transform[] Points => points;
         /// <summary>강화 단계 (M46-8, 사무실 PC [설비]). 1 = 처음.</summary>
@@ -79,7 +81,7 @@ namespace APC.Staff
             return true;
         }
 
-        void Update()
+        void APC.Core.IUpdate.OnUpdate()
         {
             if (!vending || Stock >= stockMax || cashCollectors.Count == 0 || points.Length == 0 || points[0] == null) return;
             var offset = cashCollectors[0].transform.position - points[0].position;

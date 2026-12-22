@@ -9,8 +9,10 @@ namespace APC.Interaction
     /// 존과 상호작용하는 주체 (플레이어, 알바). 자기 위치의 존을 찾아 매 프레임 진행시킨다.
     /// 존 안에서 readyDelay 이상 가만히 있어야 상호작용이 시작된다 (GDD 5.2).
     /// </summary>
-    public sealed class Interactor : MonoBehaviour
+    public sealed class Interactor : MonoBehaviour, APC.Core.IUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // R3-1
         [Inject] APC.Staff.RestTrashCarry trashCarry; // 옛 RestTrash 정적 (남김 다시 고치기)
         // 이 속도(m/s) 이하면 가만히 있는 것으로 본다. 이동 방식(조이스틱·네비메시)과 무관하게 위치 변화로 판단한다.
@@ -146,6 +148,7 @@ namespace APC.Interaction
         void OnEnable()
         {
             registration.Enable(this);
+            tick.Start(this);
             lastPosition = transform.position;
             stillTime = 0f;
         }
@@ -153,10 +156,11 @@ namespace APC.Interaction
         void OnDisable()
         {
             registration.Disable(this);
+            tick.Stop(this);
             SetZone(null);
         }
 
-        void Update()
+        void APC.Core.IUpdate.OnUpdate()
         {
             var deltaTime = Time.deltaTime;
             if (deltaTime <= 0f) return;

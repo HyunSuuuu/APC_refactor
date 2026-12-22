@@ -24,8 +24,10 @@ namespace APC.Staff
     /// 존 · 서는 위치 고르기 = <see cref="StaffTargeting"/>, 대기 위치 = <see cref="StaffWaitSpot"/>, 휴게 = <see cref="StaffRestVisit"/>.
     /// </summary>
     [RequireComponent(typeof(Interactor), typeof(CarryStack))]
-    public sealed class StaffWorker : MonoBehaviour
+    public sealed class StaffWorker : MonoBehaviour, APC.Core.IUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         [Inject] internal ForkliftYards forkliftYards; // R3-1
         [Inject] internal Toasts toasts; // R5-2: 옛 정적 UI.ToastQueue
         Registration<StaffWorker> registration; // 켜진 동안 Registry<StaffWorker>에 (R3-1, 옛 정적 목록)
@@ -39,6 +41,7 @@ namespace APC.Staff
         [Inject] internal Warehouse siteWarehouse; // R2-5
         [Inject] internal Orders.OrderService orderService; // R2-5
         [Inject] internal StaffService staffService; // R2-5
+        [Inject] internal StaffThinkBudget thinkBudget; // R9-4: 옛 정적 StaffThinkBudget
         [Inject] internal Economy.PartService partService; // R2-5
         [Inject] internal Site.SiteGrid siteGrid; // R2-5
         [Inject] internal Site.IPlacementSpace space; // R4-3
@@ -172,7 +175,7 @@ namespace APC.Staff
             }
         }
 
-        float ThinkInterval => rules.ThinkInterval * StaffThinkBudget.ThinkScale;
+        float ThinkInterval => rules.ThinkInterval * thinkBudget.ThinkScale;
 
         /// <summary>HUD 측정용: 할 일이 없어 대기 위치로 가는 중.</summary>
         internal bool Parking => state == StaffState.ParkTrip;
@@ -219,6 +222,7 @@ namespace APC.Staff
         void OnEnable()
         {
             registration.Enable(this);
+            tick.Start(this);
             mover.Register(); // 첫 알바가 부지 A* 격자를 굽는다
         }
 
@@ -365,6 +369,7 @@ namespace APC.Staff
             mover.Release();
             ReleaseAll();
             registration.Disable(this);
+            tick.Stop(this);
             thinkQueued = thinkTurn = false;
             if (staffService != null && !OffDuty) staffService.Remove(this); // 퇴근해 꺼진 알바는 명단에 남는다 (M26-2)
         }
@@ -424,7 +429,7 @@ namespace APC.Staff
             thinkTimer = 0f;
         }
 
-        void Update()
+        void APC.Core.IUpdate.OnUpdate()
         {
             if (!riding && forklift != null && forklift.activeSelf && rules != null) ApplyRide(); // 탄 채 꺼졌다 켜짐 → 내린 모습으로
             YardTripState.UpdateWaitBubble(this);
@@ -435,7 +440,7 @@ namespace APC.Staff
             var think = thinkTimer <= 0f && !leaving; // 퇴근 중엔 길만 따라간다 — 판단 예산을 일하는 알바 몫으로 (최적화 2차 4.5)
             // 위상 유지: 긴 프레임(0.25초+) 한 번에 전원이 0 아래로 → '= 간격'이면 모두 같은 프레임에 판단하게 굳는다 (100명 = 80ms 끊김, 2026-11-25)
             if (think) thinkTimer = ThinkInterval - Mathf.Repeat(-thinkTimer, ThinkInterval);
-            if (think && !StaffThinkBudget.Take(this, rules.MaxThinksPerFrame))
+            if (think && !thinkBudget.Take(this, rules.MaxThinksPerFrame))
             {
                 thinkTimer = 0f; // 다음 프레임에 다시 (차례 큐에서 기다림)
                 think = false;
@@ -447,7 +452,7 @@ namespace APC.Staff
         /// <summary>할 일 고르기 (GDD 11.4). 고른 일의 상태로 들어간다.</summary>
         internal void Think()
         {
-            StaffThinkBudget.CountThink();
+            thinkBudget.CountThink();
             if (YardTripState.NeedsYard(this)) // 지게차 타러 · 세우러 (열쇠, 2026-12-10)
             {
                 YardTripState.Begin(this);

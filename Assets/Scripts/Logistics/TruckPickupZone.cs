@@ -91,9 +91,11 @@ namespace APC.Logistics
 
         void OnDestroy() => gold.Forget();
 
-        protected override void Update()
+        protected override bool AlwaysUpdates => true; // 금 쏟기 · 흡수
+
+        protected override void OnUpdate()
         {
-            base.Update();
+            base.OnUpdate();
             var truck = bay.DockedTruck;
             var dumping = truck != null && truck.Golden && truck.HasCargo;
             if (dumping)

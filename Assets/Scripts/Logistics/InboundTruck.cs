@@ -9,8 +9,10 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>입고 트럭 1대 (GDD 7.1). 실은 화물 목록과 남은 수량 표시만 가진다. 이동은 InboundBay가 한다.</summary>
-    public sealed class InboundTruck : MonoBehaviour, IPooledTruck
+    public sealed class InboundTruck : MonoBehaviour, IPooledTruck, APC.Core.IUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         [Inject] APC.Core.Registry<APC.Logistics.OutboundBay> outboundBays; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
@@ -57,6 +59,8 @@ namespace APC.Logistics
 
         void Start() { if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); } // 줌아웃하면 남은 개수 글자 숨김 (2026-11-30, Start = 풀이 먼저 만들어도 카메라 Awake 뒤)
 
+        void OnEnable() => tick.Start(this);
+        void OnDisable() => tick.Stop(this);
         void OnDestroy() => remaining.Dispose();
 
         /// <summary>TruckPool에 돌려줄 때: 실은 화물 · 예약 · 황금 상태를 지운다 (모델은 다음 Load가 바꾼다).</summary>
@@ -105,7 +109,7 @@ namespace APC.Logistics
             ApplyGolden(config);
         }
 
-        void Update()
+        void APC.Core.IUpdate.OnUpdate()
         {
             if (Golden) ApplyGolden(database.GoldenTruck);
         }

@@ -9,8 +9,10 @@ namespace APC.Logistics
     /// 알바 A* 격자는 막는 상자 그대로라 알바는 못 지나간다 (벨트 저장 전 길 검사도 게이트 없이 본다).
     /// 벨트 자식이라 벨트를 철거하면 같이 없어진다. 모양 = 벨트 위 노란 판 + 양옆 기둥 + 위 가로대 `임시`.
     /// </summary>
-    public sealed class BeltGate : MonoBehaviour
+    public sealed class BeltGate : MonoBehaviour, APC.Core.IUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         [Inject] APC.Characters.PlayerMover playerMover; // R2-5
         const float Along = 0.5f;  // 벨트 방향 반 칸 (m)
         const float Margin = 0.6f; // 벨트 양옆 들어오는 여유 (m)
@@ -32,6 +34,7 @@ namespace APC.Logistics
             var go = new GameObject("BeltGate");
             go.transform.SetParent(belt.transform, false);
             var gate = go.AddComponent<BeltGate>();
+            Core.Spawn.Resolver?.Inject(gate); // 코드로 붙임 — 주입 직접 (R9-4에서 찾음: 옛엔 빠져 playerMover가 비어 게이트가 벨트를 못 세웠다)
             gate.Belt = belt;
             gate.Distance = distance;
             belt.PoseAt(distance, out var point, out var dir);
@@ -61,7 +64,7 @@ namespace APC.Logistics
             renderer.SetPropertyBlock(block);
         }
 
-        void Update()
+        void APC.Core.IUpdate.OnUpdate()
         {
             if (player == null)
             {
@@ -85,6 +88,9 @@ namespace APC.Logistics
                 if (block != null && player != null) Physics.IgnoreCollision(player, block, value);
             }
         }
+
+        void OnEnable() => tick.Start(this);
+        void OnDisable() => tick.Stop(this);
 
         void OnDestroy()
         {

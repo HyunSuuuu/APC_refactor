@@ -19,8 +19,10 @@ namespace APC.Logistics
     /// 트럭마다 떠난 뒤 돌아오는 시간(이 색 · 단계)이 따로 돌고, 다 돈 트럭은 대기열에 서서(머리 위 `대기 n대`) 칸이 비고 주문이 생기면 차례로 들어온다. 트럭이 없으면 안 옴.
     /// 옛 2026-12-12: 색마다 사서 같은 색 칸끼리 나눠 씀.
     /// </summary>
-    public sealed class OutboundBay : MonoBehaviour
+    public sealed class OutboundBay : MonoBehaviour, APC.Core.IUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         APC.Core.Registration<OutboundBay> registration; // 켜진 동안 Registry<OutboundBay>에 (R3-1, 옛 정적 목록)
         [Inject] void BindRegistry(APC.Core.Registry<OutboundBay> registry) => registration.Bind(registry, this);
         [Inject] APC.Core.Wallet wallet; // R2-5
@@ -83,8 +85,8 @@ namespace APC.Logistics
             ShippedCount = 0;
         }
 
-        void OnEnable() => registration.Enable(this);
-        void OnDisable() => registration.Disable(this);
+        void OnEnable() { registration.Enable(this); tick.Start(this); }
+        void OnDisable() { registration.Disable(this); tick.Stop(this); }
 
         Order current; // 파트 · 하루가 바뀌어도 정차한 트럭은 다 실을 때까지 남는다 (M26-1)
         // 이 칸 트럭마다 다시 들어올 수 있는 시각. 나가 있는 트럭 = MaxValue (M56-5: 칸마다 — 옛 색마다 공용)
@@ -136,7 +138,7 @@ namespace APC.Logistics
         }
 
         // 정차 · 출발 중에도 대수가 늘거나 트럭이 돌아오면 글자를 맞춘다 (10프레임마다)
-        void Update()
+        void APC.Core.IUpdate.OnUpdate()
         {
             if (Company == null && queueLabel == null) return; // Start 전
             if (Time.frameCount % 10 != 0) return;

@@ -8,8 +8,10 @@ namespace APC.Interaction
     /// 바닥 마킹이 있는 상호작용 존의 기반 (GDD 5.2). 영역은 루트 기준 XZ 사각형이며 루트 크기는 1로 둔다.
     /// 존끼리는 겹치지 않게 배치한다 (겹치면 먼저 등록된 존이 우선).
     /// </summary>
-    public abstract class InteractionZone : MonoBehaviour
+    public abstract class InteractionZone : MonoBehaviour, APC.Core.IUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록 — 사람이 있는 동안만 (또는 AlwaysUpdates)
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         APC.Core.Registration<InteractionZone> registration; // 켜진 동안 Registry<InteractionZone>에 (R3-1, 옛 정적 목록)
         [Inject] void BindRegistry(APC.Core.Registry<InteractionZone> registry) => registration.Bind(registry, this);
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -117,11 +119,13 @@ namespace APC.Interaction
             ListVersion++;
             rectsFrame = -1; // 목록이 바뀜 → FindAt 사각형 다시
             SetFloorColor(idleColor);
+            RefreshTick();
         }
 
         protected virtual void OnDisable()
         {
             registration.Disable(this);
+            tick.Stop(this);
             ListVersion++;
             rectsFrame = -1;
             rectsOf = null;
@@ -131,7 +135,19 @@ namespace APC.Interaction
         protected virtual void OnEnter(Interactor who) { }
         protected virtual void OnExit(Interactor who) { }
 
-        protected virtual void Update()
+        /// <summary>사람이 없어도 매 프레임 돌아야 하는 존 (스캔 팔레트 · 금 쏟기). 값이 바뀌면 `RefreshTick`.</summary>
+        protected virtual bool AlwaysUpdates => false;
+
+        /// <summary>돌아야 하면 Ticker에 넣고 아니면 뺀다 (켜짐 · 사람 수 · AlwaysUpdates).</summary>
+        protected void RefreshTick()
+        {
+            if (isActiveAndEnabled && (occupants.Count > 0 || AlwaysUpdates)) tick.Start(this);
+            else tick.Stop(this);
+        }
+
+        void APC.Core.IUpdate.OnUpdate() => OnUpdate();
+
+        protected virtual void OnUpdate()
         {
             if (occupants.Count == 0) return;
             var ready = 0f;
@@ -142,6 +158,7 @@ namespace APC.Interaction
         internal void Enter(Interactor who)
         {
             if (!occupants.Contains(who)) occupants.Add(who);
+            RefreshTick();
             OnEnter(who);
         }
 
@@ -149,6 +166,7 @@ namespace APC.Interaction
         {
             occupants.Remove(who);
             if (occupants.Count == 0) SetFloorColor(idleColor);
+            RefreshTick();
             OnExit(who);
         }
 

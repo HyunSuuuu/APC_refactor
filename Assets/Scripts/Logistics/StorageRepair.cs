@@ -18,8 +18,10 @@ namespace APC.Logistics
     ///   알바가 고치는 중에도 플레이어는 말풍선에서 돈 · 광고로 바로 고칠 수 있다 (2026-12-12 사용자).
     /// - 고치기 싫으면 오브젝트 배치에서 빼면 된다 (지우면 고장도 같이 사라짐). 세이브에는 남기지 않는다 `임시`.
     /// </summary>
-    public sealed class StorageRepair : MonoBehaviour
+    public sealed class StorageRepair : MonoBehaviour, APC.Core.IUpdate
     {
+        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록 — 고장 난 동안만 돈다
+        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Rules.IAds adService; // R2-5
@@ -82,6 +84,7 @@ namespace APC.Logistics
         void OnEnable()
         {
             if (IsBroken && !cleanupOnly) broken?.Add(this);
+            if (IsBroken) tick.Start(this);
         }
 
         void OnDestroy()
@@ -91,6 +94,7 @@ namespace APC.Logistics
 
         void OnDisable()
         {
+            tick.Stop(this);
             broken?.Remove(this);
             StopRepair();
             HidePrompt();
@@ -100,6 +104,7 @@ namespace APC.Logistics
         {
             if (IsBroken) return;
             IsBroken = true;
+            if (isActiveAndEnabled) tick.Start(this);
             progress = 0f;
             shownSeconds = -1;
             storage.SetBroken(true);
@@ -192,6 +197,7 @@ namespace APC.Logistics
             StopRepair();
             HidePrompt();
             IsBroken = false;
+            tick.Stop(this);
             broken?.Remove(this);
             for (var i = 0; i < models.Length; i++)
             {
@@ -255,7 +261,7 @@ namespace APC.Logistics
             foreach (var cargo in stack.Items) cargo.Visual.gameObject.SetActive(visible);
         }
 
-        void Update()
+        void APC.Core.IUpdate.OnUpdate()
         {
             if (!IsBroken) return;
             if (cleanupOnly)
