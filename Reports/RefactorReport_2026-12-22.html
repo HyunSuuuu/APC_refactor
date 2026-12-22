@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>앙팡물류센터 리팩터링 점검 보고서 — 2026-12-22</title>
+<title>앙팡물류센터 리팩터링 최종 보고서 — 2026-12-22</title>
 <style>
   :root { --fg:#1d2330; --muted:#5d6675; --line:#dfe3ea; --bg:#f7f8fa; --card:#fff;
           --ok:#1f7a4d; --okbg:#e5f4ec; --part:#8a5a00; --partbg:#fdf1d8; --no:#a12b2b; --nobg:#fbe6e6; --todo:#4a5568; --todobg:#edf0f4; --accent:#2f5bd3; }
@@ -45,44 +45,70 @@
 <body>
 <main>
 
-<h1>앙팡물류센터 리팩터링 점검 보고서</h1>
-<p class="sub">2026-12-22 · 대상 <code>d:\Git\APC_refactor</code> <code>main</code> (커밋 <code>5729caaf</code>) · 기준 원본 <code>APC_proto</code> <code>f887c089</code> (2026-12-17) · 계획 문서 <code>Assets/Document/RefactorCheckList.md</code></p>
+<h1>앙팡물류센터 리팩터링 최종 보고서</h1>
+<p class="sub">2026-12-22 · 대상 <code>d:\Git\APC_refactor</code> <code>main</code> (커밋 <code>9b1120cc</code> 이후, 원본 이후 커밋 56개) · 기준 원본 <code>APC_proto</code> <code>f887c089</code> (2026-12-17) · 계획 문서 <code>Assets/Document/RefactorCheckList.md</code></p>
 
 <nav class="toc card">
   <a href="#s1">1. 한눈에 보기</a><br>
-  <a href="#s2">2. 처음 목표 ①~⑪ 달성도</a><br>
-  <a href="#s3">3. 마일스톤 R0~R13 진행</a><br>
-  <a href="#s4">4. R9 끝 — 전후 측정</a><br>
-  <a href="#s5">5. 전체 스크립트 점검</a><br>
-  <a href="#s6">6. 이번 점검에서 찾은 문제</a><br>
-  <a href="#s7">7. 위험 · 다음 순서</a><br>
-  <a href="#s8">8. 점검 방법 · 한계</a>
+  <a href="#sab">2. 원본 대비 최종 비교</a><br>
+  <a href="#s2">3. 처음 목표 ①~⑪ 달성도</a><br>
+  <a href="#s3">4. 마일스톤 R0~R13 진행</a><br>
+  <a href="#s4">5. R9 끝 — 전후 측정</a><br>
+  <a href="#s5">6. 전체 스크립트 점검</a><br>
+  <a href="#s6">7. 이번 점검에서 찾은 문제</a><br>
+  <a href="#s7">8. 위험 · 다음 순서</a><br>
+  <a href="#s8">9. 점검 방법 · 한계</a>
 </nav>
 
 <h2 id="s1">1. 한눈에 보기</h2>
 <div class="kpis">
-  <div class="kpi"><b>36 / 49</b><span>CL 항목 끝남 (73%) · R0~R9</span></div>
-  <div class="kpi"><b>8 / 11</b><span>목표 달성 · ④는 일부, ⑨ ⑪ 아직</span></div>
+  <div class="kpi"><b>38 / 49</b><span>CL 항목 끝남 (78%) · R0~R10. R11 보류</span></div>
+  <div class="kpi"><b>9 / 11</b><span>목표 달성 · ④ 일부, ⑪ 보류</span></div>
   <div class="kpi"><b>736 → 3</b><span><code>.Instance</code> 사용 (남은 3곳은 에디터 · 디버그)</span></div>
-  <div class="kpi"><b>0 → 457</b><span><code>[Inject]</code> 주입 지점</span></div>
+  <div class="kpi"><b>0 → 459</b><span><code>[Inject]</code> 주입 지점</span></div>
   <div class="kpi"><b>12.52 → 10.73 ms</b><span>평상시 Lv.15 프레임 (에디터)</span></div>
-  <div class="kpi"><b>20 / 20</b><span>EditMode 테스트 통과 (원본 0개)</span></div>
+  <div class="kpi"><b>16.9 → 14.7 ms</b><span>[최종 형태] Lv.15 부하 뒤 평균 프레임 (에디터, 다른 날 잰 값)</span></div>
+  <div class="kpi"><b>38 / 38</b><span>EditMode 테스트 통과 (원본 0개)</span></div>
 </div>
 
 <div class="card">
-<p><b>판단: 구조 목표는 계획대로 가고 있다.</b> 의존성 주입 · 등록소 · 공간 분리 · 어셈블리 층 · 튜토리얼 데이터 · 세이브 마이그레이션 · 상자 데이터화 · 틱 매니저가 모두 코드에 실제로 들어갔다. 옛 구조를 감싸기만 한 곳은 남아 있지 않다. 다만 세 가지가 계획보다 늦다.</p>
+<p><b>판단: 원본과 같은 게임을 새 구조로 옮기는 데 성공했다.</b> 의존성 주입 · 등록소 · 공간 분리 · 어셈블리 층 · 튜토리얼 데이터 · 세이브 마이그레이션 · 상자 데이터화 · 틱 매니저 · 숫자 글자 · 로그 정리가 모두 코드에 실제로 들어갔다. 옛 구조를 감싸기만 한 곳은 남아 있지 않다. 원본과 같은 조건으로 돌린 [최종 형태]에서 오브젝트 · 선반 · 알바 수가 같고, 세이브 왕복도 같다(2절). 사람 손 테스트 G1(튜토리얼)은 사용자가 통과시켰다.</p>
+<p>서버 쪽 R11(원격 설정)은 담당이 아니어서 보류하고, 여기서 마무리한다. 남은 것은 다음과 같다.</p>
 <ol>
-  <li><b>사람 손 테스트(G1 튜토리얼 · G3 첫 상차 금액)를 R1부터 한 번도 안 했다.</b> 9개 마일스톤이 MCP 자동 확인만 거쳤다.</li>
-  <li><b>주입 빠짐 회귀가 두 번 나왔다.</b> <code>BeltGate</code>는 R9-4 때 찾았고, <code>BeltJunction</code>은 이번 점검에서 찾았다. 둘 다 <code>AddComponent</code>로 만들면서 <code>Inject</code>를 부르지 않은 같은 종류다. 이번에 고쳤고, 같은 종류가 더 없는지 전체를 훑었다.</li>
-  <li><b>R6 완료 확인을 아직 통과하지 못했다.</b> 600줄 넘는 게임 클래스가 7개 남았다. CL에는 6개로 적혀 있지만, partial 3파일 합계로 1,052줄인 <code>TutorialGuide</code>가 빠져 있었다.</li>
+  <li><b>R6 완료 확인 미통과.</b> 600줄 넘는 게임 클래스가 7개 남았다(<code>TutorialGuide</code> partial 합계 1,052줄 포함).</li>
+  <li><b>① 잔재.</b> private 정적 싱글턴 5개와 객체 사이 정적 통로 6개.</li>
+  <li><b>기기 측정 없음.</b> G3(첫 상차 금액) · G7(기기 fps · GC)은 아직이다. 모든 성능 수치는 에디터 값이다.</li>
 </ol>
 </div>
 
-<h2 id="s2">2. 처음 목표 ①~⑪ 달성도</h2>
-<p class="muted">목표 번호는 구조 리뷰 페이지(2026-12-18) 기준. 근거 숫자는 원본 <code>f887c089</code>과 지금 <code>Assets/Scripts</code>를 같은 스크립트로 잰 값이다(5절).</p>
+<h2 id="sab">2. 원본 대비 최종 비교</h2>
+<p class="muted">원본 = <code>APC_proto</code> <code>f887c089</code>(2026-12-17, 리팩터링 시작 시점). 원본 값은 R0-3 기준선(2026-12-18)에서 잰 것이고, 지금 값은 2026-12-22에 같은 절차로 다시 쟀다. 새 게임 → 디버그 [최종 형태] → 4배속 90초 → 1배속 10초 → 20초 측정. 서버 연결을 끊고 사용자 세이브는 백업 뒤 되돌렸다.</p>
+<table>
+<tr><th>항목</th><th class="n">원본</th><th class="n">지금</th><th>판단</th></tr>
+<tr><td>[최종 형태] 로그</td><td class="n" colspan="2">Lv.15 · 15장 · 오브젝트 328개 · 분류 작업대 9 · 선반 265개 4단계 · 지게차 4 · 알바 52 · D 열림</td><td><span class="tag ok">같음</span> 글자까지 같다</td></tr>
+<tr><td>벽 따라 옮김 로그</td><td class="n">18줄</td><td class="n">18줄</td><td><span class="tag ok">같음</span> 하차 3개가 보관함으로 가는 것까지 같다</td></tr>
+<tr><td>씬에 놓인 오브젝트</td><td class="n">330</td><td class="n">330 (20종)</td><td><span class="tag ok">같음</span></td></tr>
+<tr><td>"길이 없습니다" 경고</td><td class="n">2</td><td class="n">1</td><td>알바가 움직이는 타이밍에 따라 달라지는 값이다. 에러는 0</td></tr>
+<tr><td>평균 프레임 (1배속 20초)</td><td class="n">16.9 ms</td><td class="n"><b>14.73 ms</b></td><td><span class="tag ok">빨라짐</span> p99 28.4 ms · 드로우콜 331. 다른 날 잰 값이라 세션 차이가 섞인다</td></tr>
+<tr><td>세이브 왕복 G5</td><td class="n">같음 · DOTween 경고 4</td><td class="n">같음 · 경고 0</td><td><span class="tag ok">같음</span> 저장 → 씬 다시 불러오기 → 오브젝트 330 · 종류별 수 · 돈 0 · Lv.15 XP 474,500 · 알바 52 · 벨트 6 · 지점 0 모두 같음. 플레이어는 사장실 (24, −3)</td></tr>
+<tr><td>값 표 G4 · 오프라인 보상 G6</td><td class="n">픽스처</td><td class="n">테스트 통과</td><td><span class="tag ok">같음</span> EditMode 38/38(<code>RulesTests</code>가 G4 · G6 픽스처와 비교)</td></tr>
+<tr><td>튜토리얼 G1</td><td class="n">—</td><td class="n">통과</td><td><span class="tag ok">통과</span> 사용자 손 테스트 2026-12-22</td></tr>
+</table>
+<div class="callout warn">
+<b>비교할 때 알아 둘 점</b>
+<ol>
+  <li><b>원본 버그는 양쪽 다 있다.</b> [최종 형태]가 벽을 따라 옮길 자리가 없는 하차 3개(z −12 · −24 · −36)를 보관함으로 보내면서, 그 하차에서 시작하던 벨트 3줄이 남는다. 그래서 저장이 <code>MissingReferenceException</code>(<code>GameSave.CaptureBelts</code>)으로 실패한다. 원본 측정 때와 같이 그 3줄을 지우고 저장했다. 벨트 6줄은 그 뒤의 수다.</li>
+  <li><b>알바 수.</b> 원본 G5 메모는 알바 39명, 이번에는 52명이다. 이번에는 고용 목록(<code>StaffService.Workers</code>)을 셌고, 원본 때 무엇을 셌는지는 기록이 없다. 양쪽 모두 저장 전후는 같다.</li>
+  <li><b>원본은 그 뒤로 더 나갔다.</b> <code>APC_proto</code> main은 <code>f887c089</code> 뒤로 커밋 23개(스크립트 75개, M58 하차 개편 · 구덩이 캡슐 · 명찰 시트 · VfxPool 등)가 더 있다. 이 사본에는 없으므로, 비교 기준은 <code>f887c089</code>다.</li>
+  <li><b>일부러 바꾼 동작은 하나다.</b> 불러온 게임은 사장실에서 시작한다(사용자 요청 2026-12-22). 나머지 두 수정(<code>BeltJunction</code> 주입, 불러올 때 하차가 보관함으로 가던 버그)은 회귀 · 원본 버그를 고친 것이다.</li>
+</ol>
+</div>
+
+<h2 id="s2">3. 처음 목표 ①~⑪ 달성도</h2>
+<p class="muted">목표 번호는 구조 리뷰 페이지(2026-12-18) 기준. 근거 숫자는 원본 <code>f887c089</code>과 지금 <code>Assets/Scripts</code>를 같은 스크립트로 잰 값이다(6절).</p>
 <table>
 <tr><th>#</th><th>목표</th><th>마일스톤</th><th>상태</th><th>근거</th></tr>
-<tr><td>①</td><td>싱글턴 · Find → VContainer 주입</td><td>R2</td><td><span class="tag ok">달성</span></td><td><code>.Instance</code> 736 → 3, <code>static … Instance</code> 23 → 1, Find 69 → 53(런타임 10, 나머지 에디터 · 디버그), <code>[Inject]</code> 0 → 457. 남은 것: 숨은 정적 싱글턴 5 · 정적 통로 6 (6절)</td></tr>
+<tr><td>①</td><td>싱글턴 · Find → VContainer 주입</td><td>R2</td><td><span class="tag ok">달성</span></td><td><code>.Instance</code> 736 → 3, <code>static … Instance</code> 23 → 1, Find 69 → 53(런타임 10, 나머지 에디터 · 디버그), <code>[Inject]</code> 0 → 459. 남은 것: 숨은 정적 싱글턴 5 · 정적 통로 6 (7절)</td></tr>
 <tr><td>②</td><td>정적 목록 → 등록소 · 기능 컴포넌트</td><td>R3</td><td><span class="tag ok">달성</span></td><td><code>Registry&lt;T&gt;</code> 하나로 통일, 정적 가변 필드 81 → 62, <code>RuntimeInitializeOnLoadMethod</code> 65 → 33, <code>StaffSeat</code> 기능 컴포넌트</td></tr>
 <tr><td>③</td><td>공간(<code>SiteModule</code>)과 기능 분리, 월드 좌표</td><td>R4</td><td><span class="tag ok">달성</span></td><td><code>SiteModule</code> 언급 132 → 64. Site 밖 런타임 코드에는 0이고, 남은 곳은 Data 정의 · Editor · Debug뿐. <code>ModuleKind</code> 48 → 27. 0.25m 칸 실험 통과</td></tr>
 <tr><td>④</td><td>큰 클래스 분할</td><td>R6</td><td><span class="tag part">일부</span></td><td>1,700줄 넘던 4개를 나눔(<code>ModulePanel</code> 2,121 삭제 · <code>ObjectPlacer</code> 2,007 → 클래스 10 · <code>StaffWorker</code> 1,774 → 598 · <code>BeltPlacer</code> 1,731 → 343). 600줄 넘는 파일 16 → 10. 완료 확인 기준(600줄 넘는 게임 클래스 0)은 미통과: 7개 남음</td></tr>
@@ -90,33 +116,33 @@
 <tr><td>⑥</td><td>asmdef 층 · 순수 규칙</td><td>R1 · R5</td><td><span class="tag ok">달성</span></td><td>어셈블리 9개(App · Game · UI · Services · Debug · Editor · Rules · Data · Navigation). <code>APC.Rules</code>는 아무것도 참조하지 않는 순수 C#. 거꾸로 참조하면 컴파일 에러</td></tr>
 <tr><td>⑦</td><td>상자 데이터화 · 인스턴싱</td><td>R9-1 · 2</td><td><span class="tag ok">달성</span></td><td>부하 때 Cargo GameObject 9,352 → 877, Transform 90,382 → 48,099, MeshRenderer 11,946 → 3,494</td></tr>
 <tr><td>⑧</td><td>틱 매니저 · 빌보드 한 시스템</td><td>R9-4 · 5</td><td><span class="tag ok">달성</span></td><td>Unity가 부르던 게임 객체 Update · LateUpdate 약 1,800 → <code>Ticker</code> 387 + 281. 남은 <code>void Update</code> 30 · <code>LateUpdate</code> 17은 씬에 하나뿐인 객체(플레이어 · 서비스 · UI)라 규칙과 맞음</td></tr>
-<tr><td>⑨</td><td>글자 · 로그</td><td>R10</td><td><span class="tag todo">아직</span></td><td><code>Debug.Log*</code> 172 → 177(조금 늘어남). 화면 숫자 <code>SetText</code> 전환 전</td></tr>
+<tr><td>⑨</td><td>글자 · 로그</td><td>R10</td><td><span class="tag ok">달성</span></td><td>자주 바뀌는 숫자를 <code>NumberText</code> · TMP <code>SetText</code>로, 보이는 값이 바뀔 때만 씀. 정보 · 경고 로그 92곳 → <code>GameLog</code>(릴리즈 빌드에서 빠짐), 에러는 <code>ErrorReporter</code>가 지표로 보냄. 게임 할당 약 1.4 → 0.9 KB/프레임</td></tr>
 <tr><td>⑩</td><td>세이브 마이그레이션</td><td>R8</td><td><span class="tag ok">달성</span></td><td>버전 1 + 변환 사슬, 미래 버전 저장 막음, 픽스처 테스트 8개. 테스트가 개발 버전 4~10 분류 버그를 잡았다</td></tr>
-<tr><td>⑪</td><td>원격 콘텐츠</td><td>R11</td><td><span class="tag todo">아직</span></td><td><code>Resources.Load</code> 5곳 그대로. 원격 설정 방식(Firebase · 뒤끝) 미정 — CL 6절 3번</td></tr>
+<tr><td>⑪</td><td>원격 콘텐츠</td><td>R11</td><td><span class="tag part">보류</span></td><td>서버 쪽은 사용자 담당이 아니어서 보류(2026-12-22). <code>Resources.Load</code> 5곳 그대로</td></tr>
 </table>
 
-<h2 id="s3">3. 마일스톤 R0~R13 진행</h2>
+<h2 id="s3">4. 마일스톤 R0~R13 진행</h2>
 <table>
 <tr><th>마일스톤</th><th class="n">항목</th><th>진행</th><th>완료 확인</th></tr>
-<tr><td>R0 복사 · 기준선</td><td class="n">3/4</td><td><div class="bar"><i style="width:75%"></i></div></td><td><span class="tag part">일부</span> G2 · G4 · G5 · G6 기록. G1 · G3 · G7 아직(사람 손 · 기기)</td></tr>
-<tr><td>R1 테스트 · 순수 규칙</td><td class="n">3/3</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="tag part">일부</span> 테스트 통과 · G2 같음. G1 아직</td></tr>
-<tr><td>R2 VContainer 주입 ①</td><td class="n">6/6</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="tag part">일부</span> G2 · G4 · G5 · G6 같음. G1 · G3 아직</td></tr>
-<tr><td>R3 등록소 ②</td><td class="n">3/3</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="tag part">일부</span> G2 · G5 같음. G1 아직</td></tr>
+<tr><td>R0 복사 · 기준선</td><td class="n">3/4</td><td><div class="bar"><i style="width:75%"></i></div></td><td><span class="tag part">일부</span> G1 · G2 · G4 · G5 · G6 기록. G3 · G7 아직(사람 손 · 기기)</td></tr>
+<tr><td>R1 테스트 · 순수 규칙</td><td class="n">3/3</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="tag ok">통과</span> 테스트 통과 · G2 같음 · G1 통과</td></tr>
+<tr><td>R2 VContainer 주입 ①</td><td class="n">6/6</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="tag part">일부</span> G1 · G2 · G4 · G5 · G6 같음. G3 아직</td></tr>
+<tr><td>R3 등록소 ②</td><td class="n">3/3</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="tag ok">통과</span> G1 · G2 · G5 같음</td></tr>
 <tr><td>R4 공간 · 기능 분리 ③</td><td class="n">4/4</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="tag ok">통과</span> 0.25m 실험 · G2 · G5</td></tr>
 <tr><td>R5 asmdef 층 ⑥</td><td class="n">2/2</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="tag ok">통과</span> 역참조 컴파일 에러 · 컴파일 시간 메모</td></tr>
 <tr><td>R6 큰 클래스 분할 ④</td><td class="n">4/4</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="tag no">미통과</span> 600줄 넘는 게임 클래스 7개</td></tr>
-<tr><td>R7 튜토리얼 데이터 ⑤</td><td class="n">3/3</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="tag part">일부</span> 순서 바꿔 굽기 통과. G1 아직</td></tr>
+<tr><td>R7 튜토리얼 데이터 ⑤</td><td class="n">3/3</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="tag ok">통과</span> 순서 바꿔 굽기 · G1 통과</td></tr>
 <tr><td>R8 세이브 마이그레이션 ⑩</td><td class="n">3/3</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="tag ok">통과</span> 가짜 v1 → v2 실험 · G5</td></tr>
-<tr><td>R9 저사양 ⑦⑧</td><td class="n">5/5</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="tag part">일부</span> 상자 2만 개 측정 · G2 전후 표 · G5. G1 · G7 아직</td></tr>
-<tr><td>R10 글자 · 로그 ⑨</td><td class="n">0/2</td><td><div class="bar"><i style="width:0%"></i></div></td><td><span class="tag todo">다음</span></td></tr>
-<tr><td>R11 원격 콘텐츠 ⑪</td><td class="n">0/2</td><td><div class="bar"><i style="width:0%"></i></div></td><td><span class="tag todo">아직</span></td></tr>
+<tr><td>R9 저사양 ⑦⑧</td><td class="n">5/5</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="tag part">일부</span> 상자 2만 개 측정 · G2 전후 표 · G5 · G1. G7 아직</td></tr>
+<tr><td>R10 글자 · 로그 ⑨</td><td class="n">2/2</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="tag part">일부</span> 에디터 GC 측정 · 글자 형식 같음. G7 아직</td></tr>
+<tr><td>R11 원격 콘텐츠 ⑪</td><td class="n">0/2</td><td><div class="bar"><i style="width:0%"></i></div></td><td><span class="tag part">보류</span> 서버 담당 아님</td></tr>
 <tr><td>R12 정리</td><td class="n">0/5</td><td><div class="bar"><i style="width:0%"></i></div></td><td><span class="tag todo">아직</span></td></tr>
 <tr><td>R13 출시 점검</td><td class="n">0/3</td><td><div class="bar"><i style="width:0%"></i></div></td><td><span class="tag todo">아직</span></td></tr>
-<tr><th>합계</th><th class="n">36/49</th><th><div class="bar"><i style="width:73%"></i></div></th><th>MCP로 확인할 수 있는 것은 R6 외 모두 통과</th></tr>
+<tr><th>합계</th><th class="n">38/49</th><th><div class="bar"><i style="width:78%"></i></div></th><th>MCP · 사람 손으로 확인할 수 있는 것은 R6 외 모두 통과</th></tr>
 </table>
-<p class="muted">로컬 커밋은 <code>f887c089</code> 이후 49개다. 원격 <code>origin/main</code>은 R8-3 <code>6b76683c</code>까지만 push됐고, R9 커밋 5개와 이번 수정은 아직 push하지 않았다.</p>
+<p class="muted">커밋은 <code>f887c089</code> 이후 56개(이 보고서 커밋 제외). R10-2 <code>9b1120cc</code>까지 원격 <code>origin/main</code>에 push했다.</p>
 
-<h2 id="s4">4. R9 끝 — 전후 측정</h2>
+<h2 id="s4">5. R9 끝 — 전후 측정</h2>
 <p class="muted">같은 에디터 세션에서 R8 끝(<code>6b76683c</code>) 스크립트와 R9 끝 스크립트를 번갈아 넣고 잼. 부하 = 메뉴 <code>APC/측정/상자 부하 (R9)</code>(선반 85% · 보관소 가득, 상자 약 2만 개). 10초 안정 뒤 10초 평균, 프레임 캡 끔. 평상시 = 로컬 세이브 Lv.15.</p>
 <table>
 <tr><th>측정</th><th class="n">R8 끝</th><th class="n">R9 끝</th><th>판단</th></tr>
@@ -144,31 +170,31 @@
 </table>
 <p class="muted">처음 A/B 때 잰 25.90 → 22.90ms는 느린 에디터 세션 값이라 이 표와 비교하지 않는다. 기기 측정(G7)은 기준 기기가 정해지지 않아 아직이다.</p>
 
-<h2 id="s5">5. 전체 스크립트 점검</h2>
-<p>대상은 <code>Assets/Scripts/**/*.cs</code> 전부다(원본 289개 → 지금 347개, 새 파일 76 · 삭제 18 · 유지 271). 파일마다 같은 패턴 검사를 원본과 지금에 똑같이 돌렸고, 걸린 곳은 해당 줄을 직접 열어 확인했다.</p>
-<h3>5.1 지표 (원본 → 지금)</h3>
+<h2 id="s5">6. 전체 스크립트 점검</h2>
+<p>대상은 <code>Assets/Scripts/**/*.cs</code> 전부다(원본 289개 → 지금 350개). 6.1은 R10 뒤 다시 쟀고, 6.2~6.6은 R9 끝 점검 때 값이다. 파일마다 같은 패턴 검사를 원본과 지금에 똑같이 돌렸고, 걸린 곳은 해당 줄을 직접 열어 확인했다.</p>
+<h3>6.1 지표 (원본 → 지금)</h3>
 <table>
 <tr><th>지표</th><th class="n">원본</th><th class="n">지금</th><th>목표 · 판단</th></tr>
-<tr><td>파일 · 줄</td><td class="n">289 · 54,705</td><td class="n">347 · 55,537</td><td>나눈 만큼 파일이 늘고 줄 수는 +1.5%</td></tr>
+<tr><td>파일 · 줄</td><td class="n">289 · 54,705</td><td class="n">350 · 55,787</td><td>나눈 만큼 파일이 늘고 줄 수는 +2.0%</td></tr>
 <tr><td><code>X.Instance</code> 사용</td><td class="n">736</td><td class="n">3</td><td><span class="tag ok">①</span> 남은 3곳: <code>OptimizationProbe</code> · <code>RenderingProbe</code> · <code>BalanceSync</code>(디버그 · 에디터)</td></tr>
 <tr><td><code>static T Instance</code> 선언</td><td class="n">23</td><td class="n">1</td><td><span class="tag part">①</span> <code>TruckPool</code>(private, 없으면 만듦)</td></tr>
-<tr><td>Find 계열 호출</td><td class="n">69</td><td class="n">53</td><td><span class="tag ok">①</span> 에디터 36 · 디버그 7 · 런타임 10 (5.4)</td></tr>
-<tr><td><code>[Inject]</code></td><td class="n">0</td><td class="n">457</td><td><span class="tag ok">①</span></td></tr>
+<tr><td>Find 계열 호출</td><td class="n">69</td><td class="n">53</td><td><span class="tag ok">①</span> 에디터 36 · 디버그 7 · 런타임 10 (6.4)</td></tr>
+<tr><td><code>[Inject]</code></td><td class="n">0</td><td class="n">459</td><td><span class="tag ok">①</span></td></tr>
 <tr><td><code>void Update()</code> / <code>LateUpdate()</code></td><td class="n">51 / 26</td><td class="n">35 / 17</td><td><span class="tag ok">⑧</span> 남은 것은 클래스 수(인스턴스 수가 아님). 모두 씬에 하나뿐인 객체</td></tr>
-<tr><td>정적 가변 필드 (런타임 · 에디터 포함)</td><td class="n">81</td><td class="n">62</td><td><span class="tag part">②</span> 런타임 51개 분류는 5.3</td></tr>
+<tr><td>정적 가변 필드 (런타임 · 에디터 포함)</td><td class="n">81</td><td class="n">62</td><td><span class="tag part">②</span> 런타임 51개 분류는 6.3</td></tr>
 <tr><td><code>RuntimeInitializeOnLoadMethod</code></td><td class="n">65</td><td class="n">33</td><td><span class="tag ok">②</span> 정적 상태 초기화가 반으로 줄었다</td></tr>
 <tr><td><code>SiteModule</code> / <code>ModuleKind</code></td><td class="n">132 / 48</td><td class="n">64 / 27</td><td><span class="tag ok">③</span> Site 밖 런타임 0</td></tr>
 <tr><td><code>GetComponent(s)InChildren</code></td><td class="n">145</td><td class="n">126</td><td>모듈 자식 찾기 8곳 제거(R3-2). 나머지는 자기 프리팹 안</td></tr>
 <tr><td>600줄 넘는 파일 / 400줄 넘는 파일</td><td class="n">16 / 33</td><td class="n">10 / 30</td><td><span class="tag part">④</span></td></tr>
-<tr><td><code>Debug.Log</code> · <code>Warning</code> · <code>Error</code></td><td class="n">68 · 63 · 41</td><td class="n">71 · 66 · 40</td><td><span class="tag todo">⑨</span> R10-2 대상(합 177)</td></tr>
-<tr><td><code>Resources.Load</code></td><td class="n">5</td><td class="n">5</td><td><span class="tag todo">⑪</span> R11-2 · R12-2 대상</td></tr>
+<tr><td><code>Debug.Log</code> · <code>Warning</code> · <code>Error</code></td><td class="n">68 · 63 · 41</td><td class="n">36 · 11 · 40</td><td><span class="tag ok">⑨</span> 남은 Log · Warning은 Editor 폴더 + <code>GameLog</code> 안 1개씩. 게임 코드는 <code>GameLog.Info</code> · <code>Warn</code> 92곳. Error는 그대로 두고 <code>ErrorReporter</code>가 받음</td></tr>
+<tr><td><code>Resources.Load</code></td><td class="n">5</td><td class="n">5</td><td><span class="tag part">⑪</span> R11 보류</td></tr>
 <tr><td>화면 글자 후보(한국어 문자열, 로그 · 에디터 제외)</td><td class="n">—</td><td class="n">397</td><td>현지화는 범위 밖. 많은 곳: <code>UpgradePanel</code> 25 · <code>HireCard</code> 20 · <code>ContractPopup</code> · <code>ObjectShopPanel</code> · <code>SettlementPopup</code> 19</td></tr>
 <tr><td><code>async void</code> · 빈 <code>catch</code> · namespace 없는 파일</td><td class="n">3 · 0 · 0</td><td class="n">3 · 0 · 0</td><td><code>ServerService</code> 2 · <code>SettingsPopup</code> 1 (원본 그대로)</td></tr>
 <tr><td><code>shortcut:</code> 주석 · TODO</td><td class="n">24 · 0</td><td class="n">25 · 0</td><td>알려진 한계 표시가 유지됨</td></tr>
-<tr><td>EditMode 테스트</td><td class="n">0</td><td class="n">20</td><td>Fixture 2 · Rules 6 · SaveMigration 8 · Ticker 4, 이번 점검 때 20/20 통과</td></tr>
+<tr><td>EditMode 테스트</td><td class="n">0</td><td class="n">38</td><td>Fixture 2 · Rules 6 · SaveMigration 8 · Ticker 4 · NumberText 18, 최종 38/38 통과</td></tr>
 </table>
 
-<h3>5.2 600줄 넘는 게임 클래스 (Editor · Debug 제외, partial은 파일 합계)</h3>
+<h3>6.2 600줄 넘는 게임 클래스 (Editor · Debug 제외, partial은 파일 합계)</h3>
 <table>
 <tr><th>클래스</th><th class="n">원본</th><th class="n">지금</th><th>메모</th></tr>
 <tr><td><code>UI/TutorialGuide</code> (partial 3파일)</td><td class="n">1,250</td><td class="n">1,052</td><td><b>CL 목록에서 빠져 있음.</b> R7로 단계 코드는 줄었지만 본체 464 + Unlock 363 + Steps 225</td></tr>
@@ -181,7 +207,7 @@
 </table>
 <p class="muted">600줄 넘는 Editor · Debug 파일(<code>SiteBuilder</code> 945 · <code>DebugMenu</code> 736 · <code>SettingsPopupBuilder</code> 659 · <code>StandardModules</code> 604)은 기준에서 빠진다. <code>SiteBuilder</code> · <code>StandardModules</code>는 R12-4에서 지우거나 다시 만들 대상이다.</p>
 
-<h3>5.3 남은 정적 가변 필드 51개 (런타임 코드)</h3>
+<h3>6.3 남은 정적 가변 필드 51개 (런타임 코드)</h3>
 <table>
 <tr><th>종류</th><th class="n">수</th><th>예</th><th>판단</th></tr>
 <tr><td>에셋 캐시 (머티리얼 · 스프라이트 · 기본 설정)</td><td class="n">21</td><td><code>PartDialArt</code> 스프라이트 9 · <code>Data/*Config.fallback</code> 6 · <code>BlobShadow.material</code></td><td><span class="tag ok">괜찮음</span> 상태가 아니라 캐시</td></tr>
@@ -191,7 +217,7 @@
 <tr><td>디버그 스위치가 게임 코드에</td><td class="n">9</td><td><code>InboundQueue.ForceGoldenNext</code> · <code>FillAtOnce</code> · <code>PartService.AlwaysOpen</code> · <code>TutorialGuide.Disabled</code> · <code>DayLighting.ForcePart</code> · <code>TruckRig.DebugView</code> …</td><td><span class="tag part">R12-5</span> 릴리즈 빌드에서 빠지게</td></tr>
 </table>
 
-<h3>5.4 런타임에 남은 Find 10곳</h3>
+<h3>6.4 런타임에 남은 Find 10곳</h3>
 <table>
 <tr><th>파일</th><th>용도</th><th>판단</th></tr>
 <tr><td><code>App/GameLifetimeScope</code> 2</td><td>씬 서비스를 컨테이너에 등록할 때 한 번</td><td><span class="tag ok">의도</span> 컴포지션 루트</td></tr>
@@ -201,7 +227,7 @@
 <tr><td><code>Ads/MockAdProvider</code> 1</td><td>가짜 광고 글꼴 빌리기</td><td><span class="tag ok">괜찮음</span> 테스트용 광고</td></tr>
 </table>
 
-<h3>5.5 어셈블리 의존</h3>
+<h3>6.5 어셈블리 의존</h3>
 <table>
 <tr><th>어셈블리</th><th>참조 (APC 것만)</th><th>메모</th></tr>
 <tr><td><code>APC.Rules</code></td><td>없음</td><td>순수 C# 규칙. 테스트가 바로 참조</td></tr>
@@ -215,48 +241,56 @@
 <tr><td><code>APC.Editor</code></td><td>전부</td><td>Editor 전용</td></tr>
 </table>
 
-<h3>5.6 주입 빠짐 검사 (이번에 새로 돌림)</h3>
-<p><code>[Inject]</code>를 가진 타입(상속 포함)을 <code>AddComponent</code>로 만드는 런타임 코드 17곳을 찾아, 뒤 3줄 안에 <code>Inject</code>를 부르는지 봤다. 16곳은 정상이고 <code>BeltJunction.Create</code> 1곳이 빠져 있었다(6절). <code>Spawn</code>을 거치지 않는 프리팹 <code>Instantiate</code>는 0곳이다(<code>StorageRepair</code>의 메시 복제 1곳은 프리팹이 아님).</p>
+<h3>6.6 주입 빠짐 검사 (이번에 새로 돌림)</h3>
+<p><code>[Inject]</code>를 가진 타입(상속 포함)을 <code>AddComponent</code>로 만드는 런타임 코드 17곳을 찾아, 뒤 3줄 안에 <code>Inject</code>를 부르는지 봤다. 16곳은 정상이고 <code>BeltJunction.Create</code> 1곳이 빠져 있었다(7절). <code>Spawn</code>을 거치지 않는 프리팹 <code>Instantiate</code>는 0곳이다(<code>StorageRepair</code>의 메시 복제 1곳은 프리팹이 아님).</p>
 
-<h2 id="s6">6. 이번 점검에서 찾은 문제</h2>
+<h2 id="s6">7. 점검 뒤 고친 것 · 남은 문제</h2>
 <div class="callout good">
 <b>고침 — <code>BeltJunction</code> 등록소 빠짐 (R3-1부터, 커밋 <code>5729caaf</code>)</b><br>
 <code>BeltJunction.Create</code>가 주입을 받지 않아, 만든 합류 · 분리 지점이 <code>Registry&lt;BeltJunction&gt;</code>에 들어가지 않았다. 이 등록소를 읽는 곳은 세이브(<code>GameSave.CaptureBelts</code>), 철거(<code>ConveyorBelt.CollectRemoval</code>), 설치 화면(<code>BeltBuilder</code> · <code>BeltSiteMap</code>)이다. 그래서 지점이 있는 벨트망을 저장하면 지점이 빠지고, 지점에 닿던 벨트가 다시 불러올 때 가까운 보관소로 이어진다. 철거 때도 지점이 남는다. 상자 흐름 자체는 직접 참조라 정상이었고, 그래서 R9 분기 시험(10/10 도착)은 통과했다.<br>
 Play 재현: 씬 지점 1 · 등록소 0 → 고친 뒤 등록소 1, 지우면 0. EditMode 20/20. 지점이 있는 세이브 왕복은 아직 손으로 확인하지 않았다.
 </div>
+<div class="callout good">
+<b>고침 — 불러올 때 하차가 보관함으로 가던 버그 (원본부터, 커밋 <code>6c02b713</code>)</b><br>
+벨트가 몸체 밑으로 나가는 하차는, 불러올 때 벽 밀어내기가 "벨트 위에는 놓을 수 없다"로 판정해 보관함으로 보냈다. 사용자가 "두 번째 하차가 안 보인다"고 알린 것이 이것이다. 벽에 아직 붙어 있는지만 보는 <code>ObjectRules.StillOnWall</code>로 바꿨다. 사용자 세이브에서 하차 1 → 2.
+</div>
+<div class="callout good">
+<b>바꿈 — 불러온 게임은 사장실에서 시작 (사용자 요청, 커밋 <code>0e6b1db9</code>)</b> · GDD에 <code>확정</code>으로 적음.<br>
+<b>고침 — <code>CargoRenderer</code> 할당 (커밋 <code>74d30335</code>)</b> 다시 모을 때마다 묶음 배열을 새로 만들던 0.45 KB/프레임을 없앴다.
+</div>
 <div class="callout warn">
 <b>남은 문제</b>
 <ol>
-  <li><b>사람 손 테스트 공백.</b> G1(튜토리얼 18단계) · G3(첫 상차 금액)을 R1부터 안 했다. R7이 튜토리얼 전체를 데이터로 바꿨기 때문에 G1이 가장 급하다.</li>
+  <li><b>G3 · G7 아직.</b> 첫 상차 금액(사람 손)과 기기 측정. G1은 사용자가 통과시켰다.</li>
   <li><b>R6 완료 확인 미통과.</b> 600줄 넘는 게임 클래스 7개. CL의 6개 목록에 <code>TutorialGuide</code>(1,052줄)를 더해야 한다.</li>
-  <li><b>① 잔재.</b> private 정적 싱글턴 5개와 객체 사이 정적 통로 6개(5.3). 사용자 규칙("옛 구조는 실제로 바꾼다")에 따르면 다시 고칠 대상이다.</li>
+  <li><b>① 잔재.</b> private 정적 싱글턴 5개와 객체 사이 정적 통로 6개(6.3). 사용자 규칙("옛 구조는 실제로 바꾼다")에 따르면 다시 고칠 대상이다.</li>
   <li><b><code>LabelSpread</code> O(n²) 튐.</b> 0.2초마다 라벨 316개를 서로 비교해 p99 9.9ms가 나온다. 원본부터 있던 것이고 저사양 기기에서 끊김으로 보일 수 있다.</li>
-  <li><b>부하 때 드로우콜 · GC 증가.</b> 드로우콜 295 → 408, GC 17.9 → 21.6 KB/프레임. 평상시는 같다. 기기(G7)에서 확인이 필요하다.</li>
-  <li><b>원본 버그 그대로.</b> [최종 형태] 뒤 저장이 <code>MissingReferenceException</code>(하차 팔레트가 지워진 벨트 3줄). 원본에서 고치면 cherry-pick 대상이다.</li>
+  <li><b>부하 때 드로우콜 · GC 증가 (R9 끝).</b> 드로우콜 295 → 408, GC 17.9 → 21.6 KB/프레임. 평상시는 같다. R10 뒤 평상시 게임 할당은 약 0.9 KB/프레임이고, 남은 큰 곳은 <code>StorageZone</code> 0.15 KB/프레임이다. 기기(G7)에서 확인이 필요하다.</li>
+  <li><b>원본 버그 그대로.</b> [최종 형태] 뒤 저장이 <code>MissingReferenceException</code>. [최종 형태]가 하차 3개를 보관함으로 보내면서 거기서 시작하던 벨트 3줄이 남기 때문이다(2절). 디버그 메뉴에서만 생긴다.</li>
+  <li><b>원격 설정(R11) 보류.</b> 서버 쪽 담당자가 정해야 한다.</li>
   <li><b>디버그 코드가 릴리즈에 들어감.</b> <code>APC.Debug</code> · <code>DebugServices</code> · 게임 코드 안 디버그 스위치 9개 (R12-5 · R13).</li>
 </ol>
 </div>
 
-<h2 id="s7">7. 위험 · 다음 순서</h2>
+<h2 id="s7">8. 남은 일 (이어서 할 때)</h2>
 <table>
 <tr><th>순서</th><th>할 일</th><th>까닭</th></tr>
-<tr><td>1</td><td><b>G1 · G3 사람 손 테스트</b> (새 게임 → 튜토리얼 18단계 → 첫 상차 금액)</td><td>R7 데이터화와 주입 회귀 두 건을 생각하면, 자동 확인만으로 R10 이후로 가는 것은 위험하다</td></tr>
-<tr><td>2</td><td>지점이 있는 벨트망 세이브 왕복 확인</td><td>이번 수정(<code>BeltJunction</code>)의 실제 사용자 경로</td></tr>
-<tr><td>3</td><td>R10 글자 · 로그</td><td>CL 순서상 다음</td></tr>
-<tr><td>4</td><td>R6 완료 확인: 600줄 넘는 7개 나누기 + ① 잔재(정적 싱글턴 5 · 통로 6) 다시 고치기</td><td>구조 목표 ① ④를 끝내려면 필요. R10과 따로 진행할 수 있다</td></tr>
-<tr><td>5</td><td>기준 기기 정하기 (CL 6절 5번)</td><td>G7 · R13-1 · 드로우콜 · GC · <code>LabelSpread</code> 판단이 모두 여기에 걸려 있다</td></tr>
-<tr><td>6</td><td>원격 설정 방식 정하기 (CL 6절 3번)</td><td>R11 시작 조건</td></tr>
-<tr><td>7</td><td>R9 커밋 push</td><td>원격은 R8-3까지만 있다</td></tr>
+<tr><td>1</td><td><b>G3 사람 손 테스트</b> (첫 상차 금액 · 레벨 1 → 2 상자 수)</td><td>자동 확인으로 못 잰 남은 기준</td></tr>
+<tr><td>2</td><td>기준 기기 정하고 G7 측정 (CL 6절 5번)</td><td>R9 · R10 성능 판단, 드로우콜 · GC · <code>LabelSpread</code> 튐이 모두 여기에 걸려 있다</td></tr>
+<tr><td>3</td><td>R6 완료 확인: 600줄 넘는 7개 나누기 + ① 잔재(정적 싱글턴 5 · 통로 6)</td><td>구조 목표 ① ④를 끝내려면 필요</td></tr>
+<tr><td>4</td><td>원본 <code>f887c089</code> 이후 커밋 23개 옮기기</td><td>사본을 실제 개발 줄기로 쓰려면 필요. 스크립트 75개가 겹친다</td></tr>
+<tr><td>5</td><td>R11(서버 담당) · R12 정리 · R13 출시 점검</td><td>R11은 원격 설정 방식(CL 6절 3번)이 정해져야 시작</td></tr>
 </table>
 
-<h2 id="s8">8. 점검 방법 · 한계</h2>
+<h2 id="s8">9. 점검 방법 · 한계</h2>
 <ul>
   <li><b>자동 점검</b>: Python 스크립트가 원본 <code>f887c089</code>의 <code>Assets/Scripts</code>(git에서 읽음)와 지금 작업 폴더를 같은 정규식 25종으로 셌다. 주석은 빼고 셌다. 걸린 곳(남은 <code>.Instance</code> · Find · Update · 정적 필드 · <code>AddComponent</code> 주입)은 해당 줄을 직접 열어 분류했다.</li>
-  <li><b>한계</b>: 347개 파일 55,537줄을 사람이 읽듯이 한 줄씩 리뷰하지는 않았다. 패턴으로 잡히지 않는 논리 회귀(값 · 순서가 바뀐 것)는 이 점검으로 찾을 수 없다. 그런 회귀는 G1 · G3 사람 손 테스트와 G5 세이브 왕복이 잡는다.</li>
+  <li><b>한계</b>: 350개 파일 55,787줄을 사람이 읽듯이 한 줄씩 리뷰하지는 않았다. 패턴으로 잡히지 않는 논리 회귀(값 · 순서가 바뀐 것)는 이 점검으로 찾을 수 없다. 그런 회귀는 G1 · G3 사람 손 테스트, 2절의 [최종 형태] 비교, G5 세이브 왕복이 잡는다.</li>
   <li>"정적 가변 필드" 정규식은 필드 선언만 센다. 정적 자동 속성(<code>static X { get; set; }</code>, 예: <code>GameSave.DebugBlockSave</code>)은 세지 않았다.</li>
   <li>"화면 글자 후보"는 한국어가 든 문자열 수다. 로그 · 예외 · 인스펙터 속성은 뺐지만, 키 이름 등이 섞여 있을 수 있다.</li>
   <li>성능 수치는 모두 에디터에서 잰 것이다(Unity 6000.3.26f1, URP). 기기 값(G7)이 아니다.</li>
-  <li>테스트: 이번 점검 중 EditMode 20/20 통과. PlayMode 테스트는 없다.</li>
+  <li>테스트: 최종 EditMode 38/38 통과. PlayMode 테스트는 없다.</li>
+  <li>2절 프레임 비교는 같은 날 · 같은 Unity 세션이 아니다. 원본 Unity를 같이 띄워 번갈아 재지는 않았다.</li>
 </ul>
 
 </main>
