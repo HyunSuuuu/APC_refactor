@@ -208,6 +208,15 @@ namespace APC.Cameras
             ApplyCamera();
         }
 
+        /// <summary>따라가는 대상 위치로 바로 (순간이동 뒤 화면이 미끄러지지 않게).</summary>
+        public void SnapToTarget()
+        {
+            if (Followed == null || config == null) return;
+            focus = Followed.position;
+            focusVelocity = Vector3.zero;
+            ApplyCamera();
+        }
+
         /// <summary>HUD 카메라 버튼. 추적 ↔ 자유 전환.</summary>
         public void ToggleMode()
         {

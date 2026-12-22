@@ -40,6 +40,8 @@ namespace APC.Core
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] APC.Core.Toasts toasts; // R8: 앱보다 새 세이브 알림
+        [Inject] APC.Characters.PlayerMover playerMover; // 불러온 뒤 사장실에서 시작 (2026-12-22 사용자)
+        [Inject] APC.Cameras.CameraRig cameraRig;
         // 세이브 버전 = SaveMigrations.Current (R8, 출시 = 1). 옛 개발 버전 11(M56-6)은 변환 사슬이 1로 받고, 4 ~ 10은 새로 시작 (옛 기록은 git `GameSave.cs` 원본)
 
         [SerializeField, Tooltip("끄면 시작할 때 불러오지 않는다 (저장은 그대로)")] bool loadOnStart = true;
@@ -99,6 +101,7 @@ namespace APC.Core
             {
                 LoadStructure(data);
                 LoadStaff(data); // 구역 · 길찾기 다음 (알바는 인사 담당실에서 나옴)
+                SpawnInBossRoom();
             }
             ready = true;
             metrics.Log(APC.Rules.MetricEvents.SessionStart, ("level", levelProgress.Level.CurrentValue), ("day", partService != null ? partService.Day : 0));
@@ -490,6 +493,18 @@ namespace APC.Core
             if (expansion != null) expansion.MovePadToPiggy();
             grid.NotifyMoved(); // 벽 · 배경 · 알바 길찾기 다시
         }
+
+        /// <summary>불러온 게임은 늘 사장실에서 시작 (2026-12-22 사용자 — 옛: 씬에 놓인 자리, 하차장 옆). 방 가운데에서 남쪽(문 쪽) 1/4 = 비어 있는 바닥.</summary>
+        void SpawnInBossRoom()
+        {
+            var room = areas.Find(BossRoomId);
+            if (room == null || playerMover == null) return;
+            var b = room.Bounds;
+            playerMover.Teleport(new Vector3(b.center.x, playerMover.transform.position.y, b.center.y - b.height * 0.25f), Quaternion.identity);
+            if (cameraRig != null) cameraRig.SnapToTarget();
+        }
+
+        const string BossRoomId = "BossRoom";
 
         const float RoomInner = 3.6f; // 방 벽 안쪽 면(3.95m)에서 알바 반지름만큼 안 — 휴게 자리가 이 안이어야 들어가 앉는다
 

@@ -697,6 +697,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 #### GameSave
 
+- **불러온 뒤 위치 (2026-12-22 사용자)**: `Finish`에서 구조 · 알바 다음 `SpawnInBossRoom` = `Areas.Find("BossRoom").Bounds` 가운데에서 남쪽 1/4로 `PlayerMover.Teleport` → `CameraRig.SnapToTarget`(화면이 미끄러지지 않게). 새 게임(세이브 없음)은 그대로 씬 자리
 - **바뀜 (R5, 2026-12-21)**: 세이브 저장소 = 주입 `ISaveStore`(옛 정적 `ServerService`), 지표 = `IMetrics`, 끝낸 안내 = `TutorialProgress`. `Delete` · `PlacementSaved(kind)`는 인스턴스(호출 = `save?.PlacementSaved(...)`). 에디터 메뉴 `APC/Save/Delete Save`는 `Editor/SaveMenu`로
 
 - **M56-6 (2026-12-16)**: `Version` 10 → 11 — `truckCounts` · `truckStages` = [상차, 하차] (옛 색마다 칸).
@@ -2977,6 +2978,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 - **M54 동선 (2026-12-15)**: `ReachableZones`가 분류 작업대(`SortColorCells`)도 선반처럼 충돌체만 막음 — 몸체 전체로 막아 '동선을 막을 수 없어요'가 나던 것.
 - **M54 (2026-12-15)**: `DebugPlaceAt(id, 자리, 방향)` = [최종 형태]가 정한 자리에 하나 놓기(`CanPlaceAt` + 작업 존 겹침 `ZonesOverlap`, 동선 검사는 뒤 `DebugFill`).
 - **바뀜 (2026-12-15 사용자) [확인] 아이콘 · 하나씩**: `applyButton` · 씬 `UI/Apply` 삭제. `SelectPanel` = `Confirm`(HUD_IconCheck, 초록) · `Rotate`(HUD_IconUndo, 파랑) · `Remove`(HUD_IconClose, 빨강) 100 × 100 아이콘. `ConfirmSelected` = `Apply()`(이제 bool) → 고른 것이 보관함에서 꺼낸 새것이면 `NextSpot`(오른쪽 +x로 열린 바닥 끝까지 → `FindSpot`, 벽 오브젝트는 벽을 따라)에 같은 id · 단계를 하나 더 꺼내 고름. `PickCard`는 1개만(옛 연속 배치 줄 삭제), 바뀐 게 있으면 먼저 `Apply`. `Press`: 빈 곳은 바뀐 게 있으면 고른 채 유지, 다른 오브젝트를 잡으면 먼저 `Apply`(실패면 안 잡음). `RemoveSelected` 뒤 바로 `Apply`. `HintTarget` = 바뀐 게 있으면 [확인]. [시점 회전] · [되돌리기] 오른쪽 아래(가로 x −340 · −124, 세로 `OrientationRect` 오른쪽 기준).
+- **바뀜 (2026-12-22) 벽 따라가기 검사**: `ObjectWallPusher.FollowWalls`(불러오기 · 확장 뒤)는 `ObjectRules.StillOnWall`(벽에 붙어 있는가)만 본다. 옛: `CanPlaceAt` 전체 — 하차 팔레트에서 몸체 밑으로 나가는 자기 벨트가 '벨트 위'로 걸려, 불러올 때 그 하차가 보관함으로 갔다(원본부터 있던 버그)
 - **M53-7 벽에 붙는 오브젝트**: `ObjectDefinition.mount`(Left · Right)면 `SnapToWall` = 그쪽으로 열린 칸을 따라가 바깥 벽에 몸체 바깥 변을 붙임(끌기 · `FindWallSpot` 벽을 따라 60m), `OnWall` = 바깥 변이 열린 칸 끝이고 너머가 안 열린 칸(`CanPlaceAt` "왼쪽 바깥 벽에 붙여 놓으세요"), 회전 없음(`MountYaw` 0 · 180, [돌리기] 막음), 연속 배치 · 벽 겹침 · 벽 밀어내기 · [최종 형태] 채우기 제외, [적용] 동선 검사에서 장애물 아님(옛 모듈처럼 팔레트 위를 걷는다).
 - **M53-8 벽 따라가기**: `PushOutOfWalls`가 먼저 `FollowWalls` — 벽에 붙은 오브젝트가 지금 자리에서 `CanPlaceAt` 실패(확장으로 벽이 밀림)면 같은 줄로 `SnapToWall` 해 새 칸 `Content`로 옮기고, 못 붙으면 보관함 + 토스트. 그 뒤 `WallDoor.MarkDirty` · 길찾기 · 알바 재계획.
 

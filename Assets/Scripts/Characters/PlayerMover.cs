@@ -123,6 +123,14 @@ namespace APC.Characters
             controller.enabled = true;
         }
 
+        /// <summary>순간이동 (세이브를 불러온 뒤 사장실로). CharacterController는 꺼야 위치를 직접 바꿀 수 있다.</summary>
+        public void Teleport(Vector3 position, Quaternion rotation)
+        {
+            if (controller != null) controller.enabled = false;
+            transform.SetPositionAndRotation(position, rotation);
+            if (controller != null) controller.enabled = true;
+        }
+
         /// <summary>든 상자 · 적재 도구가 몸 중심에서 수평으로 가장 멀리 닿는 거리 (m). 없으면 0. 렌더러 로컬 경계 꼭짓점으로 잰다.</summary>
         float CarryReach()
         {
