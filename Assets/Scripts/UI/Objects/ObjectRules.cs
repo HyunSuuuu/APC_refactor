@@ -141,6 +141,9 @@ namespace APC.UI
         // ── 판정 ─────────────────────────────────────────────
 
         /// <summary>그 자리 · 방향에 놓을 수 있나. 안 되면 why에 이유.</summary>
+        /// <summary>벽에 붙는 오브젝트가 아직 그 벽에 붙어 있는가 (확장으로 벽이 밀렸는지만 — 벨트 · 겹침은 안 봄).</summary>
+        public bool StillOnWall(ObjectDefinition definition, Vector3 center, float yaw) => OnWall(definition, Body(definition, center, yaw));
+
         public bool CanPlace(PlacedObject obj, Vector3 center, float yaw, out string why) => CanPlaceAt(Catalog.Get(obj.Id), obj, center, yaw, out why);
 
         /// <summary>definition을 그 자리 · 방향에 놓을 수 있나 (self = 옮기는 오브젝트 자신, 새로 놓을 땐 null).</summary>

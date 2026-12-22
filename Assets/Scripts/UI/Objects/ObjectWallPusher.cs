@@ -96,7 +96,7 @@ namespace APC.UI
                 if (definition == null || definition.mount == WallMount.None) continue;
                 var t = placed.transform;
                 var yaw = ObjectRules.MountYaw(definition);
-                if (rules.CanPlaceAt(definition, placed, t.position, yaw, out _)) continue;
+                if (rules.StillOnWall(definition, t.position, yaw)) continue; // 옛: 놓기 검사 전체 — 자기 벨트가 몸체 밑으로 나가면 '벨트 위'로 걸려 불러올 때 보관함으로 갔다 (2026-12-22)
                 var before = t.position;
                 if (rules.SnapToWall(definition, before, out var onWall) && rules.CanPlaceAt(definition, placed, onWall, yaw, out _))
                 {
