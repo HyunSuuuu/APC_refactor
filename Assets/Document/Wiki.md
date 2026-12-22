@@ -2766,6 +2766,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 [UI/TutorialGuide.cs](../Scripts/UI/TutorialGuide.cs)
 
+- **바뀜 (R7-2, 2026-12-22)**: 열림 안내 단계도 표 — `Unlock`은 `Id` · `Key` · `Opened` · `Owned` · `Region`만, 단계 = `StepsOf(Id, SeenBefore(Id), Region)`(짧은 줄이 없으면 처음 줄). 조각 함수(`TapStep` · `DeskStep` · `BuyPlaceStep` 등) 삭제 → 종류: `BuyPlace`(보관함에 있으면 모형 탁자 [배치], 없으면 사는 탭 — `tab` 빈칸 = `RestObject`면 [쉼]), `NewCell`(사장실 가까운 새 빈 칸 반짝임), 지역 오브젝트 `@load` · `@shelf`, 기준값 끝 조건(`PadPaid` · `Hired` · `Assigned`은 단계 시작 때 잡음)
 - **바뀜 (R7-1, 2026-12-22)**: 첫 튜토리얼 단계 = 표 `TutorialStep.csv`의 `T` 줄(`GameDatabase.TutorialSteps`). [UI/TutorialGuide.Steps.cs](../Scripts/UI/TutorialGuide.Steps.cs) `FromRow`가 줄 → `Step` — `TargetOf`(대상 종류 `TutorialTarget`) · `DoneOf`(끝 조건 `TutorialDone`, 기준값은 단계 시작 때) · 시작 때 탭 잠금(`tab`: 빈칸 그대로 · `None` 풂) · `spot`(엑셀 `배치` x|y|w|d → `ExcelRect`) 반짝임 · `place`+`spot`이면 `ObjectPlacer.HintRect` · 글 `Fill`(`{cash}` `{capacity}` `{boxes}`). `CreateSteps` · `PlaceStep` · `TruckStep` 삭제. 단계 순서 · 글을 바꾸려면 CSV만 고친다(새 종류만 코드)
 - **바뀜 (R5)**: 끝낸 열림 안내 키 · 안내 중(`Guiding`)은 씬 서비스 `Core/TutorialProgress`(세이브 `GameSave` · 보관소 넘침 `StorageOverflow`가 봄, 옛 정적 `doneGuides` — 이제 씬을 다시 열면 세이브에서만 채워짐). 지표는 `IMetrics`
 

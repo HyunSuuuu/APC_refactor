@@ -1,6 +1,6 @@
 ﻿id,guide,brief,message,tab,target,targetArg,done,doneArg,place,spot,noSpotlight,#memo
 string,string,bool,string,string,TutorialTarget,string,TutorialDone,string,string,float[],bool,string
-#단계 키 (안내 + 번호),안내 (T = 첫 튜토리얼 · E02 … = 열림 안내),TRUE = 같은 안내를 해 본 뒤의 짧은 단계,배너 글 ({cash} {capacity} {boxes} = 코드가 넣음),탭 잠금 (빈칸 = 그대로 · None = 풂 · BuyPlace는 사는 탭),화살표 대상 (TutorialTarget),대상 인자,끝 조건 (TutorialDone),끝 인자,배치 안내 오브젝트 (ObjectPlacer.HintId),"자리 = 엑셀 배치 탭 x|y|w|d (m) — 있으면 반짝임, place와 같이면 그 자리에만 놓기",TRUE = 줌인 강조 없음,메모
+#단계 키 (안내 + 번호),안내 (T = 첫 튜토리얼 · E02 … = 열림 안내),TRUE = 같은 안내를 해 본 뒤의 짧은 단계,배너 글 ({cash} {capacity} {boxes} {region} {이/가} {을/를} {gains} = 코드가 넣음),탭 잠금 (빈칸 = 그대로 · None = 풂 · BuyPlace는 사는 탭),화살표 대상 (TutorialTarget),대상 인자,끝 조건 (TutorialDone),끝 인자,"배치 안내 오브젝트 (ObjectPlacer.HintId, @load · @shelf = 안내 지역 색 상차 · 선반)","자리 = 엑셀 배치 탭 x|y|w|d (m) — 있으면 반짝임, place와 같이면 그 자리에만 놓기",TRUE = 줌인 강조 없음,메모
 T01,T,,오늘부터 물류센터 사장님! (화면을 누르세요),,None,,Tap,,,,,1. 시작 — 사장실은 처음부터 있다
 T02,T,,끌어서 걸어 보세요,,Glow,,WalkSpot,,,25.5|6.5|3|2,,"전화기(26, 3) 앞 — 먼저 전화기를 열어도 넘어감"
 T03,T,,전화로 물건을 주문해요,Object,Desk,Phone,PopupOpen,,,,,
@@ -19,3 +19,60 @@ T15,T,,트럭에 바로 실어요,,TruckLoadZone,,Loaded,,,,,
 T16,T,,상자 {boxes}개를 채우면 떠나요,,ShelfWithItem,,Shipped,,,,TRUE,1개 싣자마자 줌인하면 나르던 흐름이 끊김 (2026-12-13 사용자)
 T17,T,,트럭이 떠나면 돈이 들어와요! +₩{cash} (화면을 누르세요),,None,,Tap,,,,,5. 첫 돈 — 트럭이 떠나면 지갑에 바로 (M53-9)
 T18,T,,잘했어요! 이제 혼자 해 봐요 (화면을 누르세요),,None,,Tap,,,,,
+E10-1,E10,,저금통이 켜졌어요! (화면을 누르세요),None,Pad,,Tap,,,,,"저금통 — 넓히기 조건(번 돈)이 된 순간, 장마다"
+E10-2,E10,,서 있으면 돈이 들어가요 — 저금통 앞에 서세요,,Pad,,PadPaid,,,,,
+E10-3,E10,,다 채우면 땅이 넓어져요 (화면을 누르세요),None,Pad,,Tap,,,,,
+E10-b1,E10,TRUE,저금통이 켜졌어요! 다 채우면 땅이 넓어져요 (화면을 누르세요),None,Pad,,Tap,,,,,2장부터 1단계
+E11-1,E11,,땅이 넓어졌어요! (화면을 누르세요),None,None,,Tap,,,,,넓히기 — 저금통이 다 차서 장이 오른 직후
+E11-2,E11,,새 바닥에 물건을 놓을 수 있어요 (화면을 누르세요),None,NewCell,,Tap,,,,,
+E11-b1,E11,TRUE,땅이 넓어졌어요! 새 바닥에 물건을 놓아요 (화면을 누르세요),None,NewCell,,Tap,,,,,
+E08-1,E08,,소파 앞 쓰레기가 쌓이면 그 소파에서 덜 쉬어요 (화면을 누르세요),None,FullRestArea,,Tap,,,,,쓰레기 — 소파 앞 쓰레기가 처음 가득 찼을 때 (M53-6)
+E08-2,E08,,지나가면 주워요 — 쓰레기 옆을 걸어요,,RestTrash,,TrashPicked,,,,,
+E08-3,E08,,쓰레기통 앞에 서 있으면 버려요,,TrashBin,,TrashDropped,,,,,
+E02-1,E02,,여기서 물건을 키워요 — 센터 모형 탁자 앞에 서세요,None,Desk,Office,DeskOpen,Office,,,,사무실 — 컴퓨터 안내만
+E03-1,E03,,선반을 키울 수 있어요 — 센터 모형 탁자 앞에 서세요,Facility,Desk,Office,DeskOpen,Office,,,,선반 강화
+E03-2,E03,,선반마다 따로 올려요 — 선반 하나를 [올리기],,None,,ShelfUpgraded,,,,,
+E03-3,E03,,상자가 더 많이 들어가요 (화면을 누르세요),None,UpgradedShelf,,Tap,,,,,
+E04-1,E04,,사장님도 강해질 수 있어요 — 컴퓨터 앞에 서세요,Upgrade,Desk,Boss,DeskOpen,Boss,,,,사장 강화 — 사장실 [스탯]
+E04-2,E04,,한 번에 더 많이 들어요 — [적재량]을 올려요,,None,,BossUpgraded,,,,,
+E04-3,E04,,걷기 · 일 속도도 올릴 수 있어요 (화면을 누르세요),None,None,,Tap,,,,,
+E05-1,E05,,후보 3명이 와요 — 인사 책상 앞에 서세요,Hire,Desk,Hr,DeskOpen,Hr,,,,인사 담당실 · 알바 고용
+E05-2,E05,,능력치를 보고 골라요 — 1명을 고용해요,,None,,Hired,,,,,
+E05-3,E05,,일할 곳을 정해요 — [배치]에서 직무 칸으로 끌어요,Roster,None,,Assigned,,,,,
+E05-4,E05,,일급은 하루마다 나가요 (화면을 누르세요),None,NewestWorker,,Tap,,,,,
+E06-1,E06,,알바가 쉬는 곳이에요 — 소파를 빈 바닥에 놓아요,,BuyPlace,,PlacedCount,Sofa|1,Sofa,,,"휴게 · 스트레스 — 탭 빈칸 = 쉼 오브젝트면 [쉼], 아니면 [물류]"
+E06-2,E06,,일하면 스트레스가 쌓여요 (화면을 누르세요),None,NewestWorker,,Tap,,,,,
+E06-3,E06,,쉬면 다시 줄어요 (화면을 누르세요),None,RestSeat,,Tap,,,,,
+E07-1,E07,,쉼 물건도 키워요 — 센터 모형 탁자 앞에 서세요,Facility,Desk,Office,DeskOpen,Office,,,,휴게 물건 강화
+E07-2,E07,,[설비]에서 휴게 물건 하나를 올려요,,None,,RestSeatUpgraded,,,,,
+E12-1,E12,,놓인 것을 옮길 수 있어요 — 센터 모형 탁자 앞에 서세요,Place,Desk,Office,DeskOpen,Office,,,,옮기기 (Lv.2)
+E12-2,E12,,옮기는 건 무료예요 — 끌어서 옮기고 [확인] (안 옮기려면 닫기),None,None,,PopupClosed,,,,,
+E13-1,E13,,새 지역 '{region}'{이/가} 열렸어요 (화면을 누르세요),None,None,,Tap,,,,,새 지역 초록 — {region} = 안내 지역 이름
+E13-2,E13,,이제 색이 섞여 와요 (화면을 누르세요),None,PalletStorage,,Tap,,,,,
+E13-3,E13,,색을 나누려면 분류가 필요해요 (화면을 누르세요),None,Desk,Phone,Tap,,,,,
+E14-1,E14,,색을 나눠 주는 곳이에요 — 분류 작업대를 사서 빈 바닥에,,BuyPlace,,PlacedCount,SortStation|1,SortStation,,,분류 (옛 스캔) — 분류 작업대 오브젝트
+E14-2,E14,,하차 상자를 임시 보관함에 놓아요,None,ScanStorage,,ScanFed,,,,,
+E14-3,E14,,분류 자리에 서 있으면 1개씩 분류돼요,,ScanStorage,,Sorted,,,,,
+E14-4,E14,,색마다 나뉘어 모여요 (화면을 누르세요),None,SortedAny,,Tap,,,,,
+E15-1,E15,,{region} 트럭이 오는 곳 — 상차 {region}{을/를} 사서 오른쪽 벽에,,BuyPlace,,PlacedCount,@load|1,@load,,,초록 상차 · 선반 — @load · @shelf = 안내 지역 색 상차 · 선반
+E15-2,E15,,{region} 선반을 놓아요 — 사서 빈 바닥에,Object,BuyPlace,,RegionShelfPlaced,,@shelf,,,
+E15-3,E15,,같은 색만 같이 들어요 — 색 칸의 상자를 그 색 선반에,None,RegionShelf,,RegionShelfFilled,,,,,
+E16-1,E16,,상자를 나르는 벨트예요 — 센터 모형 탁자 앞에 서세요,Belt,Desk,Office,DeskOpen,Office,,,,컨베이어 벨트
+E16-2,E16,,하차에서 분류 작업대 임시 보관함까지 이어요,,DeskNotPlacing,Office,BeltBuilt,,,,,
+E16-3,E16,,올리면 저절로 가요 — 벨트 시작점에 상자를 올려요,None,FirstBelt,,BeltCarrying,,,,,
+E17-1,E17,,트럭을 키울 수 있어요 — 센터 모형 탁자 앞에 서세요,Truck,Desk,Office,DeskOpen,Office,,,,상차 트럭 강화 2단계 — 모든 트럭 같이 (M56-5)
+E17-2,E17,,상차 트럭 전체가 같이 올라요 — [강화],,None,,LoadStage,2,,,,
+E17-3,E17,,더 많이 싣고 더 빨리 와요 (화면을 누르세요),None,OutboundBay,,Tap,,,,,
+E18-1,E18,,센터를 꾸며 봐요 — 주문 전화기 앞에 서세요,Decor,Desk,Phone,DeskOpen,Phone,,,,꾸미기
+E18-2,E18,,보기만 하는 물건이에요 — 놓거나 닫아요,None,None,,PopupClosed,,,,,
+E19-1,E19,,새 지역 '{region}'{이/가} 열렸어요 (화면을 누르세요),None,None,,Tap,,,,,새 지역 (파랑 · 보라)
+E19-2,E19,,상차 {region}{을/를} 사서 오른쪽 벽에,,BuyPlace,,PlacedCount,@load|1,@load,,,
+E19-3,E19,,{region} 선반도 놓아요 — 사서 빈 바닥에,Object,BuyPlace,,RegionShelfPlaced,,@shelf,,,
+E19-b1,E19,TRUE,새 지역 '{region}' — 상차 {region}{을/를} 사서 오른쪽 벽에,,BuyPlace,,PlacedCount,@load|1,@load,,,두 번째 지역부터 알림 없이
+E19-b2,E19,TRUE,{region} 선반도 놓아요 — 사서 빈 바닥에,Object,BuyPlace,,RegionShelfPlaced,,@shelf,,,
+E20-1,E20,,하차장을 하나 더 — 사서 왼쪽 벽에,,BuyPlace,,PlacedCount,Unload|2,Unload,,,하차 하나 더
+E20-2,E20,,트럭 줄이 하나 더 생겨요 (화면을 누르세요),None,LastInboundBay,,Tap,,,,,
+E21-1,E21,,지게차예요 — 전화기 [트럭]에서 사서 빈 바닥에,Truck,BuyPlace,,PlacedCount,Forklift|1,Forklift,,,지게차 — 전화기 [트럭]에서 사서 모형 탁자 [배치]에서 놓기 (M56-8)
+E21-2,E21,,[지게차] 열쇠 버튼을 누르고 보관 · 상차 알바 머리 위 칸을 눌러요,,None,,ForkliftKey,,,,,열쇠 HUD (M50-1)
+E21-3,E21,,같은 색을 한꺼번에 옮겨요 (화면을 누르세요),None,ForkliftYard,,Tap,,,,,
+E22-1,E22,,새로 생겼어요 — {gains} (화면을 누르세요),None,Desk,Phone,Tap,,,,,최대 개수 · 단계만 늘어난 것 — {gains} = 그 레벨에 늘어난 것
