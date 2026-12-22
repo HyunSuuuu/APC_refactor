@@ -149,7 +149,7 @@ namespace APC.Site
             piggy = FirstPiggy();
             if (unlocker == null || unlocker.PadPrefab == null || piggy == null)
             {
-                Debug.LogWarning("[SiteExpansion] 발판 프리팹이나 사무실 저금통이 없어 장 확장 발판을 놓지 못했습니다.", this);
+                GameLog.Warn("[SiteExpansion] 발판 프리팹이나 사무실 저금통이 없어 장 확장 발판을 놓지 못했습니다.", this);
                 return;
             }
             pad = Core.Spawn.Instantiate(unlocker.PadPrefab, Vector3.zero, Quaternion.identity, transform);

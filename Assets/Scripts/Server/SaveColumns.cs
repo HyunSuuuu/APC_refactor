@@ -115,7 +115,7 @@ namespace APC.Server
             while (i < n && before[i] == after[i]) i++;
             var from = Math.Max(0, i - 40);
             string Cut(string s) => s.Substring(from, Math.Min(s.Length, i + 40) - from);
-            Debug.Log($"[Server] {column} 바뀜 @{i} (길이 {before.Length}→{after.Length})\n  서버 …{Cut(before)}…\n  지금 …{Cut(after)}…");
+            GameLog.Info($"[Server] {column} 바뀜 @{i} (길이 {before.Length}→{after.Length})\n  서버 …{Cut(before)}…\n  지금 …{Cut(after)}…");
         }
 
         /// <summary>보낸 컬럼 · 바이트 로그. 바이트 = 값을 JSON으로 쓴 UTF-8 크기 (문자열은 따옴표 · 이스케이프 포함). 전체 = {"컬럼":값,...} 본문 크기 (HTTP 헤더 빼고).</summary>
@@ -125,7 +125,7 @@ namespace APC.Server
             var sb = new StringBuilder($"[Server] 세이브 {kind} — 컬럼 {sent.Count}개 · {total:N0}B (세이브 전체 {Encoding.UTF8.GetByteCount(fullJson):N0}B) :");
             foreach (var (column, value) in sent)
                 sb.Append(' ').Append(column).Append(' ').Append(Encoding.UTF8.GetByteCount(JsonConvert.SerializeObject(value)).ToString("N0")).Append('B');
-            Debug.Log(sb.ToString());
+            GameLog.Info(sb.ToString());
         }
 
         static int ToInt(object value) => Convert.ToInt32(value is string s ? int.Parse(s, CultureInfo.InvariantCulture) : value, CultureInfo.InvariantCulture);

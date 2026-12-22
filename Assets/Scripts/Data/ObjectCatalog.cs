@@ -93,10 +93,10 @@ namespace APC.Data
             var seen = new HashSet<string>();
             foreach (var definition in objects)
             {
-                if (string.IsNullOrEmpty(definition.id)) Debug.LogWarning($"[ObjectCatalog] id가 빈 오브젝트: {definition.displayName}", this);
-                else if (!seen.Add(definition.id)) Debug.LogWarning($"[ObjectCatalog] id 중복: {definition.id}", this);
-                if (definition.body.x < ObjectDefinition.Cell || definition.body.y < ObjectDefinition.Cell) Debug.LogWarning($"[ObjectCatalog] {definition.id}: 크기 {definition.body}m가 한 칸(0.5m)보다 작음", this);
-                if (definition.kind == ObjectKind.Decor && definition.required) Debug.LogWarning($"[ObjectCatalog] {definition.id}: 꾸미기는 필수일 수 없음", this);
+                if (string.IsNullOrEmpty(definition.id)) GameLog.Warn($"[ObjectCatalog] id가 빈 오브젝트: {definition.displayName}", this);
+                else if (!seen.Add(definition.id)) GameLog.Warn($"[ObjectCatalog] id 중복: {definition.id}", this);
+                if (definition.body.x < ObjectDefinition.Cell || definition.body.y < ObjectDefinition.Cell) GameLog.Warn($"[ObjectCatalog] {definition.id}: 크기 {definition.body}m가 한 칸(0.5m)보다 작음", this);
+                if (definition.kind == ObjectKind.Decor && definition.required) GameLog.Warn($"[ObjectCatalog] {definition.id}: 꾸미기는 필수일 수 없음", this);
             }
         }
     }

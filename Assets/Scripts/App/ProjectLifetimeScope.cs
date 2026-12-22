@@ -24,6 +24,7 @@ namespace APC.App
             builder.RegisterInstance(metrics).As<IMetrics>();
             var ads = Ads.AdService.Create(metrics); // 광고 (R2-5) — 씬과 무관, DontDestroyOnLoad
             builder.RegisterInstance(ads).As<IAds>();
+            builder.RegisterEntryPoint<ErrorReporter>(); // R10-2: 에러 · 예외 → 지표
         }
     }
 }

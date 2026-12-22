@@ -36,7 +36,7 @@ namespace APC.Server
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[Metrics] Firebase 이벤트 '{name}' 실패 : {e.Message}");
+                GameLog.Warn($"[Metrics] Firebase 이벤트 '{name}' 실패 : {e.Message}");
             }
 #endif
         }

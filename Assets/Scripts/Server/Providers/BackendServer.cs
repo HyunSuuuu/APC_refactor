@@ -23,7 +23,7 @@ namespace APC.Server
         public Task<bool> InitializeAsync()
         {
             var bro = Backend.Initialize();
-            if (bro.IsSuccess()) Debug.Log("[Server] 뒤끝 초기화 성공 : " + bro);   // 성공 시 statusCode 204
+            if (bro.IsSuccess()) GameLog.Info("[Server] 뒤끝 초기화 성공 : " + bro);   // 성공 시 statusCode 204
             else Debug.LogError("[Server] 뒤끝 초기화 실패 : " + bro);              // 실패 시 statusCode 400대
             return Task.FromResult(bro.IsSuccess());
         }
@@ -36,11 +36,11 @@ namespace APC.Server
             if (!bro.IsSuccess() && bro.GetStatusCode() == "401"
                 && (bro.GetMessage() ?? "").IndexOf("customId", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                Debug.LogWarning("[Server] 뒤끝 게스트 로그인 실패, 기기 게스트 정보를 지우고 다시 시도 : " + bro);
+                GameLog.Warn("[Server] 뒤끝 게스트 로그인 실패, 기기 게스트 정보를 지우고 다시 시도 : " + bro);
                 Backend.BMember.DeleteGuestInfo();
                 bro = Backend.BMember.GuestLogin("APC guest");
             }
-            if (bro.IsSuccess()) Debug.Log($"[Server] 뒤끝 게스트 로그인 성공 ({bro.GetStatusCode()}) : {Backend.UserInDate}"); // 200 기존 · 201 새 계정
+            if (bro.IsSuccess()) GameLog.Info($"[Server] 뒤끝 게스트 로그인 성공 ({bro.GetStatusCode()}) : {Backend.UserInDate}"); // 200 기존 · 201 새 계정
             else Debug.LogError("[Server] 뒤끝 게스트 로그인 실패 : " + bro);
             return Task.FromResult(bro.IsSuccess());
         }
@@ -59,11 +59,11 @@ namespace APC.Server
                 }
                 catch (Exception e)
                 {
-                    Debug.LogWarning("[Server] 뒤끝 서버 시각을 읽지 못함 : " + e.Message);
+                    GameLog.Warn("[Server] 뒤끝 서버 시각을 읽지 못함 : " + e.Message);
                     return Task.FromResult((false, 0L));
                 }
             }
-            Debug.LogWarning("[Server] 뒤끝 서버 시각 받기 실패 : " + bro);
+            GameLog.Warn("[Server] 뒤끝 서버 시각 받기 실패 : " + bro);
             return Task.FromResult((false, 0L));
         }
     }

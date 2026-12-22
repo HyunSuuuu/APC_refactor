@@ -620,6 +620,13 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 - **연결**: 루트 프리팹 `Assets/Prefabs/ProjectLifetimeScope.prefab` ← `Assets/Settings/VContainerSettings.asset`(Preloaded). Game 스코프는 `Game.unity` 맨 위 `GameLifetimeScope` 오브젝트, 부모는 자동으로 루트.
 - **주의**: 규칙 TechStack 5.2b.
 
+#### ErrorReporter
+
+[App/ErrorReporter.cs](../Scripts/App/ErrorReporter.cs) — R10-2 (2026-12-22)
+
+- **역할**: 에러 · 예외 · Assert 로그를 지표 `MetricEvents.Error`로 보낸다 — 릴리즈엔 정보 · 경고 로그가 없어 기기 문제는 이것으로 본다.
+- **동작**: 루트 스코프 엔트리 포인트(`IStartable`) — `Application.logMessageReceived` 구독, `Dispose`에서 끊음. 세션당 20건 · 같은 글(앞 120자)은 1번, 보내는 중에 난 에러는 안 보냄. `where` = 스택에서 `UnityEngine.Debug` · `APC.GameLog` 줄을 건너뛴 첫 줄.
+
 #### Toasts · TutorialProgress · FrameLimit (R5, 2026-12-21)
 
 [Core/Toasts.cs](../Scripts/Core/Toasts.cs) · [Core/TutorialProgress.cs](../Scripts/Core/TutorialProgress.cs) · [Core/FrameLimit.cs](../Scripts/Core/FrameLimit.cs)
@@ -761,6 +768,14 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 
 ### 4.2 Data — 설정 에셋
+
+#### GameLog
+
+[Data/GameLog.cs](../Scripts/Data/GameLog.cs) — R10-2 (2026-12-22)
+
+- **역할**: 게임 로그. `GameLog.Info` · `Warn` = `[Conditional("UNITY_EDITOR" · "DEVELOPMENT_BUILD" · "APC_LOG")]` — 릴리즈 빌드에서는 호출째 빠진다(인자 문자열도 안 만듦). 에러는 `Debug.LogError` · `LogException` 그대로(릴리즈에도 남고 `ErrorReporter`가 지표로).
+- **연결**: 네임스페이스 `APC`, 어셈블리 `APC.Data`(가장 아래 층) — Game · UI · Services · Debug가 다 씀. 옛 `Debug.Log` 36 · `LogWarning` 56곳(35파일)을 바꿈. 에디터 도구(`APC.Editor`)는 `Debug.Log` 그대로.
+- **주의**: `Conditional`이라 인자에 부수 효과(`i++` · 메서드 호출로 상태 바꾸기)를 넣지 않는다 — 릴리즈에서 같이 빠진다.
 
 
 
@@ -2217,7 +2232,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 - **역할 나눔 (2026-12-10)**: `IGameServer` = 초기화 · 로그인 · 서버 시각 + `Save`(`ISaveDao`). `ISaveDao` = 세이브 읽기 · 쓰기 · 지우기(GameSave JSON 한 덩어리를 주고받음, `SaveLoadResult`도 여기). 뒤끝 Base는 `BackendSaveDao`(칼럼 나눔 · 바뀐 칼럼만)로 분리. `ServerService`는 `Server.Save.*`로 부름. **Firebase도 같은 구조** (2026-12-10, 사용자): `FirebaseServer` = 초기화 · 익명 로그인 · 서버 시각만, 세이브 = `FirebaseSaveDao`(Firestore 문서 `users/{uid}`에 뒤끝과 같은 칼럼 이름 · 바뀐 필드만 `SetAsync(MergeAll)` · 같은 바이트 로그, 옛 문서 `data` 한 칸도 읽음 — 옛 필드는 안 지움). 칼럼 규칙(`Map` · 나누기 `Split` · 합치기 `Merge` · 바뀐 것 `Changed` · `LogSent`)은 공용 `SaveColumns`(Server/) 한 곳 — 칼럼을 더하면 두 서버에 같이 적용. 자가 점검 `APC/Server/세이브 컬럼 자가 점검`(로컬 세이브 나누기 → 합치기 왕복, 뒤끝 = 글자 · Firestore = long).
 - **보낸 바이트 로그 (2026-12-10)**: `BackendSaveDao` · `FirebaseSaveDao`가 쓸 때마다 `[Server] 세이브 Update — 컬럼 N개 · 합계B (세이브 전체 B) : 컬럼별 B`. 바이트 = 값을 JSON으로 쓴 UTF-8 크기(HTTP 헤더 빼고). 글자 컬럼이 바뀌면 `[Server] objects 바뀜 @위치 (길이 a→b)` + 서버 · 지금 앞뒤 40자 (`SaveColumns.LogFirstDiff`). 오브젝트 위치는 `GameSave.Round3`(소수 3자리)로 저장 — `InverseTransformPoint` float 오차가 저장마다 바뀌어 objects가 매번 다시 가던 것.
 - **동기 / 비동기 (2026-12-10, 사용자)**: `ISaveDao.WriteSaveAsync(json, sync)`. `GameSave.Save(sync: true)` = 백그라운드(`OnApplicationPause`) · 종료(`OnApplicationQuit`)만 — 비동기면 프로세스가 먼저 죽어 안 올라감. 나머지(파트 변경 · 배치 · 디버그 · 접속 때 로컬 올리기)는 뒤끝 `UpdateMyData(…, callback)` 비동기 → 끊김 없음. Insert · Load · Delete는 그대로 동기. Firebase는 원래 비동기라 `sync` 무시.
-- **유저 지표 (2026-12-10, 사용자 — 강사님 요청 대시보드)**: 게임 코드는 `Metrics.Log(이벤트, (키, 값)...)`만 부른다(`Server/Metrics.cs`). `IGameServer.Metrics`(`IMetricsSender`)가 받음 — 뒤끝 `BackendMetrics` = `Backend.GameLog.InsertLogV2`(비동기, 콘솔 로그 관리), Firebase `FirebaseMetrics` = `FirebaseAnalytics.LogEvent`(Android · iOS만 실제 전송, 콘솔 반영 몇 시간 ~ 하루 · 바로 보려면 DebugView). 서버는 `ServerConfig.provider`를 따름. 연결 전(`IsOnline` false) 이벤트는 최대 200개 모아 두고 `SetOnline(true)` 때 `Flush`. 에디터에선 `[Metrics] 이름 키=값` 로그. 이벤트 이름은 `MetricEvents`: `session_start`(level · day, `GameSave.Finish`) · `level_up`(level · day, `LevelProgress.ReachLevel`) · `tutorial_step`(step · total, 단계 끝날 때 — step == total = 완료, `TutorialGuide.Run`) · `bankrupt`(day · cash, `PartService` 정산) · `ad_view`(placement, 보상 받았을 때 `AdService`) · `hire`(role · cost, `StaffService.TryHire`) · `place`(kind = object · module · belt · belt_remove · gate · gate_remove · expand — `GameSave.PlacementSaved(save, kind)` 부르는 곳). DAU · 신규 · 리텐션은 두 서버 모두 로그인 · 앱 실행으로 따로 집계(이벤트 안 심음).
+- **유저 지표 (2026-12-10, 사용자 — 강사님 요청 대시보드)**: 게임 코드는 `Metrics.Log(이벤트, (키, 값)...)`만 부른다(`Server/Metrics.cs`). `IGameServer.Metrics`(`IMetricsSender`)가 받음 — 뒤끝 `BackendMetrics` = `Backend.GameLog.InsertLogV2`(비동기, 콘솔 로그 관리), Firebase `FirebaseMetrics` = `FirebaseAnalytics.LogEvent`(Android · iOS만 실제 전송, 콘솔 반영 몇 시간 ~ 하루 · 바로 보려면 DebugView). 서버는 `ServerConfig.provider`를 따름. 연결 전(`IsOnline` false) 이벤트는 최대 200개 모아 두고 `SetOnline(true)` 때 `Flush`. 에디터에선 `[Metrics] 이름 키=값` 로그. 이벤트 이름은 `MetricEvents`: `session_start`(level · day, `GameSave.Finish`) · `level_up`(level · day, `LevelProgress.ReachLevel`) · `tutorial_step`(step · total, 단계 끝날 때 — step == total = 완료, `TutorialGuide.Run`) · `bankrupt`(day · cash, `PartService` 정산) · `ad_view`(placement, 보상 받았을 때 `AdService`) · `hire`(role · cost, `StaffService.TryHire`) · `place`(kind = object · module · belt · belt_remove · gate · gate_remove · expand — `GameSave.PlacementSaved(save, kind)` 부르는 곳) · `error`(type · message 앞 120자 · where = 부른 곳 스택 한 줄, `App.ErrorReporter` — R10-2, 세션당 20건 · 같은 글 1번). DAU · 신규 · 리텐션은 두 서버 모두 로그인 · 앱 실행으로 따로 집계(이벤트 안 심음).
 - **바뀜 (R5, 2026-12-21)**: 정적 창구 → 인스턴스. 루트 컨테이너가 `ServerService.Create()`(로컬 세이브 동기 읽기)로 만들어 `ISaveStore` · `IServerClock`으로 등록, `Metrics`는 `IMetrics` 인스턴스(연결되면 `Connected` 이벤트로 모아 둔 것 보냄), 이벤트 이름 `MetricEvents`는 Rules로. 게임 코드는 이 폴더를 참조할 수 없다(`APC.Services`). `WriteSave` → `Write`, `DeleteSave` → `Delete`, Play 밖 지우기는 정적 `DeleteLocal`
 - **동작**: `ServerService`는 씬에 두지 않는다 — 루트 컨테이너가 1개 만들고 `DontDestroyOnLoad`. `ServerConfig`(`Assets/Resources/ServerConfig.asset`, 없으면 뒤끝)에서 고른 구현(`BackendServer` · `FirebaseServer`)의 `InitializeAsync()` 결과를 `IsInitialized`에.
 - **지금 쓰는 서버 = Base (2026-12-09)**: `ServerConfig.provider` 0(`BackendServer`) — 게임 정보 개인 테이블 `Save`. **컬럼 나눔 (2026-12-09)**: `version` · `saved_at` + int `level` · `xp` · `carry_step` · `speed_step` · `truck_step` · `cash` · `pad_paid` + JSON 글자 `layout` · `objects` · `belts` · `staff` · `part` · `inventory`. GameSave JSON ↔ 컬럼은 `BackendSaveDao.Map` 한 곳(세이브 필드를 서버에 더하면 한 줄), 바뀐 컬럼만 `UpdateMyData`. 옛 행(`version` 없음)은 `data` 통째로 읽고 다음 저장이 컬럼으로 씀(`data`는 안 지움 — 남은 옛 값). 뒤끝 DB(프리뷰 1.0.1)를 그만 씀: 콘솔 테이블 에디터가 json 컬럼 있는 행을 고치거나 지우지 못함(where에 `"[object Object]"`) · string 컬럼 7개 테이블 생성이 이유 없는 500. `DeleteSaveAsync`는 `rowInDate`를 모르면 먼저 읽어서 찾음(접속 직후 예약 삭제가 Load보다 먼저라 옛 세이브가 되살아나던 것).

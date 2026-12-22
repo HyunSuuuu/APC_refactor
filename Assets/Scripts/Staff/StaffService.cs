@@ -541,7 +541,7 @@ namespace APC.Staff
             var nav = StaffNav.Ensure(siteGrid);
             if (nav == null || !nav.TrySnap(position, out var snapped))
             {
-                Debug.LogWarning("[StaffService] 알바를 놓을 바닥(A* 격자)이 없습니다.", this);
+                GameLog.Warn("[StaffService] 알바를 놓을 바닥(A* 격자)이 없습니다.", this);
                 return null;
             }
 

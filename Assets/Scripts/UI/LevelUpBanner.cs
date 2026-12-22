@@ -81,7 +81,7 @@ namespace APC.UI
             if (popup == null || key == null || stars == null || chips == null)
             {
                 // v1 구조로 저장된 씬 (Build Site를 다시 돌리지 않은 씬)
-                Debug.LogWarning("[LevelUpBanner] 새 배너 구조가 아님 — APC/Setup/Build Site로 다시 만들어야 레벨업 연출이 나온다.", this);
+                GameLog.Warn("[LevelUpBanner] 새 배너 구조가 아님 — APC/Setup/Build Site로 다시 만들어야 레벨업 연출이 나온다.", this);
                 enabled = false;
                 return;
             }

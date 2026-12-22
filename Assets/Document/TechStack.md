@@ -129,6 +129,7 @@ Git UPM 패키지는 모두 **태그로 버전을 고정**했다 (`Packages/mani
 - R3 구독은 `.AddTo(this)`로 오브젝트 수명에 묶는다.
 - 코루틴은 실행한 오브젝트가 꺼지면 함께 멈춘다. `Awaitable`을 쓸 때는 `destroyCancellationToken`을 넘겨서 오브젝트가 사라지면 취소되게 한다.
 - 풀링하는 오브젝트(상자, 현금)의 트윈은 반환할 때 `Kill()`, 일반 오브젝트는 `SetLink(gameObject)`.
+- **로그** (2026-12-22, 리팩터링 R10-2): 게임 코드는 `Debug.Log` · `LogWarning` 대신 `GameLog.Info` · `Warn`(에디터 · 개발 빌드 · 심볼 `APC_LOG`에서만, 릴리즈는 호출째 빠짐). 에러는 `Debug.LogError` · `LogException` — `App.ErrorReporter`가 지표 `error`로도 보냄. 인자에 부수 효과를 넣지 않는다. 에디터 도구는 `Debug.Log` 그대로
 - **자주 바뀌는 숫자 글자** (2026-12-22, 리팩터링 R10-1): `$""` · `ToString("N0")`를 매번 만들지 않는다 — 쉼표 숫자 · 시계는 `Core.NumberText`(`SetGrouped` · `SetClock`), 쉼표 없는 수는 TMP `SetText("{0}/{1}", a, b)`. 매 프레임 바뀌는 값(`PartService.Remaining` 등)을 구독하면 보이는 값(초 · 정수)이 바뀔 때만 고친다
 - **게임 객체 틱은 `Ticker`** (2026-12-22, 리팩터링 R9-4): 여러 개 생기는 게임 객체(존 · 선반 · 알바 · 벨트 …)는 `Update` · `LateUpdate` 대신 `Core.IUpdate` · `ILateUpdate` + `TickSlot`(Wiki `Ticker`). 할 일이 없는 동안은 `tick.Stop`으로 빠진다(고장 · 사람 있음 같은 조건). 싱글턴 · UI는 Unity `Update` 그대로. Ticker는 모든 MonoBehaviour Update 뒤에 돈다 — 같은 프레임 순서가 필요하면 `DefaultExecutionOrder`가 아니라 이 점을 본다
 - **카메라를 보는 것은 `Billboards`** (R9-5): 월드 글자는 `Billboard`(코드로 붙이면 `Billboard.AddTo`), 머리 위 표시는 `Billboards.Facing`을 쓴다. 각자 `Camera.main`을 찾지 않는다
@@ -172,7 +173,7 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
   - `DOTween.Modules.asmdef`(`Plugins/Demigiant/DOTween/Modules`, 참조 UnityEngine.UI)는 손으로 만듦 — UI 확장(`DOFade` · `DOAnchorPos` …)만 쓰고 Pro 스크립트는 우리 코드가 안 불러 Assembly-CSharp에 둠. 테스트 `APC.Tests`는 Rules · Data를 직접 참조. 길찾기 `APC.Navigation`은 여전히 게임 코드를 모르고 `NavSelfTest.Run()` 자기 검사.
 - Player Settings **Frame Timing Stats 켬** (2026-11-26): 성능 패널이 기기 GPU 시간을 `FrameTimingManager`로 읽는다. 기기 측정 APK는 Development 빌드(GC 할당 수치가 그때만 나옴).
 - 성능 측정은 **Deep Profile을 끄고** 한다 (켜면 C# 코드만 약 100배 느려짐). 메뉴 `APC > Test > Nav Benchmark`는 알아서 끄고 되돌린다.
-- **자주 도는 코드의 GC 규칙** (2026-11-26, 알바 판단 · 매 프레임): ① 목록은 `IReadOnlyList<T>`가 아니라 `List<T>` 그대로 내준다(읽기만, 주석으로 표시) — 인터페이스로 `foreach`하면 열거자가 박싱돼 40B씩 쌓인다. 남의 `IReadOnlyList`는 인덱스로 돈다. ② 바깥 변수를 잡는 람다를 판단마다 만들지 않는다(필드에 값을 두고 switch). ③ 결과용 `Dictionary` · `List`는 호출자가 넘겨 재사용(`Clear` 후 채움). ④ 반복될 수 있는 경고 로그는 `[Conditional("UNITY_EDITOR")]` 함수로 감싼다 — 빌드는 Stack Trace가 `ScriptOnly`라 한 줄마다 스택 수집 + logcat.
+- **자주 도는 코드의 GC 규칙** (2026-11-26, 알바 판단 · 매 프레임): ① 목록은 `IReadOnlyList<T>`가 아니라 `List<T>` 그대로 내준다(읽기만, 주석으로 표시) — 인터페이스로 `foreach`하면 열거자가 박싱돼 40B씩 쌓인다. 남의 `IReadOnlyList`는 인덱스로 돈다. ② 바깥 변수를 잡는 람다를 판단마다 만들지 않는다(필드에 값을 두고 switch). ③ 결과용 `Dictionary` · `List`는 호출자가 넘겨 재사용(`Clear` 후 채움). ④ 반복될 수 있는 경고 로그는 `[Conditional("UNITY_EDITOR")]` 함수로 감싼다 — 빌드는 Stack Trace가 `ScriptOnly`라 한 줄마다 스택 수집 + logcat. (2026-12-22 R10-2부터 게임 로그는 모두 `GameLog.Info` · `Warn` — 개발 빌드에는 남고 릴리즈에서 빠진다)
 
 ### 5.5 입력
 

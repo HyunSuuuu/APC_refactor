@@ -77,7 +77,7 @@ namespace APC.Logistics
             nextLoadAt = Time.time + gm.Database.Logistics.GetOutboundLoadSeconds(stage);
             if (!Order.TryLoad(cargo.Item))
             {
-                Debug.LogWarning($"[OutboundTruck] 주문 #{Order.Number}에 필요 없는 {cargo.Item.Id}가 들어왔습니다.", this);
+                GameLog.Warn($"[OutboundTruck] 주문 #{Order.Number}에 필요 없는 {cargo.Item.Id}가 들어왔습니다.", this);
             }
 
             var config = database.Carry;

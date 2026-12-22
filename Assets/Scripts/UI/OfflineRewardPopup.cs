@@ -306,7 +306,7 @@ namespace APC.UI
                 onFailed: reason =>
                 {
                     if (this == null) return;
-                    Debug.LogWarning($"[OfflineRewardPopup] 광고 실패: {reason}");
+                    GameLog.Warn($"[OfflineRewardPopup] 광고 실패: {reason}");
                     isClaiming = false;
                     SetButtonsInteractable(true);
                 });

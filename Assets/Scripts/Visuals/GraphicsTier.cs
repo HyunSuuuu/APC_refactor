@@ -20,7 +20,7 @@ namespace APC.Visuals
         {
             Low = !Application.isEditor && SystemInfo.systemMemorySize <= LowMemoryMb;
             if (Low && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) urp.renderScale = Mathf.Min(urp.renderScale, LowRenderScale);
-            Debug.Log($"[GraphicsTier] RAM {SystemInfo.systemMemorySize}MB → {(Low ? "저사양" : "보통")}");
+            GameLog.Info($"[GraphicsTier] RAM {SystemInfo.systemMemorySize}MB → {(Low ? "저사양" : "보통")}");
         }
     }
 }

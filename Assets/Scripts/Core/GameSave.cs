@@ -88,7 +88,7 @@ namespace APC.Core
         void ReloadWithServerSave()
         {
             if (this == null) return;
-            Debug.Log("[GameSave] 서버 세이브가 더 새로워 씬을 다시 엽니다");
+            GameLog.Info("[GameSave] 서버 세이브가 더 새로워 씬을 다시 엽니다");
             blocked = true;
             Time.timeScale = 1f;
             UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.name);
@@ -351,7 +351,7 @@ namespace APC.Core
                 if ((start as UnityEngine.Object) == null || (end as UnityEngine.Object) == null || b.points.Length < 2)
                 {
                     if (b.cost > 0) wallet.Add(b.cost);
-                    Debug.LogWarning($"[GameSave] 벨트를 이을 곳을 못 찾아 빼고 ₩{b.cost:N0}을 돌려줬습니다 (시작 {b.start} → 끝 {b.end}).");
+                    GameLog.Warn($"[GameSave] 벨트를 이을 곳을 못 찾아 빼고 ₩{b.cost:N0}을 돌려줬습니다 (시작 {b.start} → 끝 {b.end}).");
                     continue;
                 }
                 var belt = Logistics.ConveyorBelt.Create(start, end, b.points);
@@ -365,7 +365,7 @@ namespace APC.Core
             if (cut.Count + loose.Count == 0) return;
             var refund = Logistics.ConveyorBelt.Remove(cut, loose, 1f);
             wallet.Add(refund);
-            Debug.LogWarning($"[GameSave] 끊긴 벨트 {cut.Count}개 · 지점 {loose.Count}개를 정리하고 ₩{refund:N0}을 돌려줬습니다.");
+            GameLog.Warn($"[GameSave] 끊긴 벨트 {cut.Count}개 · 지점 {loose.Count}개를 정리하고 ₩{refund:N0}을 돌려줬습니다.");
         }
 
         /// <summary>소수 3자리 반올림 (배치는 0.5 칸에 맞춰지므로 잃는 값 없음).</summary>
@@ -382,11 +382,11 @@ namespace APC.Core
             {
                 if (!System.IO.File.Exists(path)) return;
                 System.IO.File.Delete(path);
-                Debug.Log($"[GameSave] 예전 로컬 세이브를 지웠습니다: {path}");
+                GameLog.Info($"[GameSave] 예전 로컬 세이브를 지웠습니다: {path}");
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[GameSave] 예전 로컬 세이브를 지우지 못했습니다: {e.Message}");
+                GameLog.Warn($"[GameSave] 예전 로컬 세이브를 지우지 못했습니다: {e.Message}");
             }
         }
 
@@ -398,24 +398,24 @@ namespace APC.Core
                 {
                     case SaveVersionCheck.Future:
                         futureSave = true; // 업데이트 전까지 이 세이브를 지킨다 — 새 게임으로 덮어쓰지 않음
-                        Debug.LogWarning($"[GameSave] 세이브 버전 {from}이 앱({SaveMigrations.Current})보다 새로워 읽지 않고 저장도 하지 않습니다 — 앱을 업데이트하세요");
+                        GameLog.Warn($"[GameSave] 세이브 버전 {from}이 앱({SaveMigrations.Current})보다 새로워 읽지 않고 저장도 하지 않습니다 — 앱을 업데이트하세요");
                         if (toasts != null) toasts.Show(ToastKind.Info, "새 버전에서 저장한 세이브예요 — 앱을 업데이트해 주세요");
                         return null;
                     case SaveVersionCheck.Migrated:
-                        Debug.Log($"[GameSave] 세이브 버전 {from} → {SaveMigrations.Current}");
+                        GameLog.Info($"[GameSave] 세이브 버전 {from} → {SaveMigrations.Current}");
                         break;
                     case SaveVersionCheck.TooOld:
-                        Debug.LogWarning($"[GameSave] 세이브 버전 {from}은 바꿀 수 없어 처음부터 시작합니다 — 옛 파일은 save_local.old.json으로 남깁니다");
+                        GameLog.Warn($"[GameSave] 세이브 버전 {from}은 바꿀 수 없어 처음부터 시작합니다 — 옛 파일은 save_local.old.json으로 남깁니다");
                         saveStore.BackupLocal();
                         return null;
                 }
                 var data = JsonUtility.FromJson<SaveDto>(migrated);
                 if (data?.user != null) return data; // 빠진 목록은 JsonUtility가 빈 목록으로 채운다
-                Debug.LogWarning("[GameSave] 세이브에 user가 없어 처음부터 시작합니다 — 옛 파일은 save_local.old.json으로 남깁니다");
+                GameLog.Warn("[GameSave] 세이브에 user가 없어 처음부터 시작합니다 — 옛 파일은 save_local.old.json으로 남깁니다");
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"[GameSave] 세이브를 읽지 못해 처음부터 시작합니다: {e.Message}");
+                GameLog.Warn($"[GameSave] 세이브를 읽지 못해 처음부터 시작합니다: {e.Message}");
             }
             saveStore.BackupLocal();
             return null;
@@ -437,7 +437,7 @@ namespace APC.Core
                     dayIncome = user.dayIncome, dayTrucks = user.dayTrucks, dayBoxes = user.dayBoxes, lastSettlement = user.lastSettlement, bankrupt = user.bankrupt,
                 });
             Loaded = true; // 튜토리얼은 이것을 보고 시작하지 않는다 (TutorialGuide.Start, M29에서 다시 정리)
-            Debug.Log($"[GameSave] 불러옴: {user.savedAt} · {user.day + 1}일 {PartService.PartName(user.part)} · ₩{region.cash:N0} · Lv.{region.level}");
+            GameLog.Info($"[GameSave] 불러옴: {user.savedAt} · {user.day + 1}일 {PartService.PartName(user.part)} · ₩{region.cash:N0} · Lv.{region.level}");
         }
 
         /// <summary>장 → 구역 자리 → 오브젝트(지금 것을 지우고 저장대로) → 발판 · 길찾기.</summary>
@@ -530,7 +530,7 @@ namespace APC.Core
                 if (original.Id != objectId) continue;
                 placed.localPosition = defaults.InverseTransformPoint(original.transform.position);
                 placed.localRotation = Quaternion.Inverse(defaults.rotation) * original.transform.rotation;
-                Debug.Log($"[GameSave] {moduleId} {objectId} 휴게 자리가 벽 밖이라 기본 자리로");
+                GameLog.Info($"[GameSave] {moduleId} {objectId} 휴게 자리가 벽 밖이라 기본 자리로");
                 return;
             }
         }

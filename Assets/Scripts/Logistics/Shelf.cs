@@ -70,7 +70,7 @@ namespace APC.Logistics
         void Awake()
         {
             models = GetComponentsInChildren<ShelfModel>(true);
-            if (models.Length == 0) Debug.LogWarning($"[Shelf] {name} 아래에 선반 모델이 없습니다.", this);
+            if (models.Length == 0) GameLog.Warn($"[Shelf] {name} 아래에 선반 모델이 없습니다.", this);
             GetComponentsInChildren(true, modelRenderers); // 아직 상자가 없는 때 — 모델(Model/Level*)과 글자뿐
             if (countLabel != null) modelRenderers.Remove(countLabel.GetComponent<Renderer>());
             pile = new CargoPile(boxRoot, SlotPosition, () => database.Carry, () => cargoPool) { Scale = boxScale };

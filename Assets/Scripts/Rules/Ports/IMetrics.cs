@@ -17,5 +17,6 @@ namespace APC.Rules
         public const string AdView = "ad_view";             // placement
         public const string Hire = "hire";                  // role, cost
         public const string Place = "place";                // kind
+        public const string Error = "error";                // type, message(앞 120자), where(첫 스택 줄) — R10-2 App.ErrorReporter
     }
 }

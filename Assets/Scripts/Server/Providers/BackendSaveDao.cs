@@ -55,7 +55,7 @@ namespace APC.Server
             try { values = SaveColumns.Split(json); }
             catch (Exception e)
             {
-                Debug.LogWarning("[Server] 세이브 JSON을 읽지 못함 : " + e.Message);
+                GameLog.Warn("[Server] 세이브 JSON을 읽지 못함 : " + e.Message);
                 return false;
             }
 
@@ -90,7 +90,7 @@ namespace APC.Server
             }
             if (!bro.IsSuccess())
             {
-                Debug.LogWarning("[Server] 뒤끝 세이브 쓰기 실패 : " + bro);
+                GameLog.Warn("[Server] 뒤끝 세이브 쓰기 실패 : " + bro);
                 return false;
             }
             foreach (var (column, value) in values) written[column] = value;
@@ -105,7 +105,7 @@ namespace APC.Server
             if (rowInDate == null) return Task.FromResult(true); // 서버에 세이브 없음
             var bro = Backend.PlayerData.DeleteMyData(Table, rowInDate);
             if (bro.IsSuccess()) { rowInDate = null; written.Clear(); }
-            else Debug.LogWarning("[Server] 뒤끝 세이브 지우기 실패 : " + bro);
+            else GameLog.Warn("[Server] 뒤끝 세이브 지우기 실패 : " + bro);
             return Task.FromResult(bro.IsSuccess());
         }
     }

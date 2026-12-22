@@ -97,7 +97,7 @@ namespace APC.Ads
                     {
                         ad?.Destroy();
                         var message = error != null ? error.GetMessage() : "알 수 없는 광고 로드 오류";
-                        Debug.LogWarning($"[AdMobProvider] 보상형 광고 로드 실패 ({adUnitId}): {message}");
+                        GameLog.Warn($"[AdMobProvider] 보상형 광고 로드 실패 ({adUnitId}): {message}");
                         return;
                     }
 
@@ -172,7 +172,7 @@ namespace APC.Ads
             ad.OnAdFullScreenContentFailed += error =>
             {
                 var reason = error != null ? error.GetMessage() : "알 수 없는 광고 재생 오류";
-                Debug.LogWarning($"[AdMobProvider] 보상형 광고 재생 실패 ({adUnitId}): {reason}");
+                GameLog.Warn($"[AdMobProvider] 보상형 광고 재생 실패 ({adUnitId}): {reason}");
                 SendFailed(reason);
                 CompleteAndReload();
             };

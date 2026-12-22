@@ -541,7 +541,7 @@ namespace APC.Debugging
             {
                 while (shelf.Stage < maxStage) warehouse.RaiseShelfStage(shelf);
             }
-            Debug.Log($"[DebugMenu] 최종 형태: Lv.{level.Level.CurrentValue} · {expansion.Stage.CurrentValue}장 · 오브젝트 {placed}개 놓음(엑셀 자리 {exact}) · 분류 작업대 {linked.stations}개(벨트 {linked.belts}줄) · 선반 {shelves.Length}개 {maxStage}단계 · 지게차 {expansion.Forklifts}대 · 알바 {(staff != null ? staff.Workers.Count : 0)}명 · D 열림 {APC.Logistics.Warehouse.LargeOpen(warehouse)}");
+            GameLog.Info($"[DebugMenu] 최종 형태: Lv.{level.Level.CurrentValue} · {expansion.Stage.CurrentValue}장 · 오브젝트 {placed}개 놓음(엑셀 자리 {exact}) · 분류 작업대 {linked.stations}개(벨트 {linked.belts}줄) · 선반 {shelves.Length}개 {maxStage}단계 · 지게차 {expansion.Forklifts}대 · 알바 {(staff != null ? staff.Workers.Count : 0)}명 · D 열림 {APC.Logistics.Warehouse.LargeOpen(warehouse)}");
         }
 
         // [최종 형태] 엑셀 자리 표(FinalFormLayout)에 없는 것 — 지게차 4 `임시`, 분류 작업대 9 = 엑셀 Lv.15 수(하차 팔레트 옆, PlaceSortStations)
@@ -647,7 +647,7 @@ namespace APC.Debugging
                     arrangement[module] = (cell, id.StartsWith("In") ? 180 : 0); // 하차는 오른쪽 바깥, 방 문은 아래(회전 0)
                 }
                 else if (empties.Count > 0) arrangement[empties.Dequeue()] = (cell, 0);
-                else Debug.LogWarning($"[DebugMenu] 최종 형태: '{id}' 구역이 없습니다.");
+                else GameLog.Warn($"[DebugMenu] 최종 형태: '{id}' 구역이 없습니다.");
             }
             grid.ApplyArrangement(arrangement);
             MovePlayer(grid.CellCenter(FinalCell(1, 1))); // 사무실 문 앞

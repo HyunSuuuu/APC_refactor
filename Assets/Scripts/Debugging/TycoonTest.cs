@@ -52,7 +52,7 @@ namespace APC.Debugging
                     yield return wait;
                 }
             }
-            if (staffService.Workers.Count > 0) Debug.Log($"[TycoonTest] 알바 {staffService.Workers.Count}명");
+            if (staffService.Workers.Count > 0) GameLog.Info($"[TycoonTest] 알바 {staffService.Workers.Count}명");
         }
     }
 }

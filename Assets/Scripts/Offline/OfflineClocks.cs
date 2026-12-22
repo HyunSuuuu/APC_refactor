@@ -55,7 +55,7 @@ namespace APC.Offline
         {
             if (server == null || !server.IsReady)
             {
-                UnityEngine.Debug.LogWarning("[Offline] 서버 시각을 받지 못했습니다: 게임 서버 초기화 안 됨");
+                GameLog.Warn("[Offline] 서버 시각을 받지 못했습니다: 게임 서버 초기화 안 됨");
                 return (false, 0L, 0L);
             }
             var stopwatch = Stopwatch.StartNew();
@@ -63,7 +63,7 @@ namespace APC.Offline
             stopwatch.Stop();
             if (!ok)
             {
-                UnityEngine.Debug.LogWarning("[Offline] 서버 시각을 받지 못했습니다");
+                GameLog.Warn("[Offline] 서버 시각을 받지 못했습니다");
                 return (false, 0L, stopwatch.ElapsedMilliseconds);
             }
 

@@ -43,7 +43,7 @@ namespace APC.Logistics
             var shelf = GetComponentInChildren<Shelf>(true);
             if (shelf == null)
             {
-                Debug.LogWarning($"[ShelfSlot] {name}에 보관함(Shelf)이 없습니다.", this);
+                GameLog.Warn($"[ShelfSlot] {name}에 보관함(Shelf)이 없습니다.", this);
                 return;
             }
             warehouse.SetupShelf(this, shelf);

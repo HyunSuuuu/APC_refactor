@@ -116,7 +116,7 @@ namespace APC.Offline
             if (!ClockFor(mode).TryGetNow(out var now))
             {
                 Status = "서버 시각 없음 — 종료 상태 저장 안 함";
-                Debug.LogWarning($"[Offline] {Status}");
+                GameLog.Warn($"[Offline] {Status}");
                 return false;
             }
             Save(Capture(mode, now));
@@ -158,7 +158,7 @@ namespace APC.Offline
                 PendingResult = result;
                 LastResult = result;
                 Status = $"수령 대기 (+{result.Net:N0})";
-                Debug.Log($"[Offline] 정산 준비 {result}");
+                GameLog.Info($"[Offline] 정산 준비 {result}");
                 rewardReady.OnNext(result);
             }
             catch (Exception e)
@@ -184,7 +184,7 @@ namespace APC.Offline
                 wallet.Add((int)Math.Min(amount, int.MaxValue));
 
             Status = mul > 1 ? $"2배 지급 +{amount:N0}" : $"지급 +{amount:N0}";
-            Debug.Log($"[Offline] 수령 완료 (x{mul}): +{amount:N0}");
+            GameLog.Info($"[Offline] 수령 완료 (x{mul}): +{amount:N0}");
             granted.OnNext(result);
             return amount;
         }
@@ -210,7 +210,7 @@ namespace APC.Offline
             if (this == null) return;
             var line = $"[Offline 비교 {minutes}분] {local?.ToString() ?? "1.Local 실패"} | {server?.ToString() ?? "2.ServerTime 실패"}";
             Status = "비교 완료 (Console)";
-            Debug.Log(line);
+            GameLog.Info(line);
         }
 
         public Task RefreshServerTimeAsync() => serverClock.FetchNowAsync();

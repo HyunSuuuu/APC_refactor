@@ -97,7 +97,7 @@ namespace APC.Site
 
             if (!layout.TryGetPlacement(id, out var placement))
             {
-                Debug.LogWarning($"[SiteGrid] '{id}' 배치가 config에 없습니다.", this);
+                GameLog.Warn($"[SiteGrid] '{id}' 배치가 config에 없습니다.", this);
                 return false;
             }
 
@@ -110,7 +110,7 @@ namespace APC.Site
             {
                 if (placement.module == null)
                 {
-                    Debug.LogWarning($"[SiteGrid] '{id}' 모듈 프리팹이 config에 없습니다.", this);
+                    GameLog.Warn($"[SiteGrid] '{id}' 모듈 프리팹이 config에 없습니다.", this);
                     return false;
                 }
                 var position = layout.GetModuleCenter(placement, placement.module.Size);
@@ -119,7 +119,7 @@ namespace APC.Site
                     // 빈 공간 칸에 놓이는 모듈: 처음 칸이 재배치로 차 있으면 가장 가까운 빈 공간 (GDD 4.2 · 4.4, 발판 자리와 같은 규칙)
                     if (!TryFindEmptyCell(cells[0], out var cell))
                     {
-                        Debug.LogWarning($"[SiteGrid] '{id}'를 놓을 빈 공간이 없습니다.", this);
+                        GameLog.Warn($"[SiteGrid] '{id}'를 놓을 빈 공간이 없습니다.", this);
                         return false;
                     }
                     cells[0] = cell;
@@ -301,7 +301,7 @@ namespace APC.Site
                     if (step > 0)
                     {
                         module.transform.rotation = Quaternion.Euler(0f, candidate, 0f);
-                        Debug.Log($"[SiteGrid] {module.name} 문이 막혀 회전 {yaw} → {candidate}");
+                        GameLog.Info($"[SiteGrid] {module.name} 문이 막혀 회전 {yaw} → {candidate}");
                     }
                     break;
                 }

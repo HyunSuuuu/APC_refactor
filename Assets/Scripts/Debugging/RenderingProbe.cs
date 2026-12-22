@@ -166,7 +166,7 @@ namespace APC.Debugging
                     ? $" {WaitLabels[i]}: avg={waitSum[i] / n / 1e6:F2} max={waitMax[i] / 1e6:F1} >10ms={waitSpikes[i]}"
                     : $" {WaitLabels[i]}: n/a";
             LastResult += $" presentSpikesWithEditorLoop>5ms={presentWithEditor}";
-            Debug.Log(LastResult);
+            GameLog.Info(LastResult);
         }
     }
 }

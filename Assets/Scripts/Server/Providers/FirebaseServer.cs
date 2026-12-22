@@ -47,7 +47,7 @@ namespace APC.Server
                     return false;
                 }
                 FirebaseFirestore.DefaultInstance.Settings.PersistenceEnabled = false; // 서버에만 — 오프라인 캐시 안 씀 (첫 사용 전에 설정)
-                Debug.Log("[Server] Firebase 초기화 성공");
+                GameLog.Info("[Server] Firebase 초기화 성공");
                 return true;
             }
             catch (Exception e)
@@ -68,7 +68,7 @@ namespace APC.Server
                 }
                 uid = auth.CurrentUser?.UserId;
                 if (string.IsNullOrEmpty(uid)) return Fail("Firebase 익명 로그인 실패 : 사용자 없음", false);
-                Debug.Log("[Server] Firebase 익명 로그인 성공 : " + uid);
+                GameLog.Info("[Server] Firebase 익명 로그인 성공 : " + uid);
                 return true;
             }
             catch (Exception e)
@@ -92,7 +92,7 @@ namespace APC.Server
             }
             catch (Exception e)
             {
-                Debug.LogWarning("[Server] Firebase 서버 시각 받기 실패 : " + Inner(e));
+                GameLog.Warn("[Server] Firebase 서버 시각 받기 실패 : " + Inner(e));
                 return (false, 0L);
             }
         }

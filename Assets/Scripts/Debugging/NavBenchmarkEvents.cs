@@ -76,7 +76,7 @@ namespace APC.Debugging
             if (rate > 0) repathInterval = (float)(config.AgentCount / rate);
             sections.Add($"## 0. 보정 (실제 알바)\n\n- 실제 알바 {total}명(하차 · 보관 · 상차 · 지게차 {string.Join(" · ", counts)}) {stats.Seconds:F0}초: 초당 길 요청 **{rate:F1}** (\"길이 없습니다\" {stats.PathFailures}) → 측정 알바 {config.AgentCount}명의 길 요청 간격 **{repathInterval:F2}초**\n" +
                          $"- 같은 구간 PlayerLoop 중앙 {NavBenchReport.F(stats.Median(NavBenchRecorder.PlayerLoop))}ms · AI 메인 평균 {NavBenchReport.F(stats.Mean(NavBenchRecorder.AiMain))}ms (실제 알바는 일감 찾기 비용이 섞임 — 1장 표 '실제 알바' 행)");
-            Debug.Log($"[NavBench] 보정: 초당 길 요청 {rate:F1} → 간격 {repathInterval:F2}초");
+            GameLog.Info($"[NavBench] 보정: 초당 길 요청 {rate:F1} → 간격 {repathInterval:F2}초");
 
             // 끄기만 한다 (지우면 들고 있던 화물이 같이 사라져 풀이 깨질 수 있음). 꺼지면 명단 · 손 목록에서 빠진다.
             foreach (var worker in service.Workers.ToList())
@@ -150,7 +150,7 @@ namespace APC.Debugging
             var verdict = mismatch == 0 && overRatio == 0 && blocked == 0 ? "통과" : "**실패**";
             sb.AppendLine($"- 자기 검사 {verdict}: 도달 불일치(한 장 격자 ↔ 방 2층) {mismatch} · 길이 비율 평균 {(ratioCount > 0 ? ratioSum / ratioCount : 0):F3} 최대 {ratioMax:F3} (한도 {config.LengthRatioLimit} 넘음 {overRatio}) · 막힌 칸을 지나는 구간 {blocked}");
             sections.Add(sb.ToString());
-            Debug.Log($"[NavBench] 길 1개: 자기 검사 {verdict} (불일치 {mismatch}, 비율 초과 {overRatio}, 막힌 구간 {blocked})");
+            GameLog.Info($"[NavBench] 길 1개: 자기 검사 {verdict} (불일치 {mismatch}, 비율 초과 {overRatio}, 막힌 구간 {blocked})");
         }
 
         static void Row(StringBuilder sb, string name, int ok, List<double> times)
@@ -523,7 +523,7 @@ namespace APC.Debugging
                     break;
                 }
             }
-            if (spots.Count < config.RailBurst) Debug.LogWarning($"[NavBench] 레일 자리를 {spots.Count}곳만 찾았습니다 (목표 {config.RailBurst})");
+            if (spots.Count < config.RailBurst) GameLog.Warn($"[NavBench] 레일 자리를 {spots.Count}곳만 찾았습니다 (목표 {config.RailBurst})");
             return spots;
         }
 

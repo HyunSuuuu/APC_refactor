@@ -111,7 +111,7 @@ namespace APC.Core
         {
             if (popupCount == 0)
             {
-                Debug.LogWarning("[GameManager] 열린 팝업이 없는데 ClosePopup이 호출됐습니다.", this);
+                GameLog.Warn("[GameManager] 열린 팝업이 없는데 ClosePopup이 호출됐습니다.", this);
                 return;
             }
             popupCount--;
@@ -130,7 +130,7 @@ namespace APC.Core
         {
             if (cutsceneCount == 0)
             {
-                Debug.LogWarning("[GameManager] 진행 중인 연출이 없는데 EndCutscene이 호출됐습니다.", this);
+                GameLog.Warn("[GameManager] 진행 중인 연출이 없는데 EndCutscene이 호출됐습니다.", this);
                 return;
             }
             cutsceneCount--;

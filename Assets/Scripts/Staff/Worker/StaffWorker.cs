@@ -578,7 +578,7 @@ namespace APC.Staff
         /// 기기에서 같은 상황이 반복되면 판단마다 문자열 할당 + 스택트레이스 수집(Stack Trace = ScriptOnly) + logcat 쓰기가 들었다.
         /// </summary>
         [System.Diagnostics.Conditional("UNITY_EDITOR")]
-        internal static void EditorWarning(string message, Object context) => Debug.LogWarning(message, context);
+        internal static void EditorWarning(string message, Object context) => GameLog.Warn(message, context);
 
         void SetColor(Color color)
         {

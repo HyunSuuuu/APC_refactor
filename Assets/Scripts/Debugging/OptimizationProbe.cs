@@ -85,7 +85,7 @@ namespace APC.Debugging
             var n = (double)frames;
             LastResult = $"[OptimizationProbe] {label} frames={frames} batches={sumBatches / n:F0} setPass={sumSetPass / n:F0} verts={sumVerts / n:F0} " +
                          $"meshMB={maxMesh / 1048576.0:F1} loopMs={sumLoop / n / 1e6:F2} loopMaxMs={maxLoop / 1e6:F1} gcKB={sumGc / n / 1024.0:F2}";
-            Debug.Log(LastResult);
+            GameLog.Info(LastResult);
             Destroy(gameObject);
         }
     }

@@ -26,7 +26,7 @@ namespace APC.Server
         public void Log(string name, params (string key, object value)[] values)
         {
 #if UNITY_EDITOR
-            Debug.Log($"[Metrics] {name} {string.Join(" ", System.Array.ConvertAll(values, v => $"{v.key}={v.value}"))}{(server.IsOnline ? "" : " (연결되면 보냄)")}");
+            GameLog.Info($"[Metrics] {name} {string.Join(" ", System.Array.ConvertAll(values, v => $"{v.key}={v.value}"))}{(server.IsOnline ? "" : " (연결되면 보냄)")}");
 #endif
             if (server.IsOnline && server.Server != null)
             {

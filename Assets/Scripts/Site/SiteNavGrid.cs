@@ -78,7 +78,7 @@ namespace APC.Site
             var center = new Vector3(worldXZ.center.x, (minY + maxY) * 0.5f, worldXZ.center.y);
             var half = new Vector3(worldXZ.width * 0.5f, (maxY - minY) * 0.5f, worldXZ.height * 0.5f);
             var count = Physics.OverlapBoxNonAlloc(center, half, hits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
-            if (count == hits.Length) Debug.LogWarning("[SiteNavGrid] 영역의 충돌체가 버퍼(512)를 넘었습니다 — 일부 장애물이 빠질 수 있습니다");
+            if (count == hits.Length) GameLog.Warn("[SiteNavGrid] 영역의 충돌체가 버퍼(512)를 넘었습니다 — 일부 장애물이 빠질 수 있습니다");
             for (var i = 0; i < count; i++)
             {
                 var hit = hits[i];

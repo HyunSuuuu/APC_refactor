@@ -49,7 +49,7 @@ namespace APC.Server
             try { values = SaveColumns.Split(json); }
             catch (Exception e)
             {
-                Debug.LogWarning("[Server] 세이브 JSON을 읽지 못함 : " + e.Message);
+                GameLog.Warn("[Server] 세이브 JSON을 읽지 못함 : " + e.Message);
                 return false;
             }
 
@@ -60,13 +60,13 @@ namespace APC.Server
             {
                 if (!await FirebaseServer.WithTimeout(doc().SetAsync(sent, SetOptions.MergeAll)))
                 {
-                    Debug.LogWarning("[Server] Firebase 세이브 쓰기 시간 초과");
+                    GameLog.Warn("[Server] Firebase 세이브 쓰기 시간 초과");
                     return false;
                 }
             }
             catch (Exception e)
             {
-                Debug.LogWarning("[Server] Firebase 세이브 쓰기 실패 : " + FirebaseServer.Inner(e));
+                GameLog.Warn("[Server] Firebase 세이브 쓰기 실패 : " + FirebaseServer.Inner(e));
                 return false;
             }
             exists = true;
@@ -81,7 +81,7 @@ namespace APC.Server
             {
                 if (!await FirebaseServer.WithTimeout(doc().DeleteAsync()))
                 {
-                    Debug.LogWarning("[Server] Firebase 세이브 지우기 시간 초과");
+                    GameLog.Warn("[Server] Firebase 세이브 지우기 시간 초과");
                     return false;
                 }
                 exists = false;
@@ -90,7 +90,7 @@ namespace APC.Server
             }
             catch (Exception e)
             {
-                Debug.LogWarning("[Server] Firebase 세이브 지우기 실패 : " + FirebaseServer.Inner(e));
+                GameLog.Warn("[Server] Firebase 세이브 지우기 실패 : " + FirebaseServer.Inner(e));
                 return false;
             }
         }

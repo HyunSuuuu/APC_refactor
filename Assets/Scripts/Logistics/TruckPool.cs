@@ -64,7 +64,7 @@ namespace APC.Logistics
             var self = Instance;
             if (!self.byInstance.Remove(truck, out var pool))
             {
-                Debug.LogWarning($"[TruckPool] 풀에서 꺼내지 않은 트럭 {truck.name} — 지웁니다.", truck);
+                GameLog.Warn($"[TruckPool] 풀에서 꺼내지 않은 트럭 {truck.name} — 지웁니다.", truck);
                 Destroyed++;
                 Destroy(truck.gameObject);
                 return;

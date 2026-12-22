@@ -24,7 +24,7 @@ namespace APC.Server
             }
             Backend.GameLog.InsertLogV2(name, param, bro =>
             {
-                if (!bro.IsSuccess()) Debug.LogWarning($"[Metrics] 뒤끝 로그 '{name}' 실패 : {bro}");
+                if (!bro.IsSuccess()) GameLog.Warn($"[Metrics] 뒤끝 로그 '{name}' 실패 : {bro}");
             });
         }
     }

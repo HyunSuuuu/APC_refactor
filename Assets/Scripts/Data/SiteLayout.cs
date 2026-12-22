@@ -100,7 +100,7 @@ namespace APC.Data
                 if (!TryGetPlacement(current, out var placement) || !placement.IsLinked) return current;
                 current = placement.unlockWith;
             }
-            Debug.LogWarning($"[SiteLayout] '{id}'의 unlockWith가 순환합니다.", this);
+            GameLog.Warn($"[SiteLayout] '{id}'의 unlockWith가 순환합니다.", this);
             return id;
         }
 
@@ -184,8 +184,8 @@ namespace APC.Data
             foreach (var m in modules)
             {
                 if (!m.IsLinked) continue;
-                if (m.unlockWith == m.id) Debug.LogWarning($"[SiteLayout] '{m.id}'의 unlockWith가 자기 자신입니다.", this);
-                else if (!TryGetPlacement(m.unlockWith, out _)) Debug.LogWarning($"[SiteLayout] '{m.id}'의 unlockWith '{m.unlockWith}' 배치가 없습니다.", this);
+                if (m.unlockWith == m.id) GameLog.Warn($"[SiteLayout] '{m.id}'의 unlockWith가 자기 자신입니다.", this);
+                else if (!TryGetPlacement(m.unlockWith, out _)) GameLog.Warn($"[SiteLayout] '{m.id}'의 unlockWith '{m.unlockWith}' 배치가 없습니다.", this);
             }
         }
 #endif

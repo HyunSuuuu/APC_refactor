@@ -74,7 +74,7 @@ namespace APC.UI
                 points.Add(before);
                 points.Add(placed.transform.position);
                 Visuals.PaletteShade.Refresh(placed);
-                Debug.Log($"[ObjectPlacer] 벽에 박힌 {placed.Id}를 안쪽으로 옮김: {before} → {placed.transform.position}");
+                GameLog.Info($"[ObjectPlacer] 벽에 박힌 {placed.Id}를 안쪽으로 옮김: {before} → {placed.transform.position}");
             }
             if (points.Count == 0) return;
             StaffNav.NotifyObstacleChanged(points, 3f);
@@ -104,7 +104,7 @@ namespace APC.UI
                     t.SetPositionAndRotation(onWall, Quaternion.Euler(0f, yaw, 0f));
                     var module = areas.At(onWall);
                     if (module != null) t.SetParent(module.Content, true);
-                    Debug.Log($"[ObjectPlacer] 벽을 따라 {placed.Id} 옮김: {before} → {onWall}");
+                    GameLog.Info($"[ObjectPlacer] 벽을 따라 {placed.Id} 옮김: {before} → {onWall}");
                 }
                 else
                 {
@@ -112,7 +112,7 @@ namespace APC.UI
                     placed.gameObject.SetActive(false); // Destroy는 프레임 끝 — 바로 목록에서 빠지게
                     Object.Destroy(placed.gameObject);
                     stored++;
-                    Debug.Log($"[ObjectPlacer] 벽을 따라 옮길 자리가 없어 {placed.Id}를 보관함으로: {before}");
+                    GameLog.Info($"[ObjectPlacer] 벽을 따라 옮길 자리가 없어 {placed.Id}를 보관함으로: {before}");
                 }
                 points.Add(before);
                 points.Add(t.position);
@@ -196,7 +196,7 @@ namespace APC.UI
                     placed.transform.position = spot;
                     return true;
                 }
-                Debug.LogWarning($"[ObjectPlacer] {placed.Id}가 벽에 묻혔는데 {WallEscapeSearch}m 안에 놓을 자리가 없어요: {placed.transform.position}");
+                GameLog.Warn($"[ObjectPlacer] {placed.Id}가 벽에 묻혔는데 {WallEscapeSearch}m 안에 놓을 자리가 없어요: {placed.transform.position}");
             }
             return moved;
         }

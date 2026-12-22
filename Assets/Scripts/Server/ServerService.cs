@@ -110,7 +110,7 @@ namespace APC.Server
                         return;
                     }
                     PlayerPrefs.DeleteKey(DeletePendingKey);
-                    Debug.Log("[Server] 미뤄 둔 서버 세이브 지우기 완료");
+                    GameLog.Info("[Server] 미뤄 둔 서버 세이브 지우기 완료");
                 }
 
                 var result = await Server.Save.LoadSaveAsync();
@@ -128,18 +128,18 @@ namespace APC.Server
                 if (result.Json != null && string.CompareOrdinal(serverAt, localAt) > 0)
                 {
                     // 서버가 더 새것 (재설치 · 다른 기기) — 로컬을 바꾸고 씬을 다시 연다
-                    Debug.Log($"[Server] 서버 세이브가 더 새것 ({serverAt} > {(localAt.Length > 0 ? localAt : "로컬 없음")}) — 받아서 다시 시작");
+                    GameLog.Info($"[Server] 서버 세이브가 더 새것 ({serverAt} > {(localAt.Length > 0 ? localAt : "로컬 없음")}) — 받아서 다시 시작");
                     WriteLocal(result.Json);
                     ServerSaveNewer?.Invoke();
                 }
                 else if (local != null && localAt != serverAt)
                 {
-                    Debug.Log($"[Server] 로컬 세이브가 더 새것 ({localAt} > {(serverAt.Length > 0 ? serverAt : "서버 없음")}) — 서버에 올림");
+                    GameLog.Info($"[Server] 로컬 세이브가 더 새것 ({localAt} > {(serverAt.Length > 0 ? serverAt : "서버 없음")}) — 서버에 올림");
                     await Upload(local, false);
                 }
                 else
                 {
-                    Debug.Log($"[Server] 서버와 로컬 세이브가 같음 ({(localAt.Length > 0 ? localAt : "둘 다 없음")})");
+                    GameLog.Info($"[Server] 서버와 로컬 세이브가 같음 ({(localAt.Length > 0 ? localAt : "둘 다 없음")})");
                 }
             }
             catch (Exception e)
@@ -154,7 +154,7 @@ namespace APC.Server
 
         void Offline(string reason)
         {
-            Debug.LogWarning($"[Server] 오프라인 — {reason}. 로컬에만 저장하고 다음 저장 때 다시 연결");
+            GameLog.Warn($"[Server] 오프라인 — {reason}. 로컬에만 저장하고 다음 저장 때 다시 연결");
             SetOnline(false);
         }
 
@@ -206,7 +206,7 @@ namespace APC.Server
             }
             catch (Exception e)
             {
-                Debug.LogWarning("[Server] 로컬 세이브 읽기 실패 : " + e.Message);
+                GameLog.Warn("[Server] 로컬 세이브 읽기 실패 : " + e.Message);
                 return null;
             }
         }
@@ -220,7 +220,7 @@ namespace APC.Server
             }
             catch (Exception e)
             {
-                Debug.LogWarning("[Server] 옛 세이브 남기기 실패 : " + e.Message);
+                GameLog.Warn("[Server] 옛 세이브 남기기 실패 : " + e.Message);
             }
         }
 
@@ -237,7 +237,7 @@ namespace APC.Server
             }
             catch (Exception e)
             {
-                Debug.LogWarning("[Server] 로컬 세이브 쓰기 실패 : " + e.Message);
+                GameLog.Warn("[Server] 로컬 세이브 쓰기 실패 : " + e.Message);
             }
         }
 
@@ -268,13 +268,13 @@ namespace APC.Server
             DeleteLocal();
             if (!IsOnline || Server == null)
             {
-                Debug.Log("[Server] 로컬 세이브를 지웠습니다 — 서버 세이브는 다음 연결 때 지웁니다");
+                GameLog.Info("[Server] 로컬 세이브를 지웠습니다 — 서버 세이브는 다음 연결 때 지웁니다");
                 return;
             }
             if (await Server.Save.DeleteSaveAsync())
             {
                 PlayerPrefs.DeleteKey(DeletePendingKey);
-                Debug.Log("[Server] 로컬 · 서버 세이브를 지웠습니다");
+                GameLog.Info("[Server] 로컬 · 서버 세이브를 지웠습니다");
             }
         }
 
@@ -287,7 +287,7 @@ namespace APC.Server
             }
             catch (Exception e)
             {
-                Debug.LogWarning("[Server] 로컬 세이브 지우기 실패 : " + e.Message);
+                GameLog.Warn("[Server] 로컬 세이브 지우기 실패 : " + e.Message);
             }
             PlayerPrefs.SetInt(DeletePendingKey, 1);
             PlayerPrefs.Save();

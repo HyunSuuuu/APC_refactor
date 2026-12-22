@@ -54,7 +54,7 @@ namespace APC.Debugging
             profilerWasEnabled = Profiler.enabled;
             folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", "NavBench", DateTime.Now.ToString("yyyyMMdd-HHmmss")));
             Directory.CreateDirectory(folder);
-            Debug.Log($"[NavBench] 시작 — 알바 {config.AgentCount}명, 측정 {config.MeasureSeconds}초 × {config.Repeats}회, 결과 {folder}");
+            GameLog.Info($"[NavBench] 시작 — 알바 {config.AgentCount}명, 측정 {config.MeasureSeconds}초 × {config.Repeats}회, 결과 {folder}");
             yield return new WaitForSecondsRealtime(3f); // 선반 생성 · 첫 NavMesh 굽기가 끝나도록
 
             recorder = new NavBenchRecorder();
@@ -107,7 +107,7 @@ namespace APC.Debugging
                 agents.Dispose();
             }
             phases.Add(stats);
-            Debug.Log($"[NavBench] {name}: PlayerLoop 중앙 {NavBenchReport.F(stats.Median(NavBenchRecorder.PlayerLoop))}ms, 길찾기 합 {NavBenchReport.F(NavBenchReport.NavCost(stats))}ms");
+            GameLog.Info($"[NavBench] {name}: PlayerLoop 중앙 {NavBenchReport.F(stats.Median(NavBenchRecorder.PlayerLoop))}ms, 길찾기 합 {NavBenchReport.F(NavBenchReport.NavCost(stats))}ms");
             yield return null; // 지운 알바가 사라진 뒤 다음 단계
         }
 
@@ -155,8 +155,8 @@ namespace APC.Debugging
             File.WriteAllText(ResultPath, report);
             recorder.Dispose();
             Profiler.enabled = profilerWasEnabled; // 기록 때 켠 Profiler를 원래대로
-            Debug.Log("[NavBench] 결과\n" + report);
-            Debug.Log($"[NavBench] 끝 — {ResultPath}");
+            GameLog.Info("[NavBench] 결과\n" + report);
+            GameLog.Info($"[NavBench] 끝 — {ResultPath}");
             Done = true;
         }
 
