@@ -753,7 +753,9 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 | [AlbaMessageRow](../Scripts/Data/Generated/AlbaMessageRow.cs) | (자동 생성) | `AlbaMessageTable` 행 타입 (key · text · showType) — `CsvRowCodeGen` |
 | [TutorialStepTable](../Scripts/Data/TutorialStepTable.cs) | `TutorialStepTable` | 튜토리얼 · 열림 안내 단계 표 (R7) — `Assets/Data/Tables/TutorialStep.csv` → `CsvTableAsset<TutorialStepRow>`, 키 = 단계 id. `Steps(guide, brief)` = 그 안내의 단계(파일 순서). 가져올 때 검사(id 겹침 · spot 4개 · Glow/WalkSpot은 spot · PlacedCount 인자). 코드는 `GameDatabase.TutorialSteps(guide, brief)`(짧은 단계가 없으면 처음 단계) |
 | [TutorialStepRow](../Scripts/Data/Generated/TutorialStepRow.cs) | (자동 생성) | `TutorialStepTable` 행 타입 — `CsvRowCodeGen` |
-| [TutorialKinds](../Scripts/Data/TutorialKinds.cs) | `TutorialTarget` · `TutorialDone` · `TutorialKey` | 단계 표의 종류 enum (R7) — 화살표 대상 · 끝 조건 · 열림 안내 저장 키. 이름을 바꾸면 CSV도 |
+| [TutorialKinds](../Scripts/Data/TutorialKinds.cs) | `TutorialTarget` · `TutorialDone` · `TutorialCondition` · `TutorialKey` · `TutorialConditions` | 튜토리얼 표의 종류 enum (R7) — 화살표 대상 · 끝 조건 · 열림 안내 열림/가짐 조건 · 저장 키. `TutorialConditions.TryParse("종류:인자")`(표 검사 · 실행 공용). 이름을 바꾸면 CSV도 |
+| [TutorialGuideTable](../Scripts/Data/TutorialGuideTable.cs) | `TutorialGuideTable` | 열림 안내 목록 (R7-3) — `Assets/Data/Tables/TutorialGuide.csv`(key · guide · keyBy · region · opened · owned) → `CsvTableAsset<TutorialGuideRow>`, 파일 순서 = 같이 열릴 때 순서. 가져올 때 key 겹침 · 모르는 조건 검사. 코드는 `GameDatabase.TutorialGuides` |
+| [TutorialGuideRow](../Scripts/Data/Generated/TutorialGuideRow.cs) | (자동 생성) | `TutorialGuideTable` 행 타입 — `CsvRowCodeGen` |
 
 | [EconomyConfig](../Scripts/Data/EconomyConfig.cs) | `EconomyConfig` | 시작 보유 재화, **시작 발판 비용** `startBuildCosts`(건물 20 · 하차 10 · A보관 10 · 상차 10 · 사무실 100), 구매 패드 시간, 업그레이드 비용, **선반 단계 비용** `shelfStageCosts`(150 · 300), **현금 더미**(다발 금액 · 최대 보이는 수 · 흡수 반경 · 날아가는 간격/시간), **파트 · 정산**(파트 길이 180 · 저금통 단계 3 · 가득 기준), **하루 · 고정지출 · 파산**(M26: 공과금 3일마다 · 토지 30/칸 · 전기 5/벨트 2m 칸 · 수도 20/명 · 탈주 벌금 100 · 이자 1.5% · 파산 3번 · 파산 조명 0.3, 옛 남은 시간 보너스 삭제), 경험치 |
 
@@ -2766,6 +2768,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 [UI/TutorialGuide.cs](../Scripts/UI/TutorialGuide.cs)
 
+- **바뀜 (R7-3, 2026-12-22)**: 열림 안내 목록도 표 — `CreateUnlocks` = `GameDatabase.TutorialGuides` 줄마다 `UnlockOf`: `Id` = `guide`, `Key` = `keyBy`(Fixed = 행 키 · PadStage = 저금통 있으면 `안내@장` · Stage = 2장부터 `안내@장` · Level = `안내@레벨`, null이면 `RunUnlocks`가 `Id`로), `Opened` = `opened` 조건 모두, `Owned` = `owned` 조건 하나라도(없으면 null). 조건 = `Condition(TutorialCondition, 인자, 지역)` — 모르는 조건은 오류 로그 + 거짓. `NewRegion` · `MoreInbound` · `AllDone` · `SortBuilt` · 상수(`ForkliftId` 등 · `BeltPrice`) 삭제
 - **바뀜 (R7-2, 2026-12-22)**: 열림 안내 단계도 표 — `Unlock`은 `Id` · `Key` · `Opened` · `Owned` · `Region`만, 단계 = `StepsOf(Id, SeenBefore(Id), Region)`(짧은 줄이 없으면 처음 줄). 조각 함수(`TapStep` · `DeskStep` · `BuyPlaceStep` 등) 삭제 → 종류: `BuyPlace`(보관함에 있으면 모형 탁자 [배치], 없으면 사는 탭 — `tab` 빈칸 = `RestObject`면 [쉼]), `NewCell`(사장실 가까운 새 빈 칸 반짝임), 지역 오브젝트 `@load` · `@shelf`, 기준값 끝 조건(`PadPaid` · `Hired` · `Assigned`은 단계 시작 때 잡음)
 - **바뀜 (R7-1, 2026-12-22)**: 첫 튜토리얼 단계 = 표 `TutorialStep.csv`의 `T` 줄(`GameDatabase.TutorialSteps`). [UI/TutorialGuide.Steps.cs](../Scripts/UI/TutorialGuide.Steps.cs) `FromRow`가 줄 → `Step` — `TargetOf`(대상 종류 `TutorialTarget`) · `DoneOf`(끝 조건 `TutorialDone`, 기준값은 단계 시작 때) · 시작 때 탭 잠금(`tab`: 빈칸 그대로 · `None` 풂) · `spot`(엑셀 `배치` x|y|w|d → `ExcelRect`) 반짝임 · `place`+`spot`이면 `ObjectPlacer.HintRect` · 글 `Fill`(`{cash}` `{capacity}` `{boxes}`). `CreateSteps` · `PlaceStep` · `TruckStep` 삭제. 단계 순서 · 글을 바꾸려면 CSV만 고친다(새 종류만 코드)
 - **바뀜 (R5)**: 끝낸 열림 안내 키 · 안내 중(`Guiding`)은 씬 서비스 `Core/TutorialProgress`(세이브 `GameSave` · 보관소 넘침 `StorageOverflow`가 봄, 옛 정적 `doneGuides` — 이제 씬을 다시 열면 세이브에서만 채워짐). 지표는 `IMetrics`

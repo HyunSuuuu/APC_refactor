@@ -101,151 +101,130 @@ namespace APC.UI
             bannerOn = false;
         }
 
+        /// <summary>열림 안내 목록 = `TutorialGuide.csv` 줄 (R7-3). 파일 순서 = 같이 열릴 때 순서.</summary>
         List<Unlock> CreateUnlocks()
         {
-            // 목록 순서 = 같이 열릴 때 순서 (튜토리얼_1 `열림 목록` F칸: 넓히기 E10 · E11 → 그 레벨 안내 → E22 알림)
-            // E01 상차 트럭 더 사기 · E09 상하차 설비는 뺌 (M46-5 · GDD 18장 99, 2026-12-11 사용자)
-            var db = gameDatabase;
-            var staff = staffService;
-            return new List<Unlock>
-            {
-                // ── Lv.1 (M48-2) ──
-                new()
-                {
-                    Id = "E10", // 저금통 — 넓히기 조건(번 돈)이 된 순간, 장마다 (2번째부터 1단계)
-                    Key = () => siteExpansion != null && siteExpansion.Pad != null ? "E10@" + siteExpansion.Stage.CurrentValue : null,
-                    Opened = () => siteExpansion.EarnedReady,
-                    Owned = () => siteExpansion.Pad.Paid > 0, // 이미 넣기 시작함 (옛 세이브)
-                },
-                new()
-                {
-                    Id = "E11", // 넓히기 (레벨 업) — 저금통이 다 차서 장이 오른 직후 (넓히는 연출은 SiteExpansion이 먼저 함)
-                    Key = () => siteExpansion != null && siteExpansion.Stage.CurrentValue >= 2 ? "E11@" + siteExpansion.Stage.CurrentValue : null,
-                    Opened = () => siteExpansion != null && siteExpansion.Stage.CurrentValue >= 2, // 1장에서 열리면 키 "E11"로 끝나 2장이 짧게 나옴
-                    Owned = () => siteExpansion.Stage.CurrentValue <= startStage, // 이번 실행 전에 이미 넓힌 장 (옛 세이브)
-                },
-                new()
-                {
-                    Id = "E08", // 쓰레기 — M53-6: '소파 앞 쓰레기가 처음 가득 찼을 때' (옛 M49 휴게실 바닥 가득)
-                    Opened = () => FullRestArea() != null,
-                },
-                new()
-                {
-                    Id = "E02", // 사무실 (자세히)
-                    Opened = () => true, // M52: 사무실은 3 × 1 사무실 모듈에 처음부터 있음 — 컴퓨터 안내만
-                },
-                new()
-                {
-                    Id = "E03", // 선반 강화 (자세히)
-                    Opened = () => Find<Logistics.Shelf>(_ => true) != null && CashAtLeast(db.Economy.ShelfStageCosts[0]),
-                    Owned = () => UpgradedShelf() != null,
-                },
-                new()
-                {
-                    Id = "E04", // 사장 강화 (자세히) — 사장실 [스탯]
-                    Opened = () => CashAtLeast(Mathf.Min(db.Player.CarrySteps[0].cost, db.Player.SpeedSteps[0].cost)),
-                    Owned = BossUpgraded,
-                },
-                new()
-                {
-                    Id = "E05", // 인사 담당실 · 알바 고용 (자세히)
-                    Opened = () => CashAtLeast(db.Staff.GetHireCost(12)), // 고용금 = 능력치 합 평균 12 기준 (레벨디자인 '알바 고용금 (평균)'). M52: 인사 담당실도 3 × 1 사무실에 처음부터 있음
-                    Owned = () => staff != null && staff.Workers.Count > 0,
-                },
-                new()
-                {
-                    Id = "E06", // 휴게 · 스트레스 (자세히) — M53-3: 휴게실 모듈 없음, 소파 = 부지 어디든
-                    Opened = () => staff != null && staff.Workers.Count > 0 && CanGet("Sofa"), // 시작 세트에 소파 1 무료 (M56-11)
-                    Owned = () => placedObjects.CountPlaced("Sofa") > 0,
-                },
-                new()
-                {
-                    Id = "E07", // 휴게 물건 강화 (짧게)
-                    Opened = () => Find<Staff.RestSeat>(_ => true) != null && CashAtLeast(db.Economy.RestStageCosts[0]),
-                    Owned = () => Find<Staff.RestSeat>(s => s.Stage >= 2) != null,
-                },
+            var list = new List<Unlock>();
+            foreach (var row in gameDatabase.TutorialGuides) list.Add(UnlockOf(row));
+            return list;
+        }
 
-                // ── Lv.2 (M48-3) — 엑셀의 '스캔'은 지금 '분류'(M45) ──
-                new()
-                {
-                    Id = "E12", // 옮기기 (짧게)
-                    Opened = () => Level() >= 2 && (progress.Contains("E11@2") || startStage >= 2),
-                    Owned = () => startStage >= 2, // 이번 실행 전에 Lv.2가 됨 (옛 세이브)
-                },
-                new()
-                {
-                    Id = "E13", // 새 지역 초록 (자세히)
-                    Region = 1,
-                    Opened = () => Level() >= Region(1).UnlockLevel && progress.Contains("E12"),
-                    Owned = () => RegionReady(1),
-                },
-                new()
-                {
-                    Id = "E14", // 분류 (옛 스캔, 자세히) — M54-1: 분류 모듈 → 분류 작업대 오브젝트
-                    Opened = () => progress.Contains("E13") && Level() >= ObjectLevel(SortStationId) && CanGet(SortStationId),
-                    Owned = SortBuilt,
-                },
-                new()
-                {
-                    Id = "E15", // 초록 상차 · 초록 선반 (자세히) — 끝나야 초록 상자가 섞여 온다 (SharedStorage.PickInboundItem)
-                    Region = 1,
-                    Opened = () => SortBuilt() && Level() >= LoadOf(1).unlockLevel && CashAtLeast(LoadPrice(1) + ShelfPrice(1)),
-                    Owned = () => RegionReady(1),
-                },
-                new()
-                {
-                    Id = "E16", // 컨베이어 벨트 (짧게)
-                    Opened = () => SortBuilt() && Level() >= db.Logistics.BeltUnlockLevel && CashAtLeast(BeltPrice),
-                    Owned = () => conveyorBelts.Count > 0,
-                },
-                new()
-                {
-                    Id = "E17", // 상차 트럭 강화 2단계 (자세히) — 3 · 4단계는 E22 알림. M56-5: 모든 트럭 같이
-                    Opened = () => playerUpgrades.LoadTrucks > 0 && playerUpgrades.LoadStage == 1 && Level() >= db.Player.TruckSteps[1].unlockLevel && CashAtLeast(db.Player.TruckSteps[1].cost),
-                    Owned = () => playerUpgrades.LoadStage >= 2,
-                },
-                new()
-                {
-                    Id = "E18", // 꾸미기 (짧게, 안 사도 됨) — Lv.2 안내가 다 끝난 뒤
-                    Opened = () => Level() >= 2 && AllDone("E12", "E13", "E14", "E15", "E16", "E17") && CashAtLeast(CheapestDecor()),
-                    Owned = () => DecorPlaced(),
-                },
-                NewRegion(2),
-                NewRegion(3),
-                MoreInbound(),
-                new()
-                {
-                    Id = "E21", // 지게차 (자세히) — M53-4: 지게차 = 주차 자리 오브젝트 1개 = 1대
-                    Opened = () => Level() >= ObjectLevel(ForkliftId) && CanGet(ForkliftId),
-                    Owned = () => siteExpansion.Forklifts > 0,
-                },
-                new()
-                {
-                    Id = "E22", // 최대 개수 · 단계만 늘어난 것 (짧게) — 목록 맨 끝 = 그 레벨 안내가 다 끝난 뒤
-                    Key = () => "E22@" + Level(),
-                    Opened = () => Level() >= 2 && Gains(Level()) != null,
-                    Owned = () => Level() <= startLevel,
-                },
+        Unlock UnlockOf(Data.TutorialGuideRow row)
+        {
+            var region = row.region;
+            var opened = Conditions(row.key, row.opened, region);
+            var owned = Conditions(row.key, row.owned, region);
+            return new Unlock
+            {
+                Id = row.guide,
+                Region = region,
+                Key = KeyOf(row),
+                Opened = () => All(opened),
+                Owned = owned.Count == 0 ? null : () => Any(owned),
             };
         }
 
-        /// <summary>E19 새 지역 (파랑 · 보라, 짧게) — 그 색 상차 + 그 색 선반. 두 번째 지역부터 알림 없이.</summary>
-        Unlock NewRegion(int i) => new()
+        /// <summary>저장 키. null = 아직 열 수 없음.</summary>
+        Func<string> KeyOf(Data.TutorialGuideRow row)
         {
-            Id = "E19",
-            Region = i,
-            Key = () => "E19@" + i,
-            Opened = () => Level() >= Math.Max(Region(i).UnlockLevel, LoadOf(i).unlockLevel) && CashAtLeast(LoadPrice(i) + ShelfPrice(i)),
-            Owned = () => RegionReady(i),
-        };
+            var guide = row.guide;
+            switch (row.keyBy)
+            {
+                case Data.TutorialKey.PadStage: return () => siteExpansion != null && siteExpansion.Pad != null ? guide + "@" + siteExpansion.Stage.CurrentValue : null;
+                case Data.TutorialKey.Stage: return () => siteExpansion != null && siteExpansion.Stage.CurrentValue >= 2 ? guide + "@" + siteExpansion.Stage.CurrentValue : null;
+                case Data.TutorialKey.Level: return () => guide + "@" + Level();
+                default: { var key = row.key; return () => key; }
+            }
+        }
 
-        /// <summary>E20 하차 하나 더 (짧게, 하차 트럭은 사지 않음). M53-10: 하차 = 왼쪽 벽 오브젝트 — 두 번째 하차가 열리면 한 번.</summary>
-        Unlock MoreInbound() => new()
+        static bool All(List<Func<bool>> conditions)
         {
-            Id = "E20",
-            Opened = () => Level() >= ObjectLevel(UnloadId) && CanGet(UnloadId),
-            Owned = () => placedObjects.CountPlaced(UnloadId) >= 2,
-        };
+            foreach (var c in conditions)
+            {
+                if (!c()) return false;
+            }
+            return true;
+        }
+
+        static bool Any(List<Func<bool>> conditions)
+        {
+            foreach (var c in conditions)
+            {
+                if (c()) return true;
+            }
+            return false;
+        }
+
+        List<Func<bool>> Conditions(string key, string[] tokens, int region)
+        {
+            var list = new List<Func<bool>>();
+            if (tokens == null) return list;
+            foreach (var token in tokens)
+            {
+                if (string.IsNullOrWhiteSpace(token)) continue;
+                if (!Data.TutorialConditions.TryParse(token, out var kind, out var args))
+                {
+                    Debug.LogError($"[열림 안내] {key}: 모르는 조건 '{token}'");
+                    list.Add(() => false);
+                    continue;
+                }
+                list.Add(Condition(kind, args, region));
+            }
+            return list;
+        }
+
+        /// <summary>조건 종류 하나 (`TutorialCondition`).</summary>
+        Func<bool> Condition(Data.TutorialCondition kind, string[] args, int region)
+        {
+            var db = gameDatabase;
+            var arg = args.Length > 0 ? args[0] : null;
+            var n = int.TryParse(arg, out var parsed) ? parsed : 0;
+            switch (kind)
+            {
+                case Data.TutorialCondition.ExpandReady: return () => siteExpansion.EarnedReady;
+                case Data.TutorialCondition.PadPaid: return () => siteExpansion.Pad != null && siteExpansion.Pad.Paid > 0;
+                case Data.TutorialCondition.StageAtLeast: return () => siteExpansion != null && siteExpansion.Stage.CurrentValue >= n;
+                case Data.TutorialCondition.StageSeen: return () => siteExpansion.Stage.CurrentValue <= startStage;
+                case Data.TutorialCondition.StartStageAtLeast: return () => startStage >= n;
+                case Data.TutorialCondition.Expanded: return () => progress.Contains("E11@" + n) || startStage >= n;
+                case Data.TutorialCondition.LevelAtLeast: return () => Level() >= n;
+                case Data.TutorialCondition.LevelSeen: return () => Level() <= startLevel;
+                case Data.TutorialCondition.Done: return () => progress.Contains(arg);
+                case Data.TutorialCondition.CashAtLeast: return () => CashAtLeast(n);
+                case Data.TutorialCondition.CashShelfUpgrade: return () => CashAtLeast(db.Economy.ShelfStageCosts[0]);
+                case Data.TutorialCondition.CashBossUpgrade: return () => CashAtLeast(Mathf.Min(db.Player.CarrySteps[0].cost, db.Player.SpeedSteps[0].cost));
+                case Data.TutorialCondition.CashHire: return () => CashAtLeast(db.Staff.GetHireCost(n));
+                case Data.TutorialCondition.CashRestUpgrade: return () => CashAtLeast(db.Economy.RestStageCosts[0]);
+                case Data.TutorialCondition.CashRegion: return () => CashAtLeast(LoadPrice(region) + ShelfPrice(region));
+                case Data.TutorialCondition.CashTruckStep: return () => CashAtLeast(db.Player.TruckSteps[n].cost);
+                case Data.TutorialCondition.CashDecor: return () => CashAtLeast(CheapestDecor());
+                case Data.TutorialCondition.CanGet: return () => CanGet(arg);
+                case Data.TutorialCondition.ObjectLevel: return () => Level() >= ObjectLevel(arg);
+                case Data.TutorialCondition.Placed: { var count = args.Length > 1 && int.TryParse(args[1], out var c) ? c : 1; return () => placedObjects.CountPlaced(arg) >= count; }
+                case Data.TutorialCondition.RegionLevel: return () => Level() >= Region(region).UnlockLevel;
+                case Data.TutorialCondition.LoadLevel: return () => Level() >= LoadOf(region).unlockLevel;
+                case Data.TutorialCondition.RegionLoadLevel: return () => Level() >= Math.Max(Region(region).UnlockLevel, LoadOf(region).unlockLevel);
+                case Data.TutorialCondition.RegionReady: return () => RegionReady(region);
+                case Data.TutorialCondition.BeltLevel: return () => Level() >= db.Logistics.BeltUnlockLevel;
+                case Data.TutorialCondition.TruckStepLevel: return () => Level() >= db.Player.TruckSteps[n].unlockLevel;
+                case Data.TutorialCondition.HasShelf: return () => Find<Logistics.Shelf>(_ => true) != null;
+                case Data.TutorialCondition.ShelfUpgraded: return () => UpgradedShelf() != null;
+                case Data.TutorialCondition.BossUpgraded: return BossUpgraded;
+                case Data.TutorialCondition.HasWorker: return () => staffService != null && staffService.Workers.Count > 0;
+                case Data.TutorialCondition.HasRestSeat: return () => Find<Staff.RestSeat>(_ => true) != null;
+                case Data.TutorialCondition.RestSeatUpgraded: return () => Find<Staff.RestSeat>(s => s.Stage >= 2) != null;
+                case Data.TutorialCondition.RestTrashFull: return () => FullRestArea() != null;
+                case Data.TutorialCondition.HasBelt: return () => conveyorBelts.Count > 0;
+                case Data.TutorialCondition.HasLoadTruck: return () => playerUpgrades.LoadTrucks > 0;
+                case Data.TutorialCondition.LoadStageIs: return () => playerUpgrades.LoadStage == n;
+                case Data.TutorialCondition.LoadStageAtLeast: return () => playerUpgrades.LoadStage >= n;
+                case Data.TutorialCondition.DecorPlaced: return DecorPlaced;
+                case Data.TutorialCondition.HasForklift: return () => siteExpansion.Forklifts > 0;
+                case Data.TutorialCondition.HasGains: return () => Gains(Level()) != null;
+            }
+            Debug.LogError($"[열림 안내] 아직 없는 조건 {kind}");
+            return () => false;
+        }
 
         /// <summary>받침 있으면 a(을 · 이), 없으면 b(를 · 가) — 지역 이름(초록 · 파랑 · 보라)이 바뀌어도 맞게.</summary>
         string Josa(string word, string a, string b)
@@ -253,12 +232,6 @@ namespace APC.UI
             var c = string.IsNullOrEmpty(word) ? ' ' : word[^1];
             return c >= '가' && c <= '힣' && (c - 0xAC00) % 28 != 0 ? a : b;
         }
-
-        const string ForkliftId = "Forklift"; // 지게차 주차 자리 오브젝트 (M53-4)
-        const string UnloadId = "Unload"; // 하차장 오브젝트 (M53-7)
-        const string SortStationId = Staff.StaffService.SortStationId; // 분류 작업대 오브젝트 (M54-1)
-
-        bool SortBuilt() => placedObjects.CountPlaced(SortStationId) > 0;
 
         int ObjectLevel(string id) => gameDatabase.Objects.Get(id)?.unlockLevel ?? int.MaxValue;
 
@@ -300,8 +273,6 @@ namespace APC.UI
         int startStage = int.MaxValue; // 열림 안내를 시작할 때의 장 (그 전 넓히기는 해 본 것)
         int startLevel = int.MaxValue; // 열림 안내를 시작할 때의 레벨 (그 전 E22 알림은 해 본 것)
 
-        const int BeltPrice = 200; // 벨트 몇 m 값쯤 (₩15/m, M56-4) — 실제는 길이마다라 대략 `임시`
-
         int Level() => levelProgress.Level.CurrentValue;
 
         Data.CompanyDefinition Region(int index) => gameDatabase.Companies[index];
@@ -327,16 +298,6 @@ namespace APC.UI
 
         /// <summary>그 지역이 다 갖춰졌나 = 그 색 상차 + 그 색 선반 (옛 세이브 건너뛰기).</summary>
         bool RegionReady(int index) => placedObjects.CountPlaced(LoadOf(index).id) > 0 && Find<Logistics.Shelf>(s => s.Item == Region(index).Items[0]) != null;
-
-        bool AllDone(params string[] ids)
-        {
-            foreach (var id in ids)
-            {
-                if (!progress.Contains(id)) return false;
-            }
-            return true;
-        }
-
 
         int CheapestDecor()
         {

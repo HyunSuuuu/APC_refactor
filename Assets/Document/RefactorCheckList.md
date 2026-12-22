@@ -7,10 +7,10 @@
 ## 인수인계
 
 ### 0. 현재 위치 (작업마다 고침)
-- **끝난 마일스톤**: R1 · R2 · R3 · R4 · R5 · R6(항목 4/4 — 완료 확인 '600줄 넘는 클래스 없음'은 6개 남아 미룸). R0은 3/4(G1 · G3 사람 손 · G7 나중)
-- **진행 중**: R7 튜토리얼 데이터 — R7-1 · R7-2 끝 (2/3)
-- **다음**: R7-3 열림 목록 표(안내마다 열림 · 가짐 · 저장 키 조건을 `TutorialGuide.csv`로) → G1(사람 손)
-- **마지막 커밋**: R7-2 (아래 (31) 줄) · 원격 `origin/main`은 R6-4 `6509b59f`까지 push
+- **끝난 마일스톤**: R1 · R2 · R3 · R4 · R5 · R6(항목 4/4 — 완료 확인 '600줄 넘는 클래스 없음'은 6개 남아 미룸) · R7(항목 3/3 — 완료 확인 G1은 사람 손 아직). R0은 3/4(G1 · G3 사람 손 · G7 나중)
+- **진행 중**: 없음 — R7 항목 끝
+- **다음**: R7 G1(사람 손: 새 게임 첫 튜토리얼 18단계 · 열림 안내 몇 개를 직접) → R8 세이브 마이그레이션. R6 완료 확인용 600줄 넘는 6개 나누기는 따로
+- **마지막 커밋**: R7-3 (아래 (32) 줄) · 원격 `origin/main`은 R6-4 `6509b59f`까지 push
 - 전체 이력은 아래 1절(오래된 것부터)
 
 ### 1. 지금 상태
@@ -32,6 +32,7 @@
 - **2026-12-21 (29)**: **R6-4 끝 · R6 4/4 항목** — 칸 지도 `ModulePanel` · `ModuleCell` 삭제, 모형 탁자 `배치` 탭 = 바로 오브젝트 배치(아래 R6-4 메모). R6 완료 확인(600줄 넘는 게임 클래스 없음)은 아직 — 남은 것 SettlementPopup 865 · SiteWalls 789 · ConveyorBelt 763 · ObjectShopPanel 676 · SharedStorage 633 · StaffService 619. 다음 = 이 6개 나누기(R6 완료 확인용) 또는 R7. 씬 Game.unity를 에디터에서 고쳐 저장했다(옛 씬 GameVertical · RenderingTest · TycoonTest · _Recovery는 빌드에 없어 안 고침 — 열면 빠진 스크립트)
 - **2026-12-22 (30)**: **R7-1 끝 · R7 1/3** — 첫 튜토리얼 18단계를 `Assets/Data/Tables/TutorialStep.csv` → `TutorialStepTable` SO(GameDatabase `tutorialSteps`)로. 코드는 종류(`TutorialTarget` · `TutorialDone`)만 — `TutorialGuide.Steps.cs`가 줄 → 단계(아래 R7-1 메모). 열림 안내 E02 ~ E22는 아직 코드(R7-2 · R7-3). 다음 = R7-2
 - **2026-12-22 (31)**: **R7-2 끝 · R7 2/3** — 열림 안내 E02 ~ E22 단계 57줄도 `TutorialStep.csv`로, 단계 코드(`TapStep` · `DeskStep` · `BuyPlaceStep` 등 9개) 삭제 → 종류 32 + 대상 24(아래 R7-2 메모). 열림 · 가짐 · 저장 키 조건은 아직 코드(`CreateUnlocks`). 다음 = R7-3
+- **2026-12-22 (32)**: **R7-3 끝 · R7 3/3** — 열림 안내 목록 21줄을 `Assets/Data/Tables/TutorialGuide.csv` → `TutorialGuideTable`로(저장 키 · 단계 묶음 · 지역 · 열림 AND · 가짐 OR, 조건 종류 `TutorialCondition` 40개). `CreateUnlocks` 손 목록 · `NewRegion` · `MoreInbound` · `BeltPrice` 삭제(아래 R7-3 메모). 완료 확인 MCP 몫(순서 바꿔 다시 가져오기) 통과, G1 아직. 다음 = R7 G1(사람 손) → R8
 - **2026-12-21 (28)**: **R6-3 끝 · R6 3/4** — `ObjectPlacer` partial 4파일 → `UI/Objects/` 클래스 10(아래 R6-3 메모). 다음 = R6-4 `ModulePanel` · `ModuleCell`(둘 다 남기고 이름 · 나누기 정리), 그다음 600줄 넘는 나머지(SettlementPopup 865 · SiteWalls 789 · ConveyorBelt 763 · ObjectShopPanel 676 · SharedStorage 633 · StaffService 631). TutorialGuide는 R7에서. 주의: [최종 형태] 뒤 하차 팔레트가 없어진 벨트 3줄이 남아 저장이 `MissingReferenceException` — 옛부터 있던 것, 테스트는 저장 전에 그 벨트를 지움
 - **2026-12-21 (27)**: **R6-2 끝 · R6 2/4** — `BeltPlacer` 1,727 → 343줄 + `UI/Belt/` 7클래스(아래 R6-2 메모). 다음 = R6-3 `ObjectPlacer`, 그다음 R6-4 · 600줄 넘는 나머지. MCP 팁: [최종 형태]는 동기 구간이 길어 `execute_code`가 응답을 못 받는다 — `EditorApplication.delayCall`로 예약하고 로그로 결과 확인(다시 보내면 두 번 돈다)
 - **2026-12-21 (26)**: **R6-1 끝 · R6 1/4** — `StaffWorker` 1,790 → 592줄, 상태 객체 12 + 부품 9(아래 R6-1 메모). 다음 = R6-2 `BeltPlacer`, 그다음 R6-3 · R6-4 · 600줄 넘는 나머지(SettlementPopup · SiteWalls · ConveyorBelt · ObjectShopPanel · SharedStorage · StaffService). TutorialGuide는 R7에서
@@ -120,14 +121,14 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R4 공간 · 기능 분리 ③ | 4 | 4 |
 | R5 asmdef 층 ⑥ | 2 | 2 |
 | R6 큰 클래스 분할 ④ | 4 | 4 |
-| R7 튜토리얼 데이터 ⑤ | 3 | 2 |
+| R7 튜토리얼 데이터 ⑤ | 3 | 3 |
 | R8 세이브 마이그레이션 ⑩ | 3 | 0 |
 | R9 저사양 ⑦⑧ | 5 | 0 |
 | R10 글자 · 로그 ⑨ | 2 | 0 |
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **27** |
+| **합계** | **49** | **28** |
 
 ---
 
@@ -281,9 +282,13 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
   - 열림 안내 단계 = `TutorialStep.csv`의 그 안내 줄(`guide` = E10 …, `brief` = 해 본 뒤 짧은 단계 E10 · E11 · E19). `Unlock.Steps` · `Short` → `Region`(지역 안내 E13 · E15 · E19) + `StepsOf(Id, SeenBefore, Region)`
   - **바뀜**: `TapStep` · `PaidStep` · `DeskStep` · `NewCellStep` · `ObjectTabStep` · `BuyPlaceStep` · `LoadStep` · `ShelfStep` 삭제 → `TutorialGuide.Steps.cs` 종류(`BuyPlace` 탭 빈칸 = 쉼 오브젝트면 [쉼], `@load` · `@shelf` = 지역 색 상차 · 선반, 글 `{region}` `{이/가}` `{을/를}` `{gains}`). 3파일 1,275 → 1,091줄
   - 테스트: 안내 20개 × 처음 · 짧은 단계 수 · 배치 오브젝트가 옛 코드와 같음, Play로 튜토리얼 → E02 · E20 · E04 · E05가 표대로(탭 잠금 · 화살표 · 배치 안내), E11 새 칸 반짝임 · E15 초록 사서 놓기 · E06 보관함 → [배치] 확인, 오류 0, EditMode 8/8
-- [ ] **R7-3 열림 안내 E02 ~ E22** — 같은 데이터 형식으로. 문구 표(GDD 18장 106 미정분)는 빈칸으로 둔다
+- [x] **R7-3 열림 안내 E02 ~ E22** — 같은 데이터 형식으로. 문구 표(GDD 18장 106 미정분)는 빈칸으로 둔다
+  - `TutorialGuide.csv`(key · guide · keyBy · region · opened · owned · `#memo`) → `TutorialGuideTable`(가져올 때 조건 종류 검사). 조건 = `종류:인자`(예 `CashHire:12` · `Placed:Unload:2` · `Done:E12`), 종류 `TutorialCondition` · 읽기 `TutorialConditions.TryParse`(Data). 저장 키 `TutorialKey`(Fixed · PadStage · Stage · Level)
+  - **바뀜**: `Unlock` = 표 줄에서(`UnlockOf` · `Conditions` · `Condition`). 벨트 안내 돈 ₩200은 CSV `CashAtLeast:200` `임시`. 문구는 빈칸으로 두지 않고 지금 글 그대로(빈칸이면 배너가 빈 글 = 동작이 바뀜) — 기획 문구가 오면 `TutorialStep.csv`만 고침
+  - 테스트: 기준선 비교(R7-2 코드 stash) — 레벨 1 ~ 25 열한 가지 + 진행 키 · 시작 장 · 돈 0 여섯 가지 상태에서 21개 안내의 저장 키 · 열림 · 가짐이 옛 코드와 같음. Play 튜토리얼 → E02 · E04 · E05 · E20 차례 · 키 저장, EditMode 8/8. 선반 · 알바 · 분류 작업대가 있어야 참이 되는 조건(E03 · E06 · E07 · E15 ~ E17)은 거짓 쪽만 비교됨
 
 **완료 확인**: 엑셀 단계 순서만 바꿔 다시 굽기 → 코드 수정 없이 반영, G1 같음.
+- 결과 (2026-12-22): 순서 바꿔 다시 가져오기 통과 — `TutorialStep.csv`에서 T11 · T12 줄만 바꿔 가져오니 `TutorialSteps("T")` 순서가 바뀜(코드 수정 없음, 확인 뒤 되돌림). **G1(사람 손) 아직**
 
 ## R8. 세이브 마이그레이션 (⑩)
 

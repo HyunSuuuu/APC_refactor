@@ -1,0 +1,210 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55a01766087d89543b136b796f7e5008, type: 3}
+  m_Name: TutorialGuideTable
+  m_EditorClassIdentifier: APC.Data::APC.Data.TutorialGuideTable
+  importErrors: []
+  importedAt: 2026-12-22 11:09:19
+  sourceHash: 475bd5db71ba231e0b9a17ba58bcce21
+  source: {fileID: 4900000, guid: ecb92b46e5a514d49b80622f4674cca8, type: 3}
+  rows:
+  - key: E10
+    guide: E10
+    keyBy: 1
+    region: 0
+    opened:
+    - ExpandReady
+    owned:
+    - PadPaid
+  - key: E11
+    guide: E11
+    keyBy: 2
+    region: 0
+    opened:
+    - StageAtLeast:2
+    owned:
+    - StageSeen
+  - key: E08
+    guide: E08
+    keyBy: 0
+    region: 0
+    opened:
+    - RestTrashFull
+    owned: []
+  - key: E02
+    guide: E02
+    keyBy: 0
+    region: 0
+    opened: []
+    owned: []
+  - key: E03
+    guide: E03
+    keyBy: 0
+    region: 0
+    opened:
+    - HasShelf
+    - CashShelfUpgrade
+    owned:
+    - ShelfUpgraded
+  - key: E04
+    guide: E04
+    keyBy: 0
+    region: 0
+    opened:
+    - CashBossUpgrade
+    owned:
+    - BossUpgraded
+  - key: E05
+    guide: E05
+    keyBy: 0
+    region: 0
+    opened:
+    - CashHire:12
+    owned:
+    - HasWorker
+  - key: E06
+    guide: E06
+    keyBy: 0
+    region: 0
+    opened:
+    - HasWorker
+    - CanGet:Sofa
+    owned:
+    - Placed:Sofa
+  - key: E07
+    guide: E07
+    keyBy: 0
+    region: 0
+    opened:
+    - HasRestSeat
+    - CashRestUpgrade
+    owned:
+    - RestSeatUpgraded
+  - key: E12
+    guide: E12
+    keyBy: 0
+    region: 0
+    opened:
+    - LevelAtLeast:2
+    - Expanded:2
+    owned:
+    - StartStageAtLeast:2
+  - key: E13
+    guide: E13
+    keyBy: 0
+    region: 1
+    opened:
+    - RegionLevel
+    - Done:E12
+    owned:
+    - RegionReady
+  - key: E14
+    guide: E14
+    keyBy: 0
+    region: 0
+    opened:
+    - Done:E13
+    - ObjectLevel:SortStation
+    - CanGet:SortStation
+    owned:
+    - Placed:SortStation
+  - key: E15
+    guide: E15
+    keyBy: 0
+    region: 1
+    opened:
+    - Placed:SortStation
+    - LoadLevel
+    - CashRegion
+    owned:
+    - RegionReady
+  - key: E16
+    guide: E16
+    keyBy: 0
+    region: 0
+    opened:
+    - Placed:SortStation
+    - BeltLevel
+    - CashAtLeast:200
+    owned:
+    - HasBelt
+  - key: E17
+    guide: E17
+    keyBy: 0
+    region: 0
+    opened:
+    - HasLoadTruck
+    - LoadStageIs:1
+    - TruckStepLevel:1
+    - CashTruckStep:1
+    owned:
+    - LoadStageAtLeast:2
+  - key: E18
+    guide: E18
+    keyBy: 0
+    region: 0
+    opened:
+    - LevelAtLeast:2
+    - Done:E12
+    - Done:E13
+    - Done:E14
+    - Done:E15
+    - Done:E16
+    - Done:E17
+    - CashDecor
+    owned:
+    - DecorPlaced
+  - key: E19@2
+    guide: E19
+    keyBy: 0
+    region: 2
+    opened:
+    - RegionLoadLevel
+    - CashRegion
+    owned:
+    - RegionReady
+  - key: E19@3
+    guide: E19
+    keyBy: 0
+    region: 3
+    opened:
+    - RegionLoadLevel
+    - CashRegion
+    owned:
+    - RegionReady
+  - key: E20
+    guide: E20
+    keyBy: 0
+    region: 0
+    opened:
+    - ObjectLevel:Unload
+    - CanGet:Unload
+    owned:
+    - Placed:Unload:2
+  - key: E21
+    guide: E21
+    keyBy: 0
+    region: 0
+    opened:
+    - ObjectLevel:Forklift
+    - CanGet:Forklift
+    owned:
+    - HasForklift
+  - key: E22
+    guide: E22
+    keyBy: 3
+    region: 0
+    opened:
+    - LevelAtLeast:2
+    - HasGains
+    owned:
+    - LevelSeen

@@ -16,6 +16,7 @@ namespace APC.Data
         [SerializeField] StaffRules staff;
         [SerializeField, Tooltip("알바 메시지 표 (M50-16)")] AlbaMessageTable albaMessages;
         [SerializeField, Tooltip("튜토리얼 · 열림 안내 단계 표 (R7)")] TutorialStepTable tutorialSteps;
+        [SerializeField, Tooltip("열림 안내 목록 (R7-3)")] TutorialGuideTable tutorialGuides;
         [SerializeField] PlayerConfig player;
         [SerializeField] ControlsConfig controls;
         [SerializeField] CarryConfig carry;
@@ -52,6 +53,9 @@ namespace APC.Data
             return null;
         }
         public LevelTable Levels => levels;
+        /// <summary>열림 안내 목록 (R7-3, 파일 순서 = 같이 열릴 때 순서). 표가 없으면 빈 목록.</summary>
+        public IReadOnlyList<TutorialGuideRow> TutorialGuides => tutorialGuides != null ? tutorialGuides.Rows : System.Array.Empty<TutorialGuideRow>();
+
         /// <summary>그 안내의 단계 (R7, brief = 해 본 뒤 짧은 단계 — 없으면 처음 단계). 표가 없으면 빈 목록.</summary>
         public IReadOnlyList<TutorialStepRow> TutorialSteps(string guide, bool brief)
         {
@@ -80,6 +84,7 @@ namespace APC.Data
                 : carry == null ? nameof(carry)
                 : logistics == null ? nameof(logistics)
                 : tutorialSteps == null ? nameof(tutorialSteps)
+                : tutorialGuides == null ? nameof(tutorialGuides)
                 : companies.Count == 0 || companies.Contains(null) ? nameof(companies)
                 : null;
             return error == null;

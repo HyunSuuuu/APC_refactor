@@ -1,5 +1,16 @@
 namespace APC.Data
 {
+    /// <summary>열림 안내 조건 글자 `종류:인자:인자` 읽기 (표 검사 · 실행 공용).</summary>
+    public static class TutorialConditions
+    {
+        public static bool TryParse(string token, out TutorialCondition kind, out string[] args)
+        {
+            var parts = (token ?? "").Trim().Split(':');
+            args = parts.Length > 1 ? parts[1..] : System.Array.Empty<string>();
+            return System.Enum.TryParse(parts[0], true, out kind) && System.Enum.IsDefined(typeof(TutorialCondition), kind);
+        }
+    }
+
     // 튜토리얼 · 열림 안내 표(`TutorialStep.csv` · `TutorialGuide.csv`, R7)의 종류. 코드는 종류만 알고, 단계 순서 · 글 · 묶음은 표가 정한다.
     // 이름을 바꾸면 CSV 칸도 같이 고친다 (가져올 때 모르는 이름 = 오류).
 
@@ -68,6 +79,51 @@ namespace APC.Data
         LoadStage,         // 상차 트럭 단계 ≥ N (인자 = N)
         ForkliftKey,
         RestSeatUpgraded,
+    }
+
+    /// <summary>열림 안내의 열림 · 가짐 조건 (`TutorialGuide.csv`, `종류:인자`). 인자가 필요한 것은 주석에.</summary>
+    public enum TutorialCondition
+    {
+        ExpandReady,       // 넓히기 조건(번 돈)이 됨
+        PadPaid,           // 저금통에 넣기 시작함
+        StageAtLeast,      // 장 ≥ N
+        StageSeen,         // 지금 장 ≤ 열림 안내를 시작할 때의 장
+        StartStageAtLeast, // 열림 안내를 시작할 때의 장 ≥ N
+        Expanded,          // E11@N을 끝냈거나 시작할 때 장 ≥ N
+        LevelAtLeast,      // 레벨 ≥ N
+        LevelSeen,         // 지금 레벨 ≤ 열림 안내를 시작할 때의 레벨
+        Done,              // 그 안내 키를 끝냄 (인자 = 키)
+        CashAtLeast,       // 돈 ≥ N
+        CashShelfUpgrade,
+        CashBossUpgrade,
+        CashHire,          // 돈 ≥ 고용금 (인자 = 능력치 합)
+        CashRestUpgrade,
+        CashRegion,        // 돈 ≥ 그 지역 상차 + 선반 값
+        CashTruckStep,     // 돈 ≥ 트럭 k단계 값 (인자 = k, 0부터)
+        CashDecor,         // 돈 ≥ 지금 레벨 가장 싼 꾸미기
+        CanGet,            // 보관함에 있거나 살 돈 (인자 = 오브젝트)
+        ObjectLevel,       // 레벨 ≥ 그 오브젝트 열림 레벨 (인자 = 오브젝트)
+        Placed,            // 놓인 수 ≥ n (인자 = 오브젝트[:n])
+        RegionLevel,       // 레벨 ≥ 지역 열림 레벨
+        LoadLevel,         // 레벨 ≥ 지역 색 상차 열림 레벨
+        RegionLoadLevel,   // 레벨 ≥ 둘 중 큰 것
+        RegionReady,       // 지역 색 상차 + 선반이 있음
+        BeltLevel,
+        TruckStepLevel,    // 레벨 ≥ 트럭 k단계 열림 레벨 (인자 = k)
+        HasShelf,
+        ShelfUpgraded,
+        BossUpgraded,
+        HasWorker,
+        HasRestSeat,
+        RestSeatUpgraded,
+        RestTrashFull,
+        HasBelt,
+        HasLoadTruck,
+        LoadStageIs,       // 상차 트럭 단계 = N
+        LoadStageAtLeast,  // 상차 트럭 단계 ≥ N
+        DecorPlaced,
+        HasForklift,
+        HasGains,          // 이 레벨에 늘어난 것이 있음 (E22)
     }
 
     /// <summary>열림 안내의 저장 키 (다시 열리는 안내).</summary>

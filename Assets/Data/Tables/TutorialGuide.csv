@@ -1,0 +1,24 @@
+﻿key,guide,keyBy,region,opened,owned,#memo
+string,string,TutorialKey,int,string[],string[],string
+#저장 키 (keyBy = Fixed면 그대로),단계 묶음 (TutorialStep.csv guide),다시 열리는 안내의 저장 키 (Fixed · PadStage · Stage · Level),지역 번호 (글 {region} · @load · @shelf · Region 조건),"열림 조건 — 모두 참이면 (TutorialCondition:인자, 빈칸 = 늘 열림)",가짐 조건 — 하나라도 참이면 해 본 것으로 건너뜀 (옛 세이브),메모
+E10,E10,PadStage,,ExpandReady,PadPaid,"저금통 — 넓히기 조건(번 돈)이 된 순간, 장마다 (2번째부터 짧게). 목록 순서 = 같이 열릴 때 순서"
+E11,E11,Stage,,StageAtLeast:2,StageSeen,넓히기 — 장이 오른 직후. 1장에서 열리면 키 E11로 끝나 2장이 짧게 나옴
+E08,E08,Fixed,,RestTrashFull,,쓰레기 — 소파 앞 쓰레기가 처음 가득 찼을 때 (M53-6)
+E02,E02,Fixed,,,,"사무실 — 처음부터 있음, 컴퓨터 안내만 (M52)"
+E03,E03,Fixed,,HasShelf|CashShelfUpgrade,ShelfUpgraded,선반 강화
+E04,E04,Fixed,,CashBossUpgrade,BossUpgraded,사장 강화 — 적재량 · 속도 1단계 중 싼 값
+E05,E05,Fixed,,CashHire:12,HasWorker,고용 — 고용금 = 능력치 합 평균 12 기준 (레벨디자인)
+E06,E06,Fixed,,HasWorker|CanGet:Sofa,Placed:Sofa,휴게 · 스트레스 — 시작 세트에 소파 1 무료 (M56-11)
+E07,E07,Fixed,,HasRestSeat|CashRestUpgrade,RestSeatUpgraded,휴게 물건 강화
+E12,E12,Fixed,,LevelAtLeast:2|Expanded:2,StartStageAtLeast:2,옮기기 (Lv.2) — Expanded:2 = E11@2를 끝냈거나 이번 실행 전에 2장
+E13,E13,Fixed,1,RegionLevel|Done:E12,RegionReady,새 지역 초록
+E14,E14,Fixed,,Done:E13|ObjectLevel:SortStation|CanGet:SortStation,Placed:SortStation,분류 작업대 (M54-1)
+E15,E15,Fixed,1,Placed:SortStation|LoadLevel|CashRegion,RegionReady,초록 상차 · 선반 — 끝나야 초록 상자가 섞여 온다
+E16,E16,Fixed,,Placed:SortStation|BeltLevel|CashAtLeast:200,HasBelt,벨트 — ₩200 = 벨트 몇 m 값쯤 (₩15/m) `임시`
+E17,E17,Fixed,,HasLoadTruck|LoadStageIs:1|TruckStepLevel:1|CashTruckStep:1,LoadStageAtLeast:2,상차 트럭 강화 2단계 — 3 · 4단계는 E22 알림
+E18,E18,Fixed,,LevelAtLeast:2|Done:E12|Done:E13|Done:E14|Done:E15|Done:E16|Done:E17|CashDecor,DecorPlaced,꾸미기 — Lv.2 안내가 다 끝난 뒤
+E19@2,E19,Fixed,2,RegionLoadLevel|CashRegion,RegionReady,새 지역 파랑
+E19@3,E19,Fixed,3,RegionLoadLevel|CashRegion,RegionReady,새 지역 보라
+E20,E20,Fixed,,ObjectLevel:Unload|CanGet:Unload,Placed:Unload:2,하차 하나 더 (M53-10)
+E21,E21,Fixed,,ObjectLevel:Forklift|CanGet:Forklift,HasForklift,지게차 (M53-4)
+E22,E22,Level,,LevelAtLeast:2|HasGains,LevelSeen,늘어난 것 알림 — 맨 끝 = 그 레벨 안내가 다 끝난 뒤
