@@ -17,13 +17,14 @@ namespace APC.Logistics
 
     /// <summary>
     /// 벨트 End (GDD 7.10). `Wants` = 이 화물을 보내도 되는가 (종류 + 이미 벨트로 오는 수를 뺀 자리, Start가 꺼내기 전에 묻는다),
-    /// `CanTakeFromBelt` = 맨 앞 화물을 지금 받을 자리가 있는가, `ReceiveFromBelt` = 받기.
+    /// `CanTakeFromBelt` = 벨트 from 맨 앞 화물을 지금 받을 자리가 있는가, `ReceiveFromBelt` = 받기.
+    /// R9-1: 벨트 위 상자는 데이터 — GameObject가 필요한 쪽(더미로 날아감)은 `from.Spawn`으로 만든다.
     /// </summary>
     public interface IBeltEnd
     {
         bool Wants(in CargoInfo cargo);
-        bool CanTakeFromBelt(Cargo cargo);
-        void ReceiveFromBelt(Cargo cargo);
+        bool CanTakeFromBelt(ConveyorBelt from, in CargoInfo cargo);
+        void ReceiveFromBelt(ConveyorBelt from, in CargoInfo cargo);
 
         /// <summary>더 보낼 자리가 있는가 — 없고 벨트가 비었으면 벨트가 선 것으로 보인다 (GDD 7.10).</summary>
         bool HasBeltSpace { get; }
@@ -33,22 +34,34 @@ namespace APC.Logistics
     /// 컨베이어 벨트 1개 (GDD 7.10, M18-1). 꺾임 점을 잇는 경로를 따라 화물을 `beltCellSize` 간격 · 초당 `beltCellsPerSecond`칸으로 옮긴다.
     /// Start는 첫 칸이 비면 하나 올리고, End가 못 받으면 맨 앞부터 줄지어 멈췄다가 자리가 나면 다시 간다.
     /// 벨트 위 화물은 아무 스택 · 더미에도 없으므로 누구도 집지 못한다. 벨트는 벽처럼 막는다 — 사람 · 알바가 못 지나감 (M20-4).
+    /// R9-1: 벨트 위 상자는 데이터(`CargoInfo` + 거리)이고 `CargoRenderer`가 그린다. GameObject는 Start에서 첫 칸으로 뛰어오르는 동안만.
     /// </summary>
-    public sealed class ConveyorBelt : MonoBehaviour
+    public sealed class ConveyorBelt : MonoBehaviour, ICargoDrawn
     {
         APC.Core.Registration<ConveyorBelt> registration; // 켜진 동안 Registry<ConveyorBelt>에 (R3-1, 옛 정적 목록)
         [Inject] void BindRegistry(APC.Core.Registry<ConveyorBelt> registry) => registration.Bind(registry, this);
         [Inject] APC.Data.GameDatabase database; // R2-5
+        [Inject] CargoPool cargoPool; // R9-1: 끝에서 GameObject로 만들 때 · 그림 목록
 
 
         readonly List<Vector3> points = new();
-        readonly List<Cargo> cargos = new();   // 0 = End에 가장 가까운 것
-        readonly List<float> distances = new(); // 경로 위 거리 (0 = Start)
+        struct Slot
+        {
+            public CargoInfo Info;
+            public Cargo Body;      // Start → 첫 칸 점프 중 (그동안 그리지 않음)
+            public float LandTime;  // 점프가 끝나는 Time.time — 그 전엔 첫 칸에서 기다림
+            public float Distance;  // 경로 위 거리 (0 = Start)
+        }
+
+        readonly List<Slot> slots = new(); // 0 = End에 가장 가까운 것
+        int version;
+        bool tracked;
         IBeltStart start;
         IBeltEnd end;
         float length;
 
-        public IReadOnlyList<Cargo> Cargos => cargos;
+        /// <summary>벨트 위 상자 수 (뛰어오르는 중 포함).</summary>
+        public int CargoCount => slots.Count;
         public IReadOnlyList<Vector3> Points => points;
 
         /// <summary>설치비 (철거 환불 기준: 설치 상태 철거 50%, 모듈 재배치 철거 100%, GDD 7.10).</summary>
@@ -88,24 +101,24 @@ namespace APC.Logistics
             var n = 0;
             foreach (var belt in all ?? None)
             {
-                foreach (var cargo in belt.cargos)
+                foreach (var slot in belt.slots)
                 {
-                    if (cargo.Item == item && cargo.Origin == origin) n++;
+                    if (ReferenceEquals(slot.Info.Item, item) && slot.Info.Origin == origin) n++;
                 }
             }
             return n;
         }
 
         /// <summary>벨트 위 화물 중 조건에 맞는 수 (End가 맞는 벨트만). '찼다' 계산에 손에 든 수처럼 더한다 (GDD 7.10).</summary>
-        public static int CountOnBelts(Core.Registry<ConveyorBelt> all, System.Func<ConveyorBelt, bool> beltMatch, System.Func<Cargo, bool> cargoMatch)
+        public static int CountOnBelts(Core.Registry<ConveyorBelt> all, System.Func<ConveyorBelt, bool> beltMatch, System.Func<CargoInfo, bool> cargoMatch)
         {
             var n = 0;
             foreach (var belt in all ?? None)
             {
                 if (!beltMatch(belt)) continue;
-                foreach (var cargo in belt.cargos)
+                foreach (var slot in belt.slots)
                 {
-                    if (cargoMatch(cargo)) n++;
+                    if (cargoMatch(slot.Info)) n++;
                 }
             }
             return n;
@@ -206,14 +219,15 @@ namespace APC.Logistics
         /// </summary>
         public void Dismantle()
         {
-            foreach (var cargo in cargos)
+            foreach (var slot in slots)
             {
+                var cargo = slot.Body != null ? slot.Body : Spawn(in slot.Info, slot.Distance);
                 cargo.transform.DOKill();
                 if ((start as Object) != null) start.ReturnFromBelt(cargo);
                 else cargo.Release();
             }
-            cargos.Clear();
-            distances.Clear();
+            slots.Clear();
+            Changed();
             if (start is BeltJunction from && from != null) from.Detach(this);
             if (end is BeltJunction to && to != null) to.Detach(this);
             gameObject.SetActive(false); // 바로 목록에서 빠지게 (Destroy는 프레임 끝)
@@ -361,12 +375,13 @@ namespace APC.Logistics
         /// <summary>위 상자 · 게이트 중 keep(거리)인 것을 target으로 (target 거리 = 거리 + shift). 이 벨트 순서(0 = End 쪽)대로 붙인다.</summary>
         void MoveContents(ConveyorBelt target, System.Func<float, bool> keep, float shift)
         {
-            for (var i = 0; i < cargos.Count; i++)
+            foreach (var slot in slots)
             {
-                if (!keep(distances[i])) continue;
-                cargos[i].transform.SetParent(target.transform, true);
-                target.cargos.Add(cargos[i]);
-                target.distances.Add(distances[i] + shift);
+                if (!keep(slot.Distance)) continue;
+                var moved = slot;
+                moved.Distance += shift;
+                if (moved.Body != null) moved.Body.transform.SetParent(target.transform, true);
+                target.Append(moved);
             }
             foreach (var gate in gates)
             {
@@ -377,8 +392,8 @@ namespace APC.Logistics
         /// <summary>내용을 옮긴 뒤 이 벨트만 없앤다 (상자는 되돌리지 않음 — 이미 옮김).</summary>
         void Retire()
         {
-            cargos.Clear();
-            distances.Clear();
+            slots.Clear();
+            Changed();
             foreach (var gate in new List<BeltGate>(gates))
             {
                 if (gate != null) Destroy(gate.gameObject);
@@ -440,27 +455,40 @@ namespace APC.Logistics
             var spacing = config.BeltCellSize;
             var speed = spacing * config.BeltCellsPerSecond;
 
-            if (cargos.Count > 0 && distances[0] >= length && end.CanTakeFromBelt(cargos[0]))
+            // shortcut: 뛰어오르는 중인 맨 앞(길이 0에 가까운 벨트)은 넘기지 않음 — 벨트는 1m 넘게만 놓임
+            if (HasArrived && slots[0].Body == null && end.CanTakeFromBelt(this, slots[0].Info))
             {
-                end.ReceiveFromBelt(cargos[0]);
-                cargos.RemoveAt(0);
-                distances.RemoveAt(0);
+                var front = slots[0].Info;
+                end.ReceiveFromBelt(this, in front);
+                slots.RemoveAt(0);
+                Changed();
             }
-            if (Arrived == null && (cargos.Count > 0 || end.HasBeltSpace)) FlowArrows(speed * dt); // 맨 앞 상자가 막혔거나, 빈 채로 끝이 가득 차 더 못 보내면 벨트도 선 것으로 보이게
+            if (!HasArrived && (slots.Count > 0 || end.HasBeltSpace)) FlowArrows(speed * dt); // 맨 앞 상자가 막혔거나, 빈 채로 끝이 가득 차 더 못 보내면 벨트도 선 것으로 보이게
 
             // 앞 화물과 한 칸 간격을 두고 따라감 (End가 막히면 줄지어 멈춤)
             var limit = length;
-            for (var i = 0; i < cargos.Count; i++)
+            var now = Time.time;
+            for (var i = 0; i < slots.Count; i++)
             {
-                if (Time.time < cargos[i].BeltLandTime) // 올라가는 점프 중: 첫 칸을 차지한 채 기다림
+                var slot = slots[i];
+                if (now < slot.LandTime) // 올라가는 점프 중: 첫 칸을 차지한 채 기다림
                 {
-                    limit = distances[i] - spacing;
+                    limit = slot.Distance - spacing;
                     continue;
                 }
-                var d = Mathf.Max(distances[i], Mathf.Min(distances[i] + speed * dt, limit));
-                distances[i] = d;
-                Place(cargos[i], d);
+                var d = Mathf.Max(slot.Distance, Mathf.Min(slot.Distance + speed * dt, limit));
                 limit = d - spacing;
+                if (slot.Body == null && d == slot.Distance) continue;
+                if (slot.Body != null) // 첫 칸에 내려앉음 → 데이터로 (그사이 바뀐 값은 GameObject 쪽)
+                {
+                    slot.Info = slot.Body.Info;
+                    slot.Body.transform.DOKill();
+                    slot.Body.Release();
+                    slot.Body = null;
+                }
+                slot.Distance = d;
+                slots[i] = slot;
+                version++;
             }
 
             if (fedFrame != Time.frameCount)
@@ -471,19 +499,55 @@ namespace APC.Logistics
         }
 
         /// <summary>첫 칸이 비었다 (Start가 하나 올리거나 지점이 넘길 수 있음).</summary>
-        internal bool ReadyToFeed => cargos.Count == 0 || distances[^1] >= database.Logistics.BeltCellSize;
+        internal bool ReadyToFeed => slots.Count == 0 || slots[^1].Distance >= database.Logistics.BeltCellSize;
 
-        /// <summary>End에 닿아 기다리는 맨 앞 상자 (없으면 null) — 합류 지점이 차례를 정할 때 (M40).</summary>
-        internal Cargo Arrived => cargos.Count > 0 && distances[0] >= length ? cargos[0] : null;
+        /// <summary>맨 앞 상자가 End에 닿아 기다린다 — 합류 지점이 차례를 정할 때 (M40).</summary>
+        internal bool HasArrived => slots.Count > 0 && slots[0].Distance >= length;
 
         /// <summary>지점에서 넘겨받은 상자를 첫 칸(거리 0)에 바로 놓는다 — 지점 = 이 구간의 시작점이라 위치가 이어진다 (M40).</summary>
-        internal void PushFromStart(Cargo cargo)
+        internal void PushFromStart(in CargoInfo cargo) => Append(new Slot { Info = cargo });
+
+        /// <summary>벨트 위 거리 distance 자리에 그 상자를 GameObject로 만든다 (End의 더미로 날아갈 때 · 철거로 되돌릴 때).</summary>
+        internal Cargo Spawn(in CargoInfo info, float distance)
         {
-            cargo.transform.DOKill();
-            cargo.transform.SetParent(transform, true);
-            cargos.Add(cargo);
-            distances.Add(0f);
-            Place(cargo, 0f);
+            Pose(distance, out var position, out var rotation);
+            var cargo = cargoPool.Spawn(info.Item, info.State, null, position);
+            cargo.transform.rotation = rotation;
+            cargo.Become(in info);
+            return cargo;
+        }
+
+        void Append(Slot slot)
+        {
+            if (!tracked && cargoPool != null) // 처음 상자가 올라올 때 그림 목록에 (CargoRenderer)
+            {
+                cargoPool.Drawn.Add(this);
+                tracked = true;
+            }
+            slots.Add(slot);
+            Changed();
+        }
+
+        void Changed() => version++;
+
+        // ── 그림 (CargoRenderer) ─────────────────────────────
+        Transform ICargoDrawn.Root => transform;
+        bool ICargoDrawn.Visible => slots.Count > 0;
+        bool ICargoDrawn.Forgotten => destroyed;
+        int ICargoDrawn.Version => version;
+        bool ICargoDrawn.Animating => false;
+        bool ICargoDrawn.Cut => false;
+        CargoRenderer.PileCache ICargoDrawn.RenderCache { get; set; }
+        bool destroyed;
+
+        void ICargoDrawn.ForEachDrawn<T>(ref T visitor)
+        {
+            foreach (var slot in slots)
+            {
+                if (slot.Body != null) continue;
+                Pose(slot.Distance, out var position, out var rotation);
+                visitor.VisitWorld(in slot.Info, position, rotation);
+            }
         }
 
         /// <summary>한 프레임에 한 번: 첫 칸이 빈 벨트마다 Start에서 하나 올린다. 오래 못 받은 벨트부터 → 같은 Start의 벨트끼리 번갈아.</summary>
@@ -504,21 +568,13 @@ namespace APC.Logistics
                 belt.lastFeed = Time.time;
                 cargo.transform.DOKill();
                 cargo.transform.SetParent(belt.transform, true);
-                belt.cargos.Add(cargo);
-                belt.distances.Add(0f);
-                // 꺼낸 자리 → 벨트 첫 점: 플레이어가 집을 때와 같은 포물선 (GDD 7.10)
+                // 꺼낸 자리 → 벨트 첫 점: 플레이어가 집을 때와 같은 포물선 (GDD 7.10). 내려앉으면 데이터로
                 var carry = database.Carry;
+                belt.Append(new Slot { Info = cargo.Info, Body = cargo, LandTime = Time.time + carry.FlyDuration });
                 belt.Pose(0f, out var position, out var rotation);
                 cargo.transform.DOJump(position, carry.JumpPower, 1, carry.FlyDuration);
-                cargo.BeltLandTime = Time.time + carry.FlyDuration;
                 cargo.transform.DORotateQuaternion(rotation, carry.FlyDuration);
             }
-        }
-
-        void Place(Cargo cargo, float distance)
-        {
-            Pose(distance, out var position, out var rotation);
-            cargo.transform.SetPositionAndRotation(position, rotation);
         }
 
         /// <summary>경로 위 거리 → 바닥 위치 · 진행 방향 (스캔 구역 놓기).</summary>
@@ -741,6 +797,7 @@ namespace APC.Logistics
 
         void OnDestroy()
         {
+            destroyed = true;
             Destroy(arrowMaterial);
             Destroy(arrowMesh);
         }

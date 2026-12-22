@@ -214,7 +214,7 @@ namespace APC.Logistics
                 var belts = conveyorBelts;
                 for (var i = 0; i < belts.Count; i++) // 벨트 · 지점이 매 프레임 묻는다 — 람다 · foreach 박싱 없이
                 {
-                    if (ReferenceEquals(belts[i].End, this)) room -= belts[i].Cargos.Count;
+                    if (ReferenceEquals(belts[i].End, this)) room -= belts[i].CargoCount;
                 }
                 return room;
             }
@@ -222,7 +222,7 @@ namespace APC.Logistics
 
         public bool HasBeltSpace => BeltRoom > 0;
 
-        public bool CanTakeFromBelt(Cargo cargo) => CanAccept(cargo.Info);
+        public bool CanTakeFromBelt(ConveyorBelt from, in CargoInfo cargo) => CanAccept(in cargo);
 
         /// <summary>
         /// 벨트 Start (GDD 7.10): 사람이 집는 것과 같은 조건(FindForShelves)인 화물 중 End가 원하는 것을 최근 것부터.
@@ -243,7 +243,8 @@ namespace APC.Logistics
             return null;
         }
 
-        public void ReceiveFromBelt(Cargo cargo) => Store(cargo);
+        /// <summary>벨트 끝 자리에서 GameObject로 만들어 더미로 날린다 (R9-1).</summary>
+        public void ReceiveFromBelt(ConveyorBelt from, in CargoInfo cargo) => Store(from.Spawn(in cargo, from.Length));
 
         /// <summary>벨트 철거 · 회차: 이 더미 출처로 되돌려 쌓는다 (넘침 허용). 하차 칸 공간은 트럭 화물로.</summary>
         public void ReturnFromBelt(Cargo cargo)

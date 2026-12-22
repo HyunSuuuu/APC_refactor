@@ -1237,8 +1237,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 [Logistics/CargoPile.cs](../Scripts/Logistics/CargoPile.cs)
 
 - **역할**: 시설에 쌓인 화물 목록 + 배치 연출 (MonoBehaviour 아님). `SharedStorage`와 `Shelf`가 쓴다.
-- **R9-1 (2026-12-22) 데이터 더미**: 칸마다 `Entry`(`CargoInfo` + 날아오는 중이면 `Body` = `Cargo` + 재배치 · 펀치 · 흔들림 오프셋). 착지하면(`Land`) 값을 복사하고 `Cargo`는 풀에 반납, 그 뒤로는 `CargoRenderer`가 그림. `RemoveAt`은 데이터 칸이면 풀에서 `Cargo`를 꺼내 `Become` 후 돌려줌, `Detach` = 분류대에 올린 상자(Body로 남김). 인덱서 `pile[i]`은 `ref readonly CargoInfo`. 그 밖에 `SetInfo` · `Punch(i)` · `SetOffset(i)`(넘침 흔들림) · `SlotHeight` · `DropFrom` · `Relayout` · `Shown`(오너 OnEnable/OnDisable) · `Forget()`(OnDestroy). 처음 `Add` 때 `CargoPool.Piles`에 등록. 옛 `Items`(List<Cargo>)는 삭제.
-- **경계** (R9-1): `Cargo` GameObject = 날아오는 중 · 손에 든 · 분류대 위 · 벨트 · 분기(벨트는 2부에서 바꿀 예정). 더미에 앉은 상자 = 데이터.
+- **R9-1 (2026-12-22) 데이터 더미**: 칸마다 `Entry`(`CargoInfo` + 날아오는 중이면 `Body` = `Cargo` + 재배치 · 펀치 · 흔들림 오프셋). 착지하면(`Land`) 값을 복사하고 `Cargo`는 풀에 반납, 그 뒤로는 `CargoRenderer`가 그림. `RemoveAt`은 데이터 칸이면 풀에서 `Cargo`를 꺼내 `Become` 후 돌려줌, `Detach` = 분류대에 올린 상자(Body로 남김). 인덱서 `pile[i]`은 `ref readonly CargoInfo`. 그 밖에 `SetInfo` · `Punch(i)` · `SetOffset(i)`(넘침 흔들림) · `SlotHeight` · `DropFrom` · `Relayout` · `Shown`(오너 OnEnable/OnDisable) · `Forget()`(OnDestroy). 처음 `Add` 때 `CargoPool.Drawn`에 등록. 옛 `Items`(List<Cargo>)는 삭제.
+- **경계** (R9-1): `Cargo` GameObject = 날아오는 중 · 손에 든(`CarryStack`) · 분류대 위 · 벨트로 뛰어오르는 중 · 넘침으로 흩어지는 중. 더미에 앉은 상자 · 벨트 위 상자 = 데이터(`CargoPile` · `ConveyorBelt`), 그리기 = `CargoRenderer`.
 
 - **동작**: `Add`는 포물선으로 자기 칸에 착지, `RemoveAt`은 뒤 화물들을 앞 칸으로 당긴다. 칸 위치는 생성자에 넘긴 함수가 정한다. 튀는 높이 · 비행 시간 설정(`CarryConfig`)도 생성자의 함수로 쓸 때 읽는다(R2-5 — 일반 클래스라 주입을 못 받음, 옛 `GameManager.Instance`). `TruckPickupZone`(황금 상자)도 쓴다.
 - **VisibleMax** (2026-12-13): 0보다 크면 그 순번부터 모델(`Cargo.Visual`)을 숨긴다 — 날아와 앉을 때 숨기고, 앞이 빠져 당겨지면 다시 켬. 빼낸 상자 · 풀로 돌아간 상자는 켬. 개수 · 집기는 그대로. 분류 테이블(`SharedStorage` Scan)이 `LogisticsConfig.ScanTableVisibleMax`(30)로 켠다 — 테이블 오른쪽 빈 판(`Pile` (0.49, 0.73, −0.03))에 1 × 1 한 줄 탑. R9-1부터 진열대 숨은 칸(옛 `Shelf.Packed`)도 이걸로.
@@ -1258,9 +1258,9 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 [Logistics/CargoRenderer.cs](../Scripts/Logistics/CargoRenderer.cs) — R9-2 (2026-12-22)
 
-- **역할**: 더미에 앉은 상자를 `Graphics.RenderMeshInstanced`로 그림. VContainer 엔트리 포인트(`ILateTickable`, `GameLifetimeScope`).
+- **역할**: 더미에 앉은 상자 · 벨트 위 상자를 `Graphics.RenderMeshInstanced`로 그림. 그릴 묶음 = `ICargoDrawn`(`CargoPile` · `ConveyorBelt`, `CargoPool.Drawn`에 스스로 등록) — 더미는 `Visit`(로컬 위치 · 크기), 벨트는 `VisitWorld`(월드 위치 · 방향). VContainer 엔트리 포인트(`ILateTickable`, `GameLifetimeScope`).
 - **동작**: 생김새(Look) = (품목, 상태)마다 풀 `Cargo`를 한 번 꺼내 켜진 `MeshRenderer`의 메시 · 서브메시 · 머티리얼(`enableInstancing` 사본) · MPB · 로컬 행렬 · 그림자 · 레이어를 읽고 반납. 묶음 = (부분, 컷). 더미마다 묶음별 행렬 캐시(`PileCache`), `Version` 변경 · 애니메이션 중 · `Root.hasChanged`일 때만 다시 계산, 아무 것도 안 바뀌면 행렬 복사도 건너뜀. 1023개씩 끊어 그림. 컷(`CargoPile.Cut`) = `WallCutout.CutoutOf` 머티리얼 + `ShelfLayer`.
-- **연결**: `CargoPool.Piles`(더미 목록), `CargoPile.ForEachDrawn`(Body · 숨은 칸 제외).
+- **연결**: `CargoPool.Drawn`(묶음 목록), `ICargoDrawn.ForEachDrawn`(GameObject가 맡은 상자 · 숨은 칸 제외).
 - **주의**: 프레임 할당 0B. 상자 모델을 바꾸면 Play를 다시 시작해야 Look이 새로 읽힘(캐시).
 
 
@@ -1355,7 +1355,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
   - `ConveyorBelt`: `ScanZone`(벨트당 1개), 미분류 상자는 `ScanZone.Distance`에서 멈춤(뒤 상자 줄지어), `CargoAtScan`(지점에 멈춘 미분류) · `UnsortedBeforeScan`(오는 중 + 기다림) · `Length` · `PoseAt` · `DistanceAlong`. 스캔 구역 값은 저장 때 `Cost`에 더해 철거 · 재배치 환불에 같이 들어감.
 
-  - **M40-1 (2026-12-04) 벨트 망**: `ConveyorBelt` 1개 = **구간**. 양 끝이 `BeltJunction`일 수 있음(`CanConnect` = 하차 팔레트 · 지점 → 스캔 작업대(1줄) · 지점). `Create`가 지점에 `Attach`, `Dismantle`이 `Detach`. 지점용 `ReadyToFeed`(첫 칸 빔, internal) · `Arrived`(End에 닿은 맨 앞 상자) · `PushFromStart`(지점이 넘긴 상자를 거리 0에 바로 놓음 — 점프 없음).
+  - **M40-1 (2026-12-04) 벨트 망**: `ConveyorBelt` 1개 = **구간**. 양 끝이 `BeltJunction`일 수 있음(`CanConnect` = 하차 팔레트 · 지점 → 스캔 작업대(1줄) · 지점). `Create`가 지점에 `Attach`, `Dismantle`이 `Detach`. 지점용 `ReadyToFeed`(첫 칸 빔, internal) · `HasArrived`(맨 앞 상자가 End에 닿음, R9-1 옛 `Arrived`) · `PushFromStart(in CargoInfo)`(지점이 넘긴 상자를 거리 0에 바로 놓음 — 점프 없음).
+  - **R9-1 (2026-12-22) 데이터**: 위 상자 = `Slot`(`CargoInfo` · 거리 · 내려앉는 시각 · `Body`) 목록. GameObject는 Start → 첫 칸 점프 중만(내려앉으면 풀로), 그리기는 `CargoRenderer`(`ICargoDrawn`, 꺾인 곳 방향 그대로). 끝에서 더미로 날아갈 때 · 철거로 되돌릴 때 `Spawn(info, 거리)`로 GameObject를 만듦. `IBeltEnd.CanTakeFromBelt` · `ReceiveFromBelt`는 `(ConveyorBelt from, in CargoInfo)`, `CountOnBelts`의 조건은 `Func<CargoInfo, bool>`, 옛 `Cargos` → `CargoCount`, 옛 `Cargo.BeltLandTime` 삭제.
 
   - **M40-2 (2026-12-04) 설치 화면 합류 · 분리**: `ConveyorBelt.SplitAt(along, junction)` = 깔린 구간을 그 자리에서 Start → 지점 · 지점 → End 둘로 새로 만들고 위 상자(거리대로) · 게이트(다시 만듦) · `Cost`(길이 비율)를 나눈 뒤 옛 구간을 없앰. `BeltPlacer`: 벨트 모드에서 하차 팔레트 대신 깔린 벨트를 누르면 **분리 시작**(`startTap`), 하차 팔레트에서 그린 줄을 깔린 벨트 위로 가져가면 **합류 끝**(`endTap`). `TryTap` = 이미 있는 지점(섞임 · 3줄 검사) 또는 구간 위 1m 칸 가운데(꺾인 점 포함, 끝 · 게이트에서 1m — 꺾인 점은 2026-12-04 허용, `SplitAt`이 그 점을 자른 점으로), 못 붙으면 이유를 `Reason`으로 안내(바뀔 때만 고침). `NearTap` = 붙는 점에서 벨트 폭 안 표본은 `SegmentFree` 교차 검사 예외 — 나란히 가면 폭 밖에서 막혀 직각만 됨. 합류 끝은 `TryConnectTap`(두 꺾는 방법 중 막히지 않는 것). [저장] = `Cost`(길이 + 새 지점 × `beltJunctionCost`) 지불 → `MakeJunction`(새 지점이면 `BeltJunction.Create` + `SplitAt`) → 새 구간. 벨트 철거는 새 **[철거] 모드**(`removeModeButton`, 씬 `UI/RemoveMode`)로 옮김.
 
@@ -1381,7 +1382,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 [Logistics/BeltJunction.cs](../Scripts/Logistics/BeltJunction.cs)
 
-- **역할**: 컨베이어 합류 · 분리 지점 (M40, GDD 7.10a). 벨트 구간의 End이자 Start(`IBeltEnd` · `IBeltStart`). 들어온 상자를 멈추지 않고 나가는 구간 첫 칸에 바로 넘긴다(`ConveyorBelt.PushFromStart`).
+- **역할**: 컨베이어 합류 · 분리 지점 (M40, GDD 7.10a). 벨트 구간의 End이자 Start(`IBeltEnd` · `IBeltStart`). 들어온 상자를 멈추지 않고 나가는 구간 첫 칸에 바로 넘긴다(`ConveyorBelt.PushFromStart`). R9-1: 합류 차례는 상자가 아니라 줄로 판단(`IsTurnOf(from)`) — 상자는 데이터라 GameObject를 거치지 않음.
 - **동작**: `Create(point)` = 지점 오브젝트 + `beltJunction` 모델(`ContainerBelt_Middle`, M40-8 — 비면 옛 사각판). `Attach`가 첫 들어오는 줄 마지막 방향으로 지점을 돌림. `Inputs` · `Outputs`(최대 `MaxLines` 3), `IsMerge`(들어옴 2↑) · `IsSplit`(나감 2↑). `CanTakeFromBelt` = 넘길 줄(`PickOutput`)이 있고 합류 차례(`IsTurnOf` — 지점에 닿아 기다리는 줄 중 `lastServed`가 가장 오래된 줄의 맨 앞). `PickOutput` = 합류(나감 1)면 첫 칸이 빈 그 줄, 분리면 끝이 `Wants`하는 줄 중 빈자리(`RoomVia`) 가장 많은 줄(같으면 `nextOutput`부터 = 번갈아), 그 줄 첫 칸이 차 있으면 기다림(M40-4). `RoomVia` = 끝이 작업대면 `SharedStorage.BeltRoom`, 지점이면 `RoomExcept`(그 지점 나가는 줄 빈자리 합 − 다른 들어오는 줄 위 상자) − 구간 위 상자. `Wants` = 지점 뒤 빈자리 합 − 들어오는 줄 위 상자 모두(`RoomExcept(null)`) > 0 이고 나가는 줄 끝 중 하나라도 원함 — 하차 팔레트가 지점 쪽 벨트에 넘치게 올리지 않음(M40-5). `TakeForBelt` = null(지점은 직접 넘김), `ReturnFromBelt` = 들어오는 줄의 Start로 거슬러 되돌림(없으면 없앰).
 - **연결**: 설치 화면(`BeltPlacer.MakeJunction`)이 [저장] 때 만든다 (M40-2).
 - **철거 (M40-6)**: `ConveyorBelt.CollectRemoval` · `Remove`가 줄 0개 지점은 없애고 들어옴 1 · 나감 1 지점은 `ConveyorBelt.JoinAt`으로 한 벨트로. `ReturnFromBelt` = `Cargo.Home`(처음 하차 팔레트) 먼저, 없으면 들어오는 줄 Start, 그것도 없으면 없앰.

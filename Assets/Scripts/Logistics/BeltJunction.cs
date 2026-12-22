@@ -92,36 +92,33 @@ namespace APC.Logistics
         }
 
         /// <summary>맨 앞 상자를 지금 넘길 수 있는가: 넘길 줄이 있고, 합류면 이 상자의 줄 차례.</summary>
-        public bool CanTakeFromBelt(Cargo cargo) => PickOutput(cargo) != null && IsTurnOf(cargo);
+        public bool CanTakeFromBelt(ConveyorBelt from, in CargoInfo cargo) => PickOutput(in cargo) != null && IsTurnOf(from);
 
         public bool HasBeltSpace => RoomExcept(null) > 0;
 
-        public void ReceiveFromBelt(Cargo cargo)
+        public void ReceiveFromBelt(ConveyorBelt from, in CargoInfo cargo)
         {
-            var output = PickOutput(cargo);
+            var output = PickOutput(in cargo);
             if (output == null) return;
-            foreach (var input in inputs)
-            {
-                if (input != null && input.Arrived == cargo) lastServed[input] = Time.time;
-            }
-            output.PushFromStart(cargo);
+            if (inputs.Contains(from)) lastServed[from] = Time.time;
+            output.PushFromStart(in cargo);
             nextOutput = (outputs.IndexOf(output) + 1) % Mathf.Max(1, outputs.Count);
         }
 
-        /// <summary>합류 차례: 지점에 닿아 기다리는 줄 중 가장 오래 못 받은 줄의 맨 앞 상자인가 (사용자: 번갈아 하나씩).</summary>
-        bool IsTurnOf(Cargo cargo)
+        /// <summary>합류 차례: 지점에 닿아 기다리는 줄 중 가장 오래 못 받은 줄이 from인가 (사용자: 번갈아 하나씩).</summary>
+        bool IsTurnOf(ConveyorBelt from)
         {
             ConveyorBelt turn = null;
             var oldest = float.MaxValue;
             foreach (var input in inputs)
             {
-                if (input == null || input.Arrived == null) continue;
+                if (input == null || !input.HasArrived) continue;
                 var served = lastServed.TryGetValue(input, out var t) ? t : float.MinValue;
                 if (served >= oldest) continue;
                 oldest = served;
                 turn = input;
             }
-            return turn != null && turn.Arrived == cargo;
+            return turn != null && turn == from;
         }
 
         /// <summary>
@@ -129,7 +126,7 @@ namespace APC.Logistics
         /// 분리 (M40-4, GDD 7.10a 사용자): 그 끝이 원하는 줄 중 **빈자리(`RoomVia`) 가장 많은 쪽**, 같으면 `nextOutput`부터(번갈아).
         /// 고른 줄의 첫 칸이 차 있으면 다른 줄로 돌리지 않고 기다린다 — 모두 가득이면 null(지점 앞에서 멈춤).
         /// </summary>
-        ConveyorBelt PickOutput(Cargo cargo)
+        ConveyorBelt PickOutput(in CargoInfo cargo)
         {
             var count = outputs.Count;
             if (count == 1)
@@ -142,7 +139,7 @@ namespace APC.Logistics
             for (var k = 0; k < count; k++)
             {
                 var output = outputs[(nextOutput + k) % count];
-                if (output == null || (output.End as Object) == null || !output.End.Wants(cargo.Info)) continue;
+                if (output == null || (output.End as Object) == null || !output.End.Wants(in cargo)) continue;
                 var room = RoomVia(output);
                 if (room <= bestRoom) continue; // 같으면 먼저 본(번갈아 차례) 줄
                 bestRoom = room;
@@ -155,7 +152,7 @@ namespace APC.Logistics
         static int RoomVia(ConveyorBelt belt)
         {
             if (belt.End is SharedStorage storage) return storage.BeltRoom;
-            if (belt.End is BeltJunction junction && junction != null) return junction.RoomExcept(belt) - belt.Cargos.Count;
+            if (belt.End is BeltJunction junction && junction != null) return junction.RoomExcept(belt) - belt.CargoCount;
             return 0;
         }
 
@@ -172,7 +169,7 @@ namespace APC.Logistics
             }
             foreach (var input in inputs)
             {
-                if (input != null && input != from) room -= input.Cargos.Count;
+                if (input != null && input != from) room -= input.CargoCount;
             }
             return room;
         }

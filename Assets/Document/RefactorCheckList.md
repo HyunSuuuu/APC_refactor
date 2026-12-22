@@ -7,10 +7,10 @@
 ## 인수인계
 
 ### 0. 현재 위치 (작업마다 고침)
-- **끝난 마일스톤**: R1 · R2 · R3 · R4 · R5 · R6(항목 4/4 — 완료 확인 '600줄 넘는 클래스 없음'은 6개 남아 미룸) · R7(항목 3/3 — 완료 확인 G1은 사람 손 아직) · R8. R0은 3/4(G1 · G3 사람 손 · G7 나중)
-- **진행 중**: R9-1 · R9-2 — 더미(진열대 · 보관소 · 금 상자) 데이터화 + 인스턴싱 끝, 벨트 · 분기 위 상자는 아직 GameObject
-- **다음**: R9-1 2부 — 벨트 · 분기 상자 데이터화(그리면 R9-1 · R9-2 체크). 사람 손 남음: R7 G1. R6 완료 확인용 600줄 넘는 6개 나누기는 따로
-- **마지막 커밋**: R9-1 · 2 1부 (아래 (35) 줄) · 원격 `origin/main`은 R8-3 `6b76683c`까지 push
+- **끝난 마일스톤**: R1 · R2 · R3 · R4 · R5 · R6(항목 4/4 — 완료 확인 '600줄 넘는 클래스 없음'은 6개 남아 미룸) · R7(항목 3/3 — 완료 확인 G1은 사람 손 아직) · R8. R0은 3/4(G1 · G3 사람 손 · G7 나중). R9는 2/5
+- **진행 중**: 없음 — R9-1 · R9-2 끝
+- **다음**: R9-3 벨트 이동 Job — 필요한지 먼저 판단(벨트 상자는 이미 데이터, 상자 2만 개에서 CargoRenderer 1.34ms), 그다음 R9-4 틱 매니저. 사람 손 남음: R7 G1. R6 완료 확인용 600줄 넘는 6개 나누기는 따로
+- **마지막 커밋**: R9-1 · 2 2부 (아래 (36) 줄) · 원격 `origin/main`은 R8-3 `6b76683c`까지 push
 - 전체 이력은 아래 1절(오래된 것부터)
 
 ### 1. 지금 상태
@@ -36,6 +36,7 @@
 - **2026-12-22 (33)**: **R8-1 · R8-2 끝 · R8 2/3** — 세이브 버전 1 + 변환 사슬 `SaveMigrations`(Data, `ISaveMigration`), 앱보다 새 세이브는 읽지 않고 저장도 막음 + 알림(아래 메모). 두 항목은 한 코드라 한 커밋. Newtonsoft를 manifest에 직접(옛: MCP 패키지 통해서만 — R13에서 MCP를 빼면 깨질 뻔). 다음 = R8-3
 - **2026-12-22 (34)**: **R8-3 끝 · R8 3/3 · R8 완료 확인 통과** — 픽스처 테스트 `SaveMigrationTests` 8개(EditMode 16/16). 테스트가 버그를 잡음: 개발 버전 4 ~ 10이 '미래 버전'으로 분류돼 저장이 영영 막힐 뻔 → `DevFirst` = 4 ~ 10은 TooOld(옛처럼 새로 시작). G5 같음(아래 메모). 다음 = R9
 - **2026-12-22 (35)**: **R9-1 · R9-2 1부** — 더미 위 상자 = `CargoInfo` struct, 그리기 = `CargoRenderer`(아래 R9-1 메모). 같은 세션 A/B(측정 메뉴 `APC/측정/상자 부하 (R9)`, 상자 약 2만 1천 개): 25.90 → 22.90ms, Cargo GameObject 9,406 → 907, Transform 88,681 → 48,249, 채우기 48.4 → 16.3초. 벨트 · 분기는 2부. 다음 = R9-1 2부
+- **2026-12-22 (36)**: **R9-1 · R9-2 끝 · R9 2/5** — 벨트 위 상자도 데이터(`ConveyorBelt.Slot`) + `CargoRenderer`(`ICargoDrawn` — 더미 · 벨트 공통). 시험: 벨트 6줄 운반(최대 28개, 벨트 아래 `Cargo` GameObject 0) · 철거 되돌림 2/2 · 분기 `SplitAt` 후 10/10 도착, 오류 0, EditMode 16/16. 다음 = R9-3 판단
 - **2026-12-21 (28)**: **R6-3 끝 · R6 3/4** — `ObjectPlacer` partial 4파일 → `UI/Objects/` 클래스 10(아래 R6-3 메모). 다음 = R6-4 `ModulePanel` · `ModuleCell`(둘 다 남기고 이름 · 나누기 정리), 그다음 600줄 넘는 나머지(SettlementPopup 865 · SiteWalls 789 · ConveyorBelt 763 · ObjectShopPanel 676 · SharedStorage 633 · StaffService 631). TutorialGuide는 R7에서. 주의: [최종 형태] 뒤 하차 팔레트가 없어진 벨트 3줄이 남아 저장이 `MissingReferenceException` — 옛부터 있던 것, 테스트는 저장 전에 그 벨트를 지움
 - **2026-12-21 (27)**: **R6-2 끝 · R6 2/4** — `BeltPlacer` 1,727 → 343줄 + `UI/Belt/` 7클래스(아래 R6-2 메모). 다음 = R6-3 `ObjectPlacer`, 그다음 R6-4 · 600줄 넘는 나머지. MCP 팁: [최종 형태]는 동기 구간이 길어 `execute_code`가 응답을 못 받는다 — `EditorApplication.delayCall`로 예약하고 로그로 결과 확인(다시 보내면 두 번 돈다)
 - **2026-12-21 (26)**: **R6-1 끝 · R6 1/4** — `StaffWorker` 1,790 → 592줄, 상태 객체 12 + 부품 9(아래 R6-1 메모). 다음 = R6-2 `BeltPlacer`, 그다음 R6-3 · R6-4 · 600줄 넘는 나머지(SettlementPopup · SiteWalls · ConveyorBelt · ObjectShopPanel · SharedStorage · StaffService). TutorialGuide는 R7에서
@@ -126,12 +127,12 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R6 큰 클래스 분할 ④ | 4 | 4 |
 | R7 튜토리얼 데이터 ⑤ | 3 | 3 |
 | R8 세이브 마이그레이션 ⑩ | 3 | 3 |
-| R9 저사양 ⑦⑧ | 5 | 0 (R9-1 · 2 1부) |
+| R9 저사양 ⑦⑧ | 5 | 2 |
 | R10 글자 · 로그 ⑨ | 2 | 0 |
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **31** |
+| **합계** | **49** | **33** |
 
 ---
 
@@ -310,13 +311,13 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 
 ## R9. 저사양 — 상자 · 틱 (⑦⑧)
 
-- [ ] **R9-1 상자 데이터** — 벨트 · 팔레트 · 선반 위 상자는 `struct` 배열(위치 · 종류 · 상태), 들고 있는 상자 · 연출 중인 상자만 `Cargo` GameObject. 바꾸는 경계를 Wiki에
+- [x] **R9-1 상자 데이터** — 벨트 · 팔레트 · 선반 위 상자는 `struct` 배열(위치 · 종류 · 상태), 들고 있는 상자 · 연출 중인 상자만 `Cargo` GameObject. 바꾸는 경계를 Wiki에
   - 1부 끝(더미): `CargoInfo`(종류 · 상태 · 출처 · 미분류 · 집 · 내린 시각 · 꺼낸 곳) + `CargoPile` = `Entry[]`. 날아오는 중 · 꺼낸 상자 · 분류대 위 상자만 `Cargo`(Body), 착지하면 데이터로 돌아가고 풀에 반납. 꺼낼 때 풀에서 다시 만들어 `Become`. 진열대 숨은 칸(옛 `Packed`)도 같은 더미. `IBeltEnd.Wants` · `SharedStorage.CanAccept` 등은 `in CargoInfo`
-  - **바뀜**(눈으로만): 분류대 위 상자는 재배치 때 튀지 않음 · 분류 펀치는 근사 · 진열대 숨은 상자는 맨 위 칸 자리. 2부 = 벨트 · 분기(아직 `Cargo` GameObject)
-- [ ] **R9-2 인스턴싱 렌더** — 종류별 `Graphics.RenderMeshInstanced`(색은 MaterialPropertyBlock 대신 인스턴스 데이터). 금 상자 · 모델 교체 포함
+  - **바뀜**(눈으로만): 분류대 위 상자는 재배치 때 튀지 않음 · 분류 펀치는 근사 · 진열대 숨은 상자는 맨 위 칸 자리
+  - 2부 끝(벨트): `ConveyorBelt.Slot`(`CargoInfo` · 거리 · 내려앉는 시각 · Body). GameObject는 Start → 첫 칸 점프 중만, 끝에서 더미로 갈 때 · 철거 때 `Spawn`. `IBeltEnd.CanTakeFromBelt` · `ReceiveFromBelt(from, in CargoInfo)`, 지점 합류 차례는 줄로(`IsTurnOf(from)`). 손에 든 상자(`CarryStack`)는 GameObject 그대로(항목 정의대로). 경계는 Wiki `CargoPile` · `ConveyorBelt`
+- [x] **R9-2 인스턴싱 렌더** — 종류별 `Graphics.RenderMeshInstanced`(색은 MaterialPropertyBlock 대신 인스턴스 데이터). 금 상자 · 모델 교체 포함
   - 더미 끝: `CargoRenderer`(VContainer `ILateTickable`) — 생김새는 풀 `Cargo` 하나를 (종류, 상태)마다 한 번 읽음(메시 · 서브메시 · 머티리얼 사본 `enableInstancing` · MPB는 묶음당 1개). 더미마다 묶음별 행렬 캐시, 버전 · 애니메이션 · `hasChanged`일 때만 다시 계산, 벽 컷은 `WallCutout.CutoutOf`. 할당 0B(정지 · 313더미 전체 재구성 모두), 1.34ms(약 2만 개)
-  - Draw Calls 298 → 398(인스턴스 묶음 × 그림자 · 컷) — 벨트까지 옮기면 다시 잼
-- [ ] **R9-2 인스턴싱 렌더** — 종류별 `Graphics.RenderMeshInstanced`(색은 MaterialPropertyBlock 대신 인스턴스 데이터). 금 상자 · 모델 교체 포함
+  - Draw Calls 298 → 398(인스턴스 묶음 × 그림자 · 컷). 벨트: 꺾인 곳 방향대로 상자마다 TRS(`VisitWorld`), 멈춘 벨트는 다시 안 잼. 금 상자 · 모델 교체는 Look 캐시가 (품목, 상태)로 처리
 - [ ] **R9-3 벨트 이동 Job** — 벨트 위 상자 이동을 Burst Job으로(필요하면). 먼저 R9-1 · 2만으로 G7을 재고 판단
 - [ ] **R9-4 틱 매니저** — `Update` 51 · `LateUpdate` 26 중 게임 객체를 VContainer `ITickable` 또는 매니저 하나로. 알바 판단은 프레임마다 1/N명씩
 - [ ] **R9-5 빌보드 · 머리 위 UI** — `StressGauge` · `ForkliftWaitBubble` · `Billboard`를 한 시스템(또는 셰이더 빌보드)으로

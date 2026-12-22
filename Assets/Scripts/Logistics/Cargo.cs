@@ -70,9 +70,6 @@ namespace APC.Logistics
 
         public CargoOrigin Origin { get => info.Origin; set => info.Origin = value; }
 
-        /// <summary>벨트에 올라가는 점프가 끝나는 Time.time — 그 전엔 첫 칸에서 기다림 (`ConveyorBelt`, 최적화 3차 C1: 상자마다 DOTween.IsTweening 대신).</summary>
-        internal float BeltLandTime;
-
         /// <summary>분류 전 상자 (일반 트럭, GDD 7.2a). 색(Item)은 하차 때 이미 정해져 있다 (M45-2) — 분류 테이블에서 분류하면 Reveal로 풀린다.</summary>
         public bool Unsorted => info.Unsorted;
 

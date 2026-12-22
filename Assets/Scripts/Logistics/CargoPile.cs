@@ -10,7 +10,7 @@ namespace APC.Logistics
     /// R9-1: 쌓인 상자는 데이터(`CargoInfo`)만 남고 `CargoRenderer`가 한꺼번에 그린다. GameObject(`Cargo`)는 날아오는 동안 · 작업대 위에 올린 동안(Body)만.
     /// 들어올 때는 포물선으로 자기 칸에 착지하고(그때 GameObject는 풀로), 중간이 빠지면 뒤 화물들이 앞 칸으로 당겨진다(데이터 그대로 위치만 보간).
     /// </summary>
-    public sealed class CargoPile
+    public sealed class CargoPile : ICargoDrawn
     {
         struct Entry
         {
@@ -86,7 +86,7 @@ namespace APC.Logistics
         /// <summary>주인이 지워짐 (OnDestroy) — 그림 목록에서 빠진다.</summary>
         public void Forget() => Forgotten = true;
 
-        internal bool Forgotten { get; private set; }
+        public bool Forgotten { get; private set; }
 
         bool Hidden(int index) => visibleMax > 0 && index >= visibleMax;
 
@@ -114,7 +114,7 @@ namespace APC.Logistics
         {
             if (!tracked && pool() is { } p) // 처음 쌓일 때 그림 목록에 (CargoRenderer)
             {
-                p.Piles.Add(this);
+                p.Drawn.Add(this);
                 tracked = true;
             }
             if (count == entries.Length) Array.Resize(ref entries, count * 2);
@@ -295,14 +295,16 @@ namespace APC.Logistics
         }
 
         // ── 그림 (CargoRenderer) ─────────────────────────────
-        internal int Version { get; private set; }
-        internal CargoRenderer.PileCache RenderCache;
-        internal bool Animating => Time.time < animateUntil;
+        int ICargoDrawn.Version => version;
+        CargoRenderer.PileCache ICargoDrawn.RenderCache { get; set; }
+        bool ICargoDrawn.Animating => Time.time < animateUntil;
+        bool ICargoDrawn.Visible => shown && count > 0;
+        int version;
 
-        void Changed() => Version++;
+        void Changed() => version++;
 
         /// <summary>그릴 상자마다 (데이터, root 로컬 위치, 크기)를 넘긴다 — 회전 없음. GameObject가 맡은 것 · 숨긴 것은 뺀다.</summary>
-        internal void ForEachDrawn<T>(ref T visitor) where T : struct, IDrawVisitor
+        void ICargoDrawn.ForEachDrawn<T>(ref T visitor)
         {
             for (var i = 0; i < count; i++)
             {
@@ -310,11 +312,6 @@ namespace APC.Logistics
                 if (e.Body != null || Hidden(i)) continue;
                 visitor.Visit(in e.Info, Current(in e) + e.Offset * scale, scale * PunchScale(in e));
             }
-        }
-
-        internal interface IDrawVisitor
-        {
-            void Visit(in CargoInfo info, Vector3 local, float scale);
         }
     }
 }

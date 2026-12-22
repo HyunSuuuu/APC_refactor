@@ -7,8 +7,33 @@ using VContainer.Unity;
 
 namespace APC.Logistics
 {
+    /// <summary>그려질 상자 묶음 (R9) — 더미(`CargoPile`) · 벨트(`ConveyorBelt`). 처음 상자가 생길 때 `CargoPool.Drawn`에 스스로 넣는다.</summary>
+    internal interface ICargoDrawn
+    {
+        Transform Root { get; }
+        /// <summary>그릴 것이 있고 켜져 있다.</summary>
+        bool Visible { get; }
+        /// <summary>주인이 지워짐 — 목록에서 뺀다.</summary>
+        bool Forgotten { get; }
+        /// <summary>상자 · 위치가 바뀔 때마다 오른다.</summary>
+        int Version { get; }
+        /// <summary>연출 중 — 버전이 그대로여도 매 프레임 다시 잰다.</summary>
+        bool Animating { get; }
+        bool Cut { get; }
+        CargoRenderer.PileCache RenderCache { get; set; }
+        void ForEachDrawn<T>(ref T visitor) where T : struct, IDrawVisitor;
+    }
+
+    internal interface IDrawVisitor
+    {
+        /// <summary>Root 로컬 위치 · 크기 (회전 없음 — 더미).</summary>
+        void Visit(in CargoInfo info, Vector3 local, float scale);
+        /// <summary>월드 위치 · 방향 (크기 1 — 벨트).</summary>
+        void VisitWorld(in CargoInfo info, Vector3 position, Quaternion rotation);
+    }
+
     /// <summary>
-    /// 쌓인 상자를 한꺼번에 그린다 (R9-2). 더미(`CargoPile`)의 데이터를 모델 조각(메시 · 재질)별로 모아 `Graphics.RenderMeshInstanced`.
+    /// 쌓인 상자를 한꺼번에 그린다 (R9-2). 더미(`CargoPile`) · 벨트의 데이터를 모델 조각(메시 · 재질)별로 모아 `Graphics.RenderMeshInstanced`.
     /// 모양은 종류(품목 · 상태 — 금 포함)마다 `Cargo` 하나를 풀에서 꺼내 실제로 꾸민 결과를 읽어 둔다 → GameObject 상자와 같은 모델 · 재질 · 테이프 색.
     /// 더미마다 행렬을 캐시하고 바뀐 더미(쌓기 · 빼기 · 연출 중 · 옮김)만 다시 계산한다.
     /// </summary>
@@ -74,7 +99,7 @@ namespace APC.Logistics
             // 바뀐 더미(쌓기 · 빼기 · 연출 · 옮김 · 켜고 끔)가 있을 때만 배치를 다시 모은다 — 없으면 지난 프레임 것을 그대로 그림
             // 더미마다 매 프레임 네이티브 호출을 하지 않는다: 켜고 끔 · 지워짐은 주인이 알리고(Shown · Forget), 옮김은 hasChanged 하나만
             var dirty = false;
-            var piles = pool.Piles;
+            var piles = pool.Drawn;
             var sweep = ++frame % 300 == 0; // Forget 없이 지워진 주인 (안전망)
             for (var i = piles.Count - 1; i >= 0; i--)
             {
@@ -86,7 +111,7 @@ namespace APC.Logistics
                     continue;
                 }
                 var cache = pile.RenderCache ??= new PileCache();
-                var visible = pile.Shown && pile.Count > 0;
+                var visible = pile.Visible;
                 if (visible != cache.Visible)
                 {
                     cache.Visible = visible;
@@ -125,7 +150,7 @@ namespace APC.Logistics
         }
 
         // 더미가 바뀌었으면 행렬을 다시 잰다 (바뀌었으면 true). 옮김 = 선반 배치 끌기 · 이동
-        bool Refresh(CargoPile pile, PileCache cache)
+        bool Refresh(ICargoDrawn pile, PileCache cache)
         {
             var moved = pile.Root.hasChanged;
             if (cache.Version == pile.Version && !pile.Animating && !moved) return false;
@@ -140,7 +165,7 @@ namespace APC.Logistics
             return true;
         }
 
-        struct Collector : CargoPile.IDrawVisitor
+        struct Collector : IDrawVisitor
         {
             public CargoRenderer Renderer;
             public PileCache Cache;
@@ -155,14 +180,7 @@ namespace APC.Logistics
             // 상자는 회전 없이 위치 · 크기만 → 행렬 곱 대신 받침 행렬(Root × 크기 × 조각)에 Root 방향으로 돌린 위치만 더한다
             public void Visit(in CargoInfo info, Vector3 local, float scale)
             {
-                if (lastLook == null || !ReferenceEquals(info.Item, lastItem) || info.State != lastState) // UnityEngine.Object != 는 네이티브 검사라 느림
-                {
-                    lastItem = info.Item;
-                    lastState = info.State;
-                    lastLook = Renderer.LookOf(info.Item, info.State);
-                    lastGroups = new Group[lastLook.Length];
-                    for (var i = 0; i < lastLook.Length; i++) lastGroups[i] = GroupOf(Renderer.BatchOf(lastLook[i], Cut));
-                }
+                Look(in info);
                 var offset = Root.MultiplyVector(local);
                 for (var i = 0; i < lastLook.Length; i++)
                 {
@@ -178,6 +196,24 @@ namespace APC.Logistics
                     m.m23 += offset.z;
                     group.Matrices.Add(m);
                 }
+            }
+
+            // 벨트: 꺾이는 곳마다 방향이 달라 상자마다 행렬을 곱한다 (벨트 위 상자는 더미보다 훨씬 적음)
+            public void VisitWorld(in CargoInfo info, Vector3 position, Quaternion rotation)
+            {
+                Look(in info);
+                var pose = Matrix4x4.TRS(position, rotation, Vector3.one);
+                for (var i = 0; i < lastLook.Length; i++) lastGroups[i].Matrices.Add(pose * lastLook[i].Local);
+            }
+
+            void Look(in CargoInfo info)
+            {
+                if (lastLook != null && ReferenceEquals(info.Item, lastItem) && info.State == lastState) return; // UnityEngine.Object != 는 네이티브 검사라 느림
+                lastItem = info.Item;
+                lastState = info.State;
+                lastLook = Renderer.LookOf(info.Item, info.State);
+                lastGroups = new Group[lastLook.Length];
+                for (var i = 0; i < lastLook.Length; i++) lastGroups[i] = GroupOf(Renderer.BatchOf(lastLook[i], Cut));
             }
 
             Group GroupOf(Batch batch)
