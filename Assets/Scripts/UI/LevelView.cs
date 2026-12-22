@@ -47,7 +47,8 @@ namespace APC.UI
         {
             var xp = progress.TotalXp - progress.LevelStartXp;
             var toNext = progress.XpToNext;
-            xpLabel.text = progress.IsMax ? "MAX" : $"₩{progress.TotalXp:N0}/₩{progress.NextLevelXp:N0}";
+            if (progress.IsMax) xpLabel.text = "MAX";
+            else xpLabel.SetGrouped("₩", progress.TotalXp, "/₩", progress.NextLevelXp);
 
             // 오를 때만 별이 튄다 (처음 표시 · 같은 값은 제외)
             var total = progress.TotalXp;

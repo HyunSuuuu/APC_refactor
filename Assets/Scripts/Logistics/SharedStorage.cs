@@ -111,7 +111,7 @@ namespace APC.Logistics
             if (broken == (savedCapacity > 0)) return;
             if (broken) (savedCapacity, capacity) = (capacity, 0);
             else (capacity, savedCapacity) = (savedCapacity, 0);
-            if (!broken) countLabel.text = $"{count.Value}/{capacity}";
+            if (!broken) countLabel.SetText("{0}/{1}", count.Value, capacity);
         }
 
         void Put(Cargo cargo)
@@ -171,7 +171,7 @@ namespace APC.Logistics
             };
             if (kind == StorageKind.Scan) pile.VisibleMax = config.ScanTableVisibleMax; // 한 줄 탑이 너무 높아지지 않게 (2026-12-13 사용자)
             if (visibleMax > 0) pile.VisibleMax = visibleMax;
-            count.Subscribe(n => countLabel.text = $"{n}/{capacity}").AddTo(this);
+            count.Subscribe(n => countLabel.SetText("{0}/{1}", n, capacity)).AddTo(this);
             if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 용량 글자 숨김 (2026-11-30)
             if (!countLabel.TryGetComponent<Visuals.Billboard>(out var billboard)) return;
             billboard.KeepApart(countLabel, labelSpread);

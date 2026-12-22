@@ -55,7 +55,7 @@ namespace APC.Logistics
         public void Reserve(int count) => Reserved += count;
         public void Unreserve(int count) => Reserved = Mathf.Max(0, Reserved - count);
 
-        void Awake() => remaining.Subscribe(n => countLabel.text = n.ToString()).AddTo(this);
+        void Awake() => remaining.Subscribe(n => countLabel.SetText("{0}", n)).AddTo(this);
 
         void Start() { if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); } // 줌아웃하면 남은 개수 글자 숨김 (2026-11-30, Start = 풀이 먼저 만들어도 카메라 Awake 뒤)
 

@@ -121,7 +121,7 @@ namespace APC.Interaction
 
         void RefreshCost()
         {
-            if (costLabel != null) costLabel.text = Remaining.ToString("N0");
+            if (costLabel != null) costLabel.SetGrouped(Remaining);
         }
 
         /// <summary>존에서 빠지고 작아지며 사라진다.</summary>

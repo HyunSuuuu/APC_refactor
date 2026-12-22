@@ -16,6 +16,8 @@ namespace APC.Logistics
         static readonly Color SubInk = new(0.42f, 0.33f, 0.25f);       // #6b5440
         static readonly Color BarBack = new(0.918f, 0.875f, 0.792f);   // #eadfca
         static readonly Color DoneGreen = new(0.247f, 0.604f, 0.290f); // #3f9a4a
+        static readonly string CountFormat = CountFormatOf(Ink), DoneFormat = CountFormatOf(DoneGreen); // TMP SetText 형식: {0} = 실은 수, {1} = 필요 수
+        static string CountFormatOf(Color loadedColor) => $"<color=#{ColorUtility.ToHtmlStringRGB(loadedColor)}>{{0}}</color><size=60%><color=#{ColorUtility.ToHtmlStringRGB(SubInk)}> / {{1}}</color></size>";
         const float BarWidth = 200f, BarHeight = 16f;
         const float SpriteRadius = 18f; // RoundedSprite 모서리 반지름 (px)
 
@@ -89,7 +91,7 @@ namespace APC.Logistics
             var done = loaded >= total;
             var tint = done ? DoneGreen : color;
             icon.color = tint;
-            count.text = $"<color=#{ColorUtility.ToHtmlStringRGB(done ? DoneGreen : Ink)}>{loaded}</color><size=60%><color=#{ColorUtility.ToHtmlStringRGB(SubInk)}> / {total}</color></size>";
+            count.SetText(done ? DoneFormat : CountFormat, loaded, total); // R10-1: 색 문자열 · 보간을 실을 때마다 만들지 않음
             var w = total > 0 ? BarWidth * Mathf.Clamp01((float)loaded / total) : 0f;
             barFill.gameObject.SetActive(w > 0.5f);
             barFill.sizeDelta = new Vector2(Mathf.Max(w, BarHeight), barFill.sizeDelta.y); // 둥근 끝이 찌그러지지 않게 최소 높이만큼

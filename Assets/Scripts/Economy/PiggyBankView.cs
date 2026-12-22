@@ -176,7 +176,9 @@ namespace APC.Economy
 
         void Refresh(int amount, int full)
         {
-            if (amountLabel != null) amountLabel.text = amount > 0 ? amount.ToString("N0") : "";
+            if (amountLabel == null) return;
+            if (amount > 0) amountLabel.SetGrouped(amount);
+            else amountLabel.text = "";
 
             var steps = database.Economy.PiggyStepCount;
             var step = amount <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt((float)amount / full * steps), 1, steps);

@@ -1,3 +1,4 @@
+using APC.Core;
 using APC.Economy;
 using DG.Tweening;
 using R3;
@@ -32,6 +33,8 @@ namespace APC.UI
         [SerializeField, Min(0f)] float warningSeconds = 10f;
 
         int shownPart;
+        int shownTimeNumber = -1, shownSeconds = -1; // RefreshTime이 보인 값 (R10-1)
+        bool shownTimeTutorial, shownWarning;
         bool shownIdle; // 튜토리얼 시작 전(파트 0)인데 '튜토리얼'로 보이는 중
 
         void Update()
@@ -118,12 +121,16 @@ namespace APC.UI
             if (number <= 0 || timeLabel == null) return;
 
             var seconds = Mathf.CeilToInt(parts.Remaining.CurrentValue);
-            var kind = number == PartService.InboundPart ? "하차" : "상차";
-            timeLabel.text = tutorial
-                ? kind
-                : $"{seconds / 60:00}:{seconds % 60:00}";
-
             var isWarning = !tutorial && parts.Remaining.CurrentValue <= warningSeconds;
+            // R10-1: Remaining은 매 프레임 바뀐다 — 보이는 값이 같으면 글자 · 색을 안 고친다
+            if (number == shownTimeNumber && tutorial == shownTimeTutorial && isWarning == shownWarning && (tutorial || seconds == shownSeconds)) return;
+            shownTimeNumber = number;
+            shownTimeTutorial = tutorial;
+            shownWarning = isWarning;
+            shownSeconds = seconds;
+            if (tutorial) timeLabel.text = number == PartService.InboundPart ? "하차" : "상차";
+            else timeLabel.SetClock(seconds);
+
             var normalColor = number == 1 ? PartDialArt.InkBrown : PartDialArt.PanelIvory;
             timeLabel.color = isWarning ? warningColor : normalColor;
         }

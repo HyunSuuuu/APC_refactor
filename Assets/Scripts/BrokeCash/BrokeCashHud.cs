@@ -1,3 +1,4 @@
+using APC.Core;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
@@ -45,7 +46,7 @@ namespace APC.BrokeCash
         public void Add(int amount)
         {
             value += amount;
-            valueLabel.text = value.ToString("N0");
+            valueLabel.SetGrouped(value);
             valueLabel.transform.DOKill(true);
             valueLabel.transform.DOPunchScale(Vector3.one * 0.12f, 0.2f, 6, 0.5f).SetUpdate(true).SetId(this).SetLink(gameObject);
         }
@@ -54,7 +55,7 @@ namespace APC.BrokeCash
         public void SetValue(int amount)
         {
             value = amount;
-            valueLabel.text = value.ToString("N0");
+            valueLabel.SetGrouped(value);
         }
 
         public void Finish()

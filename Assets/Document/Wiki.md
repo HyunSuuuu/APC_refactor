@@ -591,6 +591,15 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 - **쓰는 형**: `PlacedObject` · `ShelfSlot` · `WallDoor` · `WallFadeTarget` · `ObserveOutline` · `CashCollector` · `BeltJunction` · `InboundBay` · `OutboundBay` · `ConveyorBelt` · `SharedStorage` · `InteractionZone` · `RestSeat` · `RestArea` · `StaffWorker` · `ForkliftYard` · `Interactor`.
 - **주의**: 부모 클래스(`InteractionZone`)에 붙이면 자식 존 전부가 그 목록에 든다. 순서가 뜻을 갖는 목록만 `Swap`(지게차 자리).
 
+#### NumberText
+
+[Core/NumberText.cs](../Scripts/Core/NumberText.cs) — R10-1 (2026-12-22)
+
+- **역할**: 자주 바뀌는 숫자 글자를 문자열 없이 TMP에 넣는 확장 함수. `SetGrouped(n, prefix, suffix)` = 쉼표 숫자(`₩1,240` · `+180`), `SetGrouped(prefix, a, middle, b)` = 두 숫자(`₩9,380/₩17,000`), `SetClock(seconds, prefix)` = `mm:ss`.
+- **동작**: 정적 `char[64]` 버퍼에 쓰고 `TMP_Text.SetCharArray`. `PutGrouped` · `PutClock`은 테스트용으로 공개(`NumberTextTests` — `ToString("N0")`와 같은 모양).
+- **연결**: `CashView` · `LevelView` · `PartClockView` · `PartDialHud` · `CashFlyEffect` · `PurchasePad` · `PiggyBankView` · `BrokeCashHud`. 쉼표 없는 수는 TMP `SetText("{0}/{1}", a, b)`를 바로 씀(`Shelf` · `SharedStorage` · `InboundTruck` · `RestSeat` · `OrderBubble`).
+- **주의**: 메인 스레드 전용(버퍼 공유). 같은 값이면 부르지 않게 호출하는 쪽에서 막는다(TMP는 같은 글자여도 다시 그림). `.text`를 읽으면 그때 문자열이 생긴다.
+
 #### Ticker · TickSlot
 
 [Core/Ticker.cs](../Scripts/Core/Ticker.cs) — R9-4 (2026-12-22)
@@ -1273,7 +1282,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 - **역할**: 더미에 앉은 상자 · 벨트 위 상자를 `Graphics.RenderMeshInstanced`로 그림. 그릴 묶음 = `ICargoDrawn`(`CargoPile` · `ConveyorBelt`, `CargoPool.Drawn`에 스스로 등록) — 더미는 `Visit`(로컬 위치 · 크기), 벨트는 `VisitWorld`(월드 위치 · 방향). VContainer 엔트리 포인트(`ILateTickable`, `GameLifetimeScope`).
 - **동작**: 생김새(Look) = (품목, 상태)마다 풀 `Cargo`를 한 번 꺼내 켜진 `MeshRenderer`의 메시 · 서브메시 · 머티리얼(`enableInstancing` 사본) · MPB · 로컬 행렬 · 그림자 · 레이어를 읽고 반납. 묶음 = (부분, 컷). 더미마다 묶음별 행렬 캐시(`PileCache`), `Version` 변경 · 애니메이션 중 · `Root.hasChanged`일 때만 다시 계산, 아무 것도 안 바뀌면 행렬 복사도 건너뜀. 1023개씩 끊어 그림. 컷(`CargoPile.Cut`) = `WallCutout.CutoutOf` 머티리얼 + `ShelfLayer`.
 - **연결**: `CargoPool.Drawn`(묶음 목록), `ICargoDrawn.ForEachDrawn`(GameObject가 맡은 상자 · 숨은 칸 제외).
-- **주의**: 프레임 할당 0B. 상자 모델을 바꾸면 Play를 다시 시작해야 Look이 새로 읽힘(캐시).
+- **주의**: 프레임 할당 0B — 묶음 배열은 `PileCache.LookGroups`(모양마다 하나)에 두고 다시 쓴다(R10: 옛 코드는 움직이는 벨트를 다시 모을 때마다 `new Group[]`, 0.45KB/프레임). 상자 모델을 바꾸면 Play를 다시 시작해야 Look이 새로 읽힘(캐시).
 
 
 

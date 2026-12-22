@@ -1,3 +1,4 @@
+using APC.Core;
 using System;
 using System.Collections.Generic;
 using APC.Data;
@@ -61,7 +62,7 @@ namespace APC.Visuals
                 p.value += value;
                 p.lastAdd = Time.time;
                 p.age = Mathf.Min(p.age, popDuration * 0.2f); // 계속 주우면 낮은 자리에 머문다
-                p.text.text = $"+{p.value:N0}";
+                p.text.SetGrouped(p.value, "+");
                 p.text.transform.DOKill(true);
                 p.text.transform.DOPunchScale(Vector3.one * 0.25f, 0.2f, 6, 0.5f).SetLink(p.text.gameObject);
                 return;
@@ -71,7 +72,7 @@ namespace APC.Visuals
             text.gameObject.SetActive(true);
             text.transform.SetAsLastSibling();
             text.transform.localScale = Vector3.one;
-            text.text = $"+{value:N0}";
+            text.SetGrouped(value, "+");
             pops.Add(new AmountPop { text = text, who = who, value = value, lastAdd = Time.time });
             Place(pops[^1]);
         }

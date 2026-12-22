@@ -96,7 +96,7 @@ namespace APC.Staff
         void UpdateLabel()
         {
             if (label == null) return;
-            label.text = $"{Stock}/{stockMax}";
+            label.SetText("{0}/{1}", Stock, stockMax);
             label.color = Stock > 0 ? Color.white : new Color(0.9f, 0.15f, 0.15f);
         }
 

@@ -122,7 +122,7 @@ namespace APC.Logistics
             broken = value;
             if (value) savedCapacity = capacity;
             capacity = value ? 0 : savedCapacity;
-            if (!value) countLabel.text = $"{count.Value}/{capacity}";
+            if (!value) countLabel.SetText("{0}/{1}", count.Value, capacity);
         }
 
         void OnDestroy()
@@ -186,7 +186,7 @@ namespace APC.Logistics
                 return;
             }
             capacity = value;
-            countLabel.text = $"{count.Value}/{capacity}";
+            countLabel.SetText("{0}/{1}", count.Value, capacity);
         }
 
         public void Setup(ItemDefinition item, int shelfCapacity)
@@ -204,7 +204,7 @@ namespace APC.Logistics
                 model.IconRenderer.SetPropertyBlock(block);
             }
 
-            count.Subscribe(n => countLabel.text = $"{n}/{capacity}").AddTo(this);
+            count.Subscribe(n => countLabel.SetText("{0}/{1}", n, capacity)).AddTo(this);
             if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 용량 글자 숨김 (2026-11-30)
             if (!countLabel.TryGetComponent<Visuals.Billboard>(out var billboard)) return;
             billboard.PullToCamera = LabelPull;

@@ -25,11 +25,11 @@ namespace APC.UI
         void Start()
         {
             var wallet = playerWallet;
-            cash.Bind(this, label, v => v.ToString("N0"), punchTarget);
+            cash.Bind(this, label, null, punchTarget);
             wallet.Cash.Subscribe(cash.CountTo).AddTo(this);
 
             if (piggyLabel == null) return;
-            piggy.Bind(this, piggyLabel, v => $"+{v:N0}", piggyLabel.rectTransform);
+            piggy.Bind(this, piggyLabel, "+", piggyLabel.rectTransform);
             wallet.Piggy.Subscribe(piggy.CountTo).AddTo(this);
         }
 
@@ -38,17 +38,17 @@ namespace APC.UI
         {
             CashView owner;
             TMP_Text text;
-            System.Func<int, string> format;
+            string prefix; // 쉼표 숫자 앞 글자 (R10-1: 굴리는 동안 매 프레임 문자열을 만들지 않음)
             RectTransform punch;
             int shown;
             bool bound;
             Tween tween;
 
-            public void Bind(CashView view, TMP_Text target, System.Func<int, string> formatter, RectTransform punchRect)
+            public void Bind(CashView view, TMP_Text target, string numberPrefix, RectTransform punchRect)
             {
                 owner = view;
                 text = target;
-                format = formatter;
+                prefix = numberPrefix;
                 punch = punchRect;
             }
 
@@ -59,7 +59,7 @@ namespace APC.UI
                     // 처음 값은 바로 보여 준다
                     bound = true;
                     shown = target;
-                    text.text = format(shown);
+                    text.SetGrouped(shown, prefix);
                     return;
                 }
                 if (target == shown && tween == null) return;
@@ -68,8 +68,10 @@ namespace APC.UI
                 tween?.Kill();
                 tween = DOVirtual.Float(shown, target, owner.countDuration, value =>
                     {
-                        shown = Mathf.RoundToInt(value);
-                        text.text = format(shown);
+                        var next = Mathf.RoundToInt(value);
+                        if (next == shown) return; // 같은 숫자면 TMP를 다시 그리지 않음
+                        shown = next;
+                        text.SetGrouped(shown, prefix);
                     })
                     .SetEase(Ease.OutCubic)
                     .SetUpdate(true) // 멈춘 시간에도 굴림 — 클립보드 팝업은 게임을 멈춘 채 돈을 쓴다 (2026-12-13 사용자)
@@ -77,7 +79,7 @@ namespace APC.UI
                     .OnComplete(() =>
                     {
                         shown = target;
-                        text.text = format(target);
+                        text.SetGrouped(target, prefix);
                         tween = null;
                     });
 

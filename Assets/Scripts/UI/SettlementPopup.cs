@@ -655,9 +655,14 @@ namespace APC.UI
             else UpdateCountdown();
         }
 
+        int shownCountdown = -1;
+
         void UpdateCountdown()
         {
-            if (confirmLabel != null) confirmLabel.text = $"{confirmText} ({Mathf.CeilToInt(autoRemaining)})";
+            var seconds = Mathf.CeilToInt(autoRemaining);
+            if (confirmLabel == null || seconds == shownCountdown) return; // R10-1: 매 프레임 불림 — 초가 바뀔 때만
+            shownCountdown = seconds;
+            confirmLabel.text = $"{confirmText} ({seconds})";
         }
 
         /// <summary>흔들림 · 카운트다운을 멈추고 버튼 모양 · 글자를 원래대로.</summary>
