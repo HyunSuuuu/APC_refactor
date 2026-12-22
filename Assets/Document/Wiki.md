@@ -751,6 +751,9 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 | [LevelTable](../Scripts/Data/LevelTable.cs) | `LevelTable` | 레벨(= 장)별 해금 메모 `rows`(`LevelTableRow` = level · unlockNote, 같은 파일). 보통 ScriptableObject — 값은 `Assets/Data/Balance/Level.csv`와 양방향([BalanceSync](#balancesync-2026-12-15)) |
 | [AlbaMessageTable](../Scripts/Data/AlbaMessageTable.cs) | `AlbaMessageTable` | 알바 메시지 표 (M50-16, 알바 기획서 v1.7 12.9) — `Assets/Data/Tables/AlbaMessage.csv`(key · text · showType, `#when` 메모 열) → `CsvTableAsset<AlbaMessageRow>`, 키 = `msg_*`. `Get(key, 인자…)` = `string.Format`, 없는 키는 키 그대로. 코드는 `GameDatabase.AlbaMessage(key, …)`(표 연결 안 된 Tycoon · Vertical DB도 키 그대로) |
 | [AlbaMessageRow](../Scripts/Data/Generated/AlbaMessageRow.cs) | (자동 생성) | `AlbaMessageTable` 행 타입 (key · text · showType) — `CsvRowCodeGen` |
+| [TutorialStepTable](../Scripts/Data/TutorialStepTable.cs) | `TutorialStepTable` | 튜토리얼 · 열림 안내 단계 표 (R7) — `Assets/Data/Tables/TutorialStep.csv` → `CsvTableAsset<TutorialStepRow>`, 키 = 단계 id. `Steps(guide, brief)` = 그 안내의 단계(파일 순서). 가져올 때 검사(id 겹침 · spot 4개 · Glow/WalkSpot은 spot · PlacedCount 인자). 코드는 `GameDatabase.TutorialSteps(guide, brief)`(짧은 단계가 없으면 처음 단계) |
+| [TutorialStepRow](../Scripts/Data/Generated/TutorialStepRow.cs) | (자동 생성) | `TutorialStepTable` 행 타입 — `CsvRowCodeGen` |
+| [TutorialKinds](../Scripts/Data/TutorialKinds.cs) | `TutorialTarget` · `TutorialDone` · `TutorialKey` | 단계 표의 종류 enum (R7) — 화살표 대상 · 끝 조건 · 열림 안내 저장 키. 이름을 바꾸면 CSV도 |
 
 | [EconomyConfig](../Scripts/Data/EconomyConfig.cs) | `EconomyConfig` | 시작 보유 재화, **시작 발판 비용** `startBuildCosts`(건물 20 · 하차 10 · A보관 10 · 상차 10 · 사무실 100), 구매 패드 시간, 업그레이드 비용, **선반 단계 비용** `shelfStageCosts`(150 · 300), **현금 더미**(다발 금액 · 최대 보이는 수 · 흡수 반경 · 날아가는 간격/시간), **파트 · 정산**(파트 길이 180 · 저금통 단계 3 · 가득 기준), **하루 · 고정지출 · 파산**(M26: 공과금 3일마다 · 토지 30/칸 · 전기 5/벨트 2m 칸 · 수도 20/명 · 탈주 벌금 100 · 이자 1.5% · 파산 3번 · 파산 조명 0.3, 옛 남은 시간 보너스 삭제), 경험치 |
 
@@ -2763,6 +2766,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 [UI/TutorialGuide.cs](../Scripts/UI/TutorialGuide.cs)
 
+- **바뀜 (R7-1, 2026-12-22)**: 첫 튜토리얼 단계 = 표 `TutorialStep.csv`의 `T` 줄(`GameDatabase.TutorialSteps`). [UI/TutorialGuide.Steps.cs](../Scripts/UI/TutorialGuide.Steps.cs) `FromRow`가 줄 → `Step` — `TargetOf`(대상 종류 `TutorialTarget`) · `DoneOf`(끝 조건 `TutorialDone`, 기준값은 단계 시작 때) · 시작 때 탭 잠금(`tab`: 빈칸 그대로 · `None` 풂) · `spot`(엑셀 `배치` x|y|w|d → `ExcelRect`) 반짝임 · `place`+`spot`이면 `ObjectPlacer.HintRect` · 글 `Fill`(`{cash}` `{capacity}` `{boxes}`). `CreateSteps` · `PlaceStep` · `TruckStep` 삭제. 단계 순서 · 글을 바꾸려면 CSV만 고친다(새 종류만 코드)
 - **바뀜 (R5)**: 끝낸 열림 안내 키 · 안내 중(`Guiding`)은 씬 서비스 `Core/TutorialProgress`(세이브 `GameSave` · 보관소 넘침 `StorageOverflow`가 봄, 옛 정적 `doneGuides` — 이제 씬을 다시 열면 세이브에서만 채워짐). 지표는 `IMetrics`
 
 - **M56-13 (2026-12-16)**: 열림 안내 사서 놓기 = `BuyPlaceStep(문구, id, 사는 탭, 놓임)` — 보관함에 있으면(`InStorage`) 화살표 · `SetTutorialTab` = 모형 탁자 [배치], 없으면 전화기 사는 탭(`Target`에서 바뀔 때만 잠금 갱신). `ObjectTabStep` · `ShelfStep` · E21이 씀, `ObjectStep` 삭제. `CanGet(id)` = 보관함에 있거나 살 돈.

@@ -443,6 +443,7 @@ namespace APC.UI
         }
 
         const string ForkliftId = "Forklift"; // 지게차 주차 자리 오브젝트 (M53-4)
+        const string UnloadId = "Unload"; // 하차장 오브젝트 (M53-7)
         const string SortStationId = Staff.StaffService.SortStationId; // 분류 작업대 오브젝트 (M54-1)
 
         bool SortBuilt() => placedObjects.CountPlaced(SortStationId) > 0;

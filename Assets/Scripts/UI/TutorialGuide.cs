@@ -107,12 +107,6 @@ namespace APC.UI
 
         const string BossId = "BossRoom";
 
-        // `튜토리얼_v2` `배치` 탭 (부지 왼쪽 위 = (0, 0) m, x 동 · y 남, 몸체) → 월드 x = 6 + x, z = 6 − y (Lv.1 3 × 3 = 36m, 칸 12m)
-        static Rect ExcelRect(float x, float y, float w, float d) => Rect.MinMaxRect(6f + x, 6f - y - d, 6f + x + w, 6f - y);
-        static readonly Rect UnloadSpot = ExcelRect(0f, 15f, 4f, 6f);  // 하차장 서쪽 벽
-        static readonly Rect ShelfSpot = ExcelRect(19f, 14f, 3f, 2f);  // 갈색 선반
-        static readonly Rect LoadSpot = ExcelRect(32f, 15f, 4f, 6f);   // 상차장 동쪽 벽
-        static readonly Rect WalkSpot = ExcelRect(25.5f, 6.5f, 3f, 2f); // 전화기(26, 3) 앞 — 전화기 작업 자리 조금 아래
         static readonly Vector3 PlayerStart = new(18f, 0f, -1f);       // 사장 처음 자리 = 저금통 옆 `임시` (`튜토리얼_v2` 설정)
 
         public bool Running => stepIndex >= 0;
@@ -221,7 +215,7 @@ namespace APC.UI
 
         IEnumerator Run()
         {
-            var steps = CreateSteps();
+            var steps = StepsOf(FirstGuide, false, 0); // 단계 = TutorialStep.csv `T` (R7-1)
             yield return RunSteps(steps, true, (i, n) => metrics.Log(APC.Rules.MetricEvents.TutorialStep, ("step", i), ("total", n))); // 끝낸 단계 — step == total이면 튜토리얼 완료
             Finish();
         }
@@ -315,137 +309,6 @@ namespace APC.UI
             var pointer = Pointer.current;
             return pointer != null && pointer.press.wasPressedThisFrame;
         }
-
-        List<Step> CreateSteps()
-        {
-            var popup = contractPopup;
-            var boxes = PartService.TutorialBoxes;
-            var money = new Step { Message = "트럭이 떠나면 돈이 들어와요! (화면을 누르세요)", Done = () => tapped };
-            money.Begin = () => money.Message = $"트럭이 떠나면 돈이 들어와요! +₩{wallet.Cash.CurrentValue:N0} (화면을 누르세요)";
-            return new List<Step>
-            {
-                // 1. 시작 — 사장실은 처음부터 있다
-                new() { Message = "오늘부터 물류센터 사장님! (화면을 누르세요)", Done = () => tapped },
-                new()
-                {
-                    Message = "끌어서 걸어 보세요",
-                    Begin = () => GlowRect(WalkSpot),
-                    Target = () => glow.transform,
-                    Done = () => popup.IsOpen || player != null && Grow(WalkSpot, 0.5f).Contains(new Vector2(player.transform.position.x, player.transform.position.z)), // 먼저 전화기를 열어도 넘어감
-                },
-                new()
-                {
-                    Message = "전화로 물건을 주문해요",
-                    Begin = () => { ShowGlow(null); popup.SetTutorialTab(ContractPopup.Tab.Object); },
-                    Target = () => DeskPc(Contracts.Desk.Phone),
-                    Done = () => popup.IsOpen,
-                },
-                // 2. 설치 — 시작 세트(보관함, 무료)를 전화기 카드로 바로 놓기 (사용자 2026-12-16 '튜토리얼만 바로 놓기')
-                PlaceStep("트럭이 상자를 내려 주는 곳", UnloadId, UnloadSpot),
-                PlaceStep("상자를 넣어 두는 선반이에요", ShelfId, ShelfSpot),
-                PlaceStep("트럭에 상자를 싣는 곳이에요", "LoadBrown", LoadSpot),
-                TruckStep("상자를 싣고 오는 트럭이에요", () => playerUpgrades.UnloadTrucks > 0),
-                TruckStep("이 트럭도 선물이에요", () => playerUpgrades.LoadTrucks > 0),
-                new()
-                {
-                    Message = "준비 끝! 전화를 끊고 일을 시작해요",
-                    Begin = () => popup.SetTutorialTab(null),
-                    Done = () =>
-                    {
-                        if (popup.IsOpen || Placing()) return false;
-                        StartSequence.OpenTrucks(); // 첫 하차 트럭 (튜토리얼 동안 1대만)
-                        return true;
-                    },
-                },
-                // 3. 하차장 → 선반
-                new()
-                {
-                    Message = "트럭이 상자를 싣고 왔어요",
-                    Target = () => Find<StorageZone>(z => z.Storage.Kind == StorageKind.Pallet),
-                    Done = () => Find<StorageZone>(z => z.Storage.Kind == StorageKind.Pallet && z.Storage.Count.CurrentValue > 0) != null,
-                },
-                new()
-                {
-                    Message = $"발판을 밟으면 상자를 {playerUpgrades.Capacity}개 들어요",
-                    Target = () => Find<StorageZone>(z => z.Storage.Kind == StorageKind.Pallet),
-                    Done = Carrying,
-                },
-                new()
-                {
-                    Message = "선반 발판을 밟아 넣어요",
-                    Target = () => Find<Shelf>(s => s.Item != null),
-                    Done = () => ShelvedCount() > 0,
-                },
-                new()
-                {
-                    // 트럭에 바로 실은 것도 센다 — 선반만 세면 몇 개를 먼저 상차했을 때 영영 8개가 안 됐다 (2026-12-14 사용자)
-                    Message = $"선반에 {boxes}개를 모아요",
-                    Target = () => Find<StorageZone>(z => z.Storage.Kind == StorageKind.Pallet),
-                    Done = () => ShelvedCount() + Loaded() >= boxes || Shipped(),
-                },
-                // 4. 선반 → 상차
-                new()
-                {
-                    Message = "빈손으로 밟으면 꺼내요",
-                    Target = () => Find<Shelf>(s => s.Item != null),
-                    Done = () => Carrying() || Loaded() > 0 || Shipped(), // 이미 상차해 봤으면 넘어감
-                },
-                new()
-                {
-                    Message = "트럭에 바로 실어요",
-                    Target = () => Find<TruckLoadZone>(_ => true),
-                    Done = () => Loaded() > 0 || Shipped(),
-                },
-                new()
-                {
-                    Message = $"상자 {boxes}개를 채우면 떠나요",
-                    Target = () => Find<Shelf>(s => s.Item != null),
-                    NoSpotlight = true, // 1개 싣자마자 선반으로 줌인하면 나르던 흐름이 끊김 (2026-12-13 사용자)
-                    Done = () => Shipped(),
-                },
-                // 5. 첫 돈 — 트럭이 떠나면 지갑에 바로 (M53-9)
-                money,
-                new() { Message = "잘했어요! 이제 혼자 해 봐요 (화면을 누르세요)", Done = () => tapped },
-            };
-        }
-
-        const string ShelfId = "ShelfBrown"; // Lv.1은 첫 지역(갈색)만
-
-        const string UnloadId = "Unload"; // 하차장 오브젝트 (M53-7)
-
-        /// <summary>
-        /// 주문 전화기 [물류]에서 그 물건 카드(보관함의 무료 시작 세트)를 눌러 바로 배치 화면 → 반짝이는 자리(spot)에만 놓고 [확인] · [닫기] → 전화기로 돌아옴 (M56-12).
-        /// </summary>
-        Step PlaceStep(string message, string id, Rect spot) => new()
-        {
-            Message = message,
-            PlaceId = id,
-            Begin = () =>
-            {
-                ObjectPlacer.HintRect = spot;
-                contractPopup.SetTutorialTab(ContractPopup.Tab.Object);
-                GlowRect(spot);
-            },
-            Target = () => Placing() || contractPopup.IsOpen ? null : DeskPc(Contracts.Desk.Phone),
-            NoSpotlight = true, // 전화기 화면에서 이어서 — 줌인이 끊지 않게
-            Done = () =>
-            {
-                if (Placing() || placedObjects.CountPlaced(id) == 0) return false;
-                ObjectPlacer.HintRect = null;
-                ShowGlow(null);
-                return true;
-            },
-        };
-
-        /// <summary>주문 전화기 [트럭]에서 첫 트럭(₩0)을 받는다.</summary>
-        Step TruckStep(string message, Func<bool> done) => new()
-        {
-            Message = message,
-            Begin = () => contractPopup.SetTutorialTab(ContractPopup.Tab.Truck),
-            Target = () => Placing() || contractPopup.IsOpen ? null : DeskPc(Contracts.Desk.Phone),
-            NoSpotlight = true,
-            Done = done,
-        };
 
         Rect Grow(Rect r, float by) => Rect.MinMaxRect(r.xMin - by, r.yMin - by, r.xMax + by, r.yMax + by);
 

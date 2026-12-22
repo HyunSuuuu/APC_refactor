@@ -1,0 +1,21 @@
+﻿id,guide,brief,message,tab,target,targetArg,done,doneArg,place,spot,noSpotlight,#memo
+string,string,bool,string,string,TutorialTarget,string,TutorialDone,string,string,float[],bool,string
+#단계 키 (안내 + 번호),안내 (T = 첫 튜토리얼 · E02 … = 열림 안내),TRUE = 같은 안내를 해 본 뒤의 짧은 단계,배너 글 ({cash} {capacity} {boxes} = 코드가 넣음),탭 잠금 (빈칸 = 그대로 · None = 풂 · BuyPlace는 사는 탭),화살표 대상 (TutorialTarget),대상 인자,끝 조건 (TutorialDone),끝 인자,배치 안내 오브젝트 (ObjectPlacer.HintId),"자리 = 엑셀 배치 탭 x|y|w|d (m) — 있으면 반짝임, place와 같이면 그 자리에만 놓기",TRUE = 줌인 강조 없음,메모
+T01,T,,오늘부터 물류센터 사장님! (화면을 누르세요),,None,,Tap,,,,,1. 시작 — 사장실은 처음부터 있다
+T02,T,,끌어서 걸어 보세요,,Glow,,WalkSpot,,,25.5|6.5|3|2,,"전화기(26, 3) 앞 — 먼저 전화기를 열어도 넘어감"
+T03,T,,전화로 물건을 주문해요,Object,Desk,Phone,PopupOpen,,,,,
+T04,T,,트럭이 상자를 내려 주는 곳,Object,DeskIdle,Phone,PlacedCount,Unload|1,Unload,0|15|4|6,TRUE,"2. 설치 — 시작 세트(보관함, 무료)를 전화기 카드로 바로 놓기. 하차장 서쪽 벽"
+T05,T,,상자를 넣어 두는 선반이에요,Object,DeskIdle,Phone,PlacedCount,ShelfBrown|1,ShelfBrown,19|14|3|2,TRUE,갈색 선반 (Lv.1은 첫 지역만)
+T06,T,,트럭에 상자를 싣는 곳이에요,Object,DeskIdle,Phone,PlacedCount,LoadBrown|1,LoadBrown,32|15|4|6,TRUE,상차장 동쪽 벽
+T07,T,,상자를 싣고 오는 트럭이에요,Truck,DeskIdle,Phone,UnloadTruck,,,,TRUE,전화기 [트럭]에서 첫 트럭(₩0)
+T08,T,,이 트럭도 선물이에요,Truck,DeskIdle,Phone,LoadTruck,,,,TRUE,
+T09,T,,준비 끝! 전화를 끊고 일을 시작해요,None,None,,HangUp,,,,,끊으면 첫 하차 트럭 (튜토리얼 동안 1대만)
+T10,T,,트럭이 상자를 싣고 왔어요,,PalletZone,,PalletHasBox,,,,,3. 하차장 → 선반
+T11,T,,발판을 밟으면 상자를 {capacity}개 들어요,,PalletZone,,Carrying,,,,,
+T12,T,,선반 발판을 밟아 넣어요,,ShelfWithItem,,Shelved,,,,,
+T13,T,,선반에 {boxes}개를 모아요,,PalletZone,,CollectBoxes,,,,,트럭에 바로 실은 것도 센다 (2026-12-14 사용자)
+T14,T,,빈손으로 밟으면 꺼내요,,ShelfWithItem,,TakeOut,,,,,4. 선반 → 상차. 이미 상차해 봤으면 넘어감
+T15,T,,트럭에 바로 실어요,,TruckLoadZone,,Loaded,,,,,
+T16,T,,상자 {boxes}개를 채우면 떠나요,,ShelfWithItem,,Shipped,,,,TRUE,1개 싣자마자 줌인하면 나르던 흐름이 끊김 (2026-12-13 사용자)
+T17,T,,트럭이 떠나면 돈이 들어와요! +₩{cash} (화면을 누르세요),,None,,Tap,,,,,5. 첫 돈 — 트럭이 떠나면 지갑에 바로 (M53-9)
+T18,T,,잘했어요! 이제 혼자 해 봐요 (화면을 누르세요),,None,,Tap,,,,,
