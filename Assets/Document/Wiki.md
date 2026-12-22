@@ -1160,10 +1160,10 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 - **동작**: 루트는 위치 이동(DOTween), 자식 `Visual`은 흔들림 · 펀치만 받는다. **모델(M15-2)**: 상태에 맞는 모델(일반 = `Item.BoxModel`, 찌그러진 = `Item.ReturnModel`, 쓰레기 = `trashModel`)을 `Visual` 아래에 처음 한 번 만들고(바닥 중앙을 원점에, `modelMaterial` M_Prop, 그림자 끔, 충돌체 지움) 켜고 끈다 — 풀에서 다시 써도 그대로. 모델이 있으면 옛 `Box` · `Tape`를 끄고 `HeightScale` = 모델 높이 / `CarryConfig.BoxHeight`(0.3). 금은 `goldModel` 그대로. 모델이 없을 때만 아래 옛 모양. 옛 색은 `MaterialPropertyBlock` — 테이프 = 품목 색(찌그러진 상자도 원래 색 띠), 상자(`boxRenderer`) = 기본 재질(찌그러진 = 회색, 재포장 필요 = 밝은 회색 · `Visual` 높이 0.6배, 쓰레기 = 회갈색 · 높이 0.25배 · 띠 숨김 — 임시 모양, GDD 7.7 · 7.9). `Repack()` = 같은 품목(색) Normal 상자 + `Repacked` — 겉모습은 일반 상자 (M13-10).
 
-- **분류 전 상자** (M45-2, 2026-12-10): `MarkUnsorted(item)` = 하차 때 색을 정하고 `Unsorted` 표시만 — 겉모습은 그 색 상자 그대로(옛 미분류 모델 `UnsortedBoxModel` · 윗면 `?` 삭제). `Reveal(item, state, delay)` = 분류됨. 검수(`Inspected` · `TrueItem` · `Inspect()` · 체크 표시)는 삭제, `Restore(item)`만 남음.
+- **분류 전 상자** (M45-2, 2026-12-10): `MarkUnsorted(item)` = 하차 때 색을 정하고 `Unsorted` 표시만 — 겉모습은 그 색 상자 그대로(옛 미분류 모델 `UnsortedBoxModel` · 윗면 `?` 삭제). `Reveal(item, state, delay)` = 분류됨. 검수(`Inspected` · `TrueItem` · `Inspect()` · 체크 표시)는 삭제. `Restore`는 R9-1에서 삭제(더미의 `SetInfo`가 대신).
 
 - **펀치** (2026-12-08): `Punch(amount, duration)` = `Visual`을 기본 크기(모델 · 금 1, 옛 상자 1 × HeightScale × 1)로 되돌린 뒤 통 튀기. 분류(`Reveal`) · `CargoPile` · `CarryStack` 쌓기가 모두 이걸 씀 — 펀치끼리 겹치면 부푼 크기에 멈추던 버그.
-- **선반 구멍** (2026-12-13): `SetCut(on)` = 모델 렌더러에 `WallCutout.CutShelf`. `Shelf`가 켜고(착지한 상자만) `CargoPile.RemoveAt`이 끈다 — 손에 든 · 풀로 돌아간 상자에 구멍이 안 남음.
+- **데이터** (R9-1, 2026-12-22): 값은 `CargoInfo info` 하나에 — `Info`(ref readonly)로 내주고 `Item` · `State` · `Origin` · `Home` · `LandedAt` · `TakenFrom` · `Unsorted`는 그 필드를 읽고 씀. `Become(in info)` = 더미에서 꺼낼 때 값을 넣고 모양을 맞춤. 옛 `SetCut`(선반 구멍)은 삭제 — 더미 위 상자는 `CargoRenderer`가 컷 머티리얼로 그림.
 
 - **주의**: **`Instantiate`/`Destroy` 하지 않는다.** `CargoPool.Instance.Spawn`으로 꺼내고 `Release()`로 돌려준다. 반환 시 트윈 · 상태 · Origin이 모두 초기화된다.
 
@@ -1237,9 +1237,31 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 [Logistics/CargoPile.cs](../Scripts/Logistics/CargoPile.cs)
 
 - **역할**: 시설에 쌓인 화물 목록 + 배치 연출 (MonoBehaviour 아님). `SharedStorage`와 `Shelf`가 쓴다.
+- **R9-1 (2026-12-22) 데이터 더미**: 칸마다 `Entry`(`CargoInfo` + 날아오는 중이면 `Body` = `Cargo` + 재배치 · 펀치 · 흔들림 오프셋). 착지하면(`Land`) 값을 복사하고 `Cargo`는 풀에 반납, 그 뒤로는 `CargoRenderer`가 그림. `RemoveAt`은 데이터 칸이면 풀에서 `Cargo`를 꺼내 `Become` 후 돌려줌, `Detach` = 분류대에 올린 상자(Body로 남김). 인덱서 `pile[i]`은 `ref readonly CargoInfo`. 그 밖에 `SetInfo` · `Punch(i)` · `SetOffset(i)`(넘침 흔들림) · `SlotHeight` · `DropFrom` · `Relayout` · `Shown`(오너 OnEnable/OnDisable) · `Forget()`(OnDestroy). 처음 `Add` 때 `CargoPool.Piles`에 등록. 옛 `Items`(List<Cargo>)는 삭제.
+- **경계** (R9-1): `Cargo` GameObject = 날아오는 중 · 손에 든 · 분류대 위 · 벨트 · 분기(벨트는 2부에서 바꿀 예정). 더미에 앉은 상자 = 데이터.
 
 - **동작**: `Add`는 포물선으로 자기 칸에 착지, `RemoveAt`은 뒤 화물들을 앞 칸으로 당긴다. 칸 위치는 생성자에 넘긴 함수가 정한다. 튀는 높이 · 비행 시간 설정(`CarryConfig`)도 생성자의 함수로 쓸 때 읽는다(R2-5 — 일반 클래스라 주입을 못 받음, 옛 `GameManager.Instance`). `TruckPickupZone`(황금 상자)도 쓴다.
-- **VisibleMax** (2026-12-13): 0보다 크면 그 순번부터 모델(`Cargo.Visual`)을 숨긴다 — 날아와 앉을 때 숨기고, 앞이 빠져 당겨지면 다시 켬. 빼낸 상자 · 풀로 돌아간 상자는 켬. 개수 · 집기는 그대로. 분류 테이블(`SharedStorage` Scan)이 `LogisticsConfig.ScanTableVisibleMax`(30)로 켠다 — 테이블 오른쪽 빈 판(`Pile` (0.49, 0.73, −0.03))에 1 × 1 한 줄 탑.
+- **VisibleMax** (2026-12-13): 0보다 크면 그 순번부터 모델(`Cargo.Visual`)을 숨긴다 — 날아와 앉을 때 숨기고, 앞이 빠져 당겨지면 다시 켬. 빼낸 상자 · 풀로 돌아간 상자는 켬. 개수 · 집기는 그대로. 분류 테이블(`SharedStorage` Scan)이 `LogisticsConfig.ScanTableVisibleMax`(30)로 켠다 — 테이블 오른쪽 빈 판(`Pile` (0.49, 0.73, −0.03))에 1 × 1 한 줄 탑. R9-1부터 진열대 숨은 칸(옛 `Shelf.Packed`)도 이걸로.
+
+
+
+#### CargoInfo
+
+[Logistics/CargoInfo.cs](../Scripts/Logistics/CargoInfo.cs) — R9-1 (2026-12-22)
+
+- **역할**: 상자 하나의 값(struct) — `Item` · `State` · `Origin` · `Unsorted` · `Home` · `LandedAt` · `TakenFrom`. `Cargo`와 `CargoPile` 칸이 같이 쓴다.
+- **연결**: `IBeltEnd.Wants` · `SharedStorage.CanAccept` · `Wants` · `CanGive` · `OriginOnTake`는 `in CargoInfo`를 받음(상자가 GameObject든 데이터든 같은 판정).
+
+
+
+#### CargoRenderer
+
+[Logistics/CargoRenderer.cs](../Scripts/Logistics/CargoRenderer.cs) — R9-2 (2026-12-22)
+
+- **역할**: 더미에 앉은 상자를 `Graphics.RenderMeshInstanced`로 그림. VContainer 엔트리 포인트(`ILateTickable`, `GameLifetimeScope`).
+- **동작**: 생김새(Look) = (품목, 상태)마다 풀 `Cargo`를 한 번 꺼내 켜진 `MeshRenderer`의 메시 · 서브메시 · 머티리얼(`enableInstancing` 사본) · MPB · 로컬 행렬 · 그림자 · 레이어를 읽고 반납. 묶음 = (부분, 컷). 더미마다 묶음별 행렬 캐시(`PileCache`), `Version` 변경 · 애니메이션 중 · `Root.hasChanged`일 때만 다시 계산, 아무 것도 안 바뀌면 행렬 복사도 건너뜀. 1023개씩 끊어 그림. 컷(`CargoPile.Cut`) = `WallCutout.CutoutOf` 머티리얼 + `ShelfLayer`.
+- **연결**: `CargoPool.Piles`(더미 목록), `CargoPile.ForEachDrawn`(Body · 숨은 칸 제외).
+- **주의**: 프레임 할당 0B. 상자 모델을 바꾸면 Play를 다시 시작해야 Look이 새로 읽힘(캐시).
 
 
 
@@ -1415,6 +1437,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 - **M56-2 (2026-12-16) 3 × 2m 색 판**: 네 프리팹(`Shelf_Brown · Green · Blue · Purple`)에서 `ArmL` · `ArmR` · `ArmBack` · `Model`(단계 모델 4개) 삭제 → `Plate` 하나(`ShelfModel` 3 × 2 칸 · 간격 0.95 · 5단, `BoxCollider` · `NavMeshObstacle` 3 × 2 × 2m, `NavMeshModifier` 빌드 제외, 자식 `Mesh` = 큐브 3 × 0.2 × 2 · `M_ShelfPlate`(MatCapToon, 텍스처 없음) — `Setup`이 품목 색으로 칠함). `stageModels` 비움 · `stageLevels` 5 · 글자 4.4m, `Zone` 5 × 4(몸체 + 1m 둘레) · `WorkSlot` (0, ±1.5) · (±2, 0), `ShelfSlot.footprintHalf` (1.5, 1), 카탈로그 크기 6 × 4. **주의**: 존이 4.2 × 3.2면 밀려 선 알바가 존 밖이라 못 넣었다. 아래 ㄷ자 줄은 옛 기록.
 [Logistics/Shelf.cs](../Scripts/Logistics/Shelf.cs)
 
+- **R9-1 (2026-12-22)**: 상자는 `CargoPile` 하나(`VisibleMax` = 보이는 칸 수, `Scale` = 상자 크기) — 옛 숨은 칸 목록 `Packed`는 삭제. 넘친 칸은 데이터로만 들어가고(날아가 작아지는 연출은 그대로), 꺼낼 때 맨 위 칸 자리에서 나옴. 덮개가 바뀌면 `pile.Cut`.
 - **M46-8**: `CapacityAt(stage)` = 기본 용량이 `ShelfCapacity`(30)면 `LogisticsConfig.GetShelfStageCapacity` 30 · 45 · 60 · 90, 칸 수 정한 랙은 옛 공식
 - **역할**: **선반 오브젝트 하나의 보관함** (M31-2, 2026-11-30 — 랙 1개 = 선반 1개. 옛 M20-2: 구역 하나에 랙 4개 통합). 바로 아래 자식 선반 모델(`ShelfModel`)에 실제 상자가 올라가고 수량(`3/6`)이 뜬다. 둘레(사방) `ShelfZone`으로 넣고 꺼낸다. `ShelfSlot.footprintHalf` = 몸체 반 크기(3 × 2칸 → 1.5 · 1, M32-3).
 
@@ -3809,6 +3832,8 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 | `APC > Test > Build Tycoon 15x15 (TycoonTest 씬 덮어쓰기)` | [TycoonTestBuilder](../Scripts/Editor/TycoonTestBuilder.cs) | 타이쿤 시험 (2026-11-20). 데이터 복사본 `Assets/Data/Tycoon/*_Tycoon`(GameDatabase · SiteLayout · LogisticsConfig · LevelTable · ControlsConfig — 빌드마다 원본 내용으로 다시 채움, 원본 안 바꿈)에 **15 × 15 배치**(M50-9 2026-12-14, 옛 8 × 8 — 한 변 = `Size`. 1열 하차장 15 · 회전 0, 15열 상차장 15 · 회전 180, 2열 = 사무실 · 인사 담당실 · 사장실 + 스캔 12, 가운데 = 보관 A~D 대각선 섞기 180칸, 하나만 id `StoreD`), 주차 칸 배경, 트럭 간격 2초 · 줄 75, 카메라 최대 거리 225, 장 = 같은 크기 5개(장 수 = 최대 레벨), 넘침 터짐 끔(`overflowBurstDelay` · `shelfBurstRollInterval` 1e9) → `Game.unity`를 `TycoonTest.unity`로 복사 → GameManager 데이터 교체, `StartSequence` · `SiteExpansion` · `TutorialGuide` · `GameSave`(사용자 세이브를 안 건드리게) 제거, 모듈 225개 배치, 대기 줄(부지 아래, 남쪽으로) · 바닥(줄 끝까지) · 플레이어 자리, `TycoonTest` · 성능 패널(`PerformanceHUD`) 추가 → 저장 |
 | `APC > Test > 글자 밀어내기 자가 점검` | [LabelSpreadSelfTest](../Scripts/Editor/LabelSpreadSelfTest.cs) | 용량 글자 밀어내기(`Billboard.Separate`) 점검 (M50-4) |
+
+| `APC > 측정 > 상자 부하 (R9)` | [CargoStressMeasure](../Scripts/Editor/CargoStressMeasure.cs) | Play 중에만. `DebugBlockSave` 켜고 프레임 제한 풀고 진열대는 용량 85% · 켜진 보관소는 가득 채움(프레임당 100개) → 10초 쉬고 10초 측정. 프레임 · 스크립트 · GC · Draw Calls 평균/p99와 상자 · Cargo GameObject · MeshRenderer · Transform 수를 콘솔과 `SessionState "APC.CargoStress"`에 (R9, 2026-12-22) |
 
 | `APC > Test > Nav Benchmark (A* vs NavMesh)` | [NavBenchmarkMenu](../Scripts/Editor/NavBenchmarkMenu.cs) | TycoonTest 씬에서 Play를 시작하고 `NavBenchmark`를 붙임 (2026-11-24, 씬 파일 안 고침). Deep Profile이 켜져 있으면 측정 동안 끄고 Play가 끝나면 다시 켬. 약 7분, 콘솔 `[NavBench] 끝` |
 

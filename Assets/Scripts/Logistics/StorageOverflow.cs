@@ -12,8 +12,8 @@ namespace APC.Logistics
         int Stored { get; }
         int Capacity { get; }
 
-        /// <summary>쌓인 상자 (읽기만, 파레트 휘청용).</summary>
-        List<Cargo> Items { get; }
+        /// <summary>쌓인 상자 데이터 (파레트 휘청 · 디버그 채우기, R9-1).</summary>
+        CargoPile Pile { get; }
 
         /// <summary>쌓인 상자를 모두 빼서 into에 담는다 (Release는 받는 쪽).</summary>
         void DumpAll(List<Cargo> into);
@@ -148,9 +148,10 @@ namespace APC.Logistics
             var item = storage is Shelf shelf ? shelf.Item : shared.Item;
             if (item == null && !unsorted)
             {
-                foreach (var c in storage.Items)
+                var pile = storage.Pile;
+                for (var i = 0; i < pile.Count; i++)
                 {
-                    if (c.Item != null) { item = c.Item; break; }
+                    if (pile[i].Item != null) { item = pile[i].Item; break; }
                 }
                 if (item == null) item = database.Companies[0].Items[0];
             }
@@ -263,31 +264,30 @@ namespace APC.Logistics
         // 파레트: 상자마다 겉모습(Visual)만 옆으로 — 높이 비율²만큼, 위일수록 늦게 따라와 휘청 (CarryStack 휘어짐과 같은 방식). 한 번 흔들리는 데 약 3 ~ 4초
         void Sway(float strength)
         {
-            var items = storage.Items;
-            if (swayCount != items.Count) MeasureSway(items);
+            var pile = storage.Pile;
+            if (swayCount != pile.Count) MeasureSway(pile);
             if (swayTop < 0.01f) return;
             var reach = 0.04f + 0.9f * Ramp(strength); // 맨 위 상자가 움직이는 폭 (m) — 속도 일정, 폭만 점점 `임시`
             var t = (Time.time + phase) * 1.8f;
-            for (var i = swayFirst; i < items.Count; i++)
+            for (var i = swayFirst; i < pile.Count; i++)
             {
-                var cargo = items[i];
-                var h = Mathf.Clamp01(cargo.transform.localPosition.y / swayTop);
+                var h = Mathf.Clamp01(pile.SlotHeight(i) / swayTop);
                 var k = h * h * reach;
                 var lag = h * 0.8f;
-                cargo.Visual.localPosition = new Vector3(Mathf.Sin(t - lag) * k, 0f, Mathf.Sin(t * 1.3f - lag) * k * 0.6f);
+                pile.SetOffset(i, new Vector3(Mathf.Sin(t - lag) * k, 0f, Mathf.Sin(t * 1.3f - lag) * k * 0.6f));
             }
         }
 
         // 높이 1/4 아래 상자(움직임 6% 아래)는 제자리로 두고 건너뛴다. 쌓는 순서 = 아래부터라 앞쪽 상자가 아래
-        void MeasureSway(List<Cargo> items)
+        void MeasureSway(CargoPile pile)
         {
-            swayCount = items.Count;
+            swayCount = pile.Count;
             swayTop = 0f;
-            foreach (var cargo in items) swayTop = Mathf.Max(swayTop, cargo.transform.localPosition.y);
+            for (var i = 0; i < pile.Count; i++) swayTop = Mathf.Max(swayTop, pile.SlotHeight(i));
             swayFirst = 0;
-            while (swayFirst < items.Count && items[swayFirst].transform.localPosition.y < swayTop * 0.25f)
+            while (swayFirst < pile.Count && pile.SlotHeight(swayFirst) < swayTop * 0.25f)
             {
-                items[swayFirst].Visual.localPosition = Vector3.zero;
+                pile.SetOffset(swayFirst, Vector3.zero);
                 swayFirst++;
             }
         }
@@ -298,7 +298,8 @@ namespace APC.Logistics
             warning = false;
             if (!isShelf)
             {
-                foreach (var cargo in storage.Items) cargo.Visual.localPosition = Vector3.zero;
+                var pile = storage.Pile;
+                for (var i = 0; i < pile.Count; i++) pile.SetOffset(i, Vector3.zero);
                 return;
             }
             for (var i = 0; i < shakers.Length; i++)

@@ -158,7 +158,13 @@ namespace APC.Visuals
 
         static float Reach(Bounds b, Vector3 axis) => b.extents.x * Mathf.Abs(axis.x) + b.extents.y * Mathf.Abs(axis.y) + b.extents.z * Mathf.Abs(axis.z);
 
-        /// <summary>선반 조각 · 올라간 상자 하나에 구멍을 켜고 끈다 (Shelf · Cargo). 끄면 원래 재질로.</summary>
+        /// <summary>구멍 뚫린 선반 · 상자가 켜는 렌더링 레이어 (CargoRenderer가 인스턴싱으로 그릴 때도, R9-2).</summary>
+        internal const uint ShelfLayer = ShelfLayerBit;
+
+        /// <summary>그 재질의 구멍 사본 (뚫지 않는 셰이더 · 컷아웃 없음이면 원본). 인스턴싱으로 그리는 상자용 (R9-2).</summary>
+        internal static Material CutoutOf(Material original) => Active != null && Active.cutoutMaterial != null ? Active.CutoutCopy(original) : original;
+
+        /// <summary>선반 조각에 구멍을 켜고 끈다 (Shelf). 끄면 원래 재질로. 쌓인 상자는 CargoRenderer가 `CutoutOf`로 (R9-2).</summary>
         public static void CutShelf(Renderer r, bool cut)
         {
             var active = Active;

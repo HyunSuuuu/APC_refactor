@@ -22,6 +22,7 @@ namespace APC.Logistics
         [Inject] Visuals.CashFlyEffect cashFly; // R2-5
         [Inject] CarriedIndex carried; // R3-1
         [Inject] APC.Core.Registry<Interactor> interactors; // R3-1
+        [Inject] CargoPool cargoPool; // R9-1: 쌓인 금은 데이터 — 흡수할 때 GameObject로
         [SerializeField] InboundBay bay;
         CargoPile gold;
         float nextDump;
@@ -73,7 +74,22 @@ namespace APC.Logistics
         GoldenTruckConfig Golden => database.GoldenTruck;
 
         // 쌓는 모양은 config 값을 그때그때 읽는다 (Play 중 조절)
-        void Awake() => gold = new CargoPile(transform, i => Golden.PileLayout.GetLocalPosition(i), () => database.Carry);
+        void Awake() => gold = new CargoPile(transform, i => Golden.PileLayout.GetLocalPosition(i), () => database.Carry, () => cargoPool);
+
+        // 쌓인 금 그림 (CargoRenderer, R9-2): 꺼지면 안 그리고 지워지면 목록에서 뺀다
+        protected override void OnEnable()
+        {
+            base.OnEnable();
+            gold.Shown = true;
+        }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            gold.Shown = false;
+        }
+
+        void OnDestroy() => gold.Forget();
 
         protected override void Update()
         {

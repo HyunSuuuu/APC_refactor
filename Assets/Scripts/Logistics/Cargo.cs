@@ -60,25 +60,30 @@ namespace APC.Logistics
         Tween revealTween;
         float activeHeight;
 
-        public ItemDefinition Item { get; private set; }
-        public CargoState State { get; private set; }
+        CargoInfo info; // R9-1: 쌓이면 이 값만 더미에 남는다
 
-        public CargoOrigin Origin { get; set; }
+        /// <summary>이 상자의 데이터 (더미에 쌓을 때 그대로 넘긴다).</summary>
+        public ref readonly CargoInfo Info => ref info;
+
+        public ItemDefinition Item => info.Item;
+        public CargoState State => info.State;
+
+        public CargoOrigin Origin { get => info.Origin; set => info.Origin = value; }
 
         /// <summary>벨트에 올라가는 점프가 끝나는 Time.time — 그 전엔 첫 칸에서 기다림 (`ConveyorBelt`, 최적화 3차 C1: 상자마다 DOTween.IsTweening 대신).</summary>
         internal float BeltLandTime;
 
         /// <summary>분류 전 상자 (일반 트럭, GDD 7.2a). 색(Item)은 하차 때 이미 정해져 있다 (M45-2) — 분류 테이블에서 분류하면 Reveal로 풀린다.</summary>
-        public bool Unsorted { get; private set; }
+        public bool Unsorted => info.Unsorted;
 
         /// <summary>트럭에서 꺼낸 화물이 가야 할 하차 칸 공간 (하차 칸마다 따로, GDD 7.2). 그 밖에는 null.</summary>
-        public SharedStorage Home { get; set; }
+        public SharedStorage Home { get => info.Home; set => info.Home = value; }
 
         /// <summary>더미 · 선반에 착지하는 게임 시각 (CargoPile.Add). 벨트는 착지 후 잠깐 지난 상자만 가져간다 (GDD 7.10).</summary>
-        public float LandedAt { get; set; }
+        public float LandedAt { get => info.LandedAt; set => info.LandedAt = value; }
 
         /// <summary>마지막으로 꺼낸 더미 · 선반 (SharedStorage · Shelf). 플레이어가 같은 곳에 되돌려 놓을 수 있다 (2026-12-02).</summary>
-        public UnityEngine.Object TakenFrom { get; set; }
+        public UnityEngine.Object TakenFrom { get => info.TakenFrom; set => info.TakenFrom = value; }
 
         public Transform Visual => visual;
 
@@ -110,31 +115,38 @@ namespace APC.Logistics
 
         public void Setup(ItemDefinition item, CargoState state)
         {
-            Item = item;
-            State = state;
+            info.Item = item;
+            info.State = state;
+            ApplyLook();
+        }
+
+        /// <summary>더미에 데이터로만 있던 상자를 이 오브젝트로 되살린다 (CargoPile — 꺼낼 때, R9-1).</summary>
+        internal void Become(in CargoInfo value)
+        {
+            info = value;
             ApplyLook();
         }
 
         public void SetState(CargoState state)
         {
-            State = state;
+            info.State = state;
             ApplyLook();
         }
 
         /// <summary>분류 전 상자로 만든다 (일반 트럭에서 꺼낼 때, GDD 7.2a). 색은 하차 때 정한다 (M45-2).</summary>
         public void MarkUnsorted(ItemDefinition item)
         {
-            if (item != null) Item = item;
-            Unsorted = true;
+            if (item != null) info.Item = item;
+            info.Unsorted = true;
             ApplyLook();
         }
 
         /// <summary>분류 결과 (GDD 7.2a): 색 · 상태는 바로 정하고, 겉모습은 delay초 뒤 팝 연출과 함께 바꾼다.</summary>
         public void Reveal(ItemDefinition item, CargoState state, float delay)
         {
-            Item = item;
-            State = state;
-            Unsorted = false;
+            info.Item = item;
+            info.State = state;
+            info.Unsorted = false;
             revealTween?.Kill();
             revealTween = DOVirtual.DelayedCall(delay, () =>
             {
@@ -142,27 +154,6 @@ namespace APC.Logistics
                 ApplyLook();
                 Punch(0.35f, 0.25f);
             }).SetLink(gameObject);
-        }
-
-        /// <summary>선반이 숫자로만 기억하던 상자를 되살린다 (Shelf — 칸 밖 상자는 풀에 돌려 둠, 2026-12-10).</summary>
-        internal void Restore(ItemDefinition item)
-        {
-            Item = item;
-            State = CargoState.Normal;
-            Origin = CargoOrigin.Shelf;
-            ApplyLook();
-        }
-
-        bool cut;
-        static readonly List<Renderer> cutRenderers = new();
-
-        /// <summary>선반에 올라간 동안 플레이어를 가리면 선반과 같이 구멍을 뚫는다 (Shelf가 켜고, 더미에서 빠질 때 CargoPile이 끈다 — 손에 든 상자는 안 뚫림, 2026-12-13).</summary>
-        internal void SetCut(bool on)
-        {
-            if (cut == on) return;
-            cut = on;
-            GetComponentsInChildren(true, cutRenderers); // 꺼진 모델도 — 켠 뒤 모델이 바뀌어도 끌 때 빠짐없이
-            foreach (var r in cutRenderers) Visuals.WallCutout.CutShelf(r, on);
         }
 
         /// <summary>풀로 돌려준다. 진행 중인 트윈은 모두 멈춘다 (TechStack 5.2).</summary>
@@ -181,13 +172,7 @@ namespace APC.Logistics
             visual.localRotation = Quaternion.identity;
             visual.localScale = Vector3.one;
             visual.gameObject.SetActive(true); // CargoPile.VisibleMax로 숨긴 채 풀로 온 상자
-            Item = null;
-            State = CargoState.Normal;
-            Origin = CargoOrigin.None;
-            Home = null;
-            LandedAt = 0f;
-            TakenFrom = null;
-            Unsorted = false;
+            info = default;
             revealTween?.Kill();
             revealTween = null;
             ApplyLook();

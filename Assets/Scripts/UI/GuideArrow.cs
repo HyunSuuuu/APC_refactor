@@ -99,7 +99,7 @@ namespace APC.UI
                     foreach (var z in interactionZones)
                     {
                         if (z is not StorageZone zone) continue;
-                        if (!zone.Storage.CanAccept(cargo)) continue;
+                        if (!zone.Storage.CanAccept(cargo.Info)) continue;
                         var d = (zone.transform.position - from).sqrMagnitude;
                         if (d >= bestDistance) continue;
                         bestDistance = d;

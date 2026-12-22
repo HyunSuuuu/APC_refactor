@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using APC.Data;
 using UnityEngine;
 using UnityEngine.Pool;
@@ -36,6 +37,9 @@ namespace APC.Logistics
         }
 
         internal void Release(Cargo cargo) => pool.Release(cargo);
+
+        /// <summary>상자가 한 번이라도 쌓인 더미 (CargoRenderer가 그린다, R9-2). 주인이 지워지면 그릴 때 빠진다.</summary>
+        internal readonly List<CargoPile> Piles = new();
 
         Cargo Create()
         {

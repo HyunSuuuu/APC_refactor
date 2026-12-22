@@ -32,6 +32,7 @@ namespace APC.App
             builder.Register<UI.PlacementLabels>(Lifetime.Scoped); // 배치 화면 용량 글자 숨김 (옛 정적 클래스)
             builder.Register<Site.IPlacementSpace>(r => new Site.GridPlacementSpace(r.Resolve<Site.SiteGrid>(), r.Resolve<GameDatabase>(), r.Resolve<Registry<Site.PlacedObject>>(), r.Resolve<Registry<Logistics.ConveyorBelt>>()), Lifetime.Scoped); // 바닥 차지 질의 (R4-3)
             builder.Register(r => new Site.Areas(r.Resolve<Site.SiteGrid>(), r.Resolve<GameDatabase>()), Lifetime.Scoped); // 공간 찾기 (R4-1) — 바깥 코드는 SiteModule 대신 이것. 함수 등록 = SiteGrid → SiteExpansion → Areas 순환 검사를 피함
+            builder.RegisterEntryPoint<Logistics.CargoRenderer>(); // 쌓인 상자 인스턴싱 그림 (R9-2) — LateTick마다
             builder.Register<Logistics.CarriedIndex>(Lifetime.Scoped); // R3-1 // 지게차 주차 자리 질의 (R3-1, 옛 ForkliftYard 정적 함수)
             Scene<GameManager>(builder);
             Scene<GameSave>(builder);

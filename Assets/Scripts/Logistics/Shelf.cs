@@ -11,8 +11,8 @@ namespace APC.Logistics
     /// 선반 오브젝트 하나의 보관함 (GDD 7.3 · 19b, M31-2 2026-11-30: 랙 1개 = 선반 오브젝트 1개 — 옛 M20-2는 구역 하나에 랙 4개 통합).
     /// 선반 모델(`ShelfModel`, 바로 아래 자식)에 상자가 실제로 올라가고 수량(3/6)을 표시한다. 앞 작업 줄의 ShelfZone으로 넣고 꺼낸다.
     /// 모델이 여럿이면 칸 순서 = 모델을 돌아가며 하나씩.
-    /// 화면에는 제자리 칸 수(선반 1개 12 · 보라 8)까지만 상자를 둔다 — 넘는 상자는 풀로 돌려보내고 색 · 검수만 기억했다가(`packed`)
-    /// 칸이 비거나 꺼낼 때 다시 만든다 (2026-12-10, 선반 상자가 배치를 늘림).
+    /// 화면에는 제자리 칸 수(선반 1개 12 · 보라 8)까지만 상자를 그린다 — 넘는 상자는 더미 뒤쪽에 데이터로만(`VisibleMax`) 두었다가
+    /// 앞 칸이 비면 당겨져 보인다 (2026-12-10, R9-1: 모든 상자가 데이터 — 옛 `packed` 목록을 더미 하나로 합침).
     /// </summary>
     public sealed class Shelf : MonoBehaviour, IOverflowStorage
     {
@@ -39,14 +39,7 @@ namespace APC.Logistics
         [SerializeField, Tooltip("단계별 수량 글자 높이 (모델 꼭대기 위)")] float[] labelHeights;
         [SerializeField, Tooltip("넘침 흔들림 · 고장 기울임 대상. 비우면 선반 모델(ShelfModel)마다")] Transform shakeRoot;
 
-        /// <summary>화면에서 뺀 상자 (넣은 순서).</summary>
-        struct Packed
-        {
-            public ItemDefinition item;
-        }
-
         readonly ReactiveProperty<int> count = new(0);
-        readonly System.Collections.Generic.List<Packed> packed = new();
         CargoPile pile;
         ShelfModel[] models;
         readonly System.Collections.Generic.List<Renderer> modelRenderers = new(); // 단계 모델 전부 (꺼진 것도) — 컷아웃
@@ -78,7 +71,7 @@ namespace APC.Logistics
             if (models.Length == 0) Debug.LogWarning($"[Shelf] {name} 아래에 선반 모델이 없습니다.", this);
             GetComponentsInChildren(true, modelRenderers); // 아직 상자가 없는 때 — 모델(Model/Level*)과 글자뿐
             if (countLabel != null) modelRenderers.Remove(countLabel.GetComponent<Renderer>());
-            pile = new CargoPile(boxRoot, SlotPosition, () => database.Carry);
+            pile = new CargoPile(boxRoot, SlotPosition, () => database.Carry, () => cargoPool) { Scale = boxScale };
             ApplyStageLook();
             if (shakeRoot != null) ShakeTargets = new[] { shakeRoot };
             else
@@ -95,15 +88,10 @@ namespace APC.Logistics
             var covers = false;
             foreach (var r in modelRenderers)
                 if (r.gameObject.activeInHierarchy && Visuals.WallCutout.Covers(r.bounds)) { covers = true; break; }
-            if (covers != cutout)
-            {
-                cutout = covers;
-                foreach (var r in modelRenderers) Visuals.WallCutout.CutShelf(r, covers);
-                if (!covers) foreach (var cargo in pile.Items) cargo.SetCut(false);
-            }
-            if (!cutout) return;
-            foreach (var cargo in pile.Items)
-                if (Time.time >= cargo.LandedAt) cargo.SetCut(true);
+            if (covers == cutout) return;
+            cutout = covers;
+            foreach (var r in modelRenderers) Visuals.WallCutout.CutShelf(r, covers);
+            pile.Cut = covers; // 쌓인 상자 (날아오는 상자는 GameObject라 안 뚫림 — 착지한 뒤부터)
         }
 
         /// <summary>넘침 흔들림 · 고장 기울임 대상 (StorageOverflow, M47-4).</summary>
@@ -112,14 +100,16 @@ namespace APC.Logistics
         /// <summary>넘쳐서 고장 났을 때 수리 (2026-12-10).</summary>
         public StorageRepair Repair { get; private set; }
 
-        public int Stored => pile.Count + packed.Count;
-        public System.Collections.Generic.List<Cargo> Items => pile.Items; // 읽기만 (화면에 있는 상자)
+        public int Stored => pile.Count;
 
-        /// <summary>넘침으로 올라간 상자를 모두 뺀다 — 화면에 있는 것만 넘김(흩뿌린 뒤 Release), 기억만 하던 것은 지운다.</summary>
+        /// <summary>쌓인 상자 데이터 (읽기만 — 넘침 · 그림).</summary>
+        public CargoPile Pile => pile;
+
+        /// <summary>넘침으로 올라간 상자를 모두 뺀다 — 화면에 있는 것만 넘김(흩뿌린 뒤 Release), 칸 밖 상자는 지운다.</summary>
         public void DumpAll(System.Collections.Generic.List<Cargo> into)
         {
+            pile.DropFrom(naturalSlots);
             for (var i = pile.Count - 1; i >= 0; i--) into.Add(pile.RemoveAt(i));
-            packed.Clear();
             count.Value = 0;
         }
 
@@ -135,6 +125,7 @@ namespace APC.Logistics
 
         void OnDestroy()
         {
+            pile.Forget();
             count.Dispose();
             if (warehouse != null) warehouse.Unregister(this);
         }
@@ -172,12 +163,8 @@ namespace APC.Logistics
             }
             naturalSlots = 0;
             foreach (var model in models) naturalSlots += model.NaturalSlots;
-            while (pile.Count < naturalSlots && packed.Count > 0)
-            {
-                var refill = Unpack(0);
-                refill.transform.localScale = Vector3.one * boxScale;
-                pile.Add(refill);
-            }
+            pile.VisibleMax = naturalSlots; // 칸이 늘면 기억만 하던 상자가 그 칸에 보인다
+            pile.Relayout();
         }
 
         /// <summary>단계 용량 (GDD 7.3): 단계마다 모델 1개당 `shelfStageStepPerModel`(2)칸씩 → 랙 1개 6 · 8 · 10.</summary>
@@ -232,8 +219,8 @@ namespace APC.Logistics
             }
             else
             {
-                // 칸이 다 참: 선반 안으로 날아 들어가 사라지고 숫자만 남는다
-                packed.Add(new Packed { item = cargo.Item });
+                // 칸이 다 참: 선반 안으로 날아 들어가 사라지고 데이터만 남는다 (옛 packed — 색만 기억, 꺼내면 선반 출처)
+                pile.Add(new CargoInfo { Item = cargo.Item, Origin = CargoOrigin.Shelf });
                 var t = cargo.transform;
                 t.DOKill();
                 t.SetParent(null, true);
@@ -243,40 +230,21 @@ namespace APC.Logistics
             count.Value = Stored;
         }
 
-        // 꺼낸 상자는 원래 크기로, 남은 상자는 당겨지며 크기 트윈이 끊겼으니 선반 크기로 맞춘다. 칸이 비면 기억만 하던 상자로 채운다
+        // 꺼낸 상자는 원래 크기로. 칸이 비면 뒤쪽(칸 밖) 상자가 당겨져 보인다
         Cargo Remove(int index)
         {
             var cargo = pile.RemoveAt(index);
             cargo.transform.localScale = Vector3.one;
             cargo.TakenFrom = this;
-            foreach (var rest in pile.Items) rest.transform.localScale = Vector3.one * boxScale;
-            if (packed.Count > 0)
-            {
-                var refill = Unpack(0);
-                refill.transform.localScale = Vector3.one * boxScale;
-                pile.Add(refill);
-            }
             count.Value = Stored;
-            return cargo;
-        }
-
-        /// <summary>기억만 하던 상자를 풀에서 다시 만든다 (맨 위 칸 자리, 선반 출처).</summary>
-        Cargo Unpack(int index)
-        {
-            var p = packed[index];
-            packed.RemoveAt(index);
-            var cargo = cargoPool.Spawn(p.item, CargoState.Normal, boxRoot, SlotPosition(naturalSlots - 1));
-            cargo.Restore(p.item);
-            cargo.TakenFrom = this;
             return cargo;
         }
 
         /// <summary>올라간 상자를 모두 없앤다 (배치에서 빼고 [적용], M31-5 — 남은 상자는 삭제).</summary>
         public void ClearCargo()
         {
-            packed.Clear();
-            Cargo cargo;
-            while ((cargo = TakeOne()) != null) cargo.Release();
+            pile.Clear();
+            count.Value = 0;
         }
 
         /// <summary>맨 마지막에 넣은 상자를 꺼낸다 (M4 수거 존).</summary>
@@ -288,13 +256,9 @@ namespace APC.Logistics
             get
             {
                 var n = 0;
-                foreach (var cargo in pile.Items)
+                for (var i = 0; i < pile.Count; i++)
                 {
-                    if (cargo.Item == Item) n++;
-                }
-                foreach (var p in packed)
-                {
-                    if (p.item == Item) n++;
+                    if (pile[i].Item == Item) n++;
                 }
                 return n;
             }
@@ -303,34 +267,40 @@ namespace APC.Logistics
         /// <summary>이 색 상자를 뒤에서부터 꺼낸다 (상차용).</summary>
         public Cargo TakeReady() => TakeLast(Item);
 
-        // 최근에 넣은 것부터 = 기억만 하던 상자 뒤에서부터, 그다음 화면 상자 뒤에서부터
+        // 최근에 넣은 것부터 = 더미 뒤에서부터 (칸 밖 상자가 먼저 — 옛 packed 먼저와 같은 순서)
         /// <param name="only">그 색만 (null = 아무거나).</param>
         Cargo TakeLast(ItemDefinition only)
         {
-            for (var i = packed.Count - 1; i >= 0; i--)
-            {
-                if (only != null && packed[i].item != only) continue;
-                var cargo = Unpack(i);
-                cargo.transform.SetParent(null, true);
-                count.Value = Stored;
-                return cargo;
-            }
             for (var i = pile.Count - 1; i >= 0; i--)
             {
-                if (only != null && pile.Items[i].Item != only) continue;
-                return Remove(i);
+                if (only != null && pile[i].Item != only) continue;
+                var hidden = i >= naturalSlots;
+                var cargo = Remove(i);
+                if (hidden) cargo.transform.SetParent(null, true); // 칸 밖 상자는 맨 위 칸 자리에서 나와 바로 손으로 (옛 Unpack)
+                return cargo;
             }
             return null;
         }
 
-        // 모델을 돌아가며 한 칸씩 (빈 선반에 하나씩). boxRoot는 Shelf 로컬 원점이라 모델 로컬 TRS로 바로 계산한다
+        // 모델을 돌아가며 한 칸씩 (빈 선반에 하나씩). boxRoot는 Shelf 로컬 원점이라 모델 로컬 TRS로 바로 계산한다.
+        // 칸 밖 상자(제자리 칸 수 이상)는 맨 위 칸 자리 — 앞 칸이 비면 거기서 당겨진다 (옛: 맨 위 칸에서 다시 만들어 날림)
         Vector3 SlotPosition(int index)
         {
             if (models.Length == 0) return Vector3.zero;
+            if (naturalSlots > 0 && index >= naturalSlots) index = naturalSlots - 1;
             return models[index % models.Length].SlotInParent(index / models.Length);
         }
 
-        void OnEnable() => registration.Enable(this);
-        void OnDisable() => registration.Disable(this);
+        void OnEnable()
+        {
+            registration.Enable(this);
+            pile.Shown = true;
+        }
+
+        void OnDisable()
+        {
+            registration.Disable(this);
+            pile.Shown = false; // 보관함에 들어간 선반 — 상자는 데이터로 남고 안 그림 (M31-3)
+        }
     }
 }

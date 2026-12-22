@@ -21,7 +21,7 @@ namespace APC.Logistics
     /// </summary>
     public interface IBeltEnd
     {
-        bool Wants(Cargo cargo);
+        bool Wants(in CargoInfo cargo);
         bool CanTakeFromBelt(Cargo cargo);
         void ReceiveFromBelt(Cargo cargo);
 
@@ -142,7 +142,7 @@ namespace APC.Logistics
         }
 
         /// <summary>착지 후 beltPickupDelay가 지났는가 — 쌓이자마자 벨트로 빠져 순간이동처럼 보이지 않게 (GDD 7.10).</summary>
-        public static bool Settled(Cargo cargo, Data.LogisticsConfig config) => Time.time >= cargo.LandedAt + config.BeltPickupDelay; // R2-5: 설정을 인자로
+        public static bool Settled(float landedAt, Data.LogisticsConfig config) => Time.time >= landedAt + config.BeltPickupDelay; // R2-5: 설정을 인자로, R9-1: 착지 시각만
 
         /// <summary>벨트 폭 (m) — 판 · 막는 상자 · 설치 판정이 같이 쓴다 (R2-5: 옛 정적 `Width` — 밖에서는 `LogisticsConfig.BeltWidth`).</summary>
         public float Width => database.Logistics.BeltWidth;
