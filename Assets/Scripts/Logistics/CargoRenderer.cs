@@ -74,6 +74,8 @@ namespace APC.Logistics
             public Matrix4x4 Root;
             public bool Visible;
             public readonly List<Group> Groups = new();
+            public readonly Dictionary<Part[], Group[]> LookGroups = new(); // 모양마다 묶음 배열 — 다시 모을 때 새로 만들지 않게 (R10 GC: 움직이는 벨트는 매 프레임 다시 모음)
+            public bool LookCut; // LookGroups를 만든 구멍 여부 — 바뀌면 비움
         }
 
         internal sealed class Group
@@ -160,6 +162,11 @@ namespace APC.Logistics
             cache.Root = root;
             foreach (var group in cache.Groups) group.Matrices.Clear();
             foreach (var group in cache.Groups) group.BaseScale = float.NaN; // 받침 행렬은 Root가 바뀌었을 수 있으니 다시
+            if (cache.LookCut != pile.Cut)
+            {
+                cache.LookGroups.Clear();
+                cache.LookCut = pile.Cut;
+            }
             var visitor = new Collector { Renderer = this, Cache = cache, Root = root, Cut = pile.Cut };
             pile.ForEachDrawn(ref visitor);
             return true;
@@ -212,8 +219,10 @@ namespace APC.Logistics
                 lastItem = info.Item;
                 lastState = info.State;
                 lastLook = Renderer.LookOf(info.Item, info.State);
+                if (Cache.LookGroups.TryGetValue(lastLook, out lastGroups)) return;
                 lastGroups = new Group[lastLook.Length];
                 for (var i = 0; i < lastLook.Length; i++) lastGroups[i] = GroupOf(Renderer.BatchOf(lastLook[i], Cut));
+                Cache.LookGroups[lastLook] = lastGroups;
             }
 
             Group GroupOf(Batch batch)
