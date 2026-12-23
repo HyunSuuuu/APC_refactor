@@ -281,11 +281,13 @@ namespace APC.Logistics
             return parts;
         }
 
-        // RenderMeshInstanced는 GPU 인스턴싱이 켜진 재질만 받는다 — 사본을 만들어 켠다 (원본 재질은 GameObject 상자가 그대로 씀)
+        // RenderMeshInstanced는 GPU 인스턴싱이 켜진 재질만 받는다. 재질 에셋에서 켜 둬야 한다 — 런타임 사본만 켜면 빌드에 인스턴싱 변형이 없어
+        // 기기에서 상자가 안 보인다 (Instancing Variants = Strip Unused, 2026-12-23 실기기에서 발견 · CargoMaterialTests가 지킴). 에디터용으로만 사본을 둔다
         Material Instanced(Material source)
         {
             if (source.enableInstancing) return source;
             if (instanced.TryGetValue(source, out var copy)) return copy;
+            Debug.LogError($"[CargoRenderer] 재질 '{source.name}'에 Enable GPU Instancing이 꺼져 있다 — 빌드에서 쌓인 상자가 안 보인다", source);
             copy = new Material(source) { name = source.name + " (Instanced)", enableInstancing = true };
             instanced[source] = copy;
             return copy;

@@ -1295,9 +1295,9 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 [Logistics/CargoRenderer.cs](../Scripts/Logistics/CargoRenderer.cs) — R9-2 (2026-12-22)
 
 - **역할**: 더미에 앉은 상자 · 벨트 위 상자를 `Graphics.RenderMeshInstanced`로 그림. 그릴 묶음 = `ICargoDrawn`(`CargoPile` · `ConveyorBelt`, `CargoPool.Drawn`에 스스로 등록) — 더미는 `Visit`(로컬 위치 · 크기), 벨트는 `VisitWorld`(월드 위치 · 방향). VContainer 엔트리 포인트(`ILateTickable`, `GameLifetimeScope`).
-- **동작**: 생김새(Look) = (품목, 상태)마다 풀 `Cargo`를 한 번 꺼내 켜진 `MeshRenderer`의 메시 · 서브메시 · 머티리얼(`enableInstancing` 사본) · MPB · 로컬 행렬 · 그림자 · 레이어를 읽고 반납. 묶음 = (부분, 컷). 더미마다 묶음별 행렬 캐시(`PileCache`), `Version` 변경 · 애니메이션 중 · `Root.hasChanged`일 때만 다시 계산, 아무 것도 안 바뀌면 행렬 복사도 건너뜀. 1023개씩 끊어 그림. 컷(`CargoPile.Cut`) = `WallCutout.CutoutOf` 머티리얼 + `ShelfLayer`.
+- **동작**: 생김새(Look) = (품목, 상태)마다 풀 `Cargo`를 한 번 꺼내 켜진 `MeshRenderer`의 메시 · 서브메시 · 머티리얼(에셋에 Enable GPU Instancing이 켜져 있어야 함 — 꺼져 있으면 에러 로그 + 에디터용 사본) · MPB · 로컬 행렬 · 그림자 · 레이어를 읽고 반납. 묶음 = (부분, 컷). 더미마다 묶음별 행렬 캐시(`PileCache`), `Version` 변경 · 애니메이션 중 · `Root.hasChanged`일 때만 다시 계산, 아무 것도 안 바뀌면 행렬 복사도 건너뜀. 1023개씩 끊어 그림. 컷(`CargoPile.Cut`) = `WallCutout.CutoutOf` 머티리얼 + `ShelfLayer`.
 - **연결**: `CargoPool.Drawn`(묶음 목록), `ICargoDrawn.ForEachDrawn`(GameObject가 맡은 상자 · 숨은 칸 제외).
-- **주의**: 프레임 할당 0B — 묶음 배열은 `PileCache.LookGroups`(모양마다 하나)에 두고 다시 쓴다(R10: 옛 코드는 움직이는 벨트를 다시 모을 때마다 `new Group[]`, 0.45KB/프레임). 상자 모델을 바꾸면 Play를 다시 시작해야 Look이 새로 읽힘(캐시).
+- **주의**: 프레임 할당 0B — 묶음 배열은 `PileCache.LookGroups`(모양마다 하나)에 두고 다시 쓴다(R10: 옛 코드는 움직이는 벨트를 다시 모을 때마다 `new Group[]`, 0.45KB/프레임). 상자 모델을 바꾸면 Play를 다시 시작해야 Look이 새로 읽힘(캐시). **상자 재질 에셋은 GPU Instancing을 켠다**(2026-12-23) — Graphics 설정 Instancing Variants = Strip Unused라 에셋이 꺼져 있으면 빌드에 인스턴싱 변형이 빠져 기기에서 쌓인 상자가 안 보인다(에디터는 보임). `Tests/EditMode/CargoMaterialTests`가 지킴.
 
 
 
