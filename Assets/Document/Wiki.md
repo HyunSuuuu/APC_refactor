@@ -3862,6 +3862,15 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 - **Windows 측정 빌드** (2026-12-04): 메뉴 `APC > Build > Windows — RenderingTest (Development)` = RenderingTest 씬 하나만 Windows 64 Development(렌더 카운터가 나오게) → `Builds/Windows/RenderingTest/APC_RenderingTest.exe`. 에디터 탓인지 가르는 용도 — 실행 인수 · F5는 `RenderingProbe` 항목.
 - **주의**: 메뉴를 스크립트 컴파일 · 다시 불러오기 도중에 부르면 `delayCall` 예약이 사라져 빌드가 안 돈다(콘솔에 `[AndroidBuilds]` 줄이 안 나옴) → 끝난 뒤 다시 부른다. TycoonTest 씬은 커밋하지 않으므로 먼저 `APC > Test > Build Tycoon 15x15`로 만든다(Game 씬을 복사하므로 Game의 UI가 그대로 들어간다). 활성 대상이 Android가 아니면 처음 한 번 전환 · 재임포트로 오래 걸린다(2026-11-27: Game 515초 · Tycoon 85초, APK 각 약 56MB).
 
+#### PerfCompareBuilds (2026-12-23)
+
+[Editor/PerfCompareBuilds.cs](../Scripts/Editor/PerfCompareBuilds.cs)
+
+- **역할**: 원본(`f887c089`) 대 리팩터링 사본 기기 성능 비교용 Android APK. 메뉴 `APC > Build > Android — 성능 비교 · 릴리즈` · `… · 개발 (GC · 드로우콜 값)`, 명령줄 `-executeMethod APC.EditorTools.PerfCompareBuilds.BatchRelease` · `BatchDevelopment`.
+- **동작**: Game 씬 하나. 패키지 ID + `.refactor`(개발 빌드는 + `.dev`), 이름 `APC Refactor`(` Dev`) — 원본 앱 · 서로와 따로 설치되고 세이브도 따로. 서명은 디버그 키(키스토어 암호 없이), App Bundle 끔. 끝나면 ID · 이름 · 서명 설정을 되돌린다. 결과 `Builds/Android/Perf/APC_Refactor_{Release|Dev}.apk`, 콘솔 `[PerfCompareBuilds]`.
+- **연결**: 원본 쪽은 `D:\Git\APC_base`(APC_proto의 `f887c089` git worktree)에 같은 파일을 두고 상수 두 줄만 다름(`.base` · `Base`).
+- **주의**: 디버그 키 서명이라 스토어 배포 불가. 원본 앱(같은 기본 ID)과 서명이 달라 덮어 설치되지 않는다.
+
 
 
 | 메뉴 | 스크립트 | 하는 일 |
