@@ -3868,6 +3868,7 @@ StaffWorker (thinkInterval 0.25초마다 판단)
 
 - **역할**: 원본(`f887c089`) 대 리팩터링 사본 기기 성능 비교용 Android APK. 메뉴 `APC > Build > Android — 성능 비교 · 릴리즈` · `… · 개발 (GC · 드로우콜 값)`, 명령줄 `-executeMethod APC.EditorTools.PerfCompareBuilds.BatchRelease` · `BatchDevelopment`.
 - **동작**: Game 씬 하나. 패키지 ID + `.refactor`(개발 빌드는 + `.dev`), 이름 `APC Refactor`(` Dev`) — 원본 앱 · 서로와 따로 설치되고 세이브도 따로. 서명은 디버그 키(키스토어 암호 없이), App Bundle 끔. 끝나면 ID · 이름 · 서명 설정을 되돌린다. 결과 `Builds/Android/Perf/APC_Refactor_{Release|Dev}.apk`, 콘솔 `[PerfCompareBuilds]`.
+- **HUD**: 씬에서 꺼져 있는 `PerformanceHUD`를 같은 파일의 `PerfCompareEnableHud`(`IProcessSceneWithReport`)가 이 빌드의 씬 사본에서만 켠다 (`Building` 플래그, 2026-12-23). `Game.unity` · 다른 빌드는 그대로
 - **연결**: 원본 쪽은 `D:\Git\APC_base`(APC_proto의 `f887c089` git worktree)에 같은 파일을 두고 상수 두 줄만 다름(`.base` · `Base`).
 - **주의**: 디버그 키 서명이라 스토어 배포 불가. 원본 앱(같은 기본 ID)과 서명이 달라 덮어 설치되지 않는다.
 
