@@ -26,6 +26,7 @@ namespace APC.Logistics
         [Inject] Visuals.LabelSpread labelSpread; // 옛 Billboard 정적 목록 (남김 다시 고치기)
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] CargoPool cargoPool; // R2-5
+        [Inject] APC.Site.FullMap fullMap; // 전체 맵 프로토타입 씬에만 (R14)
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         // 4단계 선반(12.55m)이 앞에 있어도 1단계 선반의 글자(4.6m)가 그 위로 나오는 거리: (12.55 − 4.6) × √2 = 11.3m (카메라 45°) + 여유 (2026-12-13 사용자)
@@ -166,6 +167,7 @@ namespace APC.Logistics
             naturalSlots = 0;
             foreach (var model in models) naturalSlots += model.NaturalSlots;
             pile.VisibleMax = naturalSlots; // 칸이 늘면 기억만 하던 상자가 그 칸에 보인다
+            pile.Scale = PlacedScale; // 상자 크기 배율 (원본 PlacedScale — Awake엔 설정이 아직 없을 수 있어 여기서)
             pile.Relayout();
         }
 
@@ -195,20 +197,28 @@ namespace APC.Logistics
             BaseCapacity = shelfCapacity;
             capacity = Stage > 1 ? CapacityAt(Stage) : shelfCapacity; // 단계를 먼저 올렸으면 그 용량 (M56-14: [최종 형태]에서 Setup이 늦게 돌아 30으로 돌아감)
 
-            var block = new MaterialPropertyBlock();
-            foreach (var model in models)
+            if (cutout) // 구멍 뚫린 재질 사본을 칠하면 끌 때 색이 사라진다 → 원래 재질로 되돌려 칠하고 LateUpdate가 다시 뚫는다
             {
-                if (model.IconRenderer == null) continue;
-                model.IconRenderer.GetPropertyBlock(block);
-                block.SetColor(BaseColorId, item.TapeColor);
-                model.IconRenderer.SetPropertyBlock(block);
+                foreach (var r in modelRenderers) Visuals.WallCutout.CutShelf(r, false);
+                cutout = false;
             }
+            foreach (var model in models)
+                if (model.IconRenderer != null) Visuals.TintedMaterials.Apply(model.IconRenderer, item.TapeColor);
 
             count.Subscribe(n => countLabel.SetText("{0}/{1}", n, capacity)).AddTo(this);
-            if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 용량 글자 숨김 (2026-11-30)
+            var full = fullMap != null; // 전체 맵: 글자 대신 게이지 (StorageOverflow)
+            if (!full && cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 용량 글자 숨김 (2026-11-30)
             if (!countLabel.TryGetComponent<Visuals.Billboard>(out var billboard)) return;
             billboard.PullToCamera = LabelPull;
+            if (full) return;
             billboard.KeepApart(countLabel, labelSpread);
+        }
+
+        /// <summary>상자 크기 배율이 바뀜 (CargoPool).</summary>
+        internal void Relayout()
+        {
+            pile.Scale = PlacedScale;
+            pile.Relayout();
         }
 
         public void Store(Cargo cargo)
@@ -217,12 +227,12 @@ namespace APC.Logistics
             if (pile.Count < naturalSlots)
             {
                 pile.Add(cargo);
-                cargo.transform.DOScale(boxScale, fly);
+                cargo.transform.DOScale(PlacedScale, fly);
             }
             else
             {
-                // 칸이 다 참: 선반 안으로 날아 들어가 사라지고 데이터만 남는다 (옛 packed — 색만 기억, 꺼내면 선반 출처)
-                pile.Add(new CargoInfo { Item = cargo.Item, Origin = CargoOrigin.Shelf });
+                // 칸이 다 참: 선반 안으로 날아 들어가 사라지고 데이터만 남는다 (옛 packed — 색 · 창고 거침만 기억, 꺼내면 선반 출처)
+                pile.Add(new CargoInfo { Item = cargo.Item, Origin = CargoOrigin.Shelf, Premium = cargo.Premium });
                 var t = cargo.transform;
                 t.DOKill();
                 t.SetParent(null, true);
@@ -283,6 +293,12 @@ namespace APC.Logistics
             }
             return null;
         }
+
+        /// <summary>선반 위에서 쓰는 상자 크기 배율 — 판 간격이 고정이라 1보다 커지지 않는다 (배율 1에서 이미 칸이 거의 꽉 참). R14: 설정을 인자로 (옛 정적 BoxSize).</summary>
+        internal static float BoxSizeOf(APC.Data.GameDatabase db) => Mathf.Min(1f, Cargo.ScaleOf(db));
+
+        /// <summary>선반에 놓인 상자 루트 크기 (겉모습이 받은 전체 배율에서 제한한 만큼 줄임).</summary>
+        float PlacedScale => boxScale * BoxSizeOf(database) / Cargo.ScaleOf(database);
 
         // 모델을 돌아가며 한 칸씩 (빈 선반에 하나씩). boxRoot는 Shelf 로컬 원점이라 모델 로컬 TRS로 바로 계산한다.
         // 칸 밖 상자(제자리 칸 수 이상)는 맨 위 칸 자리 — 앞 칸이 비면 거기서 당겨진다 (옛: 맨 위 칸에서 다시 만들어 날림)

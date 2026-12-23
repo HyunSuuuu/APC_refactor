@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: LogisticsConfig_Tycoon
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.LogisticsConfig
   sharedStorageCapacity: 60
-  truckDumpInterval: 0.15
+  inboundIdleSeconds: 60
   shelfCapacity: 30
   shelfStageStepPerModel: 2
   shelfStageCapacities: 1e0000002d0000003c0000005a000000

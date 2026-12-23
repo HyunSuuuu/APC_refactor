@@ -75,7 +75,7 @@ namespace APC.Logistics
         {
             var gm = gameManager;
             nextLoadAt = Time.time + gm.Database.Logistics.GetOutboundLoadSeconds(stage);
-            if (!Order.TryLoad(cargo.Item))
+            if (!Order.TryLoad(cargo.Item, cargo.Premium ? Site.FullMap.Instance.Config.AnnexBonus : 0f))
             {
                 GameLog.Warn($"[OutboundTruck] 주문 #{Order.Number}에 필요 없는 {cargo.Item.Id}가 들어왔습니다.", this);
             }

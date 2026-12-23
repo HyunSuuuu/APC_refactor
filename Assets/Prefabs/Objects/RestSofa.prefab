@@ -83,6 +83,7 @@ MonoBehaviour:
   points:
   - {fileID: 1217214332566561285}
   - {fileID: 3973537553439790773}
+  snackRelief: 10
   vending: 0
   stockMax: 10
 --- !u!114 &3040113685589370707

@@ -33,6 +33,7 @@ namespace APC.App
             builder.Register<Site.IPlacementSpace>(r => new Site.GridPlacementSpace(r.Resolve<Site.SiteGrid>(), r.Resolve<GameDatabase>(), r.Resolve<Registry<Site.PlacedObject>>(), r.Resolve<Registry<Logistics.ConveyorBelt>>()), Lifetime.Scoped); // 바닥 차지 질의 (R4-3)
             builder.Register(r => new Site.Areas(r.Resolve<Site.SiteGrid>(), r.Resolve<GameDatabase>()), Lifetime.Scoped); // 공간 찾기 (R4-1) — 바깥 코드는 SiteModule 대신 이것. 함수 등록 = SiteGrid → SiteExpansion → Areas 순환 검사를 피함
             builder.RegisterEntryPoint<Visuals.Billboards>().AsSelf(); // 월드 글자 · 머리 위 표시 카메라 보기 (R9-5)
+            builder.RegisterEntryPoint<Vfx.VfxPool>().AsSelf(); // 한 번 터지는 파티클 풀 (R14, 원본 정적 VfxPool) — 매 프레임 Tick, 씬과 함께 Dispose
             builder.RegisterEntryPoint<Core.Ticker>().AsSelf(); // 게임 객체 Update · LateUpdate 목록 (R9-4) — 컴포넌트가 [Inject]로 받아 드나든다
             builder.Register<Staff.StaffThinkBudget>(Lifetime.Scoped); // 알바 판단 예산 (R9-4, 옛 정적)
             builder.RegisterEntryPoint<Logistics.CargoRenderer>(); // 쌓인 상자 인스턴싱 그림 (R9-2) — LateTick마다
@@ -43,6 +44,7 @@ namespace APC.App
             // 씬 서비스 (R2-3): 이 씬에 놓인 것을 등록(꺼진 오브젝트 포함). 없는 씬(TycoonTest 등)은 null — 옛 `Instance == null`과 같게
             Scene<Site.SiteGrid>(builder);
             Scene<Site.SiteExpansion>(builder);
+            Scene<Site.FullMap>(builder); // 전체 맵 프로토타입 씬에만 (R14, 원본 2026-12-2x)
             Scene<Logistics.InboundQueue>(builder);
             Scene<Logistics.CargoPool>(builder);
             Scene<Logistics.Warehouse>(builder);
@@ -65,7 +67,7 @@ namespace APC.App
             Scene<Site.SiteWalls>(builder);
             Scene<Visuals.DayLighting>(builder); // 씬에 따로 두면 그쪽 값 — 없으면 PartService가 붙인다
             // 오프라인 수익 (R2-5): 세이브 있는 게임 씬에만 만들어 등록, 아니면 null
-            if (Offline.OfflineRewardService.Enabled && Has<GameManager>() && Has<GameSave>())
+            if (Offline.OfflineRewardService.Enabled && Has<GameManager>() && Has<GameSave>() && !Has<Site.FullMap>()) // 전체 맵 프로토타입은 세이브 · 부재중 정산 없음 (원본)
             {
                 var offline = Offline.OfflineRewardService.CreateFor(gameObject.scene);
                 builder.Register(_ => offline, Lifetime.Scoped);

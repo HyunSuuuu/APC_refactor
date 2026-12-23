@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 398cf5f8974e94e4cab0cf937857d874, type: 3}
   m_Name: CarryConfig
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.CarryConfig
+  boxScale: 1
   boxHeight: 0.8
   flyDuration: 0.25
   jumpPower: 1

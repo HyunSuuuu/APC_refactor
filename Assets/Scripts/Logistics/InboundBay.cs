@@ -11,7 +11,7 @@ namespace APC.Logistics
     /// <summary>
     /// 하차 베이 1곳 (GDD 7.1). 주차장 모듈 안에 있다.
     /// InboundQueue가 이 칸 앞(도로 너머) 대기 줄 맨 앞 트럭을 넘기면 **후진으로 곧장** 주차하고,
-    /// 화물이 다 빠지면 앞으로 나가 칸 앞 도로에서 왼쪽으로 꺾어 떠난다 (2026-11-25). 경로 없이 칸 방향만 써서 모듈이 어디에 붙든 동작한다.
+    /// 화물이 다 빠지거나 마지막으로 꺼낸 지 `InboundIdleSeconds`초가 지나면(M58) 앞으로 나가 칸 앞 도로에서 왼쪽으로 꺾어 떠난다 (2026-11-25). 경로 없이 칸 방향만 써서 모듈이 어디에 붙든 동작한다.
     /// 상차 파트가 시작되면(PartService.OnShift) 남은 상자가 있어도 바로 떠난다 (2026-11-20).
     /// </summary>
     public sealed class InboundBay : MonoBehaviour
@@ -42,6 +42,18 @@ namespace APC.Logistics
 
         /// <summary>주차해서 화물을 내주는 중인 트럭. 없으면 null.</summary>
         public InboundTruck DockedTruck { get; private set; }
+
+        float lastTaken; // 마지막으로 상자를 꺼낸 시각 (문이 열릴 때부터)
+
+        /// <summary>트럭에서 상자를 꺼냈다 (TruckPickupZone) — 떠날 때까지의 시간을 다시 센다 (M58).</summary>
+        public void NotifyTaken() => lastTaken = Time.time;
+
+        /// <summary>아무도 안 꺼낸 지 오래됐나. 튜토리얼 트럭은 1대뿐이라 떠나면 막히므로 세지 않고, 금은 스스로 쏟는다.</summary>
+        bool IdleTooLong(InboundTruck truck, float seconds)
+        {
+            if (truck.Golden || Economy.PartService.TutorialPhase) lastTaken = Time.time;
+            return Time.time - lastTaken >= seconds;
+        }
 
         /// <summary>이 하차 칸의 상자 두는 공간 (하차장 모듈 Content에 붙은 팔레트, GDD 7.2).</summary>
         public SharedStorage Storage { get; private set; }
@@ -95,21 +107,22 @@ namespace APC.Logistics
                 yield return arrive
                     .Append(t.DOLocalMove(parkPoint.localPosition, config.TruckReverseDuration).SetEase(Ease.OutCubic))
                     .WaitForCompletion();
-                // 주차 → 뒷문이 다 열린 뒤에 쏟기 시작 (M36-2, 사용자 2026-12-02)
+                // 주차 → 뒷문이 다 열린 뒤에 꺼내기 시작 (M36-2, 사용자 2026-12-02)
                 truck.TryGetComponent<TruckRig>(out var rig);
                 if (rig != null)
                 {
                     rig.SetDoorsOpen(true);
                     yield return new WaitUntil(() => rig.DoorsOpen);
                 }
+                lastTaken = Time.time;
                 DockedTruck = truck;
 
                 // 황금 트럭이면 TruckPickupZone이 금을 존 바닥에 쏟는다 (GDD 6.4)
-                yield return new WaitUntil(() => !truck.HasCargo);
+                yield return new WaitUntil(() => !truck.HasCargo || IdleTooLong(truck, config.InboundIdleSeconds));
                 if (truck.Golden) yield return new WaitForSeconds(database.GoldenTruck.LeaveDelay);
                 DockedTruck = null;
                 if (inboundQueue != null) inboundQueue.Returned(truck); // 돌아오는 시간 시작 (M56-6)
-                if (rig != null) // 다 쏟으면 문을 닫고 나서 출발
+                if (rig != null) // 떠날 때 문을 닫고 나서 출발
                 {
                     rig.SetDoorsOpen(false);
                     yield return new WaitUntil(() => rig.DoorsClosed);

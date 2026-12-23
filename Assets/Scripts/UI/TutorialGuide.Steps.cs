@@ -108,6 +108,8 @@ namespace APC.UI
                     };
                 }
                 case TutorialTarget.PalletZone: return () => Find<StorageZone>(z => z.Storage.Kind == StorageKind.Pallet);
+                case TutorialTarget.TruckPickupZone: return () => Find<TruckPickupZone>(_ => true);
+                case TutorialTarget.PalletOrTruck: return () => PalletCount() > 0 ? Find<StorageZone>(z => z.Storage.Kind == StorageKind.Pallet) : Find<TruckPickupZone>(_ => true); // 팔레트가 비었으면 트럭에서 더
                 case TutorialTarget.ShelfWithItem: return () => Find<Shelf>(s => s.Item != null);
                 case TutorialTarget.TruckLoadZone: return () => Find<TruckLoadZone>(_ => true);
                 case TutorialTarget.Pad: return Pad;
@@ -161,6 +163,10 @@ namespace APC.UI
                         return true;
                     };
                 case TutorialDone.PalletHasBox: return () => Find<StorageZone>(z => z.Storage.Kind == StorageKind.Pallet && z.Storage.Count.CurrentValue > 0) != null;
+                case TutorialDone.TruckDocked: return () => Find<TruckPickupZone>(z => z.Bay.DockedTruck != null) != null;
+                case TutorialDone.TakenFromTruck: return () => Carrying() || PalletCount() > 0;
+                case TutorialDone.DroppedOnPallet: return () => PalletCount() > 0 && !Carrying();
+                case TutorialDone.PickedFromPallet: return () => Carrying(CargoOrigin.Unscanned) || ShelvedCount() > 0;
                 case TutorialDone.Carrying: return Carrying;
                 case TutorialDone.Shelved: return () => ShelvedCount() > 0;
                 case TutorialDone.CollectBoxes: return () => ShelvedCount() + Loaded() >= boxes || Shipped(); // 트럭에 바로 실은 것도 센다

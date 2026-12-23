@@ -25,13 +25,22 @@ namespace APC.Logistics
 
         /// <summary>옛 상차 구역 중간 공간 (M24-3) — 2026-12-11 삭제(상차 모듈 팔레트 없앰, 선반 → 트럭 바로). 프리팹 번호를 지키려고 남김.</summary>
         Loading = 8,
+
+        /// <summary>역의 싣는 자리 (전체 맵): 다른 역에 내릴 상자를 받는다 (`RailStation`).</summary>
+        StationIn = 9,
+
+        /// <summary>역의 내리는 자리 (전체 맵): 기차가 내린 상자를 사람이 집는다.</summary>
+        StationOut = 10,
+
+        /// <summary>메인 분류기 옆 냉동 · 온실 창고행 자리 (전체 맵): 분류 전 상자가 창고로 옮겨지길 기다린다.</summary>
+        Transfer = 11,
     }
 
     /// <summary>
     /// 공용 보관소 본체 (GDD 7.2). 트럭에서 꺼낸 화물만 받고, 품목을 섞어 바닥 팔레트에 쌓는다.
     /// 존은 따로 있다 — 내려놓기 존(트럭 쪽) / 집기 존(선반 쪽). 스캔 모듈 팔레트도 같은 더미를 쓴다 (`kind`).
     /// </summary>
-    public sealed class SharedStorage : MonoBehaviour, IBeltStart, IBeltEnd, IOverflowStorage
+    public sealed partial class SharedStorage : MonoBehaviour, IBeltStart, IBeltEnd, IOverflowStorage
     {
         APC.Core.Registration<SharedStorage> registration; // 켜진 동안 Registry<SharedStorage>에 (R3-1, 옛 정적 목록)
         [Inject] void BindRegistry(APC.Core.Registry<SharedStorage> registry) => registration.Bind(registry, this);
@@ -43,6 +52,9 @@ namespace APC.Logistics
         [Inject] Visuals.LabelSpread labelSpread; // 옛 Billboard 정적 목록 (남김 다시 고치기)
         [Inject] APC.Site.Areas areas; // R4-1
         [Inject] CargoPool cargoPool; // R9-1: 더미에서 꺼낼 때 GameObject로 되살림
+        [Inject] APC.Site.FullMap fullMap; // 전체 맵 프로토타입 씬에만 (R14)
+        [Inject] APC.Rail.RailNetwork rail; // 역 · 기차의 상자 수 (R14, 옛 RailStation 정적) — 기차 없는 씬은 null
+        [Inject] APC.Orders.OrderService orderService; // 역 내리는 자리의 상차 몫 (R14)
         [SerializeField] StorageKind kind = StorageKind.Pallet;
         [SerializeField, Tooltip("분류대(Sorted)가 받는 색 품목 (M24-2). 다른 종류는 비워 둔다")] ItemDefinition item;
         [SerializeField] Transform pileRoot;
@@ -50,7 +62,25 @@ namespace APC.Logistics
         [SerializeField] TMP_Text countLabel;
         [SerializeField, Tooltip("분류 작업대 판 위 자리 (M54-2, 임시 보관함 = Scan만): 분류하는 동안 상자 1개가 여기 와 있다. 비우면 보관함에서 바로 색 라인으로")] Transform bench;
 
+        [SerializeField, Tooltip("볼풀 (캡슐 맵): 공처럼 엇갈려 쌓기 — layout의 열 × 행 · 간격을 쓰고 층마다 반 칸 비켜 놓는다")] bool ballPit;
         [SerializeField, Min(0), Tooltip("보이는 상자 수 (넘는 상자는 개수만, M54-1 색 라인 — 좁은 라인에 25개 탑이 되지 않게). 0 = 기본(임시 보관함은 LogisticsConfig, 그 밖은 모두)")] int visibleMax;
+
+        [Header("하차장 구덩이 (팔레트 대신)")]
+        [SerializeField, Tooltip("바닥을 판 상자에 캡슐을 쏟아 쌓기 — 물리 없이 미리 정한 불규칙한 자리(가운데부터 봉긋하게)")] bool pit;
+        [SerializeField, Tooltip("구덩이 안쪽 가로 × 세로 (m). 하차장 알바 자리(±1.8m) 안쪽 `임시`")] Vector2 pitSize = new(3.5f, 3.5f);
+        [SerializeField, Min(0.1f), Tooltip("구덩이 깊이 (m) `임시`")] float pitDepth = 2.4f;
+        [SerializeField, Min(0f), Tooltip("구덩이를 끌어올린 높이 (m). 바닥에 구멍이 없는 동안 쌓이는 모습을 보려고 깊이만큼 올려 둠 — 바닥에 구멍을 내면 0 `임시`")] float pitLift = 2.4f;
+        [SerializeField, Tooltip("구덩이 바닥 재질")] Material pitMaterial;
+        [SerializeField, Tooltip("구덩이 옆벽 재질 — 투명이면 안에 쌓이는 모습이 보임. 비우면 바닥 재질")] Material pitWallMaterial;
+
+        [SerializeField, Range(0.8f, 1.1f), Tooltip("캡슐 간격 = 지름 × 이 값. 1 = 맞닿음, 작을수록 살짝 겹쳐 촘촘 `임시`")] float pitPacking = 0.95f;
+        [SerializeField, Range(0.1f, 1f), Tooltip("쏟는 자리 퍼짐 (구덩이 반폭 대비). 작을수록 가운데로 뾰족하게 쌓임 `임시`")] float pitSpread = 0.6f;
+        [SerializeField, Range(1, 12), Tooltip("떨어질 자리 후보 수 — 그중 가장 낮은 곳(틈)에 앉음. 많을수록 평평하게 퍼짐 `임시`")] int pitTries = 6;
+
+        const int PitSlotCount = 240; // 미리 정하는 자리 수 — 넘으면 맨 위 자리 위로 쌓음
+        const int PitSeed = 1217; // 늘 같은 모양으로
+        Vector3[] pitSlots; // 더미 기준점 = 모델 바닥 가운데 (Cargo.ShowModel)
+        Quaternion[] pitRotations;
 
         /// <summary>분류 작업대 판 위 자리 (M54-2). 작업대가 없는 더미는 null — 벨트 설치는 이것으로 임시 보관함을 알아본다(M54-3).</summary>
         public Transform Bench => bench != null ? bench : null; // 비운 직렬화 필드는 C# null이 아님 — `is { }` 검사가 통과해 버림
@@ -59,6 +89,8 @@ namespace APC.Logistics
 
 
         readonly ReactiveProperty<int> count = new(0);
+        [SerializeField, Tooltip("전체 맵: 입구(Scan)가 어느 분류기 것인가 · 창고행 자리(Transfer)가 어느 창고로 가나")] CargoBranch branch;
+
         CargoPile pile;
         int capacity;
 
@@ -73,11 +105,29 @@ namespace APC.Logistics
         public CargoPile Pile => pile;
         public StorageKind Kind => kind;
 
+        /// <summary>더미가 있는 자리. 하차 팔레트는 하차장 오브젝트 원점에서 떨어져 있다 (M58), 그 밖은 원점.</summary>
+        public Vector3 Center
+        {
+            get
+            {
+                if (kind != StorageKind.Pallet) return transform.position;
+                var p = pileRoot.position;
+                return new Vector3(p.x, transform.position.y, p.z);
+            }
+        }
+
         /// <summary>분류대(Sorted)가 받는 색 품목. 다른 종류는 null.</summary>
         public ItemDefinition Item => item;
 
         /// <summary>수량 글자 (떠오르는 알림 글자의 폰트 · 모양 원본으로도 쓴다).</summary>
         public TMP_Text CountLabel => countLabel;
+        internal UI.StorageGauge.Icon GaugeIcon => kind switch
+        {
+            StorageKind.StationIn => UI.StorageGauge.Icon.Up,
+            StorageKind.StationOut => UI.StorageGauge.Icon.Down,
+            StorageKind.Transfer => branch == CargoBranch.Cold ? UI.StorageGauge.Icon.Cold : UI.StorageGauge.Icon.Green,
+            _ => UI.StorageGauge.Icon.Box,
+        };
         public bool HasSpace => pile.Count < Limit;
 
         /// <summary>넣을 수 있는 최대 — 하차 팔레트(Pallet)는 정량 × `ShelfOverfillRatio`(1.5, 선반과 같음 · 2026-12-12 사용자), 그 밖은 정량. 고장(용량 0)이면 0.</summary>
@@ -87,9 +137,171 @@ namespace APC.Logistics
         // 보라(D)도 일반 상자와 같은 격자 (2026-12-09 큰 상자 삭제 — 옛 M38-2 절반 크기 · 한 줄 쌓기 없앰)
         void Awake()
         {
-            pile = new CargoPile(pileRoot, layout.GetLocalPosition, () => database.Carry, () => cargoPool);
-            Repair = StorageOverflow.Attach(gameObject, this, pileRoot, isShelf: false).Repair; // 90% 휘청 · 가득 5초 뒤 넘어짐 → 고장 (2026-12-09 · 10)
+            pile = new CargoPile(pileRoot, pit ? PitSlot : ballPit ? BallPitSlot : LayoutSlot, () => database.Carry, () => cargoPool) { FillGapFromTop = pit, RollIn = pit };
+            if (pit) pile.SlotRotation = PitRotation;
+            var overflow = StorageOverflow.Attach(gameObject, this, pileRoot, isShelf: false); // 90% 휘청 · 가득 5초 뒤 넘어짐 → 고장 (2026-12-09 · 10)
+            overflow.NoSway = pit;
+            Repair = overflow.Repair;
         }
+
+        // 층 높이 · 옆 간격 모두 상자 크기 배율만큼
+        Vector3 LayoutSlot(int index) => layout.GetLocalPosition(index) * Cargo.ScaleOf(database);
+
+        /// <summary>상자 크기 배율이 바뀜 (CargoPool). 구덩이는 자리를 다시 정한다.</summary>
+        internal void Relayout()
+        {
+            pitSlots = null;
+            onBench = null; // 판 위 상자도 더미로 돌아감
+            pile.Relayout();
+        }
+
+        /// <summary>볼풀 자리: 층마다 반 칸 비켜 아래 공 사이에 얹히고, 조금씩 흔들어 줄이 안 보이게.</summary>
+        Vector3 BallPitSlot(int index)
+        {
+            var p = layout.GetLocalPosition(index);
+            var perLayer = Mathf.Max(1, layout.columns) * Mathf.Max(1, layout.rows);
+            var layer = index / perLayer;
+            var shift = (layer & 1) == 1 ? layout.spacing * 0.5f : 0f;
+            var jitter = new Vector3(Mathf.Sin(index * 12.9898f), 0f, Mathf.Sin(index * 78.233f)) * (layout.spacing * 0.15f);
+            return (p + new Vector3(shift, 0f, shift) + jitter) * Cargo.ScaleOf(database);
+        }
+
+        Vector3 PitSlot(int index)
+        {
+            if (pitSlots == null) BuildPit(); // Start 전에 들어와도
+            return index < pitSlots.Length
+                ? pitSlots[index]
+                : pitSlots[^1] + Vector3.up * (pitLayerHeight * (index - pitSlots.Length + 1));
+        }
+
+        Quaternion PitRotation(int index)
+        {
+            if (pitSlots == null) BuildPit();
+            return pitRotations[Mathf.Min(index, pitRotations.Length - 1)];
+        }
+
+        float pitLayerHeight; // 자리를 넘을 때 한 개씩 올리는 높이 = 캡슐 지름(키)
+
+        /// <summary>캡슐 모델(`UnsortedBoxModel` × `UnsortedBoxScale` × 상자 크기 배율)의 가로 지름 · 높이 — `Cargo.ShowModel`과 같은 축으로 잰다. 모델이 없으면 layout 간격.</summary>
+        Vector2 CapsuleSize()
+        {
+            var config = database.Logistics;
+            var prefab = config.UnsortedBoxModel;
+            var fallback = new Vector2(layout.spacing, layout.layerHeight) * Cargo.ScaleOf(database);
+            if (prefab == null) return fallback;
+            var root = prefab.transform;
+            var toModel = Matrix4x4.TRS(Vector3.zero, root.localRotation, root.localScale * (config.UnsortedBoxScale * Cargo.ScaleOf(database))) * root.worldToLocalMatrix;
+            var bounds = new Bounds();
+            var first = true;
+            foreach (var mf in prefab.GetComponentsInChildren<MeshFilter>())
+            {
+                if (mf.sharedMesh == null) continue;
+                var mb = mf.sharedMesh.bounds;
+                var m = toModel * mf.transform.localToWorldMatrix;
+                for (var i = 0; i < 8; i++)
+                {
+                    var p = m.MultiplyPoint3x4(mb.center + Vector3.Scale(mb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
+                    if (first) { bounds = new Bounds(p, Vector3.zero); first = false; }
+                    else bounds.Encapsulate(p);
+                }
+            }
+            return first ? fallback : new Vector2(Mathf.Max(bounds.size.x, bounds.size.z), bounds.size.y);
+        }
+
+        /// <summary>
+        /// 구덩이 (팔레트 대신): 쌓일 자리 · 회전을 시작할 때 한 번만 정하고 벽 · 바닥을 만든다.
+        /// 자리 = 공을 하나씩 떨어뜨린 셈 — 가운데 둘레 무작위 후보 `pitTries`곳 중 이미 놓인 공에 닿는 높이가 가장 낮은 곳(틈으로 굴러듦).
+        /// 캡슐은 자리만 받아 날아가 앉는다 — 물리 · 매 프레임 계산 없음. 더미 기준점은 구덩이 바닥으로 옮긴다.
+        /// 구덩이 안쪽 크기 = `pitSize`.
+        /// shortcut: 공 = 구로 봄(가로 지름 · 키로 늘인 구) — 길쭉한 화물을 쏟으려면 축 방향까지 따질 것
+        /// shortcut: 벽 · 바닥 = 기본 큐브 5개(콜라이더 뺌) — 아트 모델이 나오면 교체
+        /// </summary>
+        void BuildPit()
+        {
+            if (pitSlots != null) return;
+            float hx = pitSize.x * 0.5f, hz = pitSize.y * 0.5f;
+
+            var size = CapsuleSize();
+            float r = size.x * pitPacking * 0.5f, ry = size.y * pitPacking * 0.5f, pivotDrop = size.y * 0.5f; // 기준점 = 모델 바닥 → 가운데에서 반 키 아래
+            var wallsBuilt = pitLayerHeight > 0f; // 배율이 바뀌어 자리만 다시 정할 때
+            pitLayerHeight = ry * 2f;
+            pile.RollRadius = pivotDrop; // 굴러갈 때 도는 양 = 굴러간 거리 ÷ 반지름
+            float limitX = Mathf.Max(0f, hx - r), limitZ = Mathf.Max(0f, hz - r), spread = Mathf.Min(hx, hz) * pitSpread;
+            // 같은 설정이면 같은 자리 — 처음 계산한 하차장 것을 모두 같이 쓴다 (읽기만, 하차장마다 다시 계산하지 않음)
+            var key = (pitSize, pitPacking, pitSpread, pitTries, size);
+            if (PitCache.TryGetValue(key, out var cached)) (pitSlots, pitRotations) = cached;
+            else
+            {
+                BuildPitSlots(r, ry, pivotDrop, limitX, limitZ, spread);
+                PitCache[key] = (pitSlots, pitRotations);
+            }
+            if (!wallsBuilt) BuildPitWalls(hx, hz);
+        }
+
+        static readonly Dictionary<(Vector2, float, float, int, Vector2), (Vector3[], Quaternion[])> PitCache = new();
+
+        void BuildPitSlots(float r, float ry, float pivotDrop, float limitX, float limitZ, float spread)
+        {
+            var rng = new System.Random(PitSeed);
+            var centers = new Vector3[PitSlotCount];
+            pitSlots = new Vector3[PitSlotCount];
+            pitRotations = new Quaternion[PitSlotCount];
+            for (var n = 0; n < PitSlotCount; n++)
+            {
+                var best = new Vector3(0f, float.MaxValue, 0f);
+                for (var k = 0; k < pitTries; k++)
+                {
+                    // 가우스 (Box-Muller) — 쏟는 곳 가운데에 몰림
+                    var radius = spread * Mathf.Sqrt(-2f * Mathf.Log(1f - (float)rng.NextDouble()));
+                    var angle = (float)rng.NextDouble() * Mathf.PI * 2f;
+                    var x = Mathf.Clamp(Mathf.Cos(angle) * radius, -limitX, limitX);
+                    var z = Mathf.Clamp(Mathf.Sin(angle) * radius, -limitZ, limitZ);
+                    var y = ry; // 바닥
+                    for (var j = 0; j < n; j++)
+                    {
+                        float dx = x - centers[j].x, dz = z - centers[j].z, h2 = dx * dx + dz * dz;
+                        if (h2 < 4f * r * r) y = Mathf.Max(y, centers[j].y + Mathf.Sqrt(4f * r * r - h2) * (ry / r)); // 위에서 내려와 처음 닿는 높이
+                    }
+                    if (y < best.y) best = new Vector3(x, y, z);
+                }
+                centers[n] = best;
+                var rotation = Quaternion.Euler((float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 360f);
+                pitRotations[n] = rotation;
+                pitSlots[n] = best - rotation * (Vector3.up * pivotDrop);
+            }
+        }
+
+        void BuildPitWalls(float hx, float hz)
+        {
+            const float wall = 0.08f;
+            var parent = pileRoot.parent;
+            var center = pileRoot.localPosition;
+            var bottom = pitLift - pitDepth;
+            Part(new Vector3(0f, bottom - wall * 0.5f, 0f), new Vector3(hx * 2f + wall * 2f, wall, hz * 2f + wall * 2f), pitMaterial);
+            var side = pitWallMaterial != null ? pitWallMaterial : pitMaterial;
+            Part(new Vector3(-hx - wall * 0.5f, bottom + pitDepth * 0.5f, 0f), new Vector3(wall, pitDepth, hz * 2f + wall * 2f), side);
+            Part(new Vector3(hx + wall * 0.5f, bottom + pitDepth * 0.5f, 0f), new Vector3(wall, pitDepth, hz * 2f + wall * 2f), side);
+            Part(new Vector3(0f, bottom + pitDepth * 0.5f, -hz - wall * 0.5f), new Vector3(hx * 2f, pitDepth, wall), side);
+            Part(new Vector3(0f, bottom + pitDepth * 0.5f, hz + wall * 0.5f), new Vector3(hx * 2f, pitDepth, wall), side);
+            pileRoot.localPosition = new Vector3(center.x, bottom, center.z);
+
+            void Part(Vector3 localCenter, Vector3 scale, Material material)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = "Pit";
+                Destroy(go.GetComponent<Collider>());
+                var renderer = go.GetComponent<Renderer>();
+                if (material != null) renderer.sharedMaterial = material;
+                if (material != pitMaterial) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // 유리벽 그림자 없음
+                go.transform.SetParent(parent, false);
+                go.transform.localPosition = new Vector3(center.x, 0f, center.z) + localCenter;
+                go.transform.localScale = scale;
+            }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetPitCache() => PitCache.Clear(); // 계산 결과 캐시일 뿐(상태 아님) — Play마다 캡슐 모델 · 설정이 바뀌었을 수 있음
+
 
         /// <summary>넘쳐서 고장 났을 때 수리 (2026-12-10).</summary>
         public StorageRepair Repair { get; private set; }
@@ -117,16 +329,25 @@ namespace APC.Logistics
         void Put(Cargo cargo)
         {
             pile.Add(cargo);
+            if (IsStation)
+            {
+                cargo.RodeTrain = kind == StorageKind.StationOut; // 내린 상자를 다시 태우지 않게 (앉을 때 데이터로 넘어감)
+                rail?.MarkTransit();
+            }
             count.Value = pile.Count;
         }
 
-        Cargo Take(int index) => pile.RemoveAt(index);
+        Cargo Take(int index)
+        {
+            if (IsStation) rail?.MarkTransit();
+            return pile.RemoveAt(index);
+        }
 
         // 쌓이는 자리 (첫 두 층, 실행 중엔 용량만큼)
         void OnDrawGizmos()
         {
             var n = Application.isPlaying && capacity > 0 ? capacity : layout.columns * layout.rows * 2;
-            CargoGizmos.DrawSlots(pileRoot != null ? pileRoot : transform, layout.GetLocalPosition, n, new Color(1f, 0.8f, 0.2f), CargoGizmos.BoxSize);
+            CargoGizmos.DrawSlots(pileRoot != null ? pileRoot : transform, LayoutSlot, n, new Color(1f, 0.8f, 0.2f), CargoGizmos.BoxSize);
         }
 
         void OnEnable()
@@ -162,20 +383,23 @@ namespace APC.Logistics
 
         void Start()
         {
+            if (pit) BuildPit(); // 캡슐 크기를 설정에서 재므로 Start에서
             var config = database.Logistics;
             capacity = kind switch
             {
                 StorageKind.Scan => config.ScanPalletCapacity,
-                StorageKind.Sorted => config.SortPalletCapacity,
+                StorageKind.Sorted or StorageKind.Transfer => config.SortPalletCapacity,
+                StorageKind.StationIn or StorageKind.StationOut => fullMap.Config.StationCapacity,
                 _ => config.SharedStorageCapacity,
             };
             if (kind == StorageKind.Scan) pile.VisibleMax = config.ScanTableVisibleMax; // 한 줄 탑이 너무 높아지지 않게 (2026-12-13 사용자)
             if (visibleMax > 0) pile.VisibleMax = visibleMax;
+            if (!countLabel.TryGetComponent<Visuals.Billboard>(out var billboard)) return;
+            billboard.PullToCamera = Shelf.LabelPull; // 높이 쌓인 상자 · 앞에 놓인 선반에 안 가리게 (선반 글자와 같게, 2026-12-14 사용자 — 옛 4m)
+            if (fullMap != null) return; // 전체 맵: 글자 대신 게이지 (StorageOverflow)
             count.Subscribe(n => countLabel.SetText("{0}/{1}", n, capacity)).AddTo(this);
             if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 용량 글자 숨김 (2026-11-30)
-            if (!countLabel.TryGetComponent<Visuals.Billboard>(out var billboard)) return;
             billboard.KeepApart(countLabel, labelSpread);
-            billboard.PullToCamera = Shelf.LabelPull; // 높이 쌓인 상자 · 앞에 놓인 선반에 안 가리게 (선반 글자와 같게, 2026-12-14 사용자 — 옛 4m)
         }
 
         void OnDestroy()
@@ -193,8 +417,9 @@ namespace APC.Logistics
             if (pile.Count >= Limit) return false;
             return kind switch
             {
-                StorageKind.Pallet => cargo.Origin == CargoOrigin.Truck && cargo.Home == this,
-                StorageKind.Scan => cargo.Origin == CargoOrigin.Unscanned, // 미분류 · 벨트 스캔 구역에서 색이 정해진 상자 (M20-5)
+                StorageKind.Pallet => cargo.Origin == CargoOrigin.Truck && (cargo.Home == this || cargo.Home == null), // 들고 있는 동안 그 하차장을 치웠으면(null) 아무 팔레트나 (M58)
+                StorageKind.StationIn => Station.Boards(in cargo),
+                StorageKind.Scan => cargo.Origin == IntakeOrigin, // 미분류 · 벨트 스캔 구역에서 색이 정해진 상자 (M20-5)
                 _ => false,
             };
         }
@@ -243,6 +468,16 @@ namespace APC.Logistics
             return null;
         }
 
+        /// <summary>랜드마크 뽑기 기계 (M57-11): 맨 위 상자 1개를 꺼낸다 (분류 전이어도). 없으면 null.</summary>
+        public Cargo TakeTop()
+        {
+            if (pile.Count == 0) return null;
+            var cargo = Take(pile.Count - 1);
+            cargo.Origin = OriginOnTake(cargo.Info);
+            count.Value = pile.Count;
+            return cargo;
+        }
+
         /// <summary>벨트 끝 자리에서 GameObject로 만들어 더미로 날린다 (R9-1).</summary>
         public void ReceiveFromBelt(ConveyorBelt from, in CargoInfo cargo) => Store(from.Spawn(in cargo, from.Length));
 
@@ -285,7 +520,7 @@ namespace APC.Logistics
             return cargo;
         }
 
-        static CargoOrigin OriginOnTake(in CargoInfo cargo) => cargo.Unsorted ? CargoOrigin.Unscanned : CargoOrigin.Storage;
+        CargoOrigin OriginOnTake(in CargoInfo cargo) => IsStation ? cargo.Origin : cargo.Unsorted ? kind == StorageKind.Transfer ? IntakeOrigin : CargoOrigin.Unscanned : CargoOrigin.Storage;
 
         /// <summary>TakeForShelves로 꺼낼 화물이 있는가 (꺼내지 않음, 분류 알바용).</summary>
         public bool HasCargoForShelves(APC.Interaction.Interactor who = null, APC.Interaction.InteractionZone at = null) => FindForShelves(who, at) >= 0;
@@ -298,6 +533,8 @@ namespace APC.Logistics
         {
             plan.Clear();
             FillSkip(null, null);
+            if (IsStation) return PlanInStation(max, plan);
+            if (kind == StorageKind.Transfer) return Mathf.Clamp(AnnexRoom(IntakeOrigin), 0, Mathf.Min(max, pile.Count)); // 적재함 자리를 안 쓰니 예약 없이 수만
             var total = 0;
             for (var i = pile.Count - 1; i >= 0 && total < max; i--)
             {
@@ -315,6 +552,7 @@ namespace APC.Logistics
 
         int FindForShelves(APC.Interaction.Interactor who, APC.Interaction.InteractionZone at)
         {
+            if (IsStation) return FindInStation(who, at);
             FillSkip(who, at);
             var flying = -1; // 아직 날아오는 중인 상자는 쌓인 상자가 없을 때만 — 하차 트럭이 방금 쏟은 상자가 먼저 집혔다 (2026-12-02)
             for (var i = pile.Count - 1; i >= 0; i--)
@@ -396,6 +634,17 @@ namespace APC.Logistics
 
         static readonly Dictionary<ItemDefinition, int> SortRoom = new();
 
+        /// <summary>입구에 있는데 제 색 자리가 가득 차서 못 나가는 첫 색. 없으면 null (전체 맵 표시).</summary>
+        public ItemDefinition BlockedItem()
+        {
+            for (var i = pile.Count - 1; i >= 0; i--)
+            {
+                ref readonly var cargo = ref pile[i];
+                if (cargo.Item != null && !Relays(in cargo) && SortedFree(cargo.Item, this) <= 0) return cargo.Item;
+            }
+            return null;
+        }
+
         /// <summary>다음에 분류할 상자 = 나중에 온 것부터(후입선출 — 하차 칸과 같음, 2026-12-10 사용자), 제 색 `ScanRoom` ≥ 1인 분류 전 상자 (M45-2). 없으면 −1.</summary>
         int NextSortable()
         {
@@ -405,6 +654,11 @@ namespace APC.Logistics
             {
                 ref readonly var cargo = ref pile[i];
                 if (!cargo.Unsorted || cargo.Item == null) continue;
+                if (Relays(in cargo)) // 창고행 상자는 색 자리 대신 창고행 자리가 비었는지
+                {
+                    if (CanRelay(in cargo)) return i;
+                    continue;
+                }
                 if (!SortRoom.TryGetValue(cargo.Item, out var room)) SortRoom[cargo.Item] = room = ScanRoom(cargo.Item, this);
                 if (room <= 0) continue;
                 if (Time.time >= cargo.LandedAt) return i;
@@ -450,6 +704,7 @@ namespace APC.Logistics
         /// <param name="station">스캔하는 작업대 — 분류대 빈자리는 그 작업대 모듈 것만 (2026-12-02, 스캔 구역 2개). null = 모든 분류대.</param>
         public int ScanRoom(ItemDefinition item, SharedStorage station = null)
         {
+            if (fullMap != null) return SortedFree(item, station); // 전체 맵: 적재함과 상관없이 색별 자리가 빌 때까지 쌓는다
             var warehouse = this.warehouse;
             if (warehouse == null) return 0;
             var room = warehouse.GetShelfFreeSpace(item) - warehouse.CountCarried(item, CargoOrigin.Storage) - warehouse.CountCarried(item, CargoOrigin.Shelf);
@@ -474,6 +729,13 @@ namespace APC.Logistics
             onBench = null;
             if (i < 0) return 0;
             var info = pile[i];
+            if (Relays(in info)) // 창고 상자는 색으로 나누지 않고 창고행 자리로
+            {
+                TransferOf(info.Branch).Put(Take(i));
+                count.Value = pile.Count;
+                return 1;
+            }
+            info.Premium = branch != CargoBranch.Main; // 창고 분류기에서 나뉨 = 상차 값 더 (FullMapConfig.AnnexBonus)
             info.State = CargoState.Normal;
             info.Unsorted = false;
             if (kind == StorageKind.Scan && SortedNear(info.Item) is { } sorted)
@@ -624,6 +886,7 @@ namespace APC.Logistics
             StorageKind.Pallet => candidate.Unsorted
                                   && (ScanAllowance() - CarriedIndex.HeldByPlayer(who, null, default, unsortedOnly: true) > 0
                                       || (who != null && (!who.RestrictToTarget || !HasSortTable(Storages)) && Warehouse.CanHandle(who, candidate.Item) && ShelfAllowanceFor(who, candidate.Item) - CarriedIndex.HeldByPlayer(who, candidate.Item, CargoOrigin.Unscanned) > 0)),
+            StorageKind.Transfer => AnnexRoom(IntakeOrigin) - CarriedIndex.HeldByPlayer(who, null, IntakeOrigin) > 0,
             _ => !candidate.Unsorted && candidate.State == CargoState.Normal
                  && ShelfAllowanceFor(who, candidate.Item) + (who != null ? who.Reserved(at, candidate.Item) : 0)
                     - CarriedIndex.HeldByPlayer(who, candidate.Item, CargoOrigin.Storage) - CarriedIndex.HeldByPlayer(who, candidate.Item, CargoOrigin.Shelf) > 0,
@@ -635,11 +898,11 @@ namespace APC.Logistics
             var free = 0;
             foreach (var storage in Storages)
             {
-                if (storage.kind == StorageKind.Scan) free += storage.capacity - storage.pile.Count;
+                if (storage.kind == StorageKind.Scan && storage.branch == CargoBranch.Main) free += storage.capacity - storage.pile.Count;
             }
             if (free <= 0) return 0;
             free -= ConveyorBelt.CountOnBelts(conveyorBelts, _ => true, c => c.Unsorted);
-            return free - carried.Unsorted;
+            return free - carried.Unsorted - (rail != null ? rail.UnsortedInTransit : 0);
         }
 
         /// <summary>

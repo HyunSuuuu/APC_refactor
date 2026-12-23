@@ -20,6 +20,7 @@ Material:
   stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
+  - OutlineOuter
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3

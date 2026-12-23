@@ -44,7 +44,7 @@ namespace APC.Logistics
                && (cargo.Origin == CargoOrigin.Storage // 분류대에서 온 상자 — D도 보라 분류대 → 지게차 (M31-8, 옛 M11-8: 트럭 → 랙 바로)
                    || (cargo.Origin == CargoOrigin.Shelf && !Economy.PartService.OutboundOpen(partService)) // 상차 시간이 아니면 꺼낸 상자를 되돌림 (M17-1, GDD 7.6)
                    || (cargo.Origin == CargoOrigin.Shelf && !who.RestrictToTarget && ReferenceEquals(cargo.TakenFrom, shelf)) // 플레이어는 이 선반에서 집은 상자를 되돌려 놓음 (2026-12-02)
-                   || (cargo.Origin == CargoOrigin.Unscanned && (!who.RestrictToTarget || !SharedStorage.HasSortTable(sharedStorages)))) // 플레이어는 분류를 건너뛰고 하차 상자를 바로 (M45-2), 분류 테이블이 없으면 알바도 (M45-3)
+                   || (cargo.Origin == CargoOrigin.Unscanned && fullMap == null && (!who.RestrictToTarget || !SharedStorage.HasSortTable(sharedStorages)))) // 플레이어는 분류를 건너뛰고 하차 상자를 바로 (M45-2), 분류 테이블이 없으면 알바도 (M45-3)
                && cargo.State == CargoState.Normal
                && shelf.HasSpace;
 

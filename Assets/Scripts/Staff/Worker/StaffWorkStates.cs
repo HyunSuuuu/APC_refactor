@@ -43,10 +43,9 @@ namespace APC.Staff
             job.Zone = target;
             job.SetStand(target, w.targeting.ChooseStand(target));
             job.Dropping = drop;
-            if (!drop && target is StorageZone sortZone
-                && ((w.Role == StaffRole.Sort && sortZone.Storage.Kind == StorageKind.Sorted) || (w.Role == StaffRole.Unload && sortZone.Storage.Kind == StorageKind.Pallet && !SharedStorage.HasSortTable(w.sharedStorages))))
+            if (!drop && target is StorageZone sortZone && w.Role == StaffRole.Sort) // M58: 하차 팔레트 → 선반도 운반 알바
                 job.PickBudget = PickBudget(w.stack, sortZone.Storage); // 출발할 때 선반에 갈 상자만 (GDD 7.2a)
-            if (!drop) job.Reservation.Reserve(target, w.stack, w.siteWarehouse, w.orderService);
+            if (!drop) job.Reservation.Reserve(target, w.stack, w.siteWarehouse, w.orderService, w.Role == StaffRole.Sort);
             Depart(w);
         }
 

@@ -22,6 +22,7 @@ namespace APC.Economy
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
+        [Inject] APC.Site.FullMap fullMap; // 전체 맵 프로토타입 씬에만 (R14, 옛 FullMap.Instance)
         [SerializeField, Tooltip("동전 층 (y 크기로 높이 조절, 피벗은 바닥). layers가 있으면 쓰지 않는다")] Transform fill;
         [SerializeField, Tooltip("지폐 층 (아래부터, 단계 수만큼). 있으면 단계만큼 켠다 (모델이 찌그러지지 않게)")] GameObject[] layers;
         [SerializeField, Tooltip("튀는 대상 (유리 통)")] Transform jar;
@@ -120,12 +121,12 @@ namespace APC.Economy
         {
             var expansion = siteExpansion;
             if (expansion == null || expansion.IsMaxStage) return;
-            var need = levelProgress.Level.CurrentValue + 1;
+            var need = fullMap != null ? expansion.Stage.CurrentValue + 1 : levelProgress.Level.CurrentValue + 1;
             var ready = expansion.EarnedReady;
             if (need == shownNeed && ready == shownReady) return;
             shownNeed = need;
             shownReady = ready;
-            var line = $"다음 확장 Lv.{need}";
+            var line = fullMap != null ? $"다음 확장 {expansion.NextStage.size.x} × {expansion.NextStage.size.y}" : $"다음 확장 Lv.{need}";
             if (ready) line = $"<color=#{ColorUtility.ToHtmlStringRGB(levelReadyColor)}>{line}</color>";
             hintLabel.text = hintText + "\n" + line;
         }

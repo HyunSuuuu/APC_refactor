@@ -107253,6 +107253,8 @@ MonoBehaviour:
   player: {fileID: 1153428262}
   stride: 0.7
   side: 0.2
+  walkDust: {fileID: 926985667385199593, guid: 38e51d58ed1ffe9409161ea5aa947f5a, type: 3}
+  dustPerStep: 1
 --- !u!199 &1774694712
 ParticleSystemRenderer:
   serializedVersion: 7

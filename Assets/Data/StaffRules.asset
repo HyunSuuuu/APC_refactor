@@ -18,7 +18,7 @@ MonoBehaviour:
   stressMaxMin: 60
   stressMaxMax: 100
   baseMoveSpeed: 2.5
-  moveSpeedPerPoint: 0.1
+  maxMoveSpeed: 3.5
   pickInterval: 0.25
   forkliftCarryMultiplier: 4
   carryByStrength: 0400000006000000080000000a0000000c000000

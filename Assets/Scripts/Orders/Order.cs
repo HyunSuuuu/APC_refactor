@@ -83,12 +83,14 @@ namespace APC.Orders
         }
 
         /// <summary>그 품목 1개를 실었다고 기록한다. 더 필요 없으면 false.</summary>
-        public bool TryLoad(ItemDefinition item)
+        /// <param name="bonus">더 받는 비율 (창고를 거친 상자, 전체 맵). 0 = 그대로.</param>
+        public bool TryLoad(ItemDefinition item, float bonus = 0f)
         {
             foreach (var line in lines)
             {
                 if (line.Item != item || line.Remaining <= 0) continue;
                 line.Loaded++;
+                bonusReward += Bonus(line.Company.ContractUnitPrice, bonus);
                 changed.OnNext(Unit.Default);
                 return true;
             }
@@ -106,10 +108,15 @@ namespace APC.Orders
             }
         }
 
+        int bonusReward;
+
+        /// <summary>상자 1개에 더 받는 돈.</summary>
+        public static int Bonus(int unitPrice, float bonus) => Mathf.RoundToInt(unitPrice * bonus);
+
         /// <summary>돈 (GDD 8.5 `임시`): 줄마다 실린 상자 수 × 그 색 단가의 합.</summary>
         public int GetReward()
         {
-            var reward = 0;
+            var reward = bonusReward;
             foreach (var line in lines) reward += line.Loaded * line.Company.ContractUnitPrice;
             return reward;
         }

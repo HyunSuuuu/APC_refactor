@@ -77,6 +77,14 @@ namespace APC.Logistics
             label.raycastTarget = false;
             count = label;
 
+            if (Site.FullMap.Instance != null) // 전체 맵은 글자 없이 상자 아이콘 + 막대 (2026-12-22 사용자)
+            {
+                label.enabled = false;
+                body.sizeDelta = new Vector2(BarWidth + 40f, 104f);
+                iconRt.anchoredPosition = new Vector2(0f, 14f);
+                iconRt.sizeDelta = new Vector2(62f, 50f);
+            }
+
             var back = NewImage("Bar", body, plain, BarBack, new Vector2(BarWidth, BarHeight), new Vector2(0f, -28f));
             Capsule(back);
             barFill = NewImage("Fill", back, plain, Color.white, new Vector2(BarWidth, BarHeight), Vector2.zero);

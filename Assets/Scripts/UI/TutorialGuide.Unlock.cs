@@ -50,6 +50,7 @@ namespace APC.UI
 
         IEnumerator RunUnlocks()
         {
+            if (FullMap.Instance != null) yield break; // 전체 맵 프로토타입은 안내 없음
             var list = CreateUnlocks();
             var wait = new WaitForSecondsRealtime(0.5f);
             while (true)

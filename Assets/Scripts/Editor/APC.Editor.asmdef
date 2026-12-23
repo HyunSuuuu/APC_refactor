@@ -9,6 +9,7 @@
         "APC.Debug",
         "APC.Rules",
         "APC.Data",
+        "APC.Vfx",
         "APC.Navigation",
         "CSVSystem",
         "CSVSystem.Editor",

@@ -29,6 +29,7 @@ namespace APC.Interaction
             renderer.sharedMaterial = overlay;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+            if (Site.FullMap.Instance != null) renderer.sortingOrder = -1; // 바닥에 붙어 늘 맨 아래 — 알바 먼지와 거리순으로 번갈아 그려져 SetPass가 두 배가 되던 것
             return marks;
         }
 

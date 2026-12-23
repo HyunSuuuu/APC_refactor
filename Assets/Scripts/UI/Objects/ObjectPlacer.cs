@@ -40,6 +40,8 @@ namespace APC.UI
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] Core.GameSave save; // R2-5
         [Inject] SettingsPopup settings; // R2-5
+        [Inject] APC.Rail.RailTrack railTrack; // 전체 맵에만 (R14) — 레일 위 · 역 자리 판정
+        [Inject] APC.Core.Registry<APC.Rail.RailStation> railStations; // R14: 원본 RailStation.All
         [SerializeField, Tooltip("위 버튼 줄 · 아래 카드 줄 묶음 (꺼진 채)")] GameObject ui;
         [SerializeField] Button undoButton;
         [SerializeField] Button closeButton;
@@ -128,7 +130,7 @@ namespace APC.UI
         {
             if (rules != null) return;
             var walls = new ObjectWallGeometry(siteWalls, siteGrid, areas);
-            rules = new ObjectRules(areas, space, placedObjects, interactionZones, gameDatabase, walls);
+            rules = new ObjectRules(areas, space, placedObjects, interactionZones, gameDatabase, walls, railTrack, railStations);
             routes = new ObjectRoutes(areas, siteGrid, placedObjects, conveyorBelts, interactionZones, rules, gameDatabase);
             edits = new ObjectEdits(rules, routes, areas, placedObjects, staffWorkers, inventoryService, staffService, siteExpansion, save, this, Reshadow);
             editor = new ObjectEditor(rules, edits, areas, placedObjects, inventoryService,
@@ -422,6 +424,14 @@ namespace APC.UI
         {
             EnsureParts();
             return autoFill.PlaceAt(id, point, yaw);
+        }
+
+        /// <summary>디버그 (전체 맵 최종 형태, 원본 R14): 놓인 오브젝트를 검사 없이 그 자리로 옮긴다 (그 구역에 딸리게). 부른 뒤 `SiteGrid.NotifyMoved`.</summary>
+        public void DebugMoveTo(Transform placed, Vector3 to)
+        {
+            var module = areas.At(to);
+            placed.SetParent(module != null ? module.Content : null, true);
+            placed.position = to;
         }
     }
 }

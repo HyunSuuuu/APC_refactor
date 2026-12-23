@@ -39,12 +39,16 @@ Shader "APC/MatCapToon"
 
         [Header(Outline)]
         _OutlineColor("OutlineColor", Color) = (0, 0, 0, 1)
-        _OutlineWidth("OutlineWidth", Float) = 2
+        _OutlineWidth("OutlineWidth", Float) = 0
         [IntRange] _StencilGroup("Stencil Group", Range(1, 255)) = 2
         _OuterColor("Outer Color (관찰 전용)", Color) = (0, 0, 0, 1)
         _OuterWidth("Outer Width (관찰 전용, 픽셀)", Float) = 1
         _InnerLineDistance("Inner Line Distance (카메라가 이보다 가까우면 안쪽 선, m)", Float) = 25
         [Toggle] _OutlineCenterNormal("Outline From Pivot (uv3 없는 가운데 피벗 메시 = 기본 큐브)", Float) = 0
+
+        [Header(Crease Line)]
+        _CreaseColor("Crease Color (내부 구분선, 제 색에 곱함)", Color) = (0.62, 0.55, 0.62, 1)
+        _CreaseWidth("Crease Width (모서리 한쪽, 1080 기준 픽셀, 0 = 끔)", Range(0, 4)) = 1.2
 
         [Header(Fur)]
         [Toggle(_FUR)] _Fur("Fur Shells (털 층 메시 전용 — APC/Art/Build Fur Shells)", Float) = 0
@@ -98,6 +102,8 @@ Shader "APC/MatCapToon"
             half4 _FurTipColor;
             half _FurVariation;
             float _FurOutlineHeight;
+            half4 _CreaseColor;
+            float _CreaseWidth;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);
@@ -225,6 +231,7 @@ Shader "APC/MatCapToon"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "../APC_DayTint.hlsl"
+            #include "../CreaseLine.hlsl"
 
             float4 _APC_ShadeDir; // 빛 쪽 방향 — 게임 Light 대신 CameraRig가 넣는다 (APC/Toon과 같음)
 
@@ -233,6 +240,7 @@ Shader "APC/MatCapToon"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
+                float3 crease : TEXCOORD2; // CreaseLine.hlsl
                 half4 color : COLOR; // _VERTEX_COLOR면 알베도, 아니면 마스크
             #if defined(_WALL_GRADIENT)
                 float2 wall : TEXCOORD1; // APC/MatCap과 같음
@@ -256,6 +264,7 @@ Shader "APC/MatCapToon"
                 float3 fur : TEXCOORD4; // xy 털 무늬 UV, z 층 높이
             #endif
                 half3 color : TEXCOORD5;
+                float3 crease : TEXCOORD6;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -275,6 +284,7 @@ Shader "APC/MatCapToon"
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 output.normalVS = TransformWorldToViewDir(output.normalWS);
                 output.color = input.color.rgb;
+                output.crease = input.crease;
             #if defined(_WALL_GRADIENT)
                 output.wall = input.wall.y > 0.5 ? float2(input.wall.x, input.wall.y - 2) // 합친 벽
                                                  : float2(output.positionWS.y - UNITY_MATRIX_M._m13, input.normalOS.y); // 조각 하나
@@ -302,7 +312,7 @@ Shader "APC/MatCapToon"
                     input.normalWS = -input.normalWS;
                     input.normalVS = -input.normalVS;
                 }
-                WallCutoutClip(input.positionCS);
+                WallCutoutClipAt(input.positionWS, input.positionCS.xy, false);
             #endif
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 half3 albedo = tex.rgb * _BaseColor.rgb;
@@ -348,6 +358,8 @@ Shader "APC/MatCapToon"
                 half rim = PositivePow(1.0h - saturate(nVS.z), _RimPower);
                 rim = lerp(rim, smoothstep(0.5h - _ShadowSoftness, 0.5h + _ShadowSoftness, rim), _ToonStrength);
                 color += rim * mask.g * _RimColor.rgb;
+
+                color = ApplyCreaseLine(color, input.crease, _CreaseColor.rgb, _CreaseWidth);
 
                 #if defined(_SCREEN_SPACE_OCCLUSION)
                 color *= GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(input.positionCS)).directAmbientOcclusion;

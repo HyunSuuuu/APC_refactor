@@ -56,6 +56,13 @@ namespace APC.Interaction
         public bool RestrictToTarget { get; set; }
 
 
+        /// <summary>이 사람 직무가 나르는 상자 출처 (역의 내리는 자리에서 고를 때). None = 무엇이든 (플레이어).</summary>
+        public CargoOrigin WorkOrigin { get; set; }
+
+        /// <summary>그 출처의 상자를 나르는 직무인가. 창고로 가는 냉동 · 온실 상자는 보관 알바가 나른다.</summary>
+        public bool Works(CargoOrigin origin)
+            => WorkOrigin == CargoOrigin.None || WorkOrigin == origin || (WorkOrigin == CargoOrigin.Storage && origin is CargoOrigin.Cold or CargoOrigin.Green);
+
         /// <summary>RestrictToTarget일 때 상호작용할 존 (작업 지점에 도착하면 알바가 정한다).</summary>
         public InteractionZone Target { get; set; }
 

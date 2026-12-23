@@ -25,5 +25,14 @@ namespace APC.Logistics
 
         /// <summary>마지막으로 꺼낸 더미 · 선반. 플레이어가 같은 곳에 되돌려 놓을 수 있다 (2026-12-02).</summary>
         public UnityEngine.Object TakenFrom;
+
+        /// <summary>어느 분류기에서 나뉘나 (전체 맵, R14 원본 Cargo.Branch).</summary>
+        public CargoBranch Branch;
+
+        /// <summary>냉동 · 온실 창고를 거쳤다 — 상차 때 값을 더 받는다 (`FullMapConfig.AnnexBonus`).</summary>
+        public bool Premium;
+
+        /// <summary>방금 기차에서 내린 상자 — 다음 자리에 놓일 때까지 역의 싣는 자리가 받지 않는다 (전체 맵).</summary>
+        public bool RodeTrain;
     }
 }

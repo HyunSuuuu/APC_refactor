@@ -40,7 +40,7 @@ namespace APC.EditorTools
             ("Sofa", new[] { new Vector2Int(9, 5), new Vector2Int(13, 5) }, null, 255), // 소파 천(보라 · 분홍 칸) → 털 림. 다리(17,19 · 13,20)는 그대로 (2026-12-11)
         };
 
-        public override uint GetVersion() => 10; // 10: v9가 Prop_2 줄 있는 것 · 없는 것 두 가지라 Prop_2가 기본 Lit로 남은 PC가 있었음
+        public override uint GetVersion() => 12; // 12: 내부 구분선 uv2 (2026-12-18). 10: v9가 Prop_2 줄 있는 것 · 없는 것 두 가지라 Prop_2가 기본 Lit로 남은 PC가 있었음
 
         string MaterialPath()
         {
@@ -72,6 +72,7 @@ namespace APC.EditorTools
                 var mesh = filter.sharedMesh;
                 if (mesh == null) continue;
                 if (mesh.colors32.Length == 0 || IsLeftoverColor(mesh)) PaintMask(mesh);
+                if (path != NoOutlineMaterial) Visuals.CreaseEdges.Bake(mesh); // 바닥 타일은 이음매마다 선이 생기므로 뺀다
                 Visuals.SmoothNormals.Bake(mesh);
             }
             var palette = AssetDatabase.LoadAssetAtPath<Material>(path);

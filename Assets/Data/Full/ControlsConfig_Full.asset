@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 925d85e984a52ec488981da9cbd96067, type: 3}
+  m_Name: ControlsConfig_Full
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Data.ControlsConfig
+  joystickRadius: 80
+  viewSource: {fileID: 11400000, guid: d33173b5cdd09164c8d776a7ae1ee5f0, type: 2}
+  pitch: 45
+  yaw: -45
+  focusHeight: 2
+  followDamping: 0.4
+  orthographic: 1
+  fieldOfView: 60
+  defaultDistance: 20
+  minDistance: 5
+  maxDistance: 120
+  scrollZoomStep: 2
+  labelHideDistance: 40
+  returnDuration: 0.4
+  spotlightFlyDuration: 0.6
+  spotlightHoldTime: 1.8
+  spotlightZoom: 0.7
+  spotlightDelay: 1
+  spotlightSkipDistance: 15

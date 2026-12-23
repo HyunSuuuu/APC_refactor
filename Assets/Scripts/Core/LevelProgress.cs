@@ -34,8 +34,8 @@ namespace APC.Core
         /// <summary>새 레벨 값을 보낸다. 여러 레벨을 한 번에 올리면 레벨마다 한 번씩 보낸다.</summary>
         public Observable<int> LeveledUp => leveledUp;
 
-        /// <summary>최대 레벨 = 마지막 장.</summary>
-        public int MaxLevel => Math.Max(1, site.Stages.Count);
+        /// <summary>최대 레벨 = 마지막 장. 전체 맵은 땅 단계(3)와 따로 — 시작부터 최대라 색 · 강화가 모두 열린다 (FullMapStart).</summary>
+        public int MaxLevel => Site.FullMap.Instance != null ? FullMapConfig.Level : Math.Max(1, site.Stages.Count);
         public bool IsMax => level.Value >= MaxLevel;
 
         /// <summary>그 레벨(장)이 되는 누적 번 돈 조건.</summary>

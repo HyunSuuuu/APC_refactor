@@ -17,15 +17,22 @@ namespace APC.Logistics
         public override StorageRepair Repair => storage.Repair;
 
         // 플레이어는 여기서 집은 상자를 되돌려 놓을 수 있다 (2026-12-02) — 알바는 아니다(가장 가까운 놓을 곳이라 집고 놓기를 반복)
-        protected override bool CanReceive(Cargo cargo, Interactor who) => storage.CanAccept(cargo.Info) || (!who.RestrictToTarget && storage.CanTakeBack(cargo));
+        protected override bool CanReceive(Cargo cargo, Interactor who) => storage.CanAccept(cargo.Info) || (!storage.IsStation && !who.RestrictToTarget && storage.CanTakeBack(cargo));
 
-        protected override void Receive(Cargo cargo, Interactor who) => storage.Store(cargo);
+        protected override void Receive(Cargo cargo, Interactor who)
+        {
+            if (storage.Kind == StorageKind.Pallet && cargo.Origin == CargoOrigin.Truck) who.ReturnedHere = true; // 트럭 상자를 내려놓자마자 다시 집지 않게 — 나갔다 오면 집는다 (M58)
+            storage.Store(cargo);
+        }
 
         protected override CargoOrigin GiveOrigin => storage.Kind switch
         {
             StorageKind.Pallet => CargoOrigin.Unscanned, // 하차 칸 공간 = 미분류만 줌 (SharedStorage.OriginOnTake와 같게 — 다르면 작업 고정에 걸려 1개만 집힘)
+            StorageKind.Transfer => storage.IntakeOrigin,
             _ => CargoOrigin.Storage,
         };
+
+        protected override bool CanPick(Interactor who) => storage.IsStation || base.CanPick(who); // 역은 출처가 섞여 있어 상자마다 본다 (SharedStorage.FindInStation)
 
         public override bool HasCargoFor(Interactor who) => storage.HasCargoForShelves(who, this);
 
@@ -39,6 +46,7 @@ namespace APC.Logistics
             {
                 if (storage.Kind == StorageKind.Sorted) Notice(who, storage.CountLabel, LabelPosition, "선반 가득"); // 분류대 (M24-2)
                 else if (storage.Kind == StorageKind.Pallet) Notice(who, storage.CountLabel, LabelPosition, "분류 대기 칸 가득");
+                else if (storage.Kind == StorageKind.Transfer) Notice(who, storage.CountLabel, LabelPosition, "창고 입구 가득");
             }
             return cargo != null;
         }
@@ -69,7 +77,7 @@ namespace APC.Logistics
         /// <summary>스캔 게이지 0~1.</summary>
         public float ScanProgress => scanProgress;
 
-        bool IsPallet => storage != null && storage.Kind == StorageKind.Scan; // 스캔하는 팔레트 (이름은 옛 그대로)
+        bool IsPallet => storage != null && storage.Kind == StorageKind.Scan && Site.FullMap.Instance == null; // 전체 맵은 LandmarkSorter가 혼자 분류 // 스캔하는 팔레트 (이름은 옛 그대로)
 
         /// <summary>하차 알바가 스캔하러 올 만한가: 스캔할 수 있다(미분류 1개 이상 · 남은 빈자리 있음). 최소 개수 규칙 없음 (GDD 7.2a, M20-1).</summary>
         public bool StaffScanWanted => IsPallet && storage.CanScan;

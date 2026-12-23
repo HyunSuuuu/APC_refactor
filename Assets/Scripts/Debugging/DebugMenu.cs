@@ -34,6 +34,8 @@ namespace APC.Debugging
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
+        [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 최종 형태가 따로
+        [Inject] APC.Site.CannonShow cannonShow; // 대포 시안에만 (R14)
         const float ReferenceHeight = 1080f;
         const float PanelWidth = 460f;
         static readonly float[] Speeds = { 1f, 2f, 4f };
@@ -230,6 +232,13 @@ namespace APC.Debugging
             DrawUnlock(gm);
             Header("Final");
             if (GUILayout.Button("Final form (all max)", buttonStyle)) StartCoroutine(FinalForm(gm));
+            if (cannonShow == null || !GUILayout.Button(cannonShow.Running ? "Cannon show: ON" : "Cannon show: OFF", buttonStyle)) return; // 대포 시안 씬에만 (R14)
+            if (cannonShow.Running) cannonShow.End();
+            else
+            {
+                cannonShow.Begin();
+                siteGrid.NotifyMoved();
+            }
         }
 
         /// <summary>넘침 · 수리 (2026-12-10): 플레이어에게 가장 가까운 팔레트 · 선반을 채우거나(경고 → 5초 뒤) 바로 무너뜨림, 고장 전부 고침.</summary>
@@ -436,6 +445,7 @@ namespace APC.Debugging
             // 임시: 고저차 모듈 사이 벽에 비비면 칸 밖으로 빠지는 문제(2026-11-19) — 가장 가까운 열린 칸 가운데로
             if (GUILayout.Button("Return to site", buttonStyle)) ReturnToSite(grid);
             if (GUILayout.Button(APC.Visuals.BlobShadow.Hidden ? "[Shadows off]" : "Shadows on", buttonStyle)) APC.Visuals.BlobShadow.SetHidden(!APC.Visuals.BlobShadow.Hidden);
+            if (GUILayout.Button(APC.Visuals.OutlinePasses.Enabled ? "Outlines on" : "[Outlines off]", buttonStyle)) APC.Visuals.OutlinePasses.Enabled = !APC.Visuals.OutlinePasses.Enabled;
             // 시간대 조명 (DayLighting): 고정 시간대 · 파산 불 꺼짐 확인
             GUILayout.BeginHorizontal();
             string[] times = { "Auto", "AM", "PM", "Night" };
@@ -493,11 +503,18 @@ namespace APC.Debugging
             var expansion = siteExpansion;
             if (grid == null || expansion == null) yield break;
             while (!expansion.IsMaxStage) expansion.Expand();
+            if (fullMap != null)
+            {
+                yield return FullMapFinalForm.Build(fullMap, objectPlacer, grid); // 자리 · 알바 규칙이 달라 따로 (M59, 전체 맵 씬만)
+                RaiseShelves(gm);
+                yield break;
+            }
             foreach (var zone in expansion.Catalog)
             {
                 if (!grid.IsUnlocked(zone.id)) grid.Unlock(zone.id);
             }
             ArrangeFinal(gm, grid);
+            foreach (var entry in grid.Entries) if (entry.instance != null) DG.Tweening.ShortcutExtensions.DOKill(entry.instance.transform, true); // 구역 팝 · 이동 연출 중에 놓으면 자리가 틀어진다 (M58)
             if (tutorial != null) tutorial.SkipGuides();
 
             // M56-14: 엑셀 `배치 좌표` Lv.15 자리 그대로(FinalFormLayout) — 벽(하차 · 상차) 먼저 → 하차 옆 분류 작업대 · 벨트(M54) → 선반 · 쉼.
@@ -510,6 +527,7 @@ namespace APC.Debugging
                 float x = float.Parse(f[1]), y = float.Parse(f[2]), w = float.Parse(f[3]), d = float.Parse(f[4]);
                 var def = gm.Database.Objects.Get(f[0]);
                 if (def == null) continue;
+                if (def.mount == APC.Data.WallMount.Left) w = def.body.x; // 엑셀 하차장은 옛 4m — 지금 12m (M58), 벽(왼쪽 변)은 그대로
                 var yaw = def.mount == APC.Data.WallMount.Right ? 180f : def.mount == APC.Data.WallMount.Left ? 0f
                     : Mathf.Abs(def.body.x - w) < 0.01f ? 0f : 90f;
                 rows.Add((f[0], new Vector3(6f + x + w * 0.5f, 0f, 6f - y - d * 0.5f), yaw)); // 부지 왼쪽 위 = 월드 (6, 6)
@@ -535,13 +553,20 @@ namespace APC.Debugging
             grid.NotifyMoved(); // 벽 · 배경 · 알바 길찾기 다시 (세이브 불러오기와 같음)
 
             yield return null; // 새 선반은 Start에서 1단계 용량으로 잡힌다
+            var (shelves, maxStage) = RaiseShelves(gm);
+            GameLog.Info($"[DebugMenu] 최종 형태: Lv.{level.Level.CurrentValue} · {expansion.Stage.CurrentValue}장 · 오브젝트 {placed}개 놓음(엑셀 자리 {exact}) · 분류 작업대 {linked.stations}개(벨트 {linked.belts}줄) · 선반 {shelves}개 {maxStage}단계 · 지게차 {expansion.Forklifts}대 · 알바 {(staff != null ? staff.Workers.Count : 0)}명 · D 열림 {APC.Logistics.Warehouse.LargeOpen(warehouse)}");
+        }
+
+        /// <summary>놓인 선반을 모두 최대 단계로. 새 선반은 Start에서 1단계로 잡히므로 놓은 다음 프레임에 부른다.</summary>
+        (int shelves, int stage) RaiseShelves(GameManager gm)
+        {
             var maxStage = gm.Database.Economy.ShelfStageCosts.Length + 1;
             var shelves = FindObjectsByType<APC.Logistics.Shelf>(FindObjectsSortMode.None);
             foreach (var shelf in shelves)
             {
                 while (shelf.Stage < maxStage) warehouse.RaiseShelfStage(shelf);
             }
-            GameLog.Info($"[DebugMenu] 최종 형태: Lv.{level.Level.CurrentValue} · {expansion.Stage.CurrentValue}장 · 오브젝트 {placed}개 놓음(엑셀 자리 {exact}) · 분류 작업대 {linked.stations}개(벨트 {linked.belts}줄) · 선반 {shelves.Length}개 {maxStage}단계 · 지게차 {expansion.Forklifts}대 · 알바 {(staff != null ? staff.Workers.Count : 0)}명 · D 열림 {APC.Logistics.Warehouse.LargeOpen(warehouse)}");
+            return (shelves.Length, maxStage);
         }
 
         // [최종 형태] 엑셀 자리 표(FinalFormLayout)에 없는 것 — 지게차 4 `임시`, 분류 작업대 9 = 엑셀 Lv.15 수(하차 팔레트 옆, PlaceSortStations)
@@ -566,7 +591,7 @@ namespace APC.Debugging
             {
                 if (storage.Kind == APC.Logistics.StorageKind.Pallet && storage.isActiveAndEnabled) pallets.Add(storage);
             }
-            pallets.Sort((a, b) => b.transform.position.z.CompareTo(a.transform.position.z));
+            pallets.Sort((a, b) => b.Center.z.CompareTo(a.Center.z));
             var max = 0;
             foreach (var (id, count) in FinalObjects)
             {
@@ -581,9 +606,9 @@ namespace APC.Debugging
                 APC.Logistics.SharedStorage target = null;
                 foreach (var buffer in buffers)
                 {
-                    if (Mathf.Abs(Vector3.Dot(buffer.transform.position - p.position, p.forward)) <= SortStationShare && APC.Logistics.ConveyorBelt.CanTakeBelt(conveyorBelts, buffer)) target = buffer;
+                    if (Mathf.Abs(Vector3.Dot(buffer.transform.position - pallet.Center, p.forward)) <= SortStationShare && APC.Logistics.ConveyorBelt.CanTakeBelt(conveyorBelts, buffer)) target = buffer;
                 }
-                if (target == null && buffers.Count < max) target = PlaceSortStation(p);
+                if (target == null && buffers.Count < max) target = PlaceSortStation(pallet);
                 if (target == null) continue;
                 if (!buffers.Contains(target)) buffers.Add(target);
                 if (placer != null && placer.DebugConnect(pallet, target)) belts++;
@@ -591,13 +616,13 @@ namespace APC.Debugging
             return (buffers.Count, belts);
         }
 
-        APC.Logistics.SharedStorage PlaceSortStation(Transform pallet)
+        APC.Logistics.SharedStorage PlaceSortStation(APC.Logistics.SharedStorage pallet)
         {
-            var outward = pallet.right; // 하차 팔레트 −x = 벽(입구)
+            var outward = pallet.transform.right; // 하차 팔레트 −x = 벽(입구)
             var yaw = Quaternion.LookRotation(outward).eulerAngles.y - 90f; // 작업대 −x = 팔레트 쪽
             foreach (var shift in Shifts)
             {
-                var station = objectPlacer.DebugPlaceAt(APC.Staff.StaffService.SortStationId, pallet.position + outward * SortStationDistance + pallet.forward * shift, yaw);
+                var station = objectPlacer.DebugPlaceAt(APC.Staff.StaffService.SortStationId, pallet.Center + outward * SortStationDistance + pallet.transform.forward * shift, yaw);
                 if (station == null) continue;
                 foreach (var storage in station.GetComponentsInChildren<APC.Logistics.SharedStorage>(true))
                 {

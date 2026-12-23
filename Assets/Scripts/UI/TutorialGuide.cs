@@ -327,6 +327,16 @@ namespace APC.UI
 
         bool Carrying() => player != null && player.Stack != null && player.Stack.Items.Count > 0;
 
+        bool Carrying(CargoOrigin origin) => Carrying() && player.Stack.Items[0].Origin == origin;
+
+        /// <summary>하차 팔레트에 쌓인 상자 수 (M58 튜토리얼).</summary>
+        int PalletCount()
+        {
+            var n = 0;
+            foreach (var storage in sharedStorages) if (storage.Kind == StorageKind.Pallet) n += storage.Count.CurrentValue;
+            return n;
+        }
+
         Vector2Int PlayerCell() => player == null || siteGrid == null ? new Vector2Int(-99, -99) : siteGrid.WorldToCell(player.transform.position);
 
         bool Shipped() => OutboundBay.ShippedCount > 0;

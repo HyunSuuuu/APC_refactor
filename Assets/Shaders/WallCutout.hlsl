@@ -21,14 +21,13 @@ float4 _WallCutoutParams;                   // x: 3단계 사이 그라데이션
 
 // hull: 외곽선 헐 패스(벽 뒷면을 검정으로 그림). 앞면이 뚫린 자리로 뒷면이 보이므로 대상보다 카메라 쪽이면 앞뒤 디더 없이 다 지운다 —
 // 벽에 붙으면 뒷면이 디더 폭 안에 걸려 반만 지워져 구멍 안이 검게 보였다 (2026-12-12 사용자)
-void WallCutoutClipMode(float4 positionCS, bool hull)
+// positionWS · pixel을 이미 아는 쪽(셰이더 그래프 APC/Matte, Capsule/CapsuleCutout.hlsl)은 이것을 바로 부른다 (2026-12-18)
+void WallCutoutClipAt(float3 positionWS, float2 pixel, bool hull)
 {
     int count = (int)_WallCutoutCount;
     if (count <= 0) return;
     if ((asuint(unity_RenderingLayer.x) & WALL_CUTOUT_KEEP_BIT) != 0) return;
 
-    float2 uv = GetNormalizedScreenSpaceUV(positionCS);
-    float3 positionWS = ComputeWorldSpacePosition(uv, positionCS.z, UNITY_MATRIX_I_VP);
     // 밑동은 남겨 무엇에 막혔는지 보이게 (2026-12-14 사용자). 외곽선 헐은 안 남긴다 — 잘린 윗구멍으로 뒷면이 검게 보인다
     if (!hull && positionWS.y < _WallCutoutShelf.w) return;
     float3 normal = cross(ddy(positionWS), ddx(positionWS));
@@ -49,6 +48,11 @@ void WallCutoutClipMode(float4 positionCS, bool hull)
         // 직교 카메라는 카메라 앞 방향, 원근은 카메라 → 대상 방향을 원기둥 축으로 쓴다
         float3 axis = ortho ? -UNITY_MATRIX_V[2].xyz : normalize(center.xyz - _WorldSpaceCameraPos);
         float3 offset = positionWS - center.xyz;
+        float along = dot(offset, axis);
+        // 원기둥 밖이면 아래 판정과 상관없이 안 뚫린다 — 대부분의 픽셀이 여기서 끝난다 (2026-12-18)
+        float distance = length(offset - axis * along);
+        float radius = shelf && i == 0 ? _WallCutoutShelf.x : center.w;
+        if (distance >= radius) continue;
         // 대상 뒤쪽(카메라가 보는 쪽 — 기본 시점 북 · 서)에 있는 벽은 대상을 안 가리므로 안 뚫음 (2026-12-02 사용자). 기둥은 피벗으로.
         // 세운 면은 그 면이 마주 보는 축으로만 잰다 — 픽셀 위치로 재면 동쪽 벽의 대상보다 북쪽 부분 · 남쪽 벽의 서쪽 부분까지 안 뚫렸다 (2026-12-06 사용자)
         float2 behind = (whole ? pivot - center.xz : offset.xz) * sign(axis.xz); // > 0 = 그 축으로 대상 뒤 (시점 회전을 따름)
@@ -60,7 +64,6 @@ void WallCutoutClipMode(float4 positionCS, bool hull)
         // 직선 조각(변 · cap · 문)은 변 전체가 앞이라고 CPU가 정했으므로 안 건너뜀 — 면 축으로 재면 남쪽 변 문틀 옆면(x 면)이 '뒤'로 남아 세로 조각이 떴다 (2026-12-12 사용자)
         bool corner = (asuint(unity_RenderingLayer.x) & WALL_CUTOUT_CORNER_BIT) != 0;
         if (skip && !shelf && (!force || corner)) continue;
-        float along = dot(offset, axis);
 
         // 이 픽셀이 있는 면(평면)이 대상 → 카메라 축과 만나는 지점으로 앞뒤를 정한다.
         // 픽셀마다 앞뒤를 재면 비스듬한 벽 위에서 판정이 갈려 구멍이 직선으로 잘린다.
@@ -86,19 +89,23 @@ void WallCutoutClipMode(float4 positionCS, bool hull)
         }
         if (depth <= 0) continue;
 
-        float distance = length(offset - axis * along);
-        float radius = shelf && i == 0 ? _WallCutoutShelf.x : center.w;
         inside = max(inside, depth * saturate((radius - distance) / max(shelf ? _WallCutoutShelf.y : _WallCutoutParams.y, 1e-4)));
     }
+    if (inside <= 0) return;
     // 가장자리는 디더로 점점 비운다 (inside 1 = 전부 버림, 0 = 전부 남김)
     // 툰: 세기를 3단계(1/3 · 2/3 · 1)로 반올림하고, 단계 경계만 x(단계 한 칸 비율) 폭으로 부드럽게 잇는다 (2026-12-01)
     float steps = inside * 3;
     float halfBlend = _WallCutoutParams.x * 0.5;
     inside = (floor(steps) + smoothstep(0.5 - halfBlend - 1e-4, 0.5 + halfBlend + 1e-4, frac(steps))) / 3;
     // 4x4 바이어 고정: 규칙적이라 노이즈보다 빈칸이 고르게 촘촘하다 (2026-11-30, 2026-12-01 노이즈 삭제)
-    uint2 p = uint2(positionCS.xy) & 3;
+    uint2 p = uint2(pixel) & 3;
     const float bayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
     clip((bayer[p.y * 4 + p.x] + 0.5) / 16.0 - inside);
+}
+
+void WallCutoutClipMode(float4 positionCS, bool hull)
+{
+    WallCutoutClipAt(ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(positionCS), positionCS.z, UNITY_MATRIX_I_VP), positionCS.xy, hull);
 }
 
 void WallCutoutClip(float4 positionCS) { WallCutoutClipMode(positionCS, false); }

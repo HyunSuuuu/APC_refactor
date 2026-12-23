@@ -108,6 +108,7 @@ namespace APC.Logistics
             }
         }
         TMPro.TextMeshPro queueLabel; // 대기 n대
+        GameObject queueIcons; // 전체 맵: 글자 대신 트럭 아이콘 n개
 
         /// <summary>돌아와서 칸이 비기를 기다리는 트럭 수.</summary>
         public int Waiting
@@ -140,7 +141,7 @@ namespace APC.Logistics
         // 정차 · 출발 중에도 대수가 늘거나 트럭이 돌아오면 글자를 맞춘다 (10프레임마다)
         void APC.Core.IUpdate.OnUpdate()
         {
-            if (Company == null && queueLabel == null) return; // Start 전
+            if (Company == null && queueLabel == null && queueIcons == null) return; // Start 전
             if (Time.frameCount % 10 != 0) return;
             SyncFleet();
             ShowQueue();
@@ -148,6 +149,12 @@ namespace APC.Logistics
 
         void ShowQueue()
         {
+            if (Site.FullMap.Instance != null)
+            {
+                if (queueIcons == null) queueIcons = UI.StorageGauge.Row(transform, spawnPoint.localPosition + Vector3.up * 4f, UI.StorageGauge.Icon.Truck, 5);
+                UI.StorageGauge.SetRow(queueIcons, Waiting);
+                return;
+            }
             if (queueLabel == null) queueLabel = BuildQueueLabel();
             var waiting = Waiting;
             queueLabel.gameObject.SetActive(waiting > 0);

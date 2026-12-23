@@ -285,7 +285,7 @@ namespace APC.Site
         void ShiftEdgeLots(Vector2Int before, Vector2Int after)
         {
             var arrangement = new Dictionary<SiteModule, (Vector2Int cell, int yaw)>();
-            if (after.x <= before.x) return;
+            if (after.x <= before.x || FullMap.Instance != null) return; // 전체 맵의 상하차는 오브젝트 — ObjectPlacer.FollowWalls가 옮긴다
             const int facing = 180;
             foreach (var entry in grid.Entries)
             {

@@ -19,7 +19,7 @@ namespace APC.Logistics
             var truck = bay.DockedTruck;
             return truck != null
                    && (cargo.Origin == CargoOrigin.Shelf
-                       || (cargo.Origin == CargoOrigin.Unscanned && !who.RestrictToTarget)) // 플레이어는 분류를 건너뛰고 하차 상자를 바로 (M45-2)
+                       || (cargo.Origin == CargoOrigin.Unscanned && Site.FullMap.Instance == null && !who.RestrictToTarget)) // 플레이어는 분류를 건너뛰고 하차 상자를 바로 (M45-2)
                    && cargo.State == CargoState.Normal
                    && truck.Order.GetRemaining(cargo.Item) > 0;
         }

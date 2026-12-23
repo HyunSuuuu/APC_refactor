@@ -4,6 +4,7 @@
     "references": [
         "APC.Rules",
         "APC.Data",
+        "APC.Vfx",
         "APC.Navigation",
         "VContainer",
         "R3.Unity",

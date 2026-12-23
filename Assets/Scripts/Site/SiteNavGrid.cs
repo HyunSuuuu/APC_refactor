@@ -19,15 +19,21 @@ namespace APC.Site
         readonly Collider[] hits = new Collider[512];
         readonly int minColumn;
         readonly int maxRow;
+        readonly float floorY; // 층 바닥 높이 — 장애물 높이 띠를 이만큼 올림 (캡슐 맵 2층)
 
         public NavWorld World { get; }
+        /// <summary>이 층에서 여는 칸 (null = 모두).</summary>
+        public System.Func<Vector2Int, bool> OpenCell { get; }
         /// <summary>만들 때 전체 굽기 시간 (ms).</summary>
         public double BuildMs { get; }
 
-        public SiteNavGrid(SiteGrid site, Transform siteRoot, float roomSize, NavGridConfig config) // R2-5: 방 크기(SiteLayout.CellSize)를 인자로
+        /// <param name="openCell">이 층에서 여는 칸 (null = 모두). 격자 범위는 늘 모든 열린 칸 — 층끼리 칸 번호가 같게.</param>
+        public SiteNavGrid(SiteGrid site, Transform siteRoot, float roomSize, NavGridConfig config, System.Func<Vector2Int, bool> openCell = null, float floorY = 0f) // R2-5: 방 크기(SiteLayout.CellSize)를 인자로
         {
             this.siteRoot = siteRoot;
             this.config = config;
+            this.floorY = floorY;
+            OpenCell = openCell;
             int maxColumn = int.MinValue, minRow = int.MaxValue;
             minColumn = int.MaxValue;
             maxRow = int.MinValue;
@@ -43,7 +49,10 @@ namespace APC.Site
             var grid = new NavGrid(new Vector2(minColumn * roomSize - roomSize * 0.5f, -(maxRow - 1) * roomSize - roomSize * 0.5f),
                 maxColumn - minColumn + 1, maxRow - minRow + 1, config.CellSize,
                 Mathf.RoundToInt(roomSize / config.CellSize), Mathf.RoundToInt(config.TileSize / config.CellSize));
-            foreach (var cell in site.OpenedCells) grid.SetRoomOpen(RoomOf(cell, grid), true);
+            foreach (var cell in site.OpenedCells)
+            {
+                if (openCell == null || openCell(cell)) grid.SetRoomOpen(RoomOf(cell, grid), true);
+            }
 
             World = new NavWorld(grid, this, config.AgentRadius);
             var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -74,7 +83,7 @@ namespace APC.Site
         public void Collect(Rect worldXZ, List<NavBox> output)
         {
             Physics.SyncTransforms(); // 방금 놓은 레일 · 옮긴 모듈이 물리에 반영되도록
-            float minY = config.ObstacleMinY, maxY = config.ObstacleMaxY;
+            float minY = config.ObstacleMinY + floorY, maxY = config.ObstacleMaxY + floorY;
             var center = new Vector3(worldXZ.center.x, (minY + maxY) * 0.5f, worldXZ.center.y);
             var half = new Vector3(worldXZ.width * 0.5f, (maxY - minY) * 0.5f, worldXZ.height * 0.5f);
             var count = Physics.OverlapBoxNonAlloc(center, half, hits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);

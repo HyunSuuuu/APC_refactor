@@ -125,7 +125,7 @@ Shader "APC/Flat"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
             #if defined(_WALL_CUTOUT)
-                WallCutoutClip(input.positionCS);
+                WallCutoutClipAt(input.positionWS, input.positionCS.xy, false);
             #endif
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 half3 color = tex.rgb * _BaseColor.rgb;

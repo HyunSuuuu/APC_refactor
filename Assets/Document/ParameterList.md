@@ -132,6 +132,7 @@
 | 물류 | 선반 단계마다 모델 1개당 늘어나는 칸 | 2 | 개 | ✅ | `LogisticsConfig.shelfStageStepPerModel` | 7.3 `확정` (→ 24 · 32 · 40, 랙 16 · 24 · 32) |
 | 물류 | 팔레트 랙 구역 용량 (D) | 16 | 개 | ✅ | 프리팹 (`Module_ShelfArea_D`) | 7.3 `임시` |
 | 물류 | 하차 트럭 도착 간격 | 20 | 초 | ✅ | `LogisticsConfig` | 7.1 `임시` |
+| 물류 | 하차 트럭이 스스로 떠나기까지 (마지막 꺼냄 뒤) | 60 | 초 | ✅ | `LogisticsConfig.inboundIdleSeconds` | 7.1 `확정` (M58) |
 | 물류 | 트럭 대기열 최대 | 3 | 대 | ✅ | `LogisticsConfig` | 7.1 `확정` |
 | 물류 | 같은 색 하차 트럭 최대 연속 | 3 | 대 | ✅ | 코드 상수 | 6.3 `확정` |
 | 반품 | 반품 팔레트 용량 | 12 | 개 | ✅ | `LogisticsConfig` | 7.7 `임시` |

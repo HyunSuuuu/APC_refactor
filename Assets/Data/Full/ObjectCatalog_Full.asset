@@ -1,0 +1,775 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 247d5d5ecb0e7074a8e7017ed6c9939e, type: 3}
+  m_Name: ObjectCatalog_Full
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Data.ObjectCatalog
+  objects:
+  - id: LandmarkMain
+    displayName: "\uBA54\uC778 \uB79C\uB4DC\uB9C8\uD06C"
+    kind: 0
+    size: {x: 24, y: 24}
+    zones: 8
+    mount: 0
+    required: 1
+    price: 0
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 1
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 991097569170538817, guid: 22787bcc4f5bdae46ab661dd114f1501, type: 3}
+    icon: {fileID: 0}
+  - id: LandmarkGreen
+    displayName: "\uC628\uC2E4 \uCC3D\uACE0"
+    kind: 0
+    size: {x: 24, y: 24}
+    zones: 8
+    mount: 0
+    required: 1
+    price: 0
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 1
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 1866110948600313851, guid: 4514b793af6a54348bde0e9080d855ca, type: 3}
+    icon: {fileID: 0}
+  - id: LandmarkCold
+    displayName: "\uB0C9\uB3D9 \uCC3D\uACE0"
+    kind: 0
+    size: {x: 24, y: 24}
+    zones: 8
+    mount: 0
+    required: 1
+    price: 0
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 1
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 7471865334163923441, guid: 2d912f3c6f3a82649bade6debb070686, type: 3}
+    icon: {fileID: 0}
+  - id: LandmarkTrain
+    displayName: "\uAE30\uCC28\uC5ED \uB79C\uB4DC\uB9C8\uD06C"
+    kind: 0
+    size: {x: 8, y: 8}
+    zones: 8
+    mount: 0
+    required: 1
+    price: 0
+    priceRate: 1.015
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 1
+    maxPerLevel: 
+    limitGroup: Shelf
+    startCount: 0
+    capacity: 6
+    company: {fileID: 11400000, guid: ae61e0246f9cd114ca74e2ad611dbd33, type: 2}
+    prefab: {fileID: 4674230928544537857, guid: b031a0498aaa6194492bd937dafea4d5, type: 3}
+    icon: {fileID: 5026558574180510885, guid: 0409f12463135d94db3c7fe04dc6b918, type: 3}
+  - id: RailStation
+    displayName: "\uC5ED (\uAE30\uCC28 \uC2B9\uAC15\uC7A5)"
+    kind: 0
+    size: {x: 8, y: 4}
+    zones: 8
+    mount: 0
+    required: 0
+    price: 300
+    priceRate: 1.015
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 12
+    maxPerLevel: 
+    limitGroup: Shelf
+    startCount: 0
+    capacity: 6
+    company: {fileID: 11400000, guid: ae61e0246f9cd114ca74e2ad611dbd33, type: 2}
+    prefab: {fileID: 3729095920382864744, guid: da63867f8a1d3fe4ea4e332893086db8, type: 3}
+    icon: {fileID: 5026558574180510885, guid: 0409f12463135d94db3c7fe04dc6b918, type: 3}
+  - id: ShelfBrown
+    displayName: "\uBE68\uAC15 \uC120\uBC18 (\uC77C\uBC18)"
+    kind: 0
+    size: {x: 6, y: 4}
+    zones: 8
+    mount: 0
+    required: 0
+    price: 40
+    priceRate: 1.015
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: Shelf
+    startCount: 0
+    capacity: 6
+    company: {fileID: 11400000, guid: ae61e0246f9cd114ca74e2ad611dbd33, type: 2}
+    prefab: {fileID: 4203411576741836675, guid: d9de040771d6a7f4b935f4465ed67a2b, type: 3}
+    icon: {fileID: 5026558574180510885, guid: 0409f12463135d94db3c7fe04dc6b918, type: 3}
+  - id: ShelfGreen
+    displayName: "\uCD08\uB85D \uC120\uBC18 (\uC74C\uC2DD)"
+    kind: 0
+    size: {x: 6, y: 4}
+    zones: 8
+    mount: 0
+    required: 0
+    price: 70
+    priceRate: 1.015
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: Shelf
+    startCount: 0
+    capacity: 6
+    company: {fileID: 11400000, guid: da80bd5f1993a934b80589a33b5313d6, type: 2}
+    prefab: {fileID: 6467166517705202347, guid: cb65dbcd6119d1c419e65d8c9b8211d5, type: 3}
+    icon: {fileID: -1842160080455701802, guid: c4f365c897fa4ec45936a76a07c4a9e8, type: 3}
+  - id: ShelfBlue
+    displayName: "\uD30C\uB791 \uC120\uBC18 (\uC804\uC790)"
+    kind: 0
+    size: {x: 6, y: 4}
+    zones: 8
+    mount: 0
+    required: 0
+    price: 50
+    priceRate: 1.015
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: Shelf
+    startCount: 0
+    capacity: 6
+    company: {fileID: 11400000, guid: 3c0e5a1b7d2f4e6a9b8c1d2e3f4a5b6c, type: 2}
+    prefab: {fileID: 4326884215705836121, guid: 1ec49889cf714c8478ae7399bb1f5bc4, type: 3}
+    icon: {fileID: 3511830736129060692, guid: 3913df6207dd4ed4baacd0e09fda38d6, type: 3}
+  - id: ShelfPurple
+    displayName: "\uB178\uB791 \uC120\uBC18 (\uAC00\uAD6C)"
+    kind: 0
+    size: {x: 6, y: 4}
+    zones: 8
+    mount: 0
+    required: 0
+    price: 60
+    priceRate: 1.015
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: Shelf
+    startCount: 0
+    capacity: 4
+    company: {fileID: 11400000, guid: 4d1f6b2c8e3a4f7b0c9d2e3f4a5b6c7d, type: 2}
+    prefab: {fileID: 6295669666989883580, guid: 2e4b7a4a10378fd4fa2777e4f47ed1fd, type: 3}
+    icon: {fileID: -2712967502130293957, guid: fa4080f412e24d14295b4944ee4f2a2d, type: 3}
+  - id: BossComputer
+    displayName: "\uCEF4\uD4E8\uD130"
+    kind: 0
+    size: {x: 4, y: 6}
+    zones: 16
+    mount: 0
+    required: 1
+    price: 0
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 1
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 755178412694677869, guid: b5382bd228557e246aaa726149e3ea16, type: 3}
+    icon: {fileID: 4272283492758024949, guid: 72ec05876a5473d4f9258f15e0e8cad8, type: 3}
+  - id: OfficeComputer
+    displayName: "\uC13C\uD130 \uBAA8\uD615 \uD0C1\uC790"
+    kind: 0
+    size: {x: 4, y: 6}
+    zones: 16
+    mount: 0
+    required: 1
+    price: 0
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 1
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 5043565020119075037, guid: e15acbf57ecb72f428447dfbc78d6980, type: 3}
+    icon: {fileID: 2949633250291660371, guid: 51c8ad27e2a0ab44bb7f0c73799317c9, type: 3}
+  - id: HrDesk
+    displayName: "\uC778\uC0AC \uCC45\uC0C1"
+    kind: 0
+    size: {x: 6, y: 6}
+    zones: 16
+    mount: 0
+    required: 1
+    price: 0
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 1
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 7000502206620883388, guid: c07618e4c138b9f40bbd421b5ca9e182, type: 3}
+    icon: {fileID: -533356194972968637, guid: ee8e2902cd0b36b459c491148891b095, type: 3}
+  - id: LandmarkPiggy
+    displayName: "\uD0C0\uC77C \uD655\uC7A5 \uC800\uAE08\uD1B5"
+    kind: 0
+    size: {x: 8, y: 8}
+    zones: 8
+    mount: 0
+    required: 1
+    price: 0
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 1
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 6930111219650074952, guid: 7da05fab5f0b111438af90c3a82aa67b, type: 3}
+    icon: {fileID: -2229383389180679000, guid: f4ba42ae9acebbb47bc30a0286653434, type: 3}
+  - id: Sofa
+    displayName: "\uD734\uAC8C\uC2E4 \uC758\uC790 (2\uC790\uB9AC)"
+    kind: 0
+    size: {x: 6, y: 2}
+    zones: 32
+    mount: 0
+    required: 0
+    price: 90
+    priceRate: 1.1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 1
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 4360537923523047217, guid: bfa8103a7c710924cbf8b7ab637dcd7f, type: 3}
+    icon: {fileID: -6288179971597629913, guid: 5d782e8a40f2d894289f951b50a3bcfd, type: 3}
+  - id: Table
+    displayName: "\uD14C\uC774\uBE14"
+    kind: 0
+    size: {x: 4, y: 4}
+    zones: 32
+    mount: 0
+    required: 0
+    price: 90
+    priceRate: 1.1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 4360537923523047217, guid: e6be0a6700e5fa64985dd39397ac0546, type: 3}
+    icon: {fileID: 7770822411469301643, guid: 81f7790ce56f38a4ba28836461ed4909, type: 3}
+  - id: VendingMachine
+    displayName: "\uC790\uD310\uAE30"
+    kind: 0
+    size: {x: 4, y: 2}
+    zones: 32
+    mount: 0
+    required: 0
+    price: 150
+    priceRate: 1.1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 1
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 3655284690399256910, guid: ce570fd3e14cbdc4aa251b437dd7fbd3, type: 3}
+    icon: {fileID: 8265045834036228682, guid: 0bae41b2e921e684596d024ad4bda930, type: 3}
+  - id: SnackBasket
+    displayName: "\uAC04\uC2DD \uBC14\uAD6C\uB2C8"
+    kind: 1
+    size: {x: 6, y: 4}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 0
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 3655284690399256910, guid: 7ea00f11b2e1e2d42989c4da1d08ff48, type: 3}
+    icon: {fileID: 8265045834036228682, guid: 0bae41b2e921e684596d024ad4bda930, type: 3}
+  - id: TrashBin
+    displayName: "\uC4F0\uB808\uAE30\uD1B5"
+    kind: 0
+    size: {x: 2, y: 2}
+    zones: 32
+    mount: 0
+    required: 0
+    price: 60
+    priceRate: 1.1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 1
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 3861276435424912873, guid: d5b95c229dbf48e48b86aed819e3a7b3, type: 3}
+    icon: {fileID: 2340316633164689513, guid: 27f2aee8644ccfd4a9351128a8e5eef6, type: 3}
+  - id: DecorSofa
+    displayName: "\uC18C\uD30C"
+    kind: 1
+    size: {x: 6, y: 4}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 60
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 8906790317906466058, guid: 1f666f8ac9b130b498c7bcc3415547bb, type: 3}
+    icon: {fileID: 733682461248851174, guid: 758c9efd4e0105c478af0672d35e347e, type: 3}
+  - id: DecorSofaTable
+    displayName: "\uC18C\uD30C \uD0C1\uC790"
+    kind: 1
+    size: {x: 4, y: 2}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 30
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 2416341677110196524, guid: 8b577f0d85567914d99c91b8548ad3cc, type: 3}
+    icon: {fileID: 7770822411469301643, guid: 81f7790ce56f38a4ba28836461ed4909, type: 3}
+  - id: DecorWaterPurifier
+    displayName: "\uC815\uC218\uAE30"
+    kind: 1
+    size: {x: 2, y: 2}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 40
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 1977209633429948043, guid: f13f0ee4d6e9cbc4dba0d098d4778e62, type: 3}
+    icon: {fileID: -2420728535263122420, guid: d7b667f29202edf4bb688262f8ffff0e, type: 3}
+  - id: DecorTrashBin
+    displayName: "\uC4F0\uB808\uAE30\uD1B5 (\uAFB8\uBBF8\uAE30)"
+    kind: 1
+    size: {x: 2, y: 2}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 20
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 3016297854820179626, guid: d46068008447d6143a78741537ccfcbb, type: 3}
+    icon: {fileID: 7018145850424287325, guid: 519bd881535e63943957cf3375ee9dc7, type: 3}
+  - id: DecorVending
+    displayName: "\uC790\uD310\uAE30 (\uAFB8\uBBF8\uAE30)"
+    kind: 1
+    size: {x: 2, y: 2}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 50
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 1203544862936345581, guid: ffab998729dcfcd48953c2925171f0e2, type: 3}
+    icon: {fileID: 7082348007227717112, guid: f9c7fd9ce8329da43a25d17ca437976d, type: 3}
+  - id: DecorOfficeShelfBox
+    displayName: "\uC0AC\uBB34\uC2E4 \uCC45\uC7A5 (\uC0C1\uC790)"
+    kind: 1
+    size: {x: 2, y: 2}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 40
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 6293347790863699722, guid: 6c6eff654cce5d2479fd7dc8e0a30e59, type: 3}
+    icon: {fileID: -2302805101360514412, guid: 0434cad4cd95d4e4db00f11000162d4f, type: 3}
+  - id: DecorOfficeShelfDocs
+    displayName: "\uC0AC\uBB34\uC2E4 \uCC45\uC7A5 (\uC11C\uB958)"
+    kind: 1
+    size: {x: 2, y: 2}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 40
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 3850355329644821068, guid: 7d0aac54a98f44c429703f96cadbd3f7, type: 3}
+    icon: {fileID: -5801143676902498913, guid: a65f63b86e35dfd4bb726c832208b81a, type: 3}
+  - id: DecorPlantPot
+    displayName: "\uD654\uBD84"
+    kind: 1
+    size: {x: 2, y: 2}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 20
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 8015376254194699765, guid: a8da9e28d24ac0840893ac2f0d112c87, type: 3}
+    icon: {fileID: 2116514578096267918, guid: 52f3e18e9b434d148b1efe3964291132, type: 3}
+  - id: DecorTulip
+    displayName: "\uD2A4\uB9BD"
+    kind: 1
+    size: {x: 2, y: 2}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 30
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 3986819677480449410, guid: 7b29752784386724c8e8c7c377555333, type: 3}
+    icon: {fileID: -3280929874038735032, guid: f69b4fc760641a9428b085b02e09dab1, type: 3}
+  - id: DecorTreeSmall
+    displayName: "\uC791\uC740 \uB098\uBB34"
+    kind: 1
+    size: {x: 4, y: 4}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 60
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 8582006085456535293, guid: aea418752e541504e901551ca993f635, type: 3}
+    icon: {fileID: -6385125361130111499, guid: df062cb167f26e04b9a2a41030973466, type: 3}
+  - id: DecorTreeLarge
+    displayName: "\uD070 \uB098\uBB34"
+    kind: 1
+    size: {x: 4, y: 4}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 90
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 5745097906129967406, guid: e03b820163664284c8a85e2b90bf0030, type: 3}
+    icon: {fileID: 1916961512163098765, guid: d89c26ad42e27534a8774fa5f459b017, type: 3}
+  - id: DecorPalmTree
+    displayName: "\uC57C\uC790\uC218"
+    kind: 1
+    size: {x: 6, y: 6}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 150
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 6425633265474986074, guid: 24f0a6b6c750f8f43b6e1b36f2baf378, type: 3}
+    icon: {fileID: -1225501712091801100, guid: 47f98521928b9374abe1ab04c8b3247c, type: 3}
+  - id: DecorHandPallet
+    displayName: "\uD578\uB4DC \uD30C\uB81B\uD2B8 \uD2B8\uB7ED"
+    kind: 1
+    size: {x: 2, y: 4}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 50
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 3875421958616798036, guid: a884f4541b3c40a4187d23fd535052c8, type: 3}
+    icon: {fileID: 6560854504453064558, guid: 94341e16038bc16409cbf681f549c13b, type: 3}
+  - id: DecorRolltainer
+    displayName: "\uB864\uD14C\uC774\uB108"
+    kind: 1
+    size: {x: 2, y: 4}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 60
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 6973204915613564415, guid: 34482f8288bb0894a8a476f25809a287, type: 3}
+    icon: {fileID: 9178523668774063801, guid: 0c1c2172e6f3541459450ce1254137d1, type: 3}
+  - id: DecorWagon
+    displayName: "\uC65C\uAC74"
+    kind: 1
+    size: {x: 4, y: 2}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 40
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 568381120050513358, guid: ac545d8af170e6146a1290bd94767165, type: 3}
+    icon: {fileID: -588802585832579259, guid: f177acd8115141648914dfc65bed5649, type: 3}
+  - id: DecorPalletBlue
+    displayName: "\uBE48 \uD314\uB808\uD2B8 (\uD30C\uB791)"
+    kind: 1
+    size: {x: 4, y: 4}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 30
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 793836555504049206, guid: 0728dea4111f36e438152a8551e85ad5, type: 3}
+    icon: {fileID: 4418334989838554248, guid: 429b00cff61719f4c9b1cd70338e7d14, type: 3}
+  - id: DecorPalletPurple
+    displayName: "\uBE48 \uD314\uB808\uD2B8 (\uBCF4\uB77C)"
+    kind: 1
+    size: {x: 4, y: 4}
+    zones: -1
+    mount: 0
+    required: 0
+    price: 30
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 8
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 815617626228500060, guid: d3b8da0f3a473d94485e6e71efb98f8a, type: 3}
+    icon: {fileID: -5627578585068828942, guid: a9c9ca1ac718e9546a3a0ba403695b87, type: 3}
+  - id: Unload
+    displayName: "\uD558\uCC28"
+    kind: 0
+    size: {x: 12, y: 12}
+    zones: 128
+    mount: 3
+    required: 0
+    price: 300
+    priceRate: 1.35
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 1963938317311181367, guid: d7aed92975c378d46af8fed3a745a156, type: 3}
+    icon: {fileID: 0}
+  - id: LoadBrown
+    displayName: "\uC0C1\uCC28 \uBE68\uAC15"
+    kind: 0
+    size: {x: 8, y: 12}
+    zones: 128
+    mount: 4
+    required: 0
+    price: 300
+    priceRate: 1.35
+    priceGroup: Load
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: Load
+    startCount: 0
+    capacity: 0
+    company: {fileID: 11400000, guid: ae61e0246f9cd114ca74e2ad611dbd33, type: 2}
+    prefab: {fileID: 4966437528591180552, guid: d5feead7e1065d4479dc63ac3bb0937c, type: 3}
+    icon: {fileID: 0}
+  - id: LoadGreen
+    displayName: "\uC0C1\uCC28 \uCD08\uB85D"
+    kind: 0
+    size: {x: 8, y: 12}
+    zones: 128
+    mount: 4
+    required: 0
+    price: 300
+    priceRate: 1.35
+    priceGroup: Load
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: Load
+    startCount: 0
+    capacity: 0
+    company: {fileID: 11400000, guid: da80bd5f1993a934b80589a33b5313d6, type: 2}
+    prefab: {fileID: 3472041676931715614, guid: ad445e4290e2f414e8e093d17e903f38, type: 3}
+    icon: {fileID: 0}
+  - id: LoadBlue
+    displayName: "\uC0C1\uCC28 \uD30C\uB791"
+    kind: 0
+    size: {x: 8, y: 12}
+    zones: 128
+    mount: 4
+    required: 0
+    price: 300
+    priceRate: 1.35
+    priceGroup: Load
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: Load
+    startCount: 0
+    capacity: 0
+    company: {fileID: 11400000, guid: 3c0e5a1b7d2f4e6a9b8c1d2e3f4a5b6c, type: 2}
+    prefab: {fileID: 2427868892604878643, guid: a62c2ad731deb9c47b3b397c7cc5a8d2, type: 3}
+    icon: {fileID: 0}
+  - id: LoadPurple
+    displayName: "\uC0C1\uCC28 \uB178\uB791"
+    kind: 0
+    size: {x: 8, y: 12}
+    zones: 128
+    mount: 4
+    required: 0
+    price: 300
+    priceRate: 1.35
+    priceGroup: Load
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: Load
+    startCount: 0
+    capacity: 0
+    company: {fileID: 11400000, guid: 4d1f6b2c8e3a4f7b0c9d2e3f4a5b6c7d, type: 2}
+    prefab: {fileID: 8046692026936605638, guid: a781bb1f0604715459eac51ecc6fedef, type: 3}
+    icon: {fileID: 0}

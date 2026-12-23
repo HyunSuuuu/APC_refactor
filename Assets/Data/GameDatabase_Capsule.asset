@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a52df6a267b2c440af3aa176372d112, type: 3}
+  m_Name: GameDatabase_Capsule
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Data.GameDatabase
+  companies:
+  - {fileID: 11400000, guid: ae61e0246f9cd114ca74e2ad611dbd33, type: 2}
+  - {fileID: 11400000, guid: 3c0e5a1b7d2f4e6a9b8c1d2e3f4a5b6c, type: 2}
+  - {fileID: 11400000, guid: 4d1f6b2c8e3a4f7b0c9d2e3f4a5b6c7d, type: 2}
+  - {fileID: 11400000, guid: da80bd5f1993a934b80589a33b5313d6, type: 2}
+  levels: {fileID: 11400000, guid: a7064a13fa1c2774abbea80b44157843, type: 2}
+  economy: {fileID: 11400000, guid: 3e7fcfcce35642b469dd77d5f236d335, type: 2}
+  orders: {fileID: 11400000, guid: d468689ac6fa02344a74aeaaae8c4e8f, type: 2}
+  site: {fileID: 11400000, guid: 7b440d6eb813cce44ab8819457984541, type: 2}
+  staff: {fileID: 11400000, guid: d18fd03cfc0131e4c85f68e984701c73, type: 2}
+  albaMessages: {fileID: 11400000, guid: 37fa7b57454a00e4a9cffe9ec8e178ba, type: 2}
+  player: {fileID: 11400000, guid: 29bac84885b04c74fbf8a2988186dd97, type: 2}
+  controls: {fileID: 11400000, guid: d33173b5cdd09164c8d776a7ae1ee5f0, type: 2}
+  carry: {fileID: 11400000, guid: 5d8fe38d6b0479740b99acd42612a597, type: 2}
+  logistics: {fileID: 11400000, guid: f14b1bb807e6c4248a4160a5e322e25b, type: 2}
+  goldenTruck: {fileID: 11400000, guid: af3afc2dbd2e0b14ab09edd210d21af0, type: 2}
+  wallFade: {fileID: 11400000, guid: e2a81dc5f7d50494d87b240e845eba4b, type: 2}
+  navGrid: {fileID: 0}
+  objects: {fileID: 11400000, guid: f9b050ab501dcb042aa45eeaea0307f1, type: 2}
+  placementCamera: {fileID: 11400000, guid: 845315a8b9724094ba629db92ad8248d, type: 2}

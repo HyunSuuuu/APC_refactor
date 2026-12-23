@@ -52,7 +52,7 @@ namespace APC.Controls
         TMPro.TextMeshProUGUI roleLabel; // 끄는 동안 작업 존 위면 머리 위에 바뀔 직무 이름 (2026-12-05)
 
         /// <summary>그 손가락을 알바 끌기가 쓰고 있는가 (조이스틱이 건너뛴다).</summary>
-        public static bool ClaimsPointer(int id) => instance != null && instance.pointerId == id;
+        public static bool ClaimsPointer(int id) => instance != null && instance.pointerId == id || Site.CannonShow.Claims(id);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => instance = null;
@@ -154,7 +154,7 @@ namespace APC.Controls
             marks.Clear();
             foreach (var zone in interactionZones)
             {
-                if (zone is TruckPickupZone || RoleFor(zone, dragged) == null) continue; // 트럭 옆은 하차 팔레트 자리 안이라 겹쳐 그리지 않음
+                if (RoleFor(zone, dragged) == null) continue;
                 MarkZone(zone.WorldRect);
             }
             if (CanBoardForklift(dragged))
@@ -288,7 +288,7 @@ namespace APC.Controls
             var camera = Camera.main;
             foreach (var pointer in PointerInput.Active)
             {
-                if (pointer.Phase != TouchPhase.Began || UiHitTest.IsOverUi(pointer.Position)) continue;
+                if (pointer.Phase != TouchPhase.Began || UiHitTest.IsOverUi(pointer.Position) || Site.CannonShow.Claims(pointer.Id)) continue;
                 StaffWorker best = null;
                 var bestDistance = PickRadiusPx;
                 foreach (var worker in staff.Workers)
@@ -390,7 +390,7 @@ namespace APC.Controls
                 case StorageZone storage when storage.Storage != null:
                     return storage.Storage.Kind switch
                     {
-                        StorageKind.Pallet => StaffRole.Unload,
+                        StorageKind.Pallet => SharedStorage.HasSortTable ? StaffRole.Scan : StaffRole.Sort, // 팔레트에서 나르는 직무 (M58)
                         StorageKind.Scan => StaffRole.Scan,
                         StorageKind.Sorted => StaffRole.Sort,
                         _ => null,

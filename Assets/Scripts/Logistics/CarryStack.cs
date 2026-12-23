@@ -182,12 +182,16 @@ namespace APC.Logistics
                 var perLayer = gridSide * gridSide;
                 var cell = index % perLayer;
                 var half = (gridSide - 1) * 0.5f;
-                return new Vector3((cell % gridSide - half) * gridSpacing, index / perLayer * config.BoxHeight, (cell / gridSide - half) * gridSpacing);
+                var spacing = gridSpacing * config.BoxScale;
+                return new Vector3((cell % gridSide - half) * spacing, index / perLayer * config.BoxHeight, (cell / gridSide - half) * spacing);
             }
             var y = 0f;
             for (var i = 0; i < index && i < items.Count; i++) y += items[i].HeightScale * config.BoxHeight;
             return new Vector3(0f, y, 0f);
         }
+
+        /// <summary>상자 크기 배율이 바뀜 (CargoPool).</summary>
+        internal void Relayout() => Reflow(0);
 
         void Reflow(int fromIndex)
         {

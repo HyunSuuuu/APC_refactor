@@ -29,7 +29,7 @@ MonoBehaviour:
     maxCount: 100
     maxPerLevel: 
     limitGroup: Shelf
-    startCount: 4
+    startCount: 2
     capacity: 6
     company: {fileID: 11400000, guid: ae61e0246f9cd114ca74e2ad611dbd33, type: 2}
     prefab: {fileID: 4487216312243251542, guid: 884a3a7db608dc04f9d1109abc1b3017, type: 3}
@@ -43,10 +43,10 @@ MonoBehaviour:
     zones: 8
     mount: 0
     required: 0
-    price: 50
+    price: 70
     priceRate: 1.015
     priceGroup: 
-    unlockLevel: 3
+    unlockLevel: 6
     maxCount: 100
     maxPerLevel: 
     limitGroup: Shelf
@@ -64,20 +64,20 @@ MonoBehaviour:
     zones: 8
     mount: 0
     required: 0
-    price: 60
+    price: 50
     priceRate: 1.015
     priceGroup: 
-    unlockLevel: 6
+    unlockLevel: 1
     maxCount: 100
     maxPerLevel: 
     limitGroup: Shelf
-    startCount: 0
+    startCount: 2
     capacity: 6
     company: {fileID: 11400000, guid: 3c0e5a1b7d2f4e6a9b8c1d2e3f4a5b6c, type: 2}
     prefab: {fileID: 3037548127290089540, guid: 06f533184048f2246b451030a64735f2, type: 3}
     icon: {fileID: 3511830736129060692, guid: 3913df6207dd4ed4baacd0e09fda38d6, type: 3}
   - id: ShelfPurple
-    displayName: "\uBCF4\uB77C \uC120\uBC18 (\uAC00\uAD6C)"
+    displayName: "\uB178\uB791 \uC120\uBC18 (\uAC00\uAD6C)"
     kind: 0
     body: {x: 3, y: 2}
     snap: 0.5
@@ -85,10 +85,10 @@ MonoBehaviour:
     zones: 8
     mount: 0
     required: 0
-    price: 70
+    price: 60
     priceRate: 1.015
     priceGroup: 
-    unlockLevel: 10
+    unlockLevel: 3
     maxCount: 100
     maxPerLevel: 
     limitGroup: Shelf
@@ -667,7 +667,7 @@ MonoBehaviour:
   - id: Unload
     displayName: "\uD558\uCC28"
     kind: 0
-    body: {x: 4, y: 6}
+    body: {x: 12, y: 6}
     snap: 1
     walk: 2
     zones: 128
@@ -718,7 +718,7 @@ MonoBehaviour:
     price: 300
     priceRate: 1.35
     priceGroup: Load
-    unlockLevel: 3
+    unlockLevel: 6
     maxCount: 100
     maxPerLevel: 
     limitGroup: 
@@ -739,7 +739,7 @@ MonoBehaviour:
     price: 300
     priceRate: 1.35
     priceGroup: Load
-    unlockLevel: 6
+    unlockLevel: 1
     maxCount: 100
     maxPerLevel: 
     limitGroup: 
@@ -749,7 +749,7 @@ MonoBehaviour:
     prefab: {fileID: 6454745789655783407, guid: 780e75a37d9ed13449866012291ae8d0, type: 3}
     icon: {fileID: 0}
   - id: LoadPurple
-    displayName: "\uC0C1\uCC28 \uBCF4\uB77C"
+    displayName: "\uC0C1\uCC28 \uB178\uB791"
     kind: 0
     body: {x: 4, y: 6}
     snap: 0.5
@@ -760,7 +760,7 @@ MonoBehaviour:
     price: 300
     priceRate: 1.35
     priceGroup: Load
-    unlockLevel: 10
+    unlockLevel: 3
     maxCount: 100
     maxPerLevel: 
     limitGroup: 
@@ -781,7 +781,7 @@ MonoBehaviour:
     price: 300
     priceRate: 1.25
     priceGroup: 
-    unlockLevel: 3
+    unlockLevel: 99
     maxCount: 100
     maxPerLevel: 
     limitGroup: 

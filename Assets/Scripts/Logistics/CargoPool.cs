@@ -24,6 +24,23 @@ namespace APC.Logistics
             foreach (var cargo in warm) pool.Release(cargo);
         }
 
+#if UNITY_EDITOR
+        float shownScale;
+
+        // 인스펙터에서 상자 크기 배율을 바꾸면 이미 나온 상자 · 쌓인 자리도 바로 맞춘다 (원본 2026-12-2x — 에디터 전용이라 찾기로)
+        void Update()
+        {
+            var scale = Cargo.SizeScale;
+            if (shownScale == scale) return;
+            var first = shownScale == 0f;
+            shownScale = scale;
+            if (first) return;
+            foreach (var cargo in FindObjectsByType<Cargo>(FindObjectsSortMode.None)) cargo.ResetVisualScale();
+            foreach (var storage in FindObjectsByType<SharedStorage>(FindObjectsSortMode.None)) storage.Relayout();
+            foreach (var shelf in FindObjectsByType<Shelf>(FindObjectsSortMode.None)) shelf.Relayout();
+            foreach (var stack in FindObjectsByType<CarryStack>(FindObjectsSortMode.None)) stack.Relayout();
+        }
+#endif
         /// <summary>화물을 꺼내 parent 아래 localPosition에 둔다.</summary>
         public Cargo Spawn(ItemDefinition item, CargoState state, Transform parent, Vector3 localPosition)
         {

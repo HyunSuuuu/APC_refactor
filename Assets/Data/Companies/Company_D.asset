@@ -13,25 +13,25 @@ MonoBehaviour:
   m_Name: Company_D
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.CompanyDefinition
   id: D
-  displayName: "\uBCF4\uB77C"
-  unlockLevel: 10
-  weight: 10
-  isLarge: 1
+  displayName: "\uB178\uB791"
+  unlockLevel: 3
+  weight: 20
+  isLarge: 0
   items:
   - {fileID: 11400000, guid: dead8f60eb668074498a6a352e3a3862, type: 2}
   inboundTruckCapacity: 30
   inboundTruckCapacityStage2: 30
   inboundTruckCapacityStage3: 30
   truckModels:
-  - {fileID: 919132149155446097, guid: 477f5589af2572942bccdb63fb9ffe26, type: 3}
-  - {fileID: 919132149155446097, guid: b602b5d7272f2744592af11c281a41e4, type: 3}
-  - {fileID: 919132149155446097, guid: b602b5d7272f2744592af11c281a41e4, type: 3}
-  - {fileID: 919132149155446097, guid: b602b5d7272f2744592af11c281a41e4, type: 3}
-  contractUnitPrice: 40
-  outboundCapacity: 28000000410000005a00000078000000
+  - {fileID: 6745805986555475065, guid: 086d7f292c2cd2945a6e58016bc440d0, type: 3}
+  - {fileID: 6745805986555475065, guid: 086d7f292c2cd2945a6e58016bc440d0, type: 3}
+  - {fileID: 6745805986555475065, guid: 086d7f292c2cd2945a6e58016bc440d0, type: 3}
+  - {fileID: 6745805986555475065, guid: 086d7f292c2cd2945a6e58016bc440d0, type: 3}
+  contractUnitPrice: 25
+  outboundCapacity: 1e00000032000000460000005a000000
   outboundReturnSeconds:
-  - 90
-  - 65
+  - 60
   - 45
   - 32
+  - 22
   shelfAreaId: StoreD

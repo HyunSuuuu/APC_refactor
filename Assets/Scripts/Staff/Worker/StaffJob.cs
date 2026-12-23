@@ -67,7 +67,8 @@ namespace APC.Staff
         int count;
         readonly Dictionary<ItemDefinition, int> plan = new(); // 선반 빈자리 예약 (품목별)
 
-        public void Reserve(CargoZone zone, CarryStack stack, Warehouse warehouse, OrderService orders)
+        /// <param name="sorting">운반 알바 — 역 자리에서도 선반 빈자리를 잡는다 (다른 직무는 역 상자에 선반 예약 안 함, 원본 R14).</param>
+        public void Reserve(CargoZone zone, CarryStack stack, Warehouse warehouse, OrderService orders, bool sorting)
         {
             var room = stack.Capacity.CurrentValue - stack.Count.CurrentValue;
             if (room <= 0) return;
@@ -85,7 +86,7 @@ namespace APC.Staff
                     count = n;
                     break;
                 }
-                case StorageZone storageZone when warehouse != null:
+                case StorageZone storageZone when warehouse != null && (sorting || !storageZone.Storage.IsStation):
                 {
                     storageZone.Storage.PlanForShelves(room, plan);
                     storage = storageZone.Storage;

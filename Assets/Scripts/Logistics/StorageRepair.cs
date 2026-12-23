@@ -26,6 +26,7 @@ namespace APC.Logistics
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Rules.IAds adService; // R2-5
         [Inject] BrokenStorages broken; // 옛 정적 목록 (남김 다시 고치기)
+        [Inject] Vfx.VfxPool vfx; // R14: 공용 이펙트 풀 (원본 정적 VfxPool)
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Color BrokenTint = new(0.45f, 0.45f, 0.47f);
         static readonly Color BrokenText = new(0.9f, 0.15f, 0.15f);
@@ -217,7 +218,7 @@ namespace APC.Logistics
             body.DOKill(true);
             body.DOPunchScale(Vector3.one * 0.2f, 0.4f, 6, 0.5f).SetLink(gameObject);
             if (paid) Sparkle(body.position + Vector3.up * 1.2f);
-            else Smoke(database.Logistics.OverflowSmoke, body.position + Vector3.up * 0.5f, 1.5f, 10, 0.3f);
+            else Smoke(body.position + Vector3.up * 0.5f, 1.5f, 10, 0.3f);
             ShowNotice(paid ? "뾰로롱~" : "수리 완료!");
         }
 
@@ -332,7 +333,7 @@ namespace APC.Logistics
             target.DOPunchScale(new Vector3(0.06f, -0.08f, 0.06f), 0.25f, 4, 0.5f).SetLink(gameObject);
             if (knocks % 2 == 0) return;
             var hit = Vector3.Lerp(repairer.transform.position, body.position, 0.6f) + Vector3.up * 0.6f;
-            Smoke(database.Logistics.OverflowSmoke, hit, 0.8f, 6, 0.15f);
+            Smoke(hit, 0.8f, 6, 0.15f);
             ShowNotice(knocks % 4 == 1 ? "뚝딱" : "쾅");
         }
 
@@ -439,19 +440,8 @@ namespace APC.Logistics
 
         // ── 연출 ─────────────────────────
 
-        /// <summary>작업 연기(VFX_WorkDust) 한 번 — 크기 배율 · 처음 뿜는 수 · 뿜는 시간.</summary>
-        public static void Smoke(GameObject prefab, Vector3 position, float scale, int burst, float emitTime) // R2-5: 연기 프리팹(LogisticsConfig.OverflowSmoke)을 인자로
-        {
-            if (prefab == null) return;
-            var smoke = Core.Spawn.Instantiate(prefab, position, Quaternion.identity);
-            smoke.transform.localScale = Vector3.one * scale;
-            if (smoke.TryGetComponent<ParticleSystem>(out var puff)) puff.Emit(burst);
-            DOVirtual.DelayedCall(emitTime, () =>
-            {
-                foreach (var ps in smoke.GetComponentsInChildren<ParticleSystem>()) ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
-            }).SetLink(smoke);
-            Destroy(smoke, emitTime + 4f);
-        }
+        /// <summary>작업 연기(VFX_WorkDust, LogisticsConfig.OverflowSmoke) 한 번 — 크기 배율 · 처음 뿜는 수 · 뿜는 시간.</summary>
+        void Smoke(Vector3 position, float scale, int burst, float emitTime) => vfx?.Play(database.Logistics.OverflowSmoke, position, scale, burst, emitTime);
 
         // 뾰로롱: 반짝이(황금 트럭 재질)가 한 번 터져 위로 흩어짐
         void Sparkle(Vector3 position)

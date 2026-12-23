@@ -48,6 +48,14 @@ namespace APC.Navigation
             if (a.Body != null) a.Body.position = position;
         }
 
+        /// <summary>길은 그대로 두고 자리만 옮긴다 (기차를 피해 옆으로 비켜서기).</summary>
+        public void Nudge(int agent, Vector3 offset)
+        {
+            var a = agents[agent];
+            a.Position += offset;
+            if (a.Body != null) a.Body.position = a.Position;
+        }
+
         public void Stop(int agent)
         {
             var a = agents[agent];

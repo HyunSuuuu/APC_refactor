@@ -76,6 +76,7 @@ namespace APC.Core
             }
             Wallet.Earned.Subscribe(Level.AddXp).AddTo(this); // 누적 번 돈 = 장 확장 조건 (M46-1, 레벨은 장)
             ApplyState();
+            StartCoroutine(Visuals.GraphicsTier.Watch());
         }
 
         void OnDestroy()

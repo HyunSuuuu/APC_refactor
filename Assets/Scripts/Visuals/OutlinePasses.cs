@@ -12,6 +12,9 @@ namespace APC.Visuals
     /// </summary>
     static class OutlinePasses
     {
+        /// <summary>외곽선 전체 켜기 (2026-12-18 사용자: 파스텔 톤으로 가며 기본 끔). 관찰 테두리는 남는다. 디버그 메뉴 Site에서 바꾼다.</summary>
+        public static bool Enabled { get; set; }
+
         static readonly RenderObjectsPass Mask = Pass("OutlineMask", RenderPassEvent.AfterRenderingOpaques);
         static readonly RenderObjectsPass Hull = Pass("OutlineHull", RenderPassEvent.BeforeRenderingSkybox);
         static readonly RenderObjectsPass Outer = Pass("OutlineOuter", RenderPassEvent.BeforeRenderingSkybox); // Hull 다음 (같은 이벤트는 넣은 순서)
@@ -37,7 +40,7 @@ namespace APC.Visuals
             if (renderer == null) return;
             // 줌아웃(CameraRig.ZoomedOut, 40m 넘음)이면 일반 외곽선을 그리지 않는다 — 같은 프레임 Batches 388 → 214 · 정점 59만 → 28만 (최적화 3차, 2026-12-11).
             // 관찰 테두리(Outer, 관찰 사본 재질만 켜짐)는 남긴다.
-            if (camera.cameraType != CameraType.Game || !GameZoomedOut)
+            if (Enabled && (camera.cameraType != CameraType.Game || !GameZoomedOut))
             {
                 if (!GraphicsTier.Low) renderer.EnqueuePass(Mask); // 저사양 등급은 안쪽 선 없이 테두리만 (2026-12-15)
                 renderer.EnqueuePass(Hull);

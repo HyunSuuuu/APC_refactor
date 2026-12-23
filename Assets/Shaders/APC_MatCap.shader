@@ -109,7 +109,7 @@ Shader "APC/MatCap"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
             #if defined(_WALL_CUTOUT)
-                WallCutoutClip(input.positionCS);
+                WallCutoutClipAt(input.positionWS, input.positionCS.xy, false);
             #endif
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 // 노멀은 픽셀에서 정규화 — 보간으로 짧아지면 MatCap 가장자리가 안쪽으로 당겨진다

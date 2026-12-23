@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using APC.Site;
+using UnityEngine;
+
+namespace APC.Rail
+{
+    /// <summary>
+    /// 깔린 레일 하나 (Full_설계 3.1): 고리를 따라 직선(1m) · 곡선(반지름 3m) 조각을 놓고 재질마다 메시 하나로 합친다. 길은 막지 않는다(충돌체 없음).
+    /// 다른 오브젝트는 레일 위에 못 놓고(`ObjectPlacer.CanPlaceAt`), 오브젝트 · 사무실 위로는 레일을 못 깐다(`ObjectPlacer.RailBlock`).
+    /// </summary>
+    public sealed class RailTrack : MonoBehaviour
+    {
+        public static RailTrack Instance { get; private set; }
+
+        readonly List<Mesh> made = new();
+        List<Vector3> samples = new(); // 0.25m마다 — 배치 판정용
+        readonly Dictionary<Vector2Int, float> near = new(); // 0.5m 칸 → 가장 가까운 레일 거리 (레일 둘레만)
+        const float NearCell = 0.5f;
+        const float NearRadius = 1.4f; // 기차 폭 절반 + 알바 몸
+        GameObject view;
+
+        /// <summary>깔린 고리. 아직 없으면 null.</summary>
+        public RailLoop Loop { get; private set; }
+
+        /// <summary>레일이 바뀌기 직전 (기차가 실린 상자를 역으로 돌려놓는다).</summary>
+        public event Action Changing;
+        public event Action Changed;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => Instance = null;
+
+        void Awake() => Instance = this;
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            foreach (var mesh in made) Destroy(mesh);
+        }
+
+        /// <summary>레일을 새로 깐다. 못 깔면 false + why, 지금 레일은 그대로.</summary>
+        public bool Set(IReadOnlyList<Vector2Int> corners, out string why)
+        {
+            if (!RailLoop.TryBuild(corners, out var loop, out why)) return false;
+            why = UI.ObjectPlacer.RailBlock(loop);
+            if (why == null && RailStation.NoneBeside(loop)) why = "역이 하나는 레일 옆에 있어야 해요";
+            if (why != null) return false;
+            Changing?.Invoke();
+            Loop = loop;
+            samples = Points(loop);
+            MarkNear();
+            BuildView();
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>디버그: 레일을 걷는다. 달리던 기차도 사라진다.</summary>
+        internal void Clear()
+        {
+            if (Loop == null) return;
+            Changing?.Invoke();
+            Loop = null;
+            samples.Clear();
+            near.Clear();
+            Destroy(view);
+            Changed?.Invoke();
+        }
+
+        /// <summary>고리를 0.25m마다 찍은 점.</summary>
+        internal static List<Vector3> Points(RailLoop loop)
+        {
+            var points = new List<Vector3>();
+            for (var s = 0f; s < loop.Length; s += 0.25f)
+            {
+                loop.Sample(s, out var p, out _);
+                points.Add(p);
+            }
+            return points;
+        }
+
+        /// <summary>기차가 지나가면 부딪히는 자리인가. at = 레일 거리.</summary>
+        public bool Near(Vector3 p, out float at) => near.TryGetValue(new Vector2Int(Mathf.FloorToInt(p.x / NearCell), Mathf.FloorToInt(p.z / NearCell)), out at);
+
+        /// <summary>레일 위인가 (알바가 서서 기다리거나 일하지 않을 자리). 레일이 없는 씬은 늘 false.</summary>
+        public static bool OnTrack(Vector3 p) => Instance != null && Instance.Near(p, out _);
+
+        void MarkNear()
+        {
+            near.Clear();
+            var best = new Dictionary<Vector2Int, float>();
+            var reach = Mathf.CeilToInt(NearRadius / NearCell);
+            for (var i = 0; i < samples.Count; i++)
+            {
+                var c = new Vector2Int(Mathf.FloorToInt(samples[i].x / NearCell), Mathf.FloorToInt(samples[i].z / NearCell));
+                for (var x = c.x - reach; x <= c.x + reach; x++)
+                for (var z = c.y - reach; z <= c.y + reach; z++)
+                {
+                    var d = new Vector2((x + 0.5f) * NearCell - samples[i].x, (z + 0.5f) * NearCell - samples[i].z).sqrMagnitude;
+                    var cell = new Vector2Int(x, z);
+                    if (d > NearRadius * NearRadius || best.TryGetValue(cell, out var old) && old <= d) continue;
+                    best[cell] = d;
+                    near[cell] = i * 0.25f;
+                }
+            }
+        }
+
+        /// <summary>그 자리(x = 월드 x, y = 월드 z)에서 reach(m) 안에 레일이 지나는가. 0 = 레일 위.</summary>
+        public bool Covers(Rect body, float reach = 0f) => Covers(samples, body, reach);
+
+        internal static bool Covers(List<Vector3> points, Rect body, float reach)
+        {
+            var r = RailLoop.HalfWidth + reach + (reach > 0f ? 0.01f : -0.01f); // 딱 맞닿는 것은 겹침이 아니고, 딱 reach는 안
+            foreach (var p in points)
+            {
+                var dx = Mathf.Max(body.xMin - p.x, p.x - body.xMax, 0f);
+                var dz = Mathf.Max(body.yMin - p.z, p.z - body.yMax, 0f);
+                if (dx * dx + dz * dz < r * r) return true;
+            }
+            return false;
+        }
+
+        void BuildView()
+        {
+            if (view != null) Destroy(view);
+            foreach (var mesh in made) Destroy(mesh);
+            made.Clear();
+            view = new GameObject("RailView");
+            view.transform.SetParent(transform, false);
+            var config = FullMap.Instance.Config;
+            foreach (var piece in Loop.Pieces)
+            {
+                var rotation = Quaternion.LookRotation(piece.Direction);
+                if (piece.Turn != 0) // 곡선 모델은 오른쪽으로 돈다 — 왼쪽은 끝에서 거꾸로 놓는다
+                {
+                    Loop.Sample(piece.At + piece.Length - 0.0001f, out var end, out var endRotation);
+                    if (piece.Turn > 0) Instantiate(config.RailCurve, piece.Start, rotation, view.transform);
+                    else Instantiate(config.RailCurve, end, endRotation * Quaternion.Euler(0f, 180f, 0f), view.transform);
+                    continue;
+                }
+                for (var i = 0; i < Mathf.RoundToInt(piece.Length); i++) Instantiate(config.RailStraight, piece.Start + piece.Direction * i, rotation, view.transform);
+            }
+            ModuleFloor.Combine(view.transform, "Rail", null, made);
+        }
+    }
+}
