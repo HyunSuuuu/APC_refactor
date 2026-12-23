@@ -505,7 +505,7 @@ namespace APC.Debugging
             while (!expansion.IsMaxStage) expansion.Expand();
             if (fullMap != null)
             {
-                yield return FullMapFinalForm.Build(fullMap, objectPlacer, grid); // 자리 · 알바 규칙이 달라 따로 (M59, 전체 맵 씬만)
+                yield return FullMapFinalForm.Create().Build(); // 자리 · 알바 규칙이 달라 따로 (M59, 전체 맵 씬만)
                 RaiseShelves(gm);
                 yield break;
             }

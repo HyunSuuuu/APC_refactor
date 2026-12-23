@@ -10,7 +10,7 @@ namespace APC.Visuals
     /// 렌더러 에셋에 같은 LightMode의 Render Objects 피처를 따로 넣으면 두 번 그려지니 넣지 않는다.
     /// Play 중에만 동작한다 (편집 화면에는 외곽선 없음). 게임 카메라가 줌아웃이면 Mask · Hull을 넣지 않는다 (최적화 3차).
     /// </summary>
-    static class OutlinePasses
+    public static class OutlinePasses
     {
         /// <summary>외곽선 전체 켜기 (2026-12-18 사용자: 파스텔 톤으로 가며 기본 끔). 관찰 테두리는 남는다. 디버그 메뉴 Site에서 바꾼다.</summary>
         public static bool Enabled { get; set; }

@@ -1,17 +1,25 @@
+using APC.Core;
 using System;
 using System.Collections.Generic;
 using APC.Site;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Rail
 {
     /// <summary>
     /// 깔린 레일 하나 (Full_설계 3.1): 고리를 따라 직선(1m) · 곡선(반지름 3m) 조각을 놓고 재질마다 메시 하나로 합친다. 길은 막지 않는다(충돌체 없음).
-    /// 다른 오브젝트는 레일 위에 못 놓고(`ObjectPlacer.CanPlaceAt`), 오브젝트 · 사무실 위로는 레일을 못 깐다(`ObjectPlacer.RailBlock`).
+    /// 다른 오브젝트는 레일 위에 못 놓고(`ObjectRules.CanPlaceAt`), 오브젝트 · 사무실 위로는 레일을 못 깐다(`RailGround.Block`).
+    /// R14: 원본 정적 Instance → 전체 맵 씬 스코프에 등록. 깔 수 있는지 판정(원본 `ObjectPlacer.RailBlock`)은 게임 층 `RailGround`로 옮겼다.
     /// </summary>
     public sealed class RailTrack : MonoBehaviour
     {
-        public static RailTrack Instance { get; private set; }
+        [Inject] RailNetwork network;
+        [Inject] FullMap fullMap;
+        [Inject] Registry<PlacedObject> placedObjects;
+        [Inject] IPlacementSpace space;
+        [Inject] SiteGrid siteGrid;
+        [Inject] Areas areas;
 
         readonly List<Mesh> made = new();
         List<Vector3> samples = new(); // 0.25m마다 — 배치 판정용
@@ -27,14 +35,8 @@ namespace APC.Rail
         public event Action Changing;
         public event Action Changed;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
-
-        void Awake() => Instance = this;
-
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             foreach (var mesh in made) Destroy(mesh);
         }
 
@@ -42,11 +44,12 @@ namespace APC.Rail
         public bool Set(IReadOnlyList<Vector2Int> corners, out string why)
         {
             if (!RailLoop.TryBuild(corners, out var loop, out why)) return false;
-            why = UI.ObjectPlacer.RailBlock(loop);
-            if (why == null && RailStation.NoneBeside(loop)) why = "역이 하나는 레일 옆에 있어야 해요";
+            why = Block(loop);
+            if (why == null && network.NoneBeside(loop)) why = "역이 하나는 레일 옆에 있어야 해요";
             if (why != null) return false;
             Changing?.Invoke();
             Loop = loop;
+            network.ForgetRoutes();
             samples = Points(loop);
             MarkNear();
             BuildView();
@@ -55,7 +58,7 @@ namespace APC.Rail
         }
 
         /// <summary>디버그: 레일을 걷는다. 달리던 기차도 사라진다.</summary>
-        internal void Clear()
+        public void Clear()
         {
             if (Loop == null) return;
             Changing?.Invoke();
@@ -82,7 +85,7 @@ namespace APC.Rail
         public bool Near(Vector3 p, out float at) => near.TryGetValue(new Vector2Int(Mathf.FloorToInt(p.x / NearCell), Mathf.FloorToInt(p.z / NearCell)), out at);
 
         /// <summary>레일 위인가 (알바가 서서 기다리거나 일하지 않을 자리). 레일이 없는 씬은 늘 false.</summary>
-        public static bool OnTrack(Vector3 p) => Instance != null && Instance.Near(p, out _);
+        public bool OnTrack(Vector3 p) => Near(p, out _);
 
         void MarkNear()
         {
@@ -126,7 +129,7 @@ namespace APC.Rail
             made.Clear();
             view = new GameObject("RailView");
             view.transform.SetParent(transform, false);
-            var config = FullMap.Instance.Config;
+            var config = fullMap.Config;
             foreach (var piece in Loop.Pieces)
             {
                 var rotation = Quaternion.LookRotation(piece.Direction);
@@ -140,6 +143,34 @@ namespace APC.Rail
                 for (var i = 0; i < Mathf.RoundToInt(piece.Length); i++) Instantiate(config.RailStraight, piece.Start + piece.Direction * i, rotation, view.transform);
             }
             ModuleFloor.Combine(view.transform, "Rail", null, made);
+        }
+
+        // ── 깔 수 있는 땅 (원본 ObjectPlacer.RailBlock · RailObstacles) ──
+
+        /// <summary>레일을 못 까는 자리: 놓인 오브젝트 몸체와 방(사무실) 구역. 그리기 화면(RailPlacer)이 빨갛게 그린다.</summary>
+        public IEnumerable<Rect> Obstacles()
+        {
+            foreach (var placed in placedObjects) if (placed.gameObject.activeInHierarchy) yield return space.BodyOf(placed);
+            foreach (var area in areas.Open) if (!area.IsOpenFloor) yield return area.Bounds;
+        }
+
+        readonly List<Rect> obstacles = new();
+
+        /// <summary>그 고리를 못 까는 까닭 (null = 됨): 열린 땅 밖이거나 오브젝트 · 사무실 위를 지난다.</summary>
+        public string Block(RailLoop loop)
+        {
+            const float half = RailLoop.HalfWidth - 0.01f;
+            obstacles.Clear();
+            obstacles.AddRange(Obstacles());
+            for (var s = 0f; s < loop.Length; s += 0.5f)
+            {
+                loop.Sample(s, out var p, out _);
+                var strip = new Rect(p.x - half, p.z - half, half * 2f, half * 2f);
+                for (var k = 0; k < 4; k++)
+                    if (!siteGrid.IsCellOpen(siteGrid.WorldToCell(new Vector3((k & 1) == 0 ? strip.xMin : strip.xMax, 0f, k < 2 ? strip.yMin : strip.yMax)))) return "열린 땅 안에 그려 주세요";
+                foreach (var rect in obstacles) if (rect.Overlaps(strip)) return "놓인 물건이나 사무실 위로는 지나갈 수 없어요";
+            }
+            return null;
         }
     }
 }

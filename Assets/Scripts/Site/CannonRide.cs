@@ -16,6 +16,10 @@ namespace APC.Site
 
         const float Reach = 4.5f; // 대포 기둥 가운데에서 `임시`
 
+        [VContainer.Inject] CameraRig rig;
+        [VContainer.Inject] PlayerMover playerMover;
+        [VContainer.Inject] SiteGrid grid;
+        [VContainer.Inject] Core.GameManager gameManager;
         CannonShow show;
         PlayerMover player;
         CharacterController body;
@@ -36,11 +40,11 @@ namespace APC.Site
         {
             show = owner;
             cannon = at;
-            player = FindFirstObjectByType<PlayerMover>();
+            player = playerMover;
             body = player.GetComponent<CharacterController>();
             hands = player.GetComponent<Interactor>();
             pose = player.GetComponent<CharacterAnimator>();
-            trail = CannonCrew.AddTrail(gameObject);
+            trail = CannonCrew.AddTrail(gameObject, gameManager.Database.Logistics.BeltOverlayMaterial);
             button = ShowLabel.Create(canvas, "대포 타기", new Color(0.93f, 0.33f, 0.27f), Color.white, new Vector2(230f, 78f), 36f, Board);
             button.gameObject.SetActive(false);
         }
@@ -49,7 +53,6 @@ namespace APC.Site
         public void Board()
         {
             if (Riding) return;
-            var rig = CameraRig.Instance;
             if (rig.Mode.CurrentValue == CameraMode.Free || rig.Watching != null) rig.FollowPlayer();
             Hold(true);
             Hop(State.Enter, player.transform.position, show.Muzzle, 4f, 0.8f);
@@ -59,7 +62,7 @@ namespace APC.Site
         {
             zone = target;
             var away = Random.insideUnitCircle.normalized * CannonCrew.WorkRadius;
-            Hop(State.Fly, show.Muzzle, ShowWalker.Ground(show.Zones[target].at + new Vector3(away.x, 0f, away.y)), 20f, 2f);
+            Hop(State.Fly, show.Muzzle, ShowWalker.Ground(grid, show.Zones[target].at + new Vector3(away.x, 0f, away.y)), 20f, 2f);
             transform.position = from;
             CannonCrew.StartTrail(trail, show.Zones[target].color);
         }
@@ -98,7 +101,7 @@ namespace APC.Site
                 return;
             }
             trail.emitting = false;
-            CannonShow.Smoke(to + Vector3.up * 0.3f, 2.5f);
+            show.Smoke(to + Vector3.up * 0.3f, 2.5f);
             show.Excite(zone);
             Release();
         }
@@ -113,7 +116,7 @@ namespace APC.Site
 
         void Hold(bool on)
         {
-            if (CameraRig.Instance != null) CameraRig.Instance.Riding = on;
+            if (rig != null) rig.Riding = on;
             pose.UseHandling = on;
             player.enabled = body.enabled = hands.enabled = !on; // 켜 두면 중력 · 벽 막기가 나는 몸을 끌어내린다
         }
@@ -133,7 +136,7 @@ namespace APC.Site
         void OnDestroy()
         {
             if (!Riding || player == null) return;
-            if (state != State.Ground) player.transform.position = ShowWalker.Ground(cannon + Vector3.back * Reach) + Vector3.up * 0.1f;
+            if (state != State.Ground) player.transform.position = ShowWalker.Ground(grid, cannon + Vector3.back * Reach) + Vector3.up * 0.1f;
             Release();
         }
     }

@@ -319,6 +319,7 @@ namespace APC.Staff
         internal void ApplyRide()
         {
             var carry = rules.GetCarry(riding ? StaffRole.Forklift : StaffRole.Idle, Stats.carry); // 지게차 = 힘 적재량 × 4 (2026-12-09 `임시`) — 열쇠만 있고 안 탔으면 맨손
+            if (!riding && fullMap != null) carry = Mathf.Min(carry, fullMap.Config.StaffCarry); // 전체 맵은 최대 5개 (2026-12-22 사용자)
             if (!riding && Role is StaffRole.Unload or StaffRole.Scan && capsuleMap != null) carry = Mathf.Min(carry, capsuleMap.StaffCapsuleCarry); // 캡슐 맵: 구 모양 캡슐은 2개씩
             stack.SetCapacity(carry);
             interactor.Forklift = riding;

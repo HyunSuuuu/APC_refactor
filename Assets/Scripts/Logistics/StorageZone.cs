@@ -77,7 +77,7 @@ namespace APC.Logistics
         /// <summary>스캔 게이지 0~1.</summary>
         public float ScanProgress => scanProgress;
 
-        bool IsPallet => storage != null && storage.Kind == StorageKind.Scan && Site.FullMap.Instance == null; // 전체 맵은 LandmarkSorter가 혼자 분류 // 스캔하는 팔레트 (이름은 옛 그대로)
+        bool IsPallet => storage != null && storage.Kind == StorageKind.Scan && fullMap == null; // 전체 맵은 LandmarkSorter가 혼자 분류 // 스캔하는 팔레트 (이름은 옛 그대로)
 
         /// <summary>하차 알바가 스캔하러 올 만한가: 스캔할 수 있다(미분류 1개 이상 · 남은 빈자리 있음). 최소 개수 규칙 없음 (GDD 7.2a, M20-1).</summary>
         public bool StaffScanWanted => IsPallet && storage.CanScan;

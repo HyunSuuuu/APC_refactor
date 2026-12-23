@@ -43,13 +43,20 @@ namespace APC.Staff
 
         public bool Arrived { get; private set; } = true;
 
-        public static TeamCrew Create(Transform parent)
+        [VContainer.Inject] SiteGrid grid;
+        [VContainer.Inject] Rail.RailTrack track;
+        [VContainer.Inject] Rail.TrainService trains;
+        [VContainer.Inject] Core.GameManager gameManager;
+
+        /// <summary>look = 역원 프리팹 (FullMapConfig.StationCrew, 모습만 같이 씀). 주입은 여기서 (R14: 원본 정적 Instance).</summary>
+        public static TeamCrew Create(Transform parent, GameObject look)
         {
-            var go = Instantiate(FullMap.Instance.Config.StationCrew, parent);
+            var go = Instantiate(look, parent);
             go.GetComponent<Rail.StationCrew>().enabled = false; // 모습만 같이 쓴다
             var crew = go.AddComponent<TeamCrew>();
+            Core.Spawn.Inject(go);
             crew.body = go.GetComponent<CharacterAnimator>();
-            crew.walker = new ShowWalker(go.transform);
+            crew.walker = new ShowWalker(go.transform, crew.grid, crew.track, crew.trains);
             crew.model = go.transform.Find("Model");
             crew.hands = go.transform.Find("StackAnchor");
             crew.flag = go.transform.Find("Flag").gameObject;
@@ -64,7 +71,7 @@ namespace APC.Staff
             crew.disc.transform.SetParent(go.transform, false);
             crew.disc.transform.localPosition = Vector3.up * 0.09f;
             var renderer = crew.disc.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = Core.GameManager.Instance.Database.Logistics.BeltOverlayMaterial;
+            renderer.sharedMaterial = crew.gameManager.Database.Logistics.BeltOverlayMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             go.SetActive(false);
             return crew;
@@ -74,7 +81,7 @@ namespace APC.Staff
 
         public void Appear(Vector3 at, float scale)
         {
-            transform.position = ShowWalker.Ground(at);
+            transform.position = walker.Ground(at);
             transform.localScale = Vector3.one * scale;
             Home = null;
             Daily = Tired = false;

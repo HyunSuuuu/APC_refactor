@@ -1,3 +1,4 @@
+using APC.Data;
 using APC.Logistics;
 using APC.Rail;
 using UnityEngine;
@@ -11,6 +12,7 @@ namespace APC.Site
     [RequireComponent(typeof(LandmarkSorter))]
     public sealed class AnnexLandmark : LockedLandmark
     {
+        [VContainer.Inject] Core.Registry<LandmarkSorter> sorters;
         LandmarkSorter sorter;
         LockedLandmark before;
 
@@ -36,7 +38,7 @@ namespace APC.Site
         protected override void Opened()
         {
             sorter.enabled = true;
-            foreach (var line in LandmarkSorter.Of(CargoBranch.Main).Lines) if (line.Kind == StorageKind.Transfer && line.IntakeOrigin == LandmarkSorter.OriginOf(Branch)) line.transform.parent.gameObject.SetActive(true);
+            foreach (var line in LandmarkSorter.Of(sorters, CargoBranch.Main).Lines) if (line.Kind == StorageKind.Transfer && line.IntakeOrigin == LandmarkSorter.OriginOf(Branch)) line.transform.parent.gameObject.SetActive(true);
         }
     }
 }

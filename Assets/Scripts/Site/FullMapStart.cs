@@ -21,26 +21,31 @@ namespace APC.Site
         [SerializeField, Tooltip("처음 놓이는 것 (위에서부터 차례로)")] Placement[] placements;
         [SerializeField] Vector3 playerStart = new(66f, 0.1f, -44f);
 
+        [VContainer.Inject] SiteGrid siteGrid;
+        [VContainer.Inject] LevelProgress level;
+        [VContainer.Inject] PlayerUpgrades upgrades;
+        [VContainer.Inject] TutorialProgress tutorial;
+        [VContainer.Inject] Economy.PartService parts;
+        [VContainer.Inject] IObjectPlacing placing;
+        [VContainer.Inject] Characters.PlayerMover player;
+
+        // R14: 튜토리얼 · 배치 화면은 UI 층 — 포트(TutorialProgress.SkipAll · IObjectPlacing)로 부른다 (원본 정적 Instance)
         IEnumerator Start()
         {
-            while (GameManager.Instance == null || SiteGrid.Instance == null || SiteGrid.Instance.OpenedCells.Count == 0 || UI.TutorialGuide.Instance == null) yield return null;
+            while (siteGrid.OpenedCells.Count == 0 || !tutorial.CanSkip) yield return null;
             yield return null; // 튜토리얼이 첫 프레임에 깔린 뒤
 
-            var gm = GameManager.Instance;
-            var tutorial = UI.TutorialGuide.Instance;
-            tutorial.Stop();
-            gm.Level.Restore(gm.Level.MaxLevel, 0); // ReachLevel은 레벨업 배너를 레벨마다 띄운다
-            gm.Upgrades.RestoreTrucks(new[] { 1, 1 }, new[] { 1, 1 });
-            tutorial.SkipGuides();
-            StartSequence.ReleaseTutorial(); // 트럭 · 파트 시계 시작
+            level.Restore(level.MaxLevel, 0); // ReachLevel은 레벨업 배너를 레벨마다 띄운다 (Restore는 조용히)
+            upgrades.RestoreTrucks(new[] { 1, 1 }, new[] { 1, 1 });
+            tutorial.SkipAll(); // 열림 안내는 최대 레벨 기준으로 끝낸 것으로
+            StartSequence.ReleaseTutorial(parts); // 트럭 · 파트 시계 시작
 
             foreach (var p in placements)
             {
-                if (UI.ObjectPlacer.DebugPlaceAt(p.id, p.at, p.yaw) == null) Debug.LogError($"[전체 맵] 시작 세트를 못 놓음: {p.id} {p.at}");
+                if (placing.PlaceAt(p.id, p.at, p.yaw) == null) Debug.LogError($"[전체 맵] 시작 세트를 못 놓음: {p.id} {p.at}");
             }
-            SiteGrid.Instance.NotifyMoved(); // 벽 · 길찾기 다시
+            siteGrid.NotifyMoved(); // 벽 · 길찾기 다시
 
-            var player = FindFirstObjectByType<Characters.PlayerMover>();
             var controller = player.GetComponent<CharacterController>();
             controller.enabled = false; // 켜 두면 위치를 직접 못 바꾼다
             player.transform.position = playerStart;

@@ -29,7 +29,7 @@ namespace APC.UI
         readonly List<Rect> ownZones = new();
 
         /// <summary>역 (전체 맵) — 레일 옆에만 놓고, 마지막 하나는 못 뺀다 (원본 R14).</summary>
-        public const string StationId = "RailStation";
+        public const string StationId = Rail.RailStation.Id;
 
         public ObjectRules(Areas areas, IPlacementSpace space, Registry<PlacedObject> placedObjects, Registry<InteractionZone> interactionZones, GameDatabase database, ObjectWallGeometry walls, Rail.RailTrack railTrack, Registry<Rail.RailStation> railStations)
         {

@@ -1,0 +1,29 @@
+using VContainer;
+
+namespace APC.App
+{
+    /// <summary>
+    /// 프로토타입 기능 목록 (R14, 원본 2026-12-17 ~ 12-23 시안). Game 씬은 모두 빈 자리(null)로 두고, 프로토타입 씬 스코프가 자기 것만 진짜로 바꾼다.
+    /// 게임 코드는 `[Inject]`로 받아 null이면 옛 규칙 — 원본의 `X.Instance == null` 분기와 같은 뜻.
+    /// 새 프로토타입 기능을 넣으면 여기(빈 자리)와 그 씬 스코프(진짜) 두 곳에 적는다.
+    /// </summary>
+    static class Prototypes
+    {
+        public static void RegisterNone(IContainerBuilder builder)
+        {
+            builder.Register<Site.FullMap>(_ => null, Lifetime.Scoped);
+            builder.Register<Site.CapsuleMap>(_ => null, Lifetime.Scoped);
+            builder.Register<Site.CannonShow>(_ => null, Lifetime.Scoped);
+            builder.Register<Site.TeamShow>(_ => null, Lifetime.Scoped);
+            RegisterNoRail(builder);
+        }
+
+        public static void RegisterNoRail(IContainerBuilder builder)
+        {
+            builder.Register<Rail.RailTrack>(_ => null, Lifetime.Scoped);
+            builder.Register<Rail.TrainService>(_ => null, Lifetime.Scoped);
+            builder.Register<Rail.RailNetwork>(_ => null, Lifetime.Scoped);
+            builder.Register<Rail.IRailDrawing>(_ => null, Lifetime.Scoped);
+        }
+    }
+}

@@ -37,7 +37,7 @@ namespace APC.Site
             shelves.Clear();
             repairs.Clear();
             var stores = zones[zone].kind == ZoneKind.Work;
-            foreach (var placed in PlacedObject.All)
+            foreach (var placed in placedObjects)
             {
                 var p = placed.transform.position;
                 if (fan.ZoneAt(p) != zone) continue;
@@ -46,10 +46,10 @@ namespace APC.Site
                 else if (placed.Id.StartsWith("Decor")) repairs.Add(p);
             }
             if (docks.Count > 0 || !stores) return;
-            foreach (var station in RailStation.All) // 기차역 구역에는 하차장이 없다 — 가까운 레일 역에서 가져온다
+            foreach (var station in railStations) // 기차역 구역에는 하차장이 없다 — 가까운 레일 역에서 가져온다
                 if ((station.transform.position - zones[zone].at).sqrMagnitude < 45f * 45f) docks.Add(station.transform.position);
             if (docks.Count > 0 || shelves.Count > 0) return;
-            foreach (var placed in PlacedObject.All) if (placed.Id == "Unload") docks.Add(placed.transform.position); // 역도 없으면 하차장에서
+            foreach (var placed in placedObjects) if (placed.Id == "Unload") docks.Add(placed.transform.position); // 역도 없으면 하차장에서
         }
 
         static Vector3 Pick(List<Vector3> places, Vector3 near)

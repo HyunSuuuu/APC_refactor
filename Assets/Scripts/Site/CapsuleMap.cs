@@ -11,7 +11,7 @@ namespace APC.Site
     /// </summary>
     public sealed class CapsuleMap : MonoBehaviour
     {
-        public static CapsuleMap Instance { get; private set; }
+        [VContainer.Inject] SiteGrid siteGrid;
 
         [SerializeField, Tooltip("2층 바닥 높이 (m) `임시`")] float upperHeight = 9.94f;
         [SerializeField, Tooltip("이 z보다 북쪽 = 2층 (맨 위 행 남쪽 끝)")] float boundaryZ = -6f;
@@ -31,22 +31,11 @@ namespace APC.Site
         public Vector3 LowerStop => lowerStop.position;
         public Vector3 UpperStop => upperStop.position;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
-
-        void Awake() => Instance = this;
-
-        void OnDestroy()
-        {
-            if (Instance == this) Instance = null;
-        }
-
         public bool IsUpper(Vector3 world) => world.z > boundaryZ;
-        public static bool OnUpper(Vector3 world) => Instance != null && Instance.IsUpper(world);
         public float FloorY(Vector3 world) => IsUpper(world) ? upperHeight : 0f;
 
         /// <summary>부지 칸이 2층인가 (칸 가운데로 판단).</summary>
-        public bool IsUpperCell(Vector2Int cell) => SiteGrid.Instance != null && IsUpper(SiteGrid.Instance.CellCenter(cell));
+        public bool IsUpperCell(Vector2Int cell) => siteGrid != null && IsUpper(siteGrid.CellCenter(cell));
 
         /// <summary>이 층의 엘리베이터 정거장.</summary>
         public Vector3 StopOn(bool upper) => upper ? UpperStop : LowerStop;

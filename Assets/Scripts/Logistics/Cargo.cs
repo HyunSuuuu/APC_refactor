@@ -43,14 +43,6 @@ namespace APC.Logistics
         Green = 9,
     }
 
-    /// <summary>상자가 나뉘는 분류기 (전체 맵): 메인 또는 냉동 · 온실 창고.</summary>
-    public enum CargoBranch
-    {
-        Main,
-        Cold,
-        Green,
-    }
-
     /// <summary>
     /// 화물 1개 (GDD 6.1). 크기는 모두 같다 (운반 슬롯 1칸). 오브젝트 풀에서만 만들고 돌려준다.
     /// 루트는 위치 이동(DOTween), 자식 Visual은 흔들림 오프셋·펀치 연출을 받는다.

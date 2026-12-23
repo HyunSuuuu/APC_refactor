@@ -21,12 +21,13 @@ namespace APC.Site
         static readonly int ToyScaleId = Shader.PropertyToID("_ToyScale"); // 퍼즐 한 개 크기 m
         readonly System.Collections.Generic.List<MeshFilter> laid = new();
         bool far;
+        [VContainer.Inject] SiteGrid siteGrid;
 
         void Awake() => ModuleFloor.BeforeCombine = Apply;
 
         void Start()
         {
-            if (puzzle.Length > 0 && SiteGrid.Instance != null) SiteGrid.Instance.OnMoved.Subscribe(_ => Fit()).AddTo(this);
+            if (puzzle.Length > 0 && siteGrid != null) siteGrid.OnMoved.Subscribe(_ => Fit()).AddTo(this);
         }
 
         /// <summary>구역 자리와 거리에 맞는 메시로. 구역(사무실)을 돌려도 퍼즐은 돌리지 않는다 — 이웃 구역과 무늬가 어긋난다.</summary>

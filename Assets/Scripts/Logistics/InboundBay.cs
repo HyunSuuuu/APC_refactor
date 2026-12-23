@@ -20,6 +20,7 @@ namespace APC.Logistics
         [Inject] void BindRegistry(APC.Core.Registry<InboundBay> registry) => registration.Bind(registry, this);
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] InboundQueue inboundQueue; // R2-5
+        [Inject] APC.Economy.PartService partService; // 튜토리얼 중엔 오래 안 꺼내도 안 떠남 (M58)
         const float AppearDuration = 0.25f;
         const float TurnDuration = 0.35f;
 
@@ -51,7 +52,7 @@ namespace APC.Logistics
         /// <summary>아무도 안 꺼낸 지 오래됐나. 튜토리얼 트럭은 1대뿐이라 떠나면 막히므로 세지 않고, 금은 스스로 쏟는다.</summary>
         bool IdleTooLong(InboundTruck truck, float seconds)
         {
-            if (truck.Golden || Economy.PartService.TutorialPhase) lastTaken = Time.time;
+            if (truck.Golden || Economy.PartService.TutorialPhase(partService)) lastTaken = Time.time;
             return Time.time - lastTaken >= seconds;
         }
 

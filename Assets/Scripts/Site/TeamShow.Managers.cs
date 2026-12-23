@@ -1,7 +1,7 @@
-using APC.UI;
 using TMPro;
 using UnityEngine;
 using Duty = APC.Staff.WorkTeam.Duty;
+using APC.Visuals;
 
 namespace APC.Site
 {

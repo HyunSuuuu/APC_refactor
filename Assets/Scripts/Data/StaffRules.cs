@@ -166,9 +166,9 @@ namespace APC.Data
         /// <summary>이동 속도 단계 1 ~ 5 → m/s: 2.5 · 2.75 · 3 · 3.25 · 3.5.</summary>
         public float GetMoveSpeed(int moveSpeed) => Mathf.Lerp(baseMoveSpeed, maxMoveSpeed, (moveSpeed - 1) / (float)Mathf.Max(1, statMax - 1));
 
-        /// <summary>그 직무의 최대 적재 수: 지게차는 고정, 나머지는 적재량 스탯 (GDD 11.2 · 11.3).</summary>
-        public int GetCarry(StaffRole role, int carry) => role == StaffRole.Forklift ? GetCarryCapacity(carry) * forkliftCarryMultiplier
-            : Site.FullMap.Instance != null ? Mathf.Min(GetCarryCapacity(carry), Site.FullMap.Instance.Config.StaffCarry) : GetCarryCapacity(carry); // 전체 맵은 최대 5개 (2026-12-22 사용자)
+        /// <summary>그 직무의 최대 적재 수: 지게차는 고정, 나머지는 적재량 스탯 (GDD 11.2 · 11.3).
+        /// 맵마다 상한(전체 맵 5개 · 캡슐 2개)은 알바가 자기 맵 설정으로 깎는다 (StaffWorker.ApplyRide).</summary>
+        public int GetCarry(StaffRole role, int carry) => role == StaffRole.Forklift ? GetCarryCapacity(carry) * forkliftCarryMultiplier : GetCarryCapacity(carry);
 
         /// <summary>고용금 = 능력치 합 × 계수 (M46-9 엑셀: 일급 × 3 = 합 × 9). 옛 지게차 추가금 +300은 삭제 (2026-12-11 사용자 — 지게차는 열쇠, 직무 고용 없음).</summary>
         public int GetHireCost(int statTotal) => statTotal * hireCostPerStat;

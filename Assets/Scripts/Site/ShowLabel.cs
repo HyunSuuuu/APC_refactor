@@ -1,7 +1,7 @@
-using APC.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using APC.Visuals;
 
 namespace APC.Site
 {

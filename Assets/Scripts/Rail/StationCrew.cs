@@ -1,17 +1,26 @@
 using System.Collections.Generic;
+using APC.Core;
 using APC.Logistics;
 using APC.Site;
 using APC.Staff;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Rail
 {
     /// <summary>
     /// 역에 딸린 알바 (전체 맵, 2026-12-22 사용자): 역원은 기차 짐칸 ↔ 역 더미 ↔ 분류기를 손으로 나르고, 감시원은 기차가 오면 깃발을 든다.
     /// 고용 명단(`StaffService`)에 없고 일급도 없다 `임시`. 기차 쪽에서는 레일을 따라(`along`), 그 밖에서는 길찾기로 걷는다.
+    /// R14: 역이 `Spawn.Instantiate`로 만들어 주입받는다 (원본 정적 TrainService · FullMap), Update는 Ticker로.
     /// </summary>
-    public sealed class StationCrew : MonoBehaviour
+    public sealed class StationCrew : MonoBehaviour, IUpdate
     {
+        TickSlot tick;
+        [Inject] void BindTicker(Ticker ticker) => tick.Bind(ticker, this);
+        [Inject] TrainService trains;
+        [Inject] FullMap fullMap;
+        [Inject] SiteGrid siteGrid;
+
         enum Job { Idle, PickTrain, DropArrivals, PickBoarding, DropTrain, PickArrivals, DropIntake, PickLine, DropBoarding }
 
         [SerializeField] CarryStack stack;
@@ -52,7 +61,7 @@ namespace APC.Rail
             Visuals.SkinnedCombine.Combine(models[pick]);
             Visuals.BlobShadow.Attach(gameObject, 1.1f);
             flag.gameObject.SetActive(isGuard);
-            stack.SetCapacity(FullMap.Instance.Config.StaffCarry);
+            stack.SetCapacity(fullMap.Config.StaffCarry);
             ToStation();
         }
 
@@ -72,7 +81,7 @@ namespace APC.Rail
             var to = job is Job.DropArrivals or Job.DropIntake or Job.PickTrain or Job.PickArrivals ? station.Arrivals : station.Boarding;
             while (stack.TakeTopMatching(Any) is { } cargo) to.Store(cargo);
             job = Job.Idle;
-            RailStation.MarkTransit();
+            station.MarkTransit();
         }
 
         static readonly System.Func<Cargo, bool> Any = _ => true;
@@ -84,7 +93,11 @@ namespace APC.Rail
             if (crowdId >= 0 && StaffNav.Shared != null) StaffNav.Shared.Release(crowdId);
         }
 
-        void Update()
+        void OnEnable() => tick.Start(this);
+
+        void OnDisable() => tick.Stop(this);
+
+        public void OnUpdate()
         {
             if (station == null || Time.deltaTime <= 0f || !station.HasTrack) return;
             if (guard)
@@ -100,7 +113,7 @@ namespace APC.Rail
         {
             if (!GoAlong(HomeAlong)) return;
             Face(station.RailPoint(along));
-            var up = TrainService.Instance.Watched(station.At + along);
+            var up = trains.Watched(station.At + along);
             flag.localRotation = Quaternion.RotateTowards(flag.localRotation, Quaternion.Euler(up ? 0f : 100f, 0f, 0f), 360f * Time.deltaTime);
         }
 
@@ -109,7 +122,6 @@ namespace APC.Rail
         void Choose()
         {
             waited = 0f;
-            var trains = TrainService.Instance;
             if (trains.StoppedAt(station))
             {
                 car = trains.CarToUnload(station, index);
@@ -134,7 +146,6 @@ namespace APC.Rail
 
         void Work()
         {
-            var trains = TrainService.Instance;
             switch (job)
             {
                 case Job.Idle:
@@ -154,7 +165,7 @@ namespace APC.Rail
                     if (GoAlong(station.PileAlong(station.Boarding)) && Ready())
                     {
                         Face(station.Boarding.transform.position);
-                        var i = stack.IsFull || !trains.StoppedAt(station) || trains.EmptySlots(station) <= stack.Items.Count ? -1 : TrainService.Boarding(station);
+                        var i = stack.IsFull || !trains.StoppedAt(station) || trains.EmptySlots(station) <= stack.Items.Count ? -1 : trains.Boarding(station);
                         if (i >= 0) Take(station.Boarding.TakeAt(i));
                         else Next(Job.DropTrain);
                     }
@@ -191,7 +202,7 @@ namespace APC.Rail
                     else if (Walk(Beside(near, near.Intake)) && Ready())
                     {
                         Face(near.Intake.transform.position);
-                        if (near.Intake.CanAccept(stack.Items[^1])) near.Intake.Store(Give());
+                        if (near.Intake.CanAccept(in stack.Items[^1].Info)) near.Intake.Store(Give());
                         else waited += HandInterval;
                         Finish();
                     }
@@ -220,12 +231,12 @@ namespace APC.Rail
         void Take(Cargo cargo)
         {
             stack.TryAdd(cargo);
-            RailStation.MarkTransit();
+            station.MarkTransit();
         }
 
         Cargo Give()
         {
-            RailStation.MarkTransit();
+            station.MarkTransit();
             return stack.TakeTopMatching(Any);
         }
 
@@ -276,7 +287,7 @@ namespace APC.Rail
                 if (!GoAlong(station.EndAlong(end)) || !Straight(station.End(end))) return false;
                 railSide = false;
             }
-            var nav = StaffNav.Ensure();
+            var nav = StaffNav.Ensure(siteGrid);
             if (nav == null) return Straight(to);
             if (crowdId < 0) crowdId = nav.Register(transform, Speed);
             if (!walking || (walkGoal - to).sqrMagnitude > 0.01f)

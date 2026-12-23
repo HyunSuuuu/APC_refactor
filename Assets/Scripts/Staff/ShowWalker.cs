@@ -3,29 +3,41 @@ using UnityEngine;
 
 namespace APC.Staff
 {
-    /// <summary>발표용 알바(`CannonCrew` · `TeamCrew`)의 걷기: 길찾기로 걷고, 기차가 오면 레일 앞에서 기다린다.</summary>
+    /// <summary>발표용 알바(`CannonCrew` · `TeamCrew`)의 걷기: 길찾기로 걷고, 기차가 오면 레일 앞에서 기다린다.
+    /// R14: 부지 · 레일 · 기차는 주인이 주입받아 넘긴다 (원본 정적 Instance). 레일이 없는 씬이면 track · trains = null.</summary>
     sealed class ShowWalker
     {
         readonly Transform body;
+        readonly Site.SiteGrid grid;
+        readonly RailTrack track;
+        readonly TrainService trains;
         int crowdId = -1;
         bool walking;
         bool paused;
         float since;
 
-        public ShowWalker(Transform body) => this.body = body;
+        public ShowWalker(Transform body, Site.SiteGrid grid, RailTrack track, TrainService trains)
+        {
+            this.body = body;
+            this.grid = grid;
+            this.track = track;
+            this.trains = trains;
+        }
+
+        public Vector3 Ground(Vector3 p) => Ground(grid, p);
 
         /// <summary>걸을 수 있는 가장 가까운 바닥.</summary>
-        public static Vector3 Ground(Vector3 p)
+        public static Vector3 Ground(Site.SiteGrid grid, Vector3 p)
         {
             p.y = 0f;
-            var nav = StaffNav.Ensure();
+            var nav = StaffNav.Ensure(grid);
             return nav != null && nav.TrySnap(p, out var snapped) ? snapped : p;
         }
 
         /// <summary>매 프레임 부른다. 닿았거나 길이 없으면 true.</summary>
         public bool Walk(Vector3 goal, float speed)
         {
-            var nav = StaffNav.Ensure();
+            var nav = StaffNav.Ensure(grid);
             if (nav == null) return true;
             if (crowdId < 0) crowdId = nav.Register(body, speed);
             if (!walking)
@@ -62,9 +74,8 @@ namespace APC.Staff
         /// <summary>레일을 밟기 직전이고 기차가 오면 멈춘다.</summary>
         void WaitForTrain(StaffNav nav)
         {
-            var track = RailTrack.Instance;
             SetPaused(nav, track != null && track.Loop != null && !track.Near(body.position, out _)
-                && track.Near(body.position + body.forward * 1.2f, out var at) && TrainService.Instance.Watched(at));
+                && track.Near(body.position + body.forward * 1.2f, out var at) && trains != null && trains.Watched(at));
         }
 
         void SetPaused(StaffNav nav, bool value)

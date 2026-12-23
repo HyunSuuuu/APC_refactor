@@ -1,9 +1,9 @@
-# G4 원본 기준 (f887c089, ObjectCatalog.asset). pK = 시작 무료 수를 넘겨 가진 수가 K-1일 때 다음 1개 값 = RoundToInt(price * priceRate^(K-1)). priceGroup이 같으면 가진 수를 합친다
+# G4 원본 기준 (f887c089 → R14 73b9edee 선반 값 · 시작 수, ObjectCatalog.asset). pK = 시작 무료 수를 넘겨 가진 수가 K-1일 때 다음 1개 값 = RoundToInt(price * priceRate^(K-1)). priceGroup이 같으면 가진 수를 합친다
 id,price,priceRate,priceGroup,startCount,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10
-ShelfBrown,40,1.015,,4,40,41,41,42,42,43,44,44,45,46
-ShelfGreen,50,1.015,,0,50,51,52,52,53,54,55,55,56,57
-ShelfBlue,60,1.015,,0,60,61,62,63,64,65,66,67,68,69
-ShelfPurple,70,1.015,,0,70,71,72,73,74,75,77,78,79,80
+ShelfBrown,40,1.015,,2,40,41,41,42,42,43,44,44,45,46
+ShelfGreen,70,1.015,,0,70,71,72,73,74,75,77,78,79,80
+ShelfBlue,50,1.015,,2,50,51,52,52,53,54,55,55,56,57
+ShelfPurple,60,1.015,,0,60,61,62,63,64,65,66,67,68,69
 BossComputer,0,1,,0,0,0,0,0,0,0,0,0,0,0
 OfficeComputer,0,1,,0,0,0,0,0,0,0,0,0,0,0
 HrDesk,0,1,,0,0,0,0,0,0,0,0,0,0,0

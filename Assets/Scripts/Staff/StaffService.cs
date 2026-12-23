@@ -137,7 +137,7 @@ namespace APC.Staff
         public int SlotCount(StaffRole role)
         {
             if (siteGrid == null || gameManager == null) return int.MaxValue;
-            if (fullMap != null) return fullMap.Config.StaffCap(role, Logistics.LandmarkSorter.Of(sorters, Logistics.CargoBranch.Cold) != null, Logistics.LandmarkSorter.Of(sorters, Logistics.CargoBranch.Green) != null); // 전체 맵: 열린 창고마다 정해진 수 (원본 R14)
+            if (fullMap != null) return fullMap.Config.StaffCap(role, Logistics.LandmarkSorter.Of(sorters, APC.Data.CargoBranch.Cold) != null, Logistics.LandmarkSorter.Of(sorters, APC.Data.CargoBranch.Green) != null); // 전체 맵: 열린 창고마다 정해진 수 (원본 R14)
             var n = 0;
             foreach (var seat in staffSeats) // 씬에 고정된 분류 구역도 StaffSeat(분류)를 달면 센다 (원본 M58 CountSortBenches)
             {
@@ -147,9 +147,9 @@ namespace APC.Staff
         }
 
         /// <summary>전체 맵: 이 알바가 맡는 곳 — 같은 직무로 먼저 뽑힌 순서대로 메인 → 냉동 → 온실.</summary>
-        public Logistics.CargoBranch BranchOf(StaffWorker worker)
+        public APC.Data.CargoBranch BranchOf(StaffWorker worker)
         {
-            if (fullMap == null) return Logistics.CargoBranch.Main;
+            if (fullMap == null) return APC.Data.CargoBranch.Main;
             var rank = 0;
             foreach (var other in workers)
             {

@@ -1,13 +1,14 @@
 using System.Collections.Generic;
 using APC.Controls;
 using APC.Core;
+using APC.Data;
 using APC.Logistics;
 using APC.Staff;
-using APC.UI;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+using APC.Visuals;
 
 namespace APC.Site
 {
@@ -15,6 +16,7 @@ namespace APC.Site
     /// 알바 발사대 (전체 맵 발표용 시안, 2026-12-23 사용자): 사장실 대포가 알바를 구역으로 쏘고, 알바는 일한 뒤 걸어서 돌아온다.
     /// 딴짓하는 알바를 누르면 대포에 들어가고, 구역 이름표를 누르면 그리로 발사된다. 딴짓은 벌이 아니다 — 그냥 두면 스스로 돌아온다.
     /// 여기 알바(`CannonCrew`)는 고용 명단에 없고 실제 상자 흐름에 영향을 주지 않는다. `FullMapFinalForm`이 `Begin`을 부른다.
+    /// R14: 원본 정적 Instance · Claims · Smoke → 씬 스코프 등록 + 인스턴스. 알바 · 탑승은 `Spawn.Inject`로 주입한다.
     /// </summary>
     [DefaultExecutionOrder(-60)] // StaffDragger(-50) · 조이스틱보다 먼저 손가락을 잡는다
     public sealed class CannonShow : MonoBehaviour
@@ -43,13 +45,13 @@ namespace APC.Site
         const float ExciteSeconds = 8f;    // `임시`
         const int NoPointer = int.MinValue;
 
-        public static CannonShow Instance { get; private set; }
+        [VContainer.Inject] SiteGrid siteGrid;
+        [VContainer.Inject] FullMap fullMap;
+        [VContainer.Inject] GameManager gameManager;
+        [VContainer.Inject] Vfx.VfxPool vfx;
 
         /// <summary>그 손가락으로 방금 딴짓하는 알바를 눌렀는가 (조이스틱 · 알바 끌기가 건너뛴다).</summary>
-        public static bool Claims(int id) => Instance != null && Instance.claimed == id;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
+        public bool Claims(int id) => claimed == id;
 
         readonly List<CannonCrew> crews = new();
         readonly Queue<CannonCrew> waiting = new();   // 대포 안에서 차례를 기다린다 (자동 발사)
@@ -75,26 +77,19 @@ namespace APC.Site
         public Vector3 Muzzle => muzzle.position;
         public Transform Chair => chair;
 
-        void Awake() => Instance = this;
-
-        void OnDestroy()
-        {
-            if (Instance == this) Instance = null;
-        }
-
         // ── 켜고 끄기 ─────────────────────────────────────────
 
         /// <summary>대포 · 새 건물 · 알바를 만든다. 부른 뒤 `SiteGrid.NotifyMoved`로 길찾기를 다시 굽는다.</summary>
         public void Begin()
         {
             if (Running) return;
-            foreach (var entry in SiteGrid.Instance.Entries)
+            foreach (var entry in siteGrid.Entries)
                 if (entry.instance != null && entry.instance.gameObject.activeSelf && entry.instance.Kind != SiteModule.ModuleKind.Empty) office = entry.instance.transform;
             foreach (var placed in office.GetComponentsInChildren<PlacedObject>())
                 if (placed.Id == "BossComputer") chair = FindDeep(placed.transform, "Offiice_Chair"); // 모델 이름이 원래 이렇다
 
             root = new GameObject("CannonShow").transform;
-            root.SetParent(SiteGrid.Instance.transform, false); // 길찾기는 Site 아래 충돌체만 장애물로 읽는다
+            root.SetParent(siteGrid.transform, false); // 길찾기는 Site 아래 충돌체만 장애물로 읽는다
             var tower = Instantiate(cannon, office.position + cannonOffset, Quaternion.identity, root).transform;
             barrel = FindDeep(tower, "Barrel");
             muzzle = FindDeep(tower, "Muzzle");
@@ -102,6 +97,7 @@ namespace APC.Site
             BuildCanvas();
             ride = new GameObject("PlayerRide").AddComponent<CannonRide>();
             ride.transform.SetParent(root, false);
+            Spawn.Inject(ride.gameObject);
             ride.Setup(this, tower.position, canvas.transform);
 
             var most = 0;
@@ -114,9 +110,10 @@ namespace APC.Site
                 for (var z = 0; z < zones.Length; z++)
                 {
                     if (n >= zones[z].crew) continue;
-                    var go = Instantiate(FullMap.Instance.Config.StationCrew, office.position, Quaternion.identity, root);
+                    var go = Instantiate(fullMap.Config.StationCrew, office.position, Quaternion.identity, root);
                     go.GetComponent<Rail.StationCrew>().enabled = false; // 모습만 같이 쓴다
                     var crew = go.AddComponent<CannonCrew>();
+                    Spawn.Inject(go);
                     crew.Setup(this, z);
                     crews.Add(crew);
                 }
@@ -137,7 +134,7 @@ namespace APC.Site
             bubbles.Clear();
             spareBubbles.Clear();
             tags.Clear();
-            SiteGrid.Instance.NotifyMoved();
+            siteGrid.NotifyMoved();
         }
 
         static Transform FindDeep(Transform from, string name)
@@ -152,7 +149,7 @@ namespace APC.Site
         {
             if (!Running) return;
             if (claimed != NoPointer && !PointerInput.TryGet(claimed, out _)) claimed = NoPointer;
-            var blocked = GameManager.Instance.IsGameplayInputBlocked || Camera.main == null;
+            var blocked = gameManager.IsGameplayInputBlocked || Camera.main == null;
             canvas.enabled = !blocked;
             if (blocked) return;
             TryCatch();
@@ -200,8 +197,8 @@ namespace APC.Site
             barrel.DOPunchScale(new Vector3(0.25f, 0.25f, -0.3f), 0.35f, 6, 0.5f).SetLink(barrel.gameObject);
         }
 
-        public static void Smoke(Vector3 at, float scale) =>
-            Vfx.VfxPool.Play(GameManager.Instance.Database.Logistics.OverflowSmoke, at, scale, 12, 0.15f, showZoomedOut: true);
+        public void Smoke(Vector3 at, float scale) =>
+            vfx?.Play(gameManager.Database.Logistics.OverflowSmoke, at, scale, 12, 0.15f, showZoomedOut: true);
 
         // ── 알바가 부르는 것 ───────────────────────────────────
 

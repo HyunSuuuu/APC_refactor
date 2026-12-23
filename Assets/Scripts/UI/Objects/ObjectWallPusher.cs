@@ -102,7 +102,7 @@ namespace APC.UI
                 {
                     onWall.y = before.y;
                     var module = areas.At(onWall);
-                    if (module != null) module.transform.DOComplete(); // 새 칸이 커지는 중(FacilityPop)에 붙이면 크기 · 자리가 어긋난 채 굳는다 (원본)
+                    if (module != null) module.Root.DOComplete(); // 새 칸이 커지는 중(FacilityPop)에 붙이면 크기 · 자리가 어긋난 채 굳는다 (원본)
                     t.SetPositionAndRotation(onWall, Quaternion.Euler(0f, yaw, 0f));
                     if (module != null) t.SetParent(module.Content, true);
                     GameLog.Info($"[ObjectPlacer] 벽을 따라 {placed.Id} 옮김: {before} → {onWall}");

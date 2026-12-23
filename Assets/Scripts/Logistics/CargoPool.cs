@@ -9,6 +9,7 @@ namespace APC.Logistics
     public sealed class CargoPool : MonoBehaviour
     {
 
+        [VContainer.Inject] GameDatabase database;
         [SerializeField] Cargo prefab;
         [SerializeField, Min(0)] int prewarm = 40;
 
@@ -30,7 +31,7 @@ namespace APC.Logistics
         // 인스펙터에서 상자 크기 배율을 바꾸면 이미 나온 상자 · 쌓인 자리도 바로 맞춘다 (원본 2026-12-2x — 에디터 전용이라 찾기로)
         void Update()
         {
-            var scale = Cargo.SizeScale;
+            var scale = Cargo.ScaleOf(database);
             if (shownScale == scale) return;
             var first = shownScale == 0f;
             shownScale = scale;

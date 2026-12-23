@@ -24,6 +24,7 @@ namespace APC.Site
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
+        [Inject] FullMap fullMap; // 전체 맵에만 (R14) — 북 · 남 첫 줄이 주차장
         [Header("장 확장 둘레 (M28-1)")]
         [SerializeField, Tooltip("주차장 바닥 (Module_BgParking_1)")] GameObject parking;
         [SerializeField, Tooltip("가로 직선 도로 (Module_BgRoad_1)")] GameObject road;
@@ -78,7 +79,7 @@ namespace APC.Site
                 return;
             }
 
-            var bounds = SiteGrid.Instance.Crop ?? layout.StageBounds(expansion.Stage.CurrentValue); // 오른쪽 · 아래로 넓어짐 (M52-4, 2026-12-11 ~ 12-15는 위 · 오른쪽)
+            var bounds = siteGrid.Crop ?? layout.StageBounds(expansion.Stage.CurrentValue); // 오른쪽 · 아래로 넓어짐 (M52-4, 2026-12-11 ~ 12-15는 위 · 오른쪽)
             var lots = new System.Collections.Generic.Dictionary<Vector2Int, int>(); // 주차장 칸 → 회전
             var grid = siteGrid;
             foreach (var entry in grid.Entries)
@@ -90,7 +91,7 @@ namespace APC.Site
                 lots[grid.WorldToCell(module.transform.position) + Outward(yaw)] = yaw;
             }
 
-            var full = FullMap.Instance != null; // 전체 맵: 북쪽 · 남쪽 첫 줄 = 상하차 주차장
+            var full = fullMap != null; // 전체 맵: 북쪽 · 남쪽 첫 줄 = 상하차 주차장
             for (var row = bounds.yMin - ringDepth; row < bounds.yMax + ringDepth; row++)
             for (var column = bounds.xMin - ringDepth; column < bounds.xMax + ringDepth; column++)
             {

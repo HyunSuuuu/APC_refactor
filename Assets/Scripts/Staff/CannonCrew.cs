@@ -21,6 +21,11 @@ namespace APC.Staff
         const float SlackSeconds = 30f;   // 그냥 두면 이만큼 놀다가 돌아간다 `임시`
         const float SlackChance = 0.8f;   // `임시`
 
+        [VContainer.Inject] TrainService trains;
+        [VContainer.Inject] RailTrack track;
+        [VContainer.Inject] Warehouse warehouse;
+        [VContainer.Inject] SiteGrid grid;
+        [VContainer.Inject] Core.GameManager gameManager;
         CannonShow show;
         CharacterAnimator body;
         Transform model;
@@ -57,20 +62,20 @@ namespace APC.Staff
             show = owner;
             Zone = target = zone;
             body = GetComponent<CharacterAnimator>();
-            walker = new ShowWalker(transform);
+            walker = new ShowWalker(transform, grid, track, trains);
             model = transform.Find("Model");
             var looks = model.GetComponentsInChildren<Animator>(true);
             var pick = Random.Range(0, looks.Length);
             for (var i = 0; i < looks.Length; i++) looks[i].gameObject.SetActive(i == pick);
             transform.Find("Flag").gameObject.SetActive(false);
-            trail = AddTrail(gameObject);
+            trail = AddTrail(gameObject, gameManager.Database.Logistics.BeltOverlayMaterial);
             GoInside();
         }
 
-        internal static TrailRenderer AddTrail(GameObject to)
+        internal static TrailRenderer AddTrail(GameObject to, Material material)
         {
             var trail = to.AddComponent<TrailRenderer>();
-            trail.sharedMaterial = Core.GameManager.Instance.Database.Logistics.BeltOverlayMaterial;
+            trail.sharedMaterial = material;
             trail.time = 0.9f;
             trail.widthCurve = AnimationCurve.Linear(0f, 1.3f, 1f, 0f);
             trail.minVertexDistance = 0.5f;
@@ -102,11 +107,11 @@ namespace APC.Staff
         {
             target = zone;
             tasks = Random.Range(2, 5);
-            var ground = ShowWalker.Ground(Spot());
+            var ground = walker.Ground(Spot());
             transform.position = show.Muzzle;
             Hop(ground, big ? 20f : 11f, big ? 2f : 1.5f, big ? 3f : 2f, () =>
             {
-                CannonShow.Smoke(ground + Vector3.up * 0.3f, big ? 2.5f : 1f);
+                show.Smoke(ground + Vector3.up * 0.3f, big ? 2.5f : 1f);
                 if (big) show.Excite(target);
                 state = State.Work;
                 NextSpot();
@@ -208,7 +213,7 @@ namespace APC.Staff
             }
             if (Plan == Mischief.Roof)
             {
-                var engine = TrainService.Instance.EngineNear(transform.position, 16f);
+                var engine = trains != null ? trains.EngineNear(transform.position, 16f) : null;
                 if (engine != null && !show.Taken(engine)) HopOnto(engine, Vector3.up * Top(engine), 1.5f);
                 return;
             }
@@ -220,7 +225,7 @@ namespace APC.Staff
         {
             Transform bed = null;
             var best = 30f * 30f;
-            foreach (var shelf in Warehouse.Instance.Shelves)
+            foreach (var shelf in warehouse.Shelves)
             {
                 var d = (shelf.transform.position - transform.position).sqrMagnitude;
                 if (d >= best || show.Taken(shelf.transform)) continue;
@@ -258,7 +263,7 @@ namespace APC.Staff
             if (seat == null || !seat.gameObject.activeInHierarchy || Time.time > until)
             {
                 EndSlack();
-                Hop(ShowWalker.Ground(transform.position), 1.5f, 0.6f, 0f, () => state = State.Return);
+                Hop(walker.Ground(transform.position), 1.5f, 0.6f, 0f, () => state = State.Return);
                 return;
             }
             transform.position = seat.position + seatOffset;

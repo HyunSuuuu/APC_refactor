@@ -14,7 +14,12 @@ namespace APC.Site
         [SerializeField, Tooltip("열리면 켜지는 것")] GameObject[] openParts;
         [SerializeField, Tooltip("발판 자리 (로컬). 첫 번째 = 열기")] protected Vector3[] padSpots;
 
-        protected static FullMapConfig Config => FullMap.Instance.Config;
+        [VContainer.Inject] protected FullMap fullMap; // 전체 맵 씬에만 놓인다 (R14: 옛 FullMap.Instance)
+        [VContainer.Inject] protected SiteGrid siteGrid;
+        [VContainer.Inject] Characters.PlayerMover playerMover;
+        [VContainer.Inject] GameDatabase database;
+
+        protected FullMapConfig Config => fullMap.Config;
 
         Renderer[] renderers;
         Material[] openMaterials;
@@ -32,7 +37,7 @@ namespace APC.Site
 
         IEnumerator Start()
         {
-            player = FindFirstObjectByType<Characters.PlayerMover>().transform;
+            player = playerMover.transform;
             renderers = art.GetComponentsInChildren<Renderer>();
             openMaterials = System.Array.ConvertAll(renderers, r => r.sharedMaterial);
             foreach (var r in renderers) r.sharedMaterial = lockedMaterial;
@@ -48,16 +53,16 @@ namespace APC.Site
         {
             var at = transform.TransformPoint(padSpots[spot]);
             yield return new WaitUntil(() => (player.position - at).sqrMagnitude > 2.5f * 2.5f);
-            var pad = Instantiate(SiteGrid.Instance.GetComponent<SiteUnlocker>().PadPrefab, transform);
+            var pad = Spawn.Instantiate(siteGrid.GetComponent<SiteUnlocker>().PadPrefab, transform); // 주입 (발판도 상호작용 구역)
             pad.transform.localPosition = padSpots[spot];
             pad.transform.rotation = Quaternion.identity; // 글자는 늘 카메라 쪽
             pad.Setup(null, title, price);
             pad.Purchased += bought;
-            FacilityPop.Play(pad.transform);
+            FacilityPop.Play(pad.transform, database.Logistics.FacilityPopDuration);
         }
 
         /// <summary>디버그 [최종 형태]: 돈 없이 열고 끝까지 강화한다. 발판은 남기지 않는다.</summary>
-        internal void DebugMax()
+        public void DebugMax()
         {
             Unlock();
             StopAllCoroutines(); // 나올 차례를 기다리던 발판

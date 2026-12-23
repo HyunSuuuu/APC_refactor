@@ -39,7 +39,7 @@ namespace APC.Logistics
             cargo.transform.DOPath(points.ToArray(), travelSeconds, PathType.CatmullRom).SetEase(Ease.InQuad).OnComplete(() =>
             {
                 inFlight--;
-                buffer.ReceiveFromBelt(cargo);
+                buffer.Store(cargo);
             });
         }
     }

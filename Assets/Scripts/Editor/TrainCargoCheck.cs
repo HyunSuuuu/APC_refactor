@@ -12,15 +12,21 @@ namespace APC.EditorTools
     /// <summary>
     /// 기차 상자 수 점검 (Play용, 전체 맵): 트럭을 멈추고 역에 상자를 넣은 뒤 레일 바꾸기 10번 · 역 옮기기 5번 · 역 빼기 1번을 하며
     /// 상자가 하나도 사라지거나 늘지 않는지 본다. 약 30초. 성공은 `통과`.
+    /// R14: 원본 정적 Instance · 목록 → 실행 중 씬 컨테이너(`DebugServices`)에서 꺼낸다.
     /// </summary>
     static class TrainCargoCheck
     {
         const int Boxes = 30;
 
         [MenuItem("APC/Test/기차 상자 수 점검")]
+        static T Get<T>() where T : class => Core.DebugServices.Get<T>();
+
         static async void Run()
         {
-            if (!EditorApplication.isPlaying || RailStation.All.Count < 2 || TrainService.Instance.Running == 0 || StaffService.Instance.Workers.Count > 0)
+            var stations = EditorApplication.isPlaying ? Get<Core.Registry<RailStation>>() : null;
+            var trains = EditorApplication.isPlaying ? Get<TrainService>() : null;
+            var staff = EditorApplication.isPlaying ? Get<StaffService>() : null;
+            if (stations == null || trains == null || stations.Count < 2 || trains.Running == 0 || staff != null && staff.Workers.Count > 0)
             {
                 Debug.LogWarning("[기차] NewGame Play에서 기차를 연 뒤, 알바가 없을 때 실행하세요");
                 return;
@@ -28,13 +34,13 @@ namespace APC.EditorTools
             await Awaitable.WaitForSecondsAsync(0.2f); // 방금 연 역이 레일에서 자리를 잡게
             foreach (var bay in Object.FindObjectsByType<InboundBay>(FindObjectsSortMode.None)) bay.enabled = false;
             foreach (var bay in Object.FindObjectsByType<OutboundBay>(FindObjectsSortMode.None)) bay.enabled = false;
-            var baseline = InPiles();
-            var north = RailStation.All.OrderByDescending(s => s.transform.position.z).First();
-            var south = RailStation.All.OrderBy(s => s.transform.position.z).First();
+            var baseline = InPiles(trains);
+            var north = stations.OrderByDescending(s => s.transform.position.z).First();
+            var south = stations.OrderBy(s => s.transform.position.z).First();
             for (var i = 0; i < Boxes; i++)
             {
-                var cargo = CargoPool.Instance.Spawn(null, CargoState.Normal, north.transform, Vector3.up);
-                cargo.MarkUnsorted(SharedStorage.PickInboundItem());
+                var cargo = Get<CargoPool>().Spawn(null, CargoState.Normal, north.transform, Vector3.up);
+                cargo.MarkUnsorted(SharedStorage.PickInboundItem(Get<Core.Registry<SharedStorage>>(), Get<Core.Registry<OutboundBay>>(), Get<Warehouse>(), Get<GameDatabase>(), Get<Core.LevelProgress>().Level.CurrentValue));
                 cargo.Origin = CargoOrigin.Unscanned;
                 north.Boarding.Store(cargo);
             }
@@ -45,11 +51,11 @@ namespace APC.EditorTools
             void Check(string when)
             {
                 var riding = 0;
-                TrainService.Instance.ForEachCargo(_ => riding++);
+                trains.ForEachCargo(_ => riding++);
                 rode = Mathf.Max(rode, riding);
-                if (InPiles() == expected) return;
+                if (InPiles(trains) == expected) return;
                 failed++;
-                Debug.LogError($"[기차] 상자 수가 다름 — {when}: {expected} → {InPiles()}");
+                Debug.LogError($"[기차] 상자 수가 다름 — {when}: {expected} → {InPiles(trains)}");
             }
 
             async Awaitable UntilRiding()
@@ -59,22 +65,22 @@ namespace APC.EditorTools
                 {
                     await Awaitable.NextFrameAsync();
                     var riding = 0;
-                    TrainService.Instance.ForEachCargo(_ => riding++);
+                    trains.ForEachCargo(_ => riding++);
                     if (riding >= 4) return;
                 }
             }
 
-            var trains = TrainService.Instance;
             var (owned, cars, speed) = (trains.Owned, trains.Cars, trains.Speed);
             trains.Configure(2, cars, 60f); // 점검을 1분 안에 — 상자가 타고 있을 때 바꾸도록 빨리 돈다
             await Awaitable.WaitForSecondsAsync(0.5f);
-            var usual = FullMap.Instance.Config.DefaultRail;
+            var usual = Get<FullMap>().Config.DefaultRail;
+            var track = Get<RailTrack>();
             Vector2Int[] other = { new(38, -28), new(75, -28), new(75, -65), new(82, -65), new(82, -80), new(46, -80), new(46, -72), new(38, -72) };
             for (var i = 0; i < 10; i++)
             {
                 await UntilRiding();
                 Check($"레일 바꾸기 {i + 1} 전");
-                if (!RailTrack.Instance.Set(i % 2 == 0 ? other : usual, out var why))
+                if (!track.Set(i % 2 == 0 ? other : usual, out var why))
                 {
                     failed++;
                     Debug.LogError($"[기차] 레일을 못 바꿈 — {why}");
@@ -107,11 +113,11 @@ namespace APC.EditorTools
         }
 
         /// <summary>더미(역 · 분류기 · 색별 자리)와 기차에 실제로 들어 있는 상자 수.</summary>
-        static int InPiles()
+        static int InPiles(TrainService trains)
         {
-            var n = Object.FindObjectsByType<SharedStorage>(FindObjectsSortMode.None).Sum(s => s.Items.Count);
-            TrainService.Instance.ForEachCargo(_ => n++);
-            RailStation.ForEachHeld(_ => n++);
+            var n = Object.FindObjectsByType<SharedStorage>(FindObjectsSortMode.None).Sum(s => s.Pile.Count);
+            trains.ForEachCargo(_ => n++);
+            Get<RailNetwork>().ForEachHeld(_ => n++);
             return n;
         }
     }

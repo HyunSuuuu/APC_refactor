@@ -1,16 +1,20 @@
 using APC.Cameras;
 using APC.Core;
+using APC.Data;
 using APC.Logistics;
 using APC.Rail;
 using APC.Site;
 using UnityEngine;
 using UnityEngine.UI;
+using VContainer;
+using APC.Visuals;
 
 namespace APC.UI
 {
     /// <summary>
     /// 전체 맵 미니맵 (HUD 왼쪽 위, 2026-12-22 사용자): 연 땅 · 분류기 · 적재함 · 레일 · 역 · 기차 · 거의 찬 곳(빨강) · 지금 보는 곳 · 내 위치.
-    /// 화면과 같은 방향으로 돌아가 있다. 그래픽 하나에 다 그리고 0.2초마다 다시 만든다. `FullMap`이 만든다.
+    /// 화면과 같은 방향으로 돌아가 있다. 그래픽 하나에 다 그리고 0.2초마다 다시 만든다.
+    /// R14: 전체 맵 씬 스코프(`App.FullMapLifetimeScope`)가 빌드 뒤에 만들고 주입한다 (원본은 `FullMap.Start`가 만들고 정적 Instance · 목록을 읽음).
     /// </summary>
     public sealed class MiniMap : MaskableGraphic
     {
@@ -27,8 +31,19 @@ namespace APC.UI
         float scale;    // m → px
         float sin, cos;
 
+        [Inject] SiteGrid grid;
+        [Inject] CameraRig rig;
+        [Inject] GameManager gameManager;
+        [Inject] Warehouse warehouse;
+        [Inject] RailTrack track;
+        [Inject] TrainService trains;
+        [Inject] Registry<LandmarkSorter> sorters;
+        [Inject] Registry<RailStation> stations;
+        [Inject] Registry<SharedStorage> piles;
+        [Inject] Registry<CashCollector> collectors;
+
         /// <summary>HUD 왼쪽 위, 레벨 · 돈 아래에 만든다 (팝업보다 뒤).</summary>
-        public static void Create()
+        public static void Create(IObjectResolver resolver)
         {
             var level = FindFirstObjectByType<LevelView>(FindObjectsInactive.Include);
             if (level == null) return;
@@ -42,6 +57,7 @@ namespace APC.UI
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
             rt.anchoredPosition = new Vector2(40f, -290f);
             rt.sizeDelta = new Vector2(360f, 360f);
+            resolver.Inject(map);
         }
 
         void Update()
@@ -54,9 +70,7 @@ namespace APC.UI
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();
-            var grid = SiteGrid.Instance;
-            var rig = CameraRig.Instance;
-            if (!Application.isPlaying || grid == null || rig == null || grid.OpenedCells.Count == 0 || GameManager.Instance.State.CurrentValue != GameState.Playing) return;
+            if (!Application.isPlaying || grid == null || rig == null || grid.OpenedCells.Count == 0 || gameManager.State.CurrentValue != GameState.Playing) return;
 
             var half = grid.CellSize * 0.5f;
             Vector3 min = Vector3.one * float.MaxValue, max = -min;
@@ -78,9 +92,9 @@ namespace APC.UI
             foreach (var entry in grid.Entries)
                 if (entry.instance != null && entry.instance.Kind != SiteModule.ModuleKind.Empty) Box(vh, entry.instance.transform.position, half * 0.85f, half * 0.85f, Building);
 
-            foreach (var sorter in LandmarkSorter.All) Box(vh, sorter.transform.position, half * 0.85f, half * 0.85f, Building);
-            if (Warehouse.Instance != null) foreach (var shelf in Warehouse.Instance.Shelves) Box(vh, shelf.transform.position, 1.5f, 1.5f, Building);
-            if (RailTrack.Instance != null && RailTrack.Instance.Loop is { } loop)
+            foreach (var sorter in sorters) Box(vh, sorter.transform.position, half * 0.85f, half * 0.85f, Building);
+            if (warehouse != null) foreach (var shelf in warehouse.Shelves) Box(vh, shelf.transform.position, 1.5f, 1.5f, Building);
+            if (track != null && track.Loop is { } loop)
             {
                 const float step = 2f;
                 loop.Sample(0f, out var from, out _);
@@ -90,8 +104,8 @@ namespace APC.UI
                     Line(vh, from, to, 5f, Track);
                     from = to;
                 }
-                if (TrainService.Instance != null)
-                    foreach (var (head, length) in TrainService.Instance.Trains)
+                if (trains != null)
+                    foreach (var (head, length) in trains.Trains)
                     {
                         loop.Sample(head, out from, out _);
                         for (var back = step; back < length; back += step)
@@ -102,9 +116,9 @@ namespace APC.UI
                         }
                     }
             }
-            foreach (var station in RailStation.All) UIMesh.Ellipse(vh, Point(station.transform.position), 6f, 6f, Station, 12);
-            var warn = GameManager.Instance.Database.Logistics.OverflowWarnRatio;
-            foreach (var pile in SharedStorage.All) if (pile.Capacity > 0 && pile.Stored >= pile.Capacity * warn) UIMesh.Ellipse(vh, Point(pile.transform.position), 7f, 7f, Full, 12);
+            foreach (var station in stations) UIMesh.Ellipse(vh, Point(station.transform.position), 6f, 6f, Station, 12);
+            var warn = gameManager.Database.Logistics.OverflowWarnRatio;
+            foreach (var pile in piles) if (pile.Capacity > 0 && pile.Stored >= pile.Capacity * warn) UIMesh.Ellipse(vh, Point(pile.transform.position), 7f, 7f, Full, 12);
 
             // 지금 보는 곳
             for (var i = 0; i < 4; i++)
@@ -116,9 +130,9 @@ namespace APC.UI
                 UIMesh.Fan(vh, (quad[0] + quad[2]) * 0.5f, quad, 4, View);
                 for (var k = 0; k < 4; k++) Segment(vh, quad[k], quad[(k + 1) % 4], 3f, White);
             }
-            if (CashCollector.All.Count > 0) // 내 캐릭터
+            if (collectors.Count > 0) // 내 캐릭터
             {
-                var me = Point(CashCollector.All[0].transform.position);
+                var me = Point(collectors[0].transform.position);
                 UIMesh.Ellipse(vh, me, 11f, 11f, White, 16);
                 UIMesh.Ellipse(vh, me, 8f, 8f, Me, 16);
             }

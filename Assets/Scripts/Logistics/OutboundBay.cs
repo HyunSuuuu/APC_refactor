@@ -33,6 +33,7 @@ namespace APC.Logistics
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] Visuals.CashFlyEffect cashFly; // R2-5
         [Inject] APC.Site.Areas areas; // R4-1
+        [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 대기 트럭을 아이콘 줄로
         const float AppearDuration = 0.25f;
 
         [SerializeField] OutboundTruck truckPrefab;
@@ -149,10 +150,10 @@ namespace APC.Logistics
 
         void ShowQueue()
         {
-            if (Site.FullMap.Instance != null)
+            if (fullMap != null)
             {
-                if (queueIcons == null) queueIcons = UI.StorageGauge.Row(transform, spawnPoint.localPosition + Vector3.up * 4f, UI.StorageGauge.Icon.Truck, 5);
-                UI.StorageGauge.SetRow(queueIcons, Waiting);
+                if (queueIcons == null) queueIcons = Visuals.StorageGauge.Row(transform, spawnPoint.localPosition + Vector3.up * 4f, Visuals.StorageGauge.Icon.Truck, 5);
+                Visuals.StorageGauge.SetRow(queueIcons, Waiting);
                 return;
             }
             if (queueLabel == null) queueLabel = BuildQueueLabel();

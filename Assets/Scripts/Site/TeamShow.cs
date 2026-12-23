@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using APC.Core;
+using APC.Data;
 using APC.Staff;
-using APC.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Duty = APC.Staff.WorkTeam.Duty;
+using APC.Visuals;
 
 namespace APC.Site
 {
@@ -61,10 +62,14 @@ namespace APC.Site
         static readonly Color Paper = new(1f, 0.98f, 0.93f);
         static readonly Color Off = new(0.8f, 0.78f, 0.74f);
 
-        public static TeamShow Instance { get; private set; }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
+        // R14: 원본 정적 Instance → `App.TeamShowLifetimeScope`가 등록 (NewGame_Teams 씬에만)
+        [VContainer.Inject] SiteGrid siteGrid;
+        [VContainer.Inject] FullMap fullMap;
+        [VContainer.Inject] GameManager gameManager;
+        [VContainer.Inject] Cameras.CameraRig cameraRig;
+        [VContainer.Inject] Rail.RailTrack track;
+        [VContainer.Inject] Registry<PlacedObject> placedObjects;
+        [VContainer.Inject] Registry<Rail.RailStation> railStations;
 
         readonly List<WorkTeam> teams = new();
         readonly Stack<TeamCrew> spare = new();
@@ -95,23 +100,16 @@ namespace APC.Site
         Pace Now => paces[PaceIndex];
         bool OnceADay => Now.work <= 0f;
 
-        void Awake() => Instance = this;
-
-        void OnDestroy()
-        {
-            if (Instance == this) Instance = null;
-        }
-
         // ── 시작 ──────────────────────────────────────────────
 
         /// <summary>새 건물 · 화면 글자를 만들고 첫 조를 내보낸다. 부른 뒤 `SiteGrid.NotifyMoved`로 길찾기를 다시 굽는다.</summary>
         public void Begin()
         {
             if (Running) return;
-            foreach (var entry in SiteGrid.Instance.Entries)
+            foreach (var entry in siteGrid.Entries)
                 if (entry.instance != null && entry.instance.gameObject.activeSelf && entry.instance.Kind != SiteModule.ModuleKind.Empty) office = entry.instance.transform;
             root = new GameObject("TeamShow").transform;
-            root.SetParent(SiteGrid.Instance.transform, false); // 길찾기는 Site 아래 충돌체만 장애물로 읽는다
+            root.SetParent(siteGrid.transform, false); // 길찾기는 Site 아래 충돌체만 장애물로 읽는다
             fan = new FanSectors(office.position, System.Array.ConvertAll(zones, z => z.at));
             foreach (var zone in zones) if (zone.building != null) Instantiate(zone.building, zone.at, Quaternion.identity, root);
             managers = new Temper[zones.Length];
@@ -126,7 +124,7 @@ namespace APC.Site
             yield return new WaitForSeconds(1.5f); // 길찾기를 다시 구운 뒤
             MeasureZones();
             SetPace(startPace);
-            Cameras.CameraRig.Instance.LookAt(office.position, float.MaxValue); // 사장 시점 — 사방으로 뻗는 모습이 한눈에
+            cameraRig.LookAt(office.position, float.MaxValue); // 사장 시점 — 사방으로 뻗는 모습이 한눈에
         }
 
         /// <summary>시간 방식을 바꾸고 처음부터 (고용한 매니저는 그대로).</summary>
@@ -175,7 +173,7 @@ namespace APC.Site
         void Update()
         {
             if (!Running) return;
-            canvas.enabled = !GameManager.Instance.IsGameplayInputBlocked && Camera.main != null;
+            canvas.enabled = !gameManager.IsGameplayInputBlocked && Camera.main != null;
             if (Day == 0 || Time.deltaTime <= 0f) return;
             if (canvas.enabled) ReadTap();
             var now = Time.time;
@@ -334,7 +332,7 @@ namespace APC.Site
             var list = new List<TeamCrew>(count);
             for (var i = 0; i < count; i++)
             {
-                var crew = spare.Count > 0 ? spare.Pop() : TeamCrew.Create(root);
+                var crew = spare.Count > 0 ? spare.Pop() : TeamCrew.Create(root, fullMap.Config.StationCrew);
                 crew.Appear(at, scale);
                 list.Add(crew);
             }
@@ -374,12 +372,12 @@ namespace APC.Site
 
         internal Vector3 RandomSpot(int zone)
         {
-            var nav = StaffNav.Ensure();
+            var nav = StaffNav.Ensure(siteGrid);
             var spot = zones[zone].at;
             for (var i = 0; i < 12; i++)
             {
                 spot = fan.Spot(zone, Random.value, Random.value, 8.5f, 3f);
-                if (nav == null || nav.TrySnap(spot, out var snapped) && (snapped - spot).sqrMagnitude < 1f && !Rail.RailTrack.OnTrack(snapped)) return spot;
+                if (nav == null || nav.TrySnap(spot, out var snapped) && (snapped - spot).sqrMagnitude < 1f && (track == null || !track.OnTrack(snapped))) return spot;
             }
             return spot;
         }

@@ -11,6 +11,7 @@ namespace APC.Core
     {
         readonly HashSet<string> done = new();
         Func<bool> guiding;
+        Action skipAll;
 
         /// <summary>끝낸 열림 안내 키 (예: E10@2).</summary>
         public IEnumerable<string> Done => done;
@@ -33,5 +34,14 @@ namespace APC.Core
 
         /// <summary>안내 화면이 자기 상태를 알려 준다 (씬에 하나).</summary>
         public void BindGuide(Func<bool> isGuiding) => guiding = isGuiding;
+
+        /// <summary>안내 화면이 깔렸는가 — 깔리기 전에는 <see cref="SkipAll"/>이 아무것도 안 한다.</summary>
+        public bool CanSkip => skipAll != null;
+
+        /// <summary>안내 화면이 "튜토리얼 끝 + 지금 열림 안내 모두 끝" 동작을 알려 준다 (R14: 전체 맵 시작이 게임 층에서 부름 — 원본은 UI.TutorialGuide.Instance).</summary>
+        public void BindSkip(Action stopAndSkipGuides) => skipAll = stopAndSkipGuides;
+
+        /// <summary>튜토리얼을 끝내고 열림 안내도 끝낸 것으로 친다 (전체 맵 새 게임).</summary>
+        public void SkipAll() => skipAll?.Invoke();
     }
 }

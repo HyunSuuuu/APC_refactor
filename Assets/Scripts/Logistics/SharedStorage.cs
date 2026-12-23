@@ -121,12 +121,12 @@ namespace APC.Logistics
 
         /// <summary>수량 글자 (떠오르는 알림 글자의 폰트 · 모양 원본으로도 쓴다).</summary>
         public TMP_Text CountLabel => countLabel;
-        internal UI.StorageGauge.Icon GaugeIcon => kind switch
+        internal Visuals.StorageGauge.Icon GaugeIcon => kind switch
         {
-            StorageKind.StationIn => UI.StorageGauge.Icon.Up,
-            StorageKind.StationOut => UI.StorageGauge.Icon.Down,
-            StorageKind.Transfer => branch == CargoBranch.Cold ? UI.StorageGauge.Icon.Cold : UI.StorageGauge.Icon.Green,
-            _ => UI.StorageGauge.Icon.Box,
+            StorageKind.StationIn => Visuals.StorageGauge.Icon.Up,
+            StorageKind.StationOut => Visuals.StorageGauge.Icon.Down,
+            StorageKind.Transfer => branch == CargoBranch.Cold ? Visuals.StorageGauge.Icon.Cold : Visuals.StorageGauge.Icon.Green,
+            _ => Visuals.StorageGauge.Icon.Box,
         };
         public bool HasSpace => pile.Count < Limit;
 

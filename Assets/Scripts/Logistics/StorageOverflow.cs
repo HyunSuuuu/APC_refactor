@@ -45,6 +45,7 @@ namespace APC.Logistics
         [Inject] Warehouse warehouse; // R2-5
         [Inject] APC.Core.TutorialProgress tutorial; // R5-2: 옛 UI.TutorialGuide
         [Inject] CargoPool cargoPool; // R2-5
+        [Inject] APC.Cameras.CameraRig cameraRig; // R14: 게이지 줌아웃 (옛 StorageGauge 안 CameraRig.Instance)
         [Inject] APC.Site.FullMap fullMap; // 전체 맵 프로토타입 씬에만 (R14)
         const float VanishDelay = 1.6f; // 흩어진 상자가 사라지기 시작할 때 (초)
         const float VanishTime = 0.3f;
@@ -212,7 +213,7 @@ namespace APC.Logistics
 
         const float MarkInterval = 0.5f;
         float nextMark;
-        UI.StorageGauge gauge;
+        Visuals.StorageGauge gauge;
 
         // 전체 맵 (2026-12-22 사용자): 글자 없이 아이콘 + 게이지. 90%부터 빨강 + 느낌표, 분류기 입구는 자리가 막힌 색을 아이콘에
         void UpdateMark(int stored, int capacity, float warnRatio)
@@ -222,10 +223,10 @@ namespace APC.Logistics
             {
                 if (storage.CountLabel == null) return;
                 var item = shared != null ? shared.Item : ((Shelf)storage).Item;
-                gauge = UI.StorageGauge.Replace(storage.CountLabel, shared != null ? shared.GaugeIcon : UI.StorageGauge.Icon.Box, item != null ? item.TapeColor : Color.white);
+                gauge = Visuals.StorageGauge.Replace(storage.CountLabel, shared != null ? shared.GaugeIcon : Visuals.StorageGauge.Icon.Box, item != null ? item.TapeColor : Color.white);
             }
             var blocked = shared != null && shared.Kind == StorageKind.Scan ? shared.BlockedItem() : null;
-            gauge.Show((float)stored / capacity, blocked != null || stored >= capacity * warnRatio, blocked != null ? blocked.TapeColor : null);
+            gauge.Show((float)stored / capacity, blocked != null || stored >= capacity * warnRatio, cameraRig != null && cameraRig.ZoomedOut.CurrentValue, blocked != null ? blocked.TapeColor : null);
         }
 
         // 선반 · 하차 팔레트 (2026-12-12 사용자): 정량까지는 안 터짐, 정량 × 1.5까지 더 넣을 수 있고 넘은 동안 10초마다 확률(넘친 비율)로 터짐. 정량 이하로 내려가면 시간 처음부터

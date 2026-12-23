@@ -23,64 +23,70 @@ namespace APC.Debugging
         [SerializeField] int sortStaff = 2;
         [SerializeField] int pickStaff = 2;
 
+        [VContainer.Inject] CapsuleMap map;
+        [VContainer.Inject] SiteGrid grid;
+        [VContainer.Inject] Areas areas;
+        [VContainer.Inject] GameDatabase database;
+        [VContainer.Inject] LevelProgress level;
+        [VContainer.Inject] PlayerUpgrades upgrades;
+        [VContainer.Inject] TutorialProgress tutorial;
+        [VContainer.Inject] Economy.PartService parts;
+        [VContainer.Inject] UI.ObjectPlacer placer;
+        [VContainer.Inject] StaffService staff;
+        [VContainer.Inject] Characters.PlayerMover mover;
+
+        // R14: 원본 정적 Instance → 캡슐 씬 스코프(`App.CapsuleLifetimeScope`)가 주입
         IEnumerator Start()
         {
-            var map = CapsuleMap.Instance;
-            while (GameManager.Instance == null || SiteGrid.Instance == null || SiteGrid.Instance.OpenedCells.Count == 0 || UI.TutorialGuide.Instance == null) yield return null;
+            while (grid.OpenedCells.Count == 0 || !tutorial.CanSkip) yield return null;
             yield return null; // 시작 세트 · 튜토리얼이 첫 프레임에 깔린 뒤
 
-            var gm = GameManager.Instance;
-            var tutorial = UI.TutorialGuide.Instance;
-            tutorial.Stop();
-            gm.Level.ReachLevel(gm.Level.MaxLevel); // LevelUpNow는 장도 넓힌다 — 씬 배치(3 × 3)를 지키려고 레벨만
-            var player = gm.Database.Player;
-            gm.Upgrades.Restore(player.CarrySteps.Length, player.SpeedSteps.Length);
-            gm.Upgrades.RestoreTrucks(new[] { player.OutboundTruckMax[player.OutboundTruckMax.Length - 1], 18 }, new[] { player.TruckSteps.Length, player.TruckSteps.Length }); // 상 · 하차 트럭 최대 (DebugMenu.FinalForm과 같은 수)
-            tutorial.SkipGuides();
-            StartSequence.ReleaseTutorial(); // 트럭 · 파트 시계 시작 (튜토리얼 끝과 같음)
+            level.ReachLevel(level.MaxLevel); // LevelUpNow는 장도 넓힌다 — 씬 배치(3 × 3)를 지키려고 레벨만
+            var player = database.Player;
+            upgrades.Restore(player.CarrySteps.Length, player.SpeedSteps.Length);
+            upgrades.RestoreTrucks(new[] { player.OutboundTruckMax[player.OutboundTruckMax.Length - 1], 18 }, new[] { player.TruckSteps.Length, player.TruckSteps.Length }); // 상 · 하차 트럭 최대 (DebugMenu.FinalForm과 같은 수)
+            tutorial.SkipAll();
+            StartSequence.ReleaseTutorial(parts); // 트럭 · 파트 시계 시작 (튜토리얼 끝과 같음)
 
             // 시작 칸 = 레이아웃 1장 전부 (씬에 미리 놓인 3 × 3 + 2층 북쪽 줄 · 1층 남쪽 줄 — 2층 6칸 · 1층 9칸)
-            var grid = SiteGrid.Instance;
-            foreach (var placement in gm.Database.Site.Modules)
+            foreach (var placement in database.Site.Modules)
             {
                 if (placement.stage == 1 && !grid.IsUnlocked(placement.id)) grid.Unlock(placement.id);
             }
 
-            var unload = UI.ObjectPlacer.DebugPlaceAt("Unload", unloadAt, 0f); // 하차 = 왼쪽 벽(0), 상차 = 오른쪽 벽(180) — DebugMenu.FinalForm과 같음
+            var unload = placer.DebugPlaceAt("Unload", unloadAt, 0f); // 하차 = 왼쪽 벽(0), 상차 = 오른쪽 벽(180) — DebugMenu.FinalForm과 같음
             if (unload != null && map != null) unload.transform.position += Vector3.up * map.UpperHeight;
-            var load = UI.ObjectPlacer.DebugPlaceAt(loadId, loadAt, 180f);
-            var shelves = UI.ObjectPlacer.DebugFill(new[] { "ShelfBrown", "ShelfBlue" }, new[] { 2, 2 }, Module("Module_Empty_R3C3"));
+            var load = placer.DebugPlaceAt(loadId, loadAt, 180f);
+            var shelves = Module("Module_Empty_R3C3") is { } room ? placer.DebugFill(new[] { "ShelfBrown", "ShelfBlue" }, new[] { 2, 2 }, areas.Of(room)) : 0;
             grid.NotifyMoved(); // 벽 · 알바 길찾기 다시
 
-            var staff = StaffService.Instance;
             if (staff != null)
             {
-                Hire(staff, StaffRole.Unload, unloadStaff);
-                Hire(staff, StaffRole.Scan, scanStaff);
-                Hire(staff, StaffRole.Sort, sortStaff);
-                Hire(staff, StaffRole.Pick, pickStaff);
+                Hire(StaffRole.Unload, unloadStaff);
+                Hire(StaffRole.Scan, scanStaff);
+                Hire(StaffRole.Sort, sortStaff);
+                Hire(StaffRole.Pick, pickStaff);
             }
             MovePlayer(playerStart);
-            Debug.Log($"[CapsuleFinalForm] Lv.{gm.Level.Level.CurrentValue} · 하차장 {(unload != null ? unload.transform.position.ToString() : "못 놓음")} · 상차장 {(load != null ? load.transform.position.ToString() : "못 놓음")} · 선반 {shelves} · 알바 {(staff != null ? staff.Workers.Count : 0)}");
+            Debug.Log($"[CapsuleFinalForm] Lv.{level.Level.CurrentValue} · 하차장 {(unload != null ? unload.transform.position.ToString() : "못 놓음")} · 상차장 {(load != null ? load.transform.position.ToString() : "못 놓음")} · 선반 {shelves} · 알바 {(staff != null ? staff.Workers.Count : 0)}");
         }
 
-        static SiteModule Module(string name)
+        SiteModule Module(string name)
         {
-            foreach (var entry in SiteGrid.Instance.Entries)
+            foreach (var entry in grid.Entries)
             {
                 if (entry.instance != null && entry.instance.name == name) return entry.instance;
             }
             return null;
         }
 
-        static void Hire(StaffService staff, StaffRole role, int count)
+        void Hire(StaffRole role, int count)
         {
             for (var i = 0; i < count; i++) staff.Spawn(role);
         }
 
-        static void MovePlayer(Vector3 point)
+        void MovePlayer(Vector3 point)
         {
-            var mover = FindFirstObjectByType<Characters.PlayerMover>();
             if (mover == null) return;
             var controller = mover.GetComponent<CharacterController>();
             if (controller != null) controller.enabled = false;

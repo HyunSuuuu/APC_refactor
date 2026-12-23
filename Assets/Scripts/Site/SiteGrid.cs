@@ -364,7 +364,7 @@ namespace APC.Site
         public RectInt? Crop { get; private set; }
 
         /// <summary>디버그: cells 밖의 칸을 닫고 그 구역을 끈다. 부른 뒤 `NotifyMoved`.</summary>
-        internal void DebugCrop(RectInt cells)
+        public void DebugCrop(RectInt cells)
         {
             Crop = cells;
             openCells.RemoveWhere(cell => !cells.Contains(cell));

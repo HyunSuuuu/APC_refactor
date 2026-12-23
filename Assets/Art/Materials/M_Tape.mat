@@ -23,7 +23,7 @@ Material:
   m_Name: M_Tape
   m_Shader: {fileID: 4800000, guid: c6bb492e817c1e5439118ac06d8e55cb, type: 3}
   m_Parent: {fileID: 2100000, guid: 2632c007816d5264e9f4d6490fe4cb48, type: 2}
-  m_ModifiedSerializedProperties: 0
+  m_ModifiedSerializedProperties: 4
   m_ValidKeywords: []
   m_InvalidKeywords:
   - _LAMBERT

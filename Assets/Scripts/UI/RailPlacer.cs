@@ -16,9 +16,15 @@ namespace APC.UI
     /// <summary>
     /// 레일 그리기 화면 (Full_설계 3.1): 바닥을 끌면 가로 · 세로로 레일이 따라오고 6m 넘게 옆으로 꺾으면 모서리가 생긴다. 처음 자리로 돌아오면 이어져 [저장]이 켜진다.
     /// 손을 떼도 남고, 끝을 다시 잡으면 이어 그린다. 다른 곳을 끌면 화면 이동. 저장 전에는 지금 레일이 그대로. 입력은 `BeltPlacer`와 같은 방식.
+    /// R14: 게임 층은 포트 `Rail.IRailDrawing`으로 연다 (원본 정적 Instance). 깔 수 있는지는 `RailTrack.Block` · `Obstacles` (원본 ObjectPlacer 정적 함수).
     /// </summary>
-    public sealed class RailPlacer : MonoBehaviour
+    public sealed class RailPlacer : MonoBehaviour, IRailDrawing
     {
+        [VContainer.Inject] RailTrack track;
+        [VContainer.Inject] CameraRig rig;
+        [VContainer.Inject] GameManager gameManager;
+        [VContainer.Inject] SiteGrid grid;
+
         [SerializeField, Tooltip("저장 · 나가기 · 안내 묶음 (꺼진 채)")] GameObject ui;
         [SerializeField] Button saveButton;
         [SerializeField] Button cancelButton;
@@ -36,7 +42,6 @@ namespace APC.UI
         const float DragThreshold = 12f;            // px
         const string StartHint = "바닥을 끌어 레일을 그리세요 · 처음 자리로 돌아오면 이어져요";
 
-        public static RailPlacer Instance { get; private set; }
         public bool IsActive { get; private set; }
 
         readonly List<Vector2Int> corners = new(); // 확정한 모서리 (0 = 처음 자리)
@@ -46,36 +51,26 @@ namespace APC.UI
         readonly List<Color> colors = new();
         readonly List<int> tris = new();
         Vector2Int tip;
-        CameraRig rig;
         GameObject root;
         Material material;
         Mesh areaMesh, drawMesh;
         Vector2 pressAt;
         bool overUi, dragging, drawing, multiTouch;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
-
         void Awake()
         {
-            Instance = this;
             saveButton.onClick.AddListener(Save);
             cancelButton.onClick.AddListener(Finish);
             undoButton.onClick.AddListener(Undo);
             ui.SetActive(false);
         }
 
-        void OnDestroy()
-        {
-            if (Instance == this) Instance = null;
-        }
-
         /// <summary>그리기 화면을 연다 (기차역 랜드마크의 [레일 그리기]).</summary>
         public void Begin()
         {
-            if (IsActive || RailTrack.Instance == null || Camera.main == null || !Camera.main.TryGetComponent(out rig)) return;
+            if (IsActive || track == null || rig == null) return;
             IsActive = true;
-            GameManager.Instance.OpenPopup(); // 게임 멈춤 + 이동 · 상호작용 막음
+            gameManager.OpenPopup(); // 게임 멈춤 + 이동 · 상호작용 막음
             hiddenWasActive.Clear();
             foreach (var go in hideWhileActive)
             {
@@ -83,7 +78,7 @@ namespace APC.UI
                 go.SetActive(false);
             }
             root = new GameObject("RailPlacer");
-            material = new Material(GameManager.Instance.Database.Logistics.BeltOverlayMaterial);
+            material = new Material(gameManager.Database.Logistics.BeltOverlayMaterial);
             areaMesh = NewMesh("Area");
             drawMesh = NewMesh("Draw");
             ui.SetActive(true);
@@ -106,13 +101,13 @@ namespace APC.UI
             Destroy(drawMesh);
             for (var i = 0; i < hideWhileActive.Length; i++) hideWhileActive[i].SetActive(hiddenWasActive[i]);
             rig.EndTopDown();
-            GameManager.Instance.ClosePopup();
+            gameManager.ClosePopup();
         }
 
         void Save()
         {
             if (closed.Count == 0) return;
-            if (RailTrack.Instance.Set(closed, out var why)) Finish();
+            if (track.Set(closed, out var why)) Finish();
             else Refresh(why);
         }
 
@@ -231,7 +226,7 @@ namespace APC.UI
             if (corners.Count >= 3 && Vector2Int.Distance(cursor, corners[0]) <= CloseReach)
             {
                 Close(alongX);
-                if (!RailLoop.TryBuild(closed, out var loop, out why) || (why = ObjectPlacer.RailBlock(loop)) != null) closed.Clear();
+                if (!RailLoop.TryBuild(closed, out var loop, out why) || (why = track.Block(loop)) != null) closed.Clear();
             }
             Refresh(why ?? (closed.Count > 0 ? "이어졌어요 — [저장]을 누르면 깔려요" : StartHint));
         }
@@ -286,8 +281,7 @@ namespace APC.UI
         Bounds BuildArea()
         {
             Clear();
-            var grid = SiteGrid.Instance;
-            var size = GameManager.Instance.Database.Site.CellSize;
+            var size = gameManager.Database.Site.CellSize;
             var area = default(Bounds);
             var first = true;
             foreach (var cell in grid.OpenedCells)
@@ -299,7 +293,7 @@ namespace APC.UI
                 else area.Encapsulate(b);
                 first = false;
             }
-            foreach (var rect in ObjectPlacer.RailObstacles()) AddRect(rect, 0.06f, blockedColor);
+            foreach (var rect in track.Obstacles()) AddRect(rect, 0.06f, blockedColor);
             Fill(areaMesh);
             return area;
         }

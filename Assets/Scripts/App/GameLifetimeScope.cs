@@ -7,20 +7,29 @@ namespace APC.App
 {
     /// <summary>
     /// Game 씬 컨테이너 (R2-1). 부모 = `ProjectLifetimeScope`(루트). 상태 서비스(R2-2) 등록, 씬 서비스는 R2-3에서 하나씩 여기로 옮긴다.
+    /// R14: 프로토타입 씬(전체 맵 · 발표 시안 · 캡슐)은 이것을 물려받은 씬별 스코프(`FullMapLifetimeScope` 등)가 `ConfigurePrototypes`에서 자기 기능만 등록한다.
+    /// Game 씬은 프로토타입 기능을 모르고 빈 자리(null)만 둔다 — 게임 코드의 `[Inject] FullMap fullMap` 등이 null이면 옛 규칙.
     /// </summary>
-    public sealed class GameLifetimeScope : LifetimeScope
+    public class GameLifetimeScope : LifetimeScope
     {
+        /// <summary>세이브 · 부재중 정산이 있는 씬인가 (프로토타입은 없음 — 원본 전체 맵).</summary>
+        protected virtual bool Saves => true;
+
+        /// <summary>프로토타입 기능 등록. Game = 모두 빈 자리.</summary>
+        protected virtual void ConfigurePrototypes(IContainerBuilder builder) => Prototypes.RegisterNone(builder);
+
         protected override void Configure(IContainerBuilder builder)
         {
+            ConfigurePrototypes(builder);
             // 상태 서비스 (R2-2): 컨테이너가 만들고 씬이 닫힐 때 Dispose한다. 설정은 루트의 GameDatabase에서
             builder.Register(r => new Wallet(r.Resolve<GameDatabase>().Economy.StartingCash), Lifetime.Scoped);
             builder.Register(r => new LevelProgress(r.Resolve<GameDatabase>().Site, r.Resolve<APC.Rules.IMetrics>(), () =>
             {
                 var parts = r.Resolve<Economy.PartService>(); // 씬 서비스라 부를 때 꺼냄 (없는 씬 = null)
                 return parts != null ? parts.Day : 0;
-            }), Lifetime.Scoped);
+            }, r.Resolve<Site.FullMap>() != null ? FullMapConfig.Level : 0), Lifetime.Scoped); // 전체 맵은 땅 단계와 따로 최대 레벨
+            builder.Register(r => r.Resolve<GameDatabase>().Objects is { } catalog ? new Site.ObjectInventory(catalog, r.Resolve<Wallet>(), r.Resolve<LevelProgress>(), r.Resolve<Registry<Site.PlacedObject>>(), DockCap(r)) : null, Lifetime.Scoped);
             builder.Register(r => new PlayerUpgrades(r.Resolve<GameDatabase>().Player, r.Resolve<GameDatabase>().Logistics, r.Resolve<Wallet>(), r.Resolve<LevelProgress>(), r.Resolve<Registry<Logistics.InboundBay>>(), r.Resolve<Registry<Logistics.OutboundBay>>()), Lifetime.Scoped);
-            builder.Register(r => r.Resolve<GameDatabase>().Objects is { } catalog ? new Site.ObjectInventory(catalog, r.Resolve<Wallet>(), r.Resolve<LevelProgress>(), r.Resolve<Registry<Site.PlacedObject>>()) : null, Lifetime.Scoped);
             builder.Register(typeof(Registry<>), Lifetime.Scoped); // 켜진 기능 목록 (R3-1) — 형마다 하나, 씬과 함께 사라짐
             builder.Register<Staff.ForkliftYards>(Lifetime.Scoped);
             builder.Register(r => new Staff.RestTrashCarry(r), Lifetime.Scoped); // 휴게 쓰레기 줍기 · 풀 (옛 RestTrash 정적)
@@ -44,7 +53,6 @@ namespace APC.App
             // 씬 서비스 (R2-3): 이 씬에 놓인 것을 등록(꺼진 오브젝트 포함). 없는 씬(TycoonTest 등)은 null — 옛 `Instance == null`과 같게
             Scene<Site.SiteGrid>(builder);
             Scene<Site.SiteExpansion>(builder);
-            Scene<Site.FullMap>(builder); // 전체 맵 프로토타입 씬에만 (R14, 원본 2026-12-2x)
             Scene<Logistics.InboundQueue>(builder);
             Scene<Logistics.CargoPool>(builder);
             Scene<Logistics.Warehouse>(builder);
@@ -56,6 +64,7 @@ namespace APC.App
             Scene<UI.TutorialGuide>(builder);
             Scene<UI.BeltPlacer>(builder);
             Scene<UI.ObjectPlacer>(builder);
+            builder.Register<Site.IObjectPlacing>(r => r.Resolve<UI.ObjectPlacer>(), Lifetime.Scoped); // 게임 층 → 배치 화면 (R14: 기차역 랜드마크가 역을 놓음)
             Scene<Visuals.CashFlyEffect>(builder);
             Scene<UI.ContractPopup>(builder);
             builder.Register<Contracts.IDeskScreen>(r => r.Resolve<UI.ContractPopup>(), Lifetime.Scoped); // 컴퓨터 → 책상 화면 (R5-2)
@@ -67,7 +76,7 @@ namespace APC.App
             Scene<Site.SiteWalls>(builder);
             Scene<Visuals.DayLighting>(builder); // 씬에 따로 두면 그쪽 값 — 없으면 PartService가 붙인다
             // 오프라인 수익 (R2-5): 세이브 있는 게임 씬에만 만들어 등록, 아니면 null
-            if (Offline.OfflineRewardService.Enabled && Has<GameManager>() && Has<GameSave>() && !Has<Site.FullMap>()) // 전체 맵 프로토타입은 세이브 · 부재중 정산 없음 (원본)
+            if (Offline.OfflineRewardService.Enabled && Has<GameManager>() && Has<GameSave>() && Saves) // 프로토타입은 세이브 · 부재중 정산 없음 (원본 전체 맵)
             {
                 var offline = Offline.OfflineRewardService.CreateFor(gameObject.scene);
                 builder.Register(_ => offline, Lifetime.Scoped);
@@ -85,7 +94,15 @@ namespace APC.App
         }
 
         /// <summary>이 씬에서 T를 찾아 등록, 없으면 null로 등록 (VContainer에는 선택 주입이 없어서).</summary>
-        void Scene<T>(IContainerBuilder builder) where T : UnityEngine.Component
+        /// <summary>전체 맵: 상하차 최대 수 = 땅 단계 표 (부지 확장이 없는 씬은 레벨 표). 다른 씬은 null.</summary>
+        static System.Func<WallMount, int?> DockCap(IObjectResolver r)
+        {
+            var fullMap = r.Resolve<Site.FullMap>();
+            if (fullMap == null) return null;
+            return mount => r.Resolve<Site.SiteExpansion>() is { } expansion ? fullMap.Config.DockCap(mount, expansion.Stage.CurrentValue) : null;
+        }
+
+        protected void Scene<T>(IContainerBuilder builder) where T : UnityEngine.Component
         {
             foreach (var found in FindObjectsByType<T>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None))
             {
@@ -96,7 +113,7 @@ namespace APC.App
             builder.Register<T>(_ => null, Lifetime.Scoped);
         }
 
-        bool Has<T>() where T : UnityEngine.Component
+        protected bool Has<T>() where T : UnityEngine.Component
         {
             foreach (var found in FindObjectsByType<T>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None))
                 if (found.gameObject.scene == gameObject.scene) return true;

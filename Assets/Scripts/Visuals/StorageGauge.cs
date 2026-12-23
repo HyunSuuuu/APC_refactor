@@ -2,10 +2,11 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-namespace APC.UI
+namespace APC.Visuals
 {
     /// <summary>
     /// 전체 맵의 월드 표시 (2026-12-22 사용자: 맵 안 글자는 전부 아이콘으로): 작은 아이콘 + 게이지 바. 옛 글자(`CountLabel` 등) 자리에 붙고 그 글자는 끈다.
+    /// R14: 게임 층(창고 · 상차 · 레일 자리)이 쓰므로 UI 어셈블리에서 Visuals로 옮겼다. 줌아웃 여부는 부르는 쪽이 넘긴다 (옛 CameraRig.Instance).
     /// 비면 안 보이고, 거의 찼으면(`warn`) 빨강 + 느낌표로 커진다. 줌아웃하면 경고만 남는다. 그림은 코드로 그린 한 장이라 모두 같은 재질을 쓴다.
     /// </summary>
     public sealed class StorageGauge : MonoBehaviour
@@ -65,10 +66,9 @@ namespace APC.UI
             return part;
         }
 
-        /// <summary>찬 비율로 보인다. alert = 막힌 색을 아이콘에 (분류기 입구, 없으면 null).</summary>
-        public void Show(float ratio, bool warn, Color? alert = null)
+        /// <summary>찬 비율로 보인다. far = 줌아웃 중 (경고만 크게). alert = 막힌 색을 아이콘에 (분류기 입구, 없으면 null).</summary>
+        public void Show(float ratio, bool warn, bool far, Color? alert = null)
         {
-            var far = Cameras.CameraRig.Instance != null && Cameras.CameraRig.Instance.ZoomedOut.CurrentValue;
             gameObject.SetActive(warn || ratio > 0f && !far);
             if (!gameObject.activeSelf) return;
             var width = Mathf.Max(BarHeight, BarWidth * Mathf.Clamp01(ratio)); // 둥근 끝이 찌그러지지 않게
