@@ -47,12 +47,12 @@ namespace APC.Site
 
             levelProgress.Level.Subscribe(_ => Refresh()).AddTo(this); // 구독하자마자 한 번 불린다
             grid.OnUnlocked.Subscribe(_ => Refresh()).AddTo(this);                  // 발판 구매 · 디버그 해금
-            grid.OnMoved.Subscribe(_ => Refresh()).AddTo(this);                     // 모듈 재배치 → 발판 자리 (GDD 4.4)
+            grid.OnMoved.Subscribe(_ => Refresh()).AddTo(this);                     // 모듈 재배치 → 발판 자리 (GDD 4.3)
         }
 
         public void Refresh()
         {
-            if (!StartSequence.OfficeBuilt) return; // 시작 순서 동안엔 그 순서의 발판만 (GDD 9.6)
+            if (!StartSequence.OfficeBuilt) return; // 시작 순서 동안엔 그 순서의 발판만 (옛 GDD 9.6)
             if (layout.Stages.Count > 0) return; // 장 확장(M28-2): 구역은 컴퓨터에서 사서 HUD로 놓는다 — 레벨 발판 없음
             var level = levelProgress.Level.CurrentValue;
             var open = new List<SiteLayout.ModulePlacement>();
@@ -65,7 +65,7 @@ namespace APC.Site
                 if (placement.unlockLevel > level) nextLevel = Mathf.Min(nextLevel, placement.unlockLevel);
             }
 
-            // 울타리 = 잠긴 칸이 있는 배치 중 레벨이 된 것 + 다음 해금 레벨 것 모두, 발판 = 레벨이 된 것 모두 (GDD 9.3, 같은 레벨 여러 개)
+            // 울타리 = 잠긴 칸이 있는 배치 중 레벨이 된 것 + 다음 해금 레벨 것 모두, 발판 = 레벨이 된 것 모두 (GDD 9.1, 같은 레벨 여러 개)
             var fenceIds = new HashSet<string>();
             var padTargets = new Dictionary<string, SiteLayout.ModulePlacement>();
             foreach (var placement in open)
@@ -78,7 +78,7 @@ namespace APC.Site
             RefreshPads(padTargets);
         }
 
-        /// <summary>묶음의 칸이 모두 이미 열려 있는가 (= 빈 공간 칸에 놓이는 해금 모듈, GDD 4.2).</summary>
+        /// <summary>묶음의 칸이 모두 이미 열려 있는가 (= 빈 공간 칸에 놓이는 해금 모듈, GDD 4.1).</summary>
         bool AllCellsOpen(SiteLayout.ModulePlacement root)
         {
             foreach (var id in layout.GetUnlockGroup(root.id))
@@ -126,7 +126,7 @@ namespace APC.Site
 
         /// <summary>
         /// 레벨이 된 해금 배치마다 발판을 놓는다. 대상에서 빠진 배치(해금됨)의 발판은 지운다.
-        /// 빈 공간 칸에 놓이는 모듈이면 그 칸 중앙, 잠긴 칸이면 울타리 옆 열린 칸 가장자리 (GDD 4.2).
+        /// 빈 공간 칸에 놓이는 모듈이면 그 칸 중앙, 잠긴 칸이면 울타리 옆 열린 칸 가장자리 (GDD 4.1).
         /// </summary>
         void RefreshPads(Dictionary<string, SiteLayout.ModulePlacement> targets)
         {
@@ -144,7 +144,7 @@ namespace APC.Site
                 var onEmptyCell = AllCellsOpen(placement);
                 if (pads.TryGetValue(placement.id, out var pad) && pad != null)
                 {
-                    // 빈 공간 칸 발판: 재배치로 그 칸이 찼으면 가장 가까운 빈 공간으로 옮긴다 (채운 돈 유지, GDD 4.4). 빈 공간이 없으면 숨김
+                    // 빈 공간 칸 발판: 재배치로 그 칸이 찼으면 가장 가까운 빈 공간으로 옮긴다 (채운 돈 유지, GDD 4.3). 빈 공간이 없으면 숨김
                     if (!onEmptyCell || !pad.enabled) continue;
                     var found = grid.TryFindEmptyCell(grid.WorldToCell(pad.transform.position), out var padCell);
                     pad.gameObject.SetActive(found);
@@ -155,7 +155,7 @@ namespace APC.Site
                 Vector3 position;
                 if (onEmptyCell)
                 {
-                    // 처음 놓일 칸이 빈 공간이면 그 칸 중앙, 재배치로 차 있으면 가장 가까운 빈 공간 (GDD 4.2). SiteGrid.Attach도 같은 칸을 고른다
+                    // 처음 놓일 칸이 빈 공간이면 그 칸 중앙, 재배치로 차 있으면 가장 가까운 빈 공간 (GDD 4.1). SiteGrid.Attach도 같은 칸을 고른다
                     // shortcut: 빈 공간 칸 발판 두 개가 같은 빈 칸을 고르면 겹친다 — 재배치로 빈 칸이 모자랄 때만, 생기면 다른 발판 칸을 빼고 찾기
                     if (!grid.TryFindEmptyCell(SiteLayout.GetCells(placement)[0], out var cell)) continue;
                     position = grid.CellCenter(cell);

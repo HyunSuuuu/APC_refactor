@@ -70,7 +70,7 @@ namespace APC.UI
 
         // ── 밀어내기 (M20-4) — 길 막힘 검사는 삭제 (2026-12-14 사용자: 길을 막아도 설치) ──
 
-        /// <summary>저장한 벨트 자리에 선 플레이어 · 알바를 가장 가까운 빈 바닥으로 옮긴다 (들고 있던 상자는 그대로, GDD 7.10 M20-4).</summary>
+        /// <summary>저장한 벨트 자리에 선 플레이어 · 알바를 가장 가까운 빈 바닥으로 옮긴다 (들고 있던 상자는 그대로, GDD 7.7 M20-4).</summary>
         void PushPeopleOff(IReadOnlyList<Vector3> beltPath)
         {
             var r = Config.BeltWalkerRadius;

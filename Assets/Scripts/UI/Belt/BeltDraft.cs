@@ -411,7 +411,7 @@ namespace APC.UI
         }
 
         /// <summary>
-        /// End 존에 축 맞춰 잇기 (GDD 7.10): 마지막 점 P에서 존 중심 가로 축(옆 변으로 들어감) 또는 세로 축(위 · 아래 변)으로 꺾는다.
+        /// End 존에 축 맞춰 잇기 (GDD 7.7): 마지막 점 P에서 존 중심 가로 축(옆 변으로 들어감) 또는 세로 축(위 · 아래 변)으로 꺾는다.
         /// P에 가까운 변을 먼저, 막혔으면 다른 쪽. 꺾임 점 = (P.x, 중심.z) 또는 (중심.x, P.z) — P가 이미 축 위면 꺾임 없이 일직선.
         /// 아직 꺾임 점이 없고 꺾임 점이 Start 존 안에 생기면, 두 존 변 사이 가운데에서 꺾는다 (Start 축으로 나가 End 축으로 들어감, Z 모양).
         /// </summary>
@@ -523,7 +523,7 @@ namespace APC.UI
         }
 
         /// <summary>
-        /// 자기 벨트 겹침 (GDD 7.10): a → b(a = drawn의 끝)가 이미 그린 구간과 벨트 폭 안으로 가까워지는가.
+        /// 자기 벨트 겹침 (GDD 7.7): a → b(a = drawn의 끝)가 이미 그린 구간과 벨트 폭 안으로 가까워지는가.
         /// a 둘레(꺾이는 자리)는 뺀다 — 같은 자리를 오가는 지그재그 · 되돌아가기 · 자기 경로 가로지르기를 막는다.
         /// </summary>
         public bool OverlapsSelf(Vector3 a, Vector3 b, List<Vector3> drawn)
@@ -566,7 +566,7 @@ namespace APC.UI
             return true;
         }
 
-        /// <summary>그 점에 벨트 폭 사각형 하나를 놓을 수 있는가 (SegmentFree의 표본 하나). 붙는 칸만 교차 금지 예외 (GDD 7.10a).</summary>
+        /// <summary>그 점에 벨트 폭 사각형 하나를 놓을 수 있는가 (SegmentFree의 표본 하나). 붙는 칸만 교차 금지 예외 (GDD 7.7).</summary>
         bool PointFree(Vector3 point, InteractionZone allowedEnd)
             => NearTap(startTap, point) || NearTap(endTap, point) || map.PointFree(point, startZone, allowedEnd);
     }

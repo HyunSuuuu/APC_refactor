@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace APC.Data
 {
-    /// <summary>운반 연출 수치 (GDD 5.3, 체크리스트 M2-5/M2-6). 플레이어와 알바가 함께 쓴다. 손맛 테스트에서 조정한다.</summary>
+    /// <summary>운반 연출 수치 (GDD 5.4, 체크리스트 M2-5/M2-6). 플레이어와 알바가 함께 쓴다. 손맛 테스트에서 조정한다.</summary>
     [CreateAssetMenu(menuName = "APC/Data/Carry Config", fileName = "CarryConfig")]
     public sealed class CarryConfig : ScriptableObject
     {

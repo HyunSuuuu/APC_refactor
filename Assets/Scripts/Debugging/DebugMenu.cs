@@ -11,7 +11,7 @@ using VContainer;
 namespace APC.Debugging
 {
     /// <summary>
-    /// 테스트용 메뉴 (GDD 14.5). 에디터 · Development 빌드, 그리고 `releaseBuild`가 켜져 있으면 일반 빌드에서도 동작한다 (2026-11-20).
+    /// 테스트용 메뉴 (GDD 15.3). 에디터 · Development 빌드, 그리고 `releaseBuild`가 켜져 있으면 일반 빌드에서도 동작한다 (2026-11-20).
     /// 왼쪽 아래 작은 톱니 버튼을 누르면 버튼 두 개가 펼쳐진다 (2026-12-14). 둘로 나눠 연다 (2026-11-29): [CHEAT] = 게임 진행을 바꾸는 것(돈 · 레벨 · 무료 알바 · 해금 · 파트 종료 · 오프라인 지급),
     /// [DEBUG](F1) = 진행은 그대로인 확인 · 측정 도구(배속 · 일시정지 · 튜토리얼 · 시작 건너뛰기 · 제자리 복귀 · 성능 토글 · 알바 목록). 한 번에 하나만 열린다.
     /// 마일스톤마다 항목을 추가한다.
@@ -218,12 +218,12 @@ namespace APC.Debugging
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Level Up", buttonStyle)) level.LevelUpNow(siteExpansion);
             if (GUILayout.Button("Earned +100", buttonStyle)) level.AddXp(100); // 누적 번 돈만 (지갑은 그대로)
-            if (GUILayout.Button("Lv.5", buttonStyle)) // 목표 레벨 · 모든 보관 구역 건설 타일 (GDD 10.3)
+            if (GUILayout.Button("Lv.5", buttonStyle)) // 목표 레벨 · 모든 보관 구역 건설 타일 (GDD 9.2)
             {
                 while (!level.IsMax) level.LevelUpNow(siteExpansion);
             }
             GUILayout.EndHorizontal();
-            if (GUILayout.Button(APC.Logistics.InboundQueue.ForceGoldenNext ? "[Golden next]" : "Golden truck", buttonStyle)) APC.Logistics.InboundQueue.ForceGoldenNext = true; // 다음 도착 = 황금 트럭 (GDD 6.4)
+            if (GUILayout.Button(APC.Logistics.InboundQueue.ForceGoldenNext ? "[Golden next]" : "Golden truck", buttonStyle)) APC.Logistics.InboundQueue.ForceGoldenNext = true; // 다음 도착 = 황금 트럭 (GDD 7.9)
 
             DrawOverflowCheats();
             DrawPart();
@@ -267,7 +267,7 @@ namespace APC.Debugging
                 if (GUILayout.Button(selected ? $"[x{speed:0}]" : $"x{speed:0}", buttonStyle)) gm.SetGameSpeed(speed);
             }
             GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal(); // 목표 프레임 — 다음 실행에도 유지 (M41-1, GDD 14.5)
+            GUILayout.BeginHorizontal(); // 목표 프레임 — 다음 실행에도 유지 (M41-1, GDD 15.3)
             foreach (var fps in FrameLimit.Options)
                 if (GUILayout.Button(Application.targetFrameRate == fps ? $"[{fps}fps]" : $"{fps}fps", buttonStyle)) FrameLimit.Set(fps);
             GUILayout.EndHorizontal();
@@ -287,7 +287,7 @@ namespace APC.Debugging
                     save.DeleteAndRestart();
                 }
             }
-            var tutorial = tutorialGuide; // 튜토리얼 (GDD 13)
+            var tutorial = tutorialGuide; // 튜토리얼 (GDD 12)
             if (tutorial != null && tutorial.Running)
             {
                 GUILayout.BeginHorizontal();
@@ -316,7 +316,7 @@ namespace APC.Debugging
 
         static readonly int[] OfflineMinutes = { 10, 60, 360 };
 
-        /// <summary>오프라인 수익 (GDD 9.7, 디버그): 다음 종료에 쓸 모드 · 1 · 2번 비교(로그만) · 서버 시간 · 종료 저장.</summary>
+        /// <summary>오프라인 수익 (GDD 8.5, 디버그): 다음 종료에 쓸 모드 · 1 · 2번 비교(로그만) · 서버 시간 · 종료 저장.</summary>
         void DrawOffline()
         {
             var offline = DebugServices.Get<APC.Offline.OfflineRewardService>();
@@ -440,7 +440,7 @@ namespace APC.Debugging
             var grid = siteGrid;
             if (grid == null) return;
             Header("Site");
-            var start = DebugServices.Get<StartSequence>(); // 시작 순서 (GDD 9.6)
+            var start = DebugServices.Get<StartSequence>(); // 시작 순서 (옛 GDD 9.6)
             if (start != null && start.Running && GUILayout.Button("Skip start", buttonStyle)) start.Skip();
             // 임시: 고저차 모듈 사이 벽에 비비면 칸 밖으로 빠지는 문제(2026-11-19) — 가장 가까운 열린 칸 가운데로
             if (GUILayout.Button("Return to site", buttonStyle)) ReturnToSite(grid);

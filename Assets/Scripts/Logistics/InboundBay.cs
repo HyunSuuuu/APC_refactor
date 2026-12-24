@@ -118,7 +118,7 @@ namespace APC.Logistics
                 lastTaken = Time.time;
                 DockedTruck = truck;
 
-                // 황금 트럭이면 TruckPickupZone이 금을 존 바닥에 쏟는다 (GDD 6.4)
+                // 황금 트럭이면 TruckPickupZone이 금을 존 바닥에 쏟는다 (GDD 7.9)
                 yield return new WaitUntil(() => !truck.HasCargo || IdleTooLong(truck, config.InboundIdleSeconds));
                 if (truck.Golden) yield return new WaitForSeconds(database.GoldenTruck.LeaveDelay);
                 DockedTruck = null;

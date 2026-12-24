@@ -8,7 +8,7 @@ using VContainer;
 
 namespace APC.Logistics
 {
-    /// <summary>최대 적재 시 머리 위에 MAX 표시 + 바운스 (GDD 5.3, 체크리스트 M2-6).</summary>
+    /// <summary>최대 적재 시 머리 위에 MAX 표시 + 바운스 (GDD 5.4, 체크리스트 M2-6).</summary>
     public sealed class CarryMaxIndicator : MonoBehaviour
     {
         [Inject] APC.Data.GameDatabase database; // R2-5

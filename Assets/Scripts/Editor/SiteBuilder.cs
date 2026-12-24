@@ -66,7 +66,7 @@ namespace APC.EditorTools
             services.gameObject.AddComponent<Warehouse>();
             services.gameObject.AddComponent<ContractService>();
             services.gameObject.AddComponent<OrderService>();
-            services.gameObject.AddComponent<APC.Economy.PartService>(); // 파트 타이머 · 정산 (GDD 9.5)
+            services.gameObject.AddComponent<APC.Economy.PartService>(); // 파트 타이머 · 정산 (GDD 8.3)
             SetRef(services.gameObject.AddComponent<APC.Staff.StaffService>(), "workerPrefab", StandardModules.StaffWorkerPrefab()); // 알바 (M6)
 
             var grid = BakeGrid(site, layout);
@@ -76,7 +76,7 @@ namespace APC.EditorTools
             BuildLevelHud();
             BuildCashHud();
             BuildLevelUpBanner();
-            var oldQueue = GameObject.Find("HUD Canvas").transform.Find("OrderQueue"); // 주문서 큐 삭제 (GDD 12.2, 2026-11-16) — 옛 씬에 남은 것 (꺼져 있어도 찾음)
+            var oldQueue = GameObject.Find("HUD Canvas").transform.Find("OrderQueue"); // 주문서 큐 삭제 (GDD 11.2, 2026-11-16) — 옛 씬에 남은 것 (꺼져 있어도 찾음)
             if (oldQueue != null) DestroyIfExists(oldQueue.gameObject);
             BuildGuideArrow();
             BuildContractPopup();
@@ -454,7 +454,7 @@ namespace APC.EditorTools
             var old = canvas.Find("CashHud");
             if (old != null) DestroyIfExists(old.gameObject);
 
-            // 레벨 패널(330) 오른쪽 — GDD 12.1: **지갑 한 칸** + 패널 바로 오른쪽에 작은 저금통 아이콘 · `+N` (이번 파트 주운 돈, 달러가 날아가는 곳, 2026-11-16)
+            // 레벨 패널(330) 오른쪽 — GDD 11.1: **지갑 한 칸** + 패널 바로 오른쪽에 작은 저금통 아이콘 · `+N` (이번 파트 주운 돈, 달러가 날아가는 곳, 2026-11-16)
             var sprite = BuiltinSprite("UI/Skin/UISprite.psd");
             var panel = UIImage("CashHud", canvas, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(370f, -20f), new Vector2(300f, 76f),
                 new Color(0f, 0f, 0f, 0.45f), sprite);
@@ -543,7 +543,7 @@ namespace APC.EditorTools
             var p = panel.rectTransform;
             var title = UIText("Title", p, new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(700f, 90f), "1파트 정산", 56f, TitleFont, dark);
 
-            // 번 돈 · 알바 월급 · 합계 (GDD 9.5, 할당량 보너스 삭제 2026-11-15). 반품은 재포장 후 일반 화물로 출고되므로 따로 수입 줄이 없다 (GDD 7.7)
+            // 번 돈 · 알바 월급 · 합계 (GDD 8.3, 할당량 보너스 삭제 2026-11-15). 반품은 재포장 후 일반 화물로 출고되므로 따로 수입 줄이 없다 (옛 GDD 7.7)
             string[] names = { "번 돈", "알바 월급" };
             var values = new TMPro.TMP_Text[3];
             for (var i = 0; i < 3; i++)
@@ -557,7 +557,7 @@ namespace APC.EditorTools
                 values[i] = value;
             }
             UIImage("Line", p, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -294f), new Vector2(620f, 4f), new Color(0.25f, 0.22f, 0.2f, 0.3f), null);
-            // 미지급 · 퇴사 알바 명단 + 경고 (GDD 11.7)
+            // 미지급 · 퇴사 알바 명단 + 경고 (GDD 10.6)
             var staff = UIText("Staff", p, new Vector2(0.5f, 1f), new Vector2(0f, -490f), new Vector2(680f, 100f), "", 26f, BodyFont, new Color(0.8f, 0.2f, 0.15f));
             staff.enableAutoSizing = true;
             staff.fontSizeMin = 18f;
@@ -658,7 +658,7 @@ namespace APC.EditorTools
             var dim = UIImage("Dim", body, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.55f), null);
             dim.raycastTarget = true;
 
-            // 계약 PC 팝업: 고용 | 배치 | 업그레이드 탭 (GDD 11.1, 계약 탭은 2026-11-13 삭제)
+            // 계약 PC 팝업: 고용 | 배치 | 업그레이드 탭 (GDD 10.1, 계약 탭은 2026-11-13 삭제)
             var panel = UIImage("Panel", body, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1500f, 900f),
                 new Color(0.97f, 0.96f, 0.93f), BuiltinSprite("UI/Skin/UISprite.psd"));
             panel.type = Image.Type.Sliced;
@@ -744,7 +744,7 @@ namespace APC.EditorTools
         }
 
         /// <summary>
-        /// 배치 탭 (GDD 11.3): 위 왼쪽 알바 수, 하차 · 분류 · 피킹 3열(제목에 인원 수) + 오른쪽 해고 칸.
+        /// 배치 탭 (GDD 10.3): 위 왼쪽 알바 수, 하차 · 분류 · 피킹 3열(제목에 인원 수) + 오른쪽 해고 칸.
         /// 알바 카드를 해고 칸에 놓으면 확인 창 (직무 변경 없음, 2026-11-18).
         /// </summary>
         static RosterPanel BuildRosterPage(RectTransform panelRect)
@@ -880,7 +880,7 @@ namespace APC.EditorTools
         }
 
         /// <summary>
-        /// 고용 탭 (GDD 11.1): 위 왼쪽 알바 수 · 보유 재화, 위 오른쪽 다음 교체 시간 + [새로고침], 후보 카드 3장,
+        /// 고용 탭 (GDD 10.1): 위 왼쪽 알바 수 · 보유 재화, 위 오른쪽 다음 교체 시간 + [새로고침], 후보 카드 3장,
         /// 도장은 팝업에 하나 (BuildStamp, 계약 탭과 같이 씀).
         /// </summary>
         static HirePanel BuildHirePage(RectTransform panelRect)

@@ -7,7 +7,7 @@ using VContainer;
 namespace APC.UI
 {
     /// <summary>
-    /// Toast 화면 (M50-15, GDD 11 `확정` · 값 `임시`): HUD 바로 아래에 한 번에 1개, 2.5초. 줄(순위 · 3개까지)은 Game의 <see cref="Toasts"/>가 갖고, 여기는 꺼내 보여 주기만 한다 (R5-2).
+    /// Toast 화면 (M50-15, GDD 10 `확정` · 값 `임시`): HUD 바로 아래에 한 번에 1개, 2.5초. 줄(순위 · 3개까지)은 Game의 <see cref="Toasts"/>가 갖고, 여기는 꺼내 보여 주기만 한다 (R5-2).
     /// 위에서 0.2초 내려옴. 대상이 있으면 탭 = 그곳으로 카메라(`CameraRig.LookAt`, 자유 모드 → '내 캐릭터로'), 대상이 화면 밖이면 가장자리 화살표 + 이름표 5초.
     /// 줄에 처음 들어올 때 코드로 만든다 (씬 수정 없음, <see cref="Attach"/>는 GameLifetimeScope가 부름). 진동 · 소리는 아직 없음.
     /// </summary>

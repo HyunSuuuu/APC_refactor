@@ -11,7 +11,7 @@ namespace APC.Logistics
     /// <summary>
     /// 입고 트럭 뒷문 앞 존 (GDD 7.1). **M58 (2026-12-21)**: 트럭은 스스로 쏟지 않는다 — 플레이어 · 하차 알바가 여기서 꺼내
     /// 떨어진 하차 팔레트(이 칸 공간)까지 옮긴다. 팔레트에 놓을 자리가 있는 만큼만 준다.
-    /// 황금 트럭(GDD 6.4)이면 금을 이 존 바닥에 쏟아 쌓고(하차 칸 공간 칸 안 차지), 누구든 들어오면 하나씩 흡수해 저금통에 더한다.
+    /// 황금 트럭(GDD 7.9)이면 금을 이 존 바닥에 쏟아 쌓고(하차 칸 공간 칸 안 차지), 누구든 들어오면 하나씩 흡수해 저금통에 더한다.
     /// </summary>
     public sealed class TruckPickupZone : CargoZone
     {
@@ -172,7 +172,7 @@ namespace APC.Logistics
             return offset.sqrMagnitude <= radius * radius;
         }
 
-        /// <summary>금덩이 흡수 (GDD 6.4): 반경 안에 있는 동안 하나씩 날아가고, 닿으면 달러가 저금통으로 (1덩이 = 다발 × `goldValueMultiplier`).</summary>
+        /// <summary>금덩이 흡수 (GDD 7.9): 반경 안에 있는 동안 하나씩 날아가고, 닿으면 달러가 저금통으로 (1덩이 = 다발 × `goldValueMultiplier`).</summary>
         IEnumerator AbsorbGold(Interactor who)
         {
             absorbing = true;

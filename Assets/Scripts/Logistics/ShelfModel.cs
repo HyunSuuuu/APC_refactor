@@ -4,7 +4,7 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 보관 구역 선반 모델 하나 (모양 · 상자 칸 배치만, GDD 7.3 M20-2). 보관함 · 존 · 수량은 구역 하나(`Shelf`)가 갖고,
+    /// 보관 구역 선반 모델 하나 (모양 · 상자 칸 배치만, GDD 7.4 M20-2). 보관함 · 존 · 수량은 구역 하나(`Shelf`)가 갖고,
     /// 모델은 `Shelf` 바로 아래 자식으로 네 모서리에 놓인다. 상자 칸 한 단 = 가로 boxesPerSide × 세로 boxRows, 다 차면 위 단.
     /// </summary>
     public sealed class ShelfModel : MonoBehaviour

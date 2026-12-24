@@ -11,7 +11,7 @@ namespace APC.Orders
         /// <summary>트럭이 상차 칸으로 후진 중.</summary>
         Arriving,
 
-        /// <summary>트럭이 정차해 상차를 받는 중. 수요(GDD 8.4)는 이 상태의 주문만 센다.</summary>
+        /// <summary>트럭이 정차해 상차를 받는 중. 수요(GDD 7.5)는 이 상태의 주문만 센다.</summary>
         Docked,
 
         /// <summary>다 싣고 떠남.</summary>
@@ -36,7 +36,7 @@ namespace APC.Orders
     }
 
     /// <summary>
-    /// 주문 1건 = 상차 트럭 1대 (GDD 8.1). 색별 필요 개수 (색 최대 2).
+    /// 주문 1건 = 상차 트럭 1대 (GDD 7.5). 색별 필요 개수 (색 최대 2).
     /// 만들고 상태를 바꾸는 것은 OrderService가 한다.
     /// </summary>
     public sealed class Order
@@ -113,7 +113,7 @@ namespace APC.Orders
         /// <summary>상자 1개에 더 받는 돈.</summary>
         public static int Bonus(int unitPrice, float bonus) => Mathf.RoundToInt(unitPrice * bonus);
 
-        /// <summary>돈 (GDD 8.5 `임시`): 줄마다 실린 상자 수 × 그 색 단가의 합.</summary>
+        /// <summary>돈 (GDD 7.5 `임시`): 줄마다 실린 상자 수 × 그 색 단가의 합.</summary>
         public int GetReward()
         {
             var reward = bonusReward;

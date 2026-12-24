@@ -24,7 +24,7 @@ namespace APC.EditorTools
         // 모듈 이름 바닥 글자(Label)는 뺌 (2026-12-15 사용자)
 
         /// <summary>
-        /// SiteLayout id → 기본 모듈 (처음 배치할 때 config에 채운다). 같은 모듈을 여러 칸에 재사용한다. 6 × 4 배치 (GDD 4.2).
+        /// SiteLayout id → 기본 모듈 (처음 배치할 때 config에 채운다). 같은 모듈을 여러 칸에 재사용한다. 6 × 4 배치 (GDD 4.1).
         /// 하차 · 상차장은 회전으로 주차장 방향을 정한다 (로컬 −x = 바깥, 0 = 왼쪽 · 90 = 위 · 180 = 오른쪽 · 270 = 아래).
         /// 같은 바깥 칸으로 트럭이 들어오는 두 주차장은 주차 칸을 서로 먼 쪽으로 비킨다 (_M = 반대쪽).
         /// </summary>
@@ -61,7 +61,7 @@ namespace APC.EditorTools
             ("Module_ShelfArea_C", SiteModule.ModuleKind.Movable, root => BuildShelfArea(root, "C")),
             ("Module_ShelfArea_D", SiteModule.ModuleKind.Movable, root => BuildShelfArea(root, "D", PalletRackPrefab())),
             ("Module_Office", SiteModule.ModuleKind.Fixed, BuildOffice),
-            // 빈 공간 (바닥만): 걸어 다닐 수 있고, 해금 모듈이 이 칸에 붙으면 꺼진다 (GDD 4.2)
+            // 빈 공간 (바닥만): 걸어 다닐 수 있고, 해금 모듈이 이 칸에 붙으면 꺼진다 (GDD 4.1)
             ("Module_Empty", SiteModule.ModuleKind.Empty, _ => { }),
         };
 
@@ -216,7 +216,7 @@ namespace APC.EditorTools
         }
 
         /// <summary>
-        /// 색 보관 구역 (GDD 4.2 · 7.3): + 모양 통로를 뺀 네 모서리에 그 색 선반 모델 4개 + 가운데 보관함 하나 (M20-2 통합).
+        /// 색 보관 구역 (GDD 4.1 · 7.3): + 모양 통로를 뺀 네 모서리에 그 색 선반 모델 4개 + 가운데 보관함 하나 (M20-2 통합).
         /// rack = 선반 대신 쓸 모양 (D 팔레트 랙).
         /// </summary>
         static void BuildShelfArea(GameObject root, string companyId, ShelfModel rack = null)
@@ -231,7 +231,7 @@ namespace APC.EditorTools
         }
 
         /// <summary>
-        /// 보관 구역 보관함 (GDD 7.3, M20-2): `ShelfArea` = ShelfSlot(품목 · 용량) + Shelf(보관함 · 수량 하나) + 가운데 사각 존 하나,
+        /// 보관 구역 보관함 (GDD 7.4, M20-2): `ShelfArea` = ShelfSlot(품목 · 용량) + Shelf(보관함 · 수량 하나) + 가운데 사각 존 하나,
         /// 바로 아래 네 모서리에 선반 모델 중첩 프리팹 (Shelf.prefab을 고치면 모든 구역에 반영). 용량 0 = LogisticsConfig.shelfCapacity(24), 랙 16.
         /// </summary>
         public static Shelf BuildShelfGroup(Transform content, APC.Data.ItemDefinition item, ShelfModel rack = null)
@@ -257,7 +257,7 @@ namespace APC.EditorTools
             var slot = area.AddComponent<ShelfSlot>();
             BuildKit.SetInt(slot, "unlockLevel", 1);
             BuildKit.SetRef(slot, "item", item);
-            BuildKit.SetInt(slot, "capacity", rack != null ? 16 : 0); // 팔레트 랙 4개 × 4 (GDD 7.3)
+            BuildKit.SetInt(slot, "capacity", rack != null ? 16 : 0); // 팔레트 랙 4개 × 4 (GDD 7.4)
             var shelf = area.AddComponent<Shelf>();
             BuildKit.SetRef(shelf, "boxRoot", boxRoot);
             BuildKit.SetRef(shelf, "countLabel", label);
@@ -283,7 +283,7 @@ namespace APC.EditorTools
             spawn.AddComponent<StaffSpawnPoint>();
         }
 
-        /// <summary>사무실 투명 저금통 (GDD 9.5): 반투명 원통(사람 키) + 금색 동전 층(10단계, 아래부터) + 위 금액 글자.</summary>
+        /// <summary>사무실 투명 저금통 (GDD 8.3): 반투명 원통(사람 키) + 금색 동전 층(10단계, 아래부터) + 위 금액 글자.</summary>
         static void BuildPiggyBank(Transform parent, Vector3 position)
         {
             var go = new GameObject("PiggyBank");
@@ -306,7 +306,7 @@ namespace APC.EditorTools
             coins.transform.SetParent(fill, false);
             coins.transform.localPosition = new Vector3(0f, 0.5f, 0f);
             coins.transform.localScale = new Vector3(radius * 1.8f, 0.5f, radius * 1.8f); // 원통은 높이 2 → 0.5배 = 1
-            coins.GetComponent<Renderer>().sharedMaterial = BuildKit.Mat("M_Coins", new Color(0.45f, 0.75f, 0.4f)); // 지폐 층 (GDD 9.5, 2026-11-15) — 이름은 옛 동전 그대로
+            coins.GetComponent<Renderer>().sharedMaterial = BuildKit.Mat("M_Coins", new Color(0.45f, 0.75f, 0.4f)); // 지폐 층 (GDD 8.3, 2026-11-15) — 이름은 옛 동전 그대로
             fill.localScale = new Vector3(1f, 0f, 1f);
 
             var glass = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -332,14 +332,14 @@ namespace APC.EditorTools
 
         // ── 시설 프리팹 ─────────────────────────────────────────────────
 
-        /// <summary>선반 모델 (GDD 7.3, M20-2): 모양 · 상자 칸 · 장애물만. 보관함 · 존 · 수량은 구역(BuildShelfGroup)이 갖는다.</summary>
+        /// <summary>선반 모델 (GDD 7.4, M20-2): 모양 · 상자 칸 · 장애물만. 보관함 · 존 · 수량은 구역(BuildShelfGroup)이 갖는다.</summary>
         public static ShelfModel ShelfPrefab(bool overwrite = false)
         {
             var path = $"{PrefabRoot}/Shelf.prefab";
             var existing = AssetDatabase.LoadAssetAtPath<ShelfModel>(path);
             if (existing != null && !overwrite) return existing;
 
-            // 정사각형 선반 1.6m (한 단 3 × 3칸, 3단) (GDD 7.3)
+            // 정사각형 선반 1.6m (한 단 3 × 3칸, 3단) (GDD 7.4)
             var root = new GameObject("Shelf");
             var metal = BuildKit.Mat("M_Shelf", new Color(0.35f, 0.45f, 0.6f));
             foreach (var x in new[] { -0.77f, 0.77f })
@@ -373,7 +373,7 @@ namespace APC.EditorTools
         }
 
         /// <summary>
-        /// D 가구 구역 팔레트 랙 모델 (GDD 7.3): 낮은 나무 팔레트 2 × 2 한 단 (용량은 구역에서). 장애물은 선반과 같다.
+        /// D 가구 구역 팔레트 랙 모델 (GDD 7.4): 낮은 나무 팔레트 2 × 2 한 단 (용량은 구역에서). 장애물은 선반과 같다.
         /// 지게차 전용 규칙은 M11-8에서 붙인다.
         /// </summary>
         public static ShelfModel PalletRackPrefab(bool overwrite = false)
@@ -508,7 +508,7 @@ namespace APC.EditorTools
         }
 
         /// <summary>
-        /// 모듈 해금 발판 (GDD 9.2 · 9.3): 바닥 존 + 원형 게이지 + 남은 금액 + 이름. 위치 · 이름 · 비용은 실행 중 SiteUnlocker가 정한다.
+        /// 모듈 해금 발판 (GDD 4.4 · 9.3): 바닥 존 + 원형 게이지 + 남은 금액 + 이름. 위치 · 이름 · 비용은 실행 중 SiteUnlocker가 정한다.
         /// </summary>
         public static ExpansionPad ExpansionPadPrefab(bool overwrite = false)
         {
@@ -554,7 +554,7 @@ namespace APC.EditorTools
             var models = new GameObject[CharacterArt.Workers.Length];
             for (var i = 0; i < models.Length; i++) models[i] = CharacterArt.Model(CharacterArt.Workers[i], modelRoot);
 
-            // 역할 색 원판 (GDD 11.3 — 역할은 색으로 구분). 모델은 텍스처라 칠하지 않는다.
+            // 역할 색 원판 (GDD 10.3 — 역할은 색으로 구분). 모델은 텍스처라 칠하지 않는다.
             var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             ring.name = "RoleRing";
             UnityEngine.Object.DestroyImmediate(ring.GetComponent<Collider>());
@@ -566,9 +566,9 @@ namespace APC.EditorTools
 
             var anchor = new GameObject("StackAnchor").transform;
             anchor.SetParent(root.transform, false);
-            anchor.localPosition = new Vector3(0f, 0.55f, 0.45f); // 맨손 = 손 바로 위, 큰 머리를 피해 앞으로 (GDD 5.3)
+            anchor.localPosition = new Vector3(0f, 0.55f, 0.45f); // 맨손 = 손 바로 위, 큰 머리를 피해 앞으로 (GDD 5.4)
 
-            // 이동은 A* 격자(StaffNav · NavCrowd, 회피 없음 = 겹쳐 지나감 GDD 11.5) — NavMeshAgent 없음 (2026-11-26)
+            // 이동은 A* 격자(StaffNav · NavCrowd, 회피 없음 = 겹쳐 지나감 GDD 10.4) — NavMeshAgent 없음 (2026-11-26)
 
             var stack = root.AddComponent<CarryStack>();
             BuildKit.SetRef(stack, "anchor", anchor);

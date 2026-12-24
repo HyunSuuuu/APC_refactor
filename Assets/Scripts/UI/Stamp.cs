@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace APC.UI
 {
     /// <summary>
-    /// 계약 PC 팝업 오른쪽 아래의 도장 (GDD 6.3 · 11.1). 계약 탭 · 고용 탭이 같이 쓴다.
+    /// 계약 PC 팝업 오른쪽 아래의 도장 (GDD 6.2 · 11.1). 계약 탭 · 고용 탭이 같이 쓴다.
     /// 평소엔 앞모습(Front), 들면 윗모습(Top). 카드(StampCard) 위에 놓으면 그 카드의 TryStamp를 부르고,
     /// 찍혔으면 꾹 누르듯 조금 커졌다 돌아온 뒤 제자리로 간다. 못 찍었으면 바로 돌아간다.
     /// 게임이 멈춘 동안 쓰므로 연출은 SetUpdate(true).

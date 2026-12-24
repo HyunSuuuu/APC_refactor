@@ -3,7 +3,7 @@ using UnityEngine;
 namespace APC.Data
 {
     /// <summary>
-    /// 황금 트럭 · 금 (GDD 6.4) 확률 · 값 · 연출. `Assets/Data/GoldenTruckConfig.asset` — 인스펙터에서 바로 조절한다 (Play 중 바꾼 값은
+    /// 황금 트럭 · 금 (GDD 7.9) 확률 · 값 · 연출. `Assets/Data/GoldenTruckConfig.asset` — 인스펙터에서 바로 조절한다 (Play 중 바꾼 값은
     /// 다음 황금 트럭부터 적용, 몸체 · 반짝임은 그 트럭이 도착할 때 만든다). 시험할 때는 디버그 메뉴 `Golden truck`.
     /// GameDatabase가 참조한다. 비어 있으면 기본값.
     /// </summary>
@@ -11,8 +11,8 @@ namespace APC.Data
     public sealed class GoldenTruckConfig : ScriptableObject
     {
         [Header("확률 · 값")]
-        [SerializeField, Range(0f, 1f), Tooltip("하차 트럭이 황금 트럭일 확률 (0.0005 = 0.05%, GDD 6.4 임시). 금 = 상자 수만큼")] float chance = 0.0005f;
-        [SerializeField, Min(0f), Tooltip("금 1덩이 = 지폐 다발 × 이 배율 (GDD 6.4)")] float valueMultiplier = 2f;
+        [SerializeField, Range(0f, 1f), Tooltip("하차 트럭이 황금 트럭일 확률 (0.0005 = 0.05%, GDD 7.9 임시). 금 = 상자 수만큼")] float chance = 0.0005f;
+        [SerializeField, Min(0f), Tooltip("금 1덩이 = 지폐 다발 × 이 배율 (GDD 7.9)")] float valueMultiplier = 2f;
 
         [Header("몸체 색")]
         [SerializeField, Tooltip("켜면 무늬(팔레트 텍스처)를 지우고 단색 금으로 칠한다. 끄면 원래 무늬에 색을 곱한다 (빨간 트럭은 주황빛)")] bool solidColor = true;

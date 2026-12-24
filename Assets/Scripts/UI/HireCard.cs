@@ -8,7 +8,7 @@ using VContainer;
 namespace APC.UI
 {
     /// <summary>
-    /// 고용 탭 후보 카드 1장 (GDD 11.1): 이동 속도 · 적재량 · 고용금 · 시급. 도장을 찍으면 고용한다 (HirePanel.TryHire).
+    /// 고용 탭 후보 카드 1장 (GDD 10.1): 이동 속도 · 적재량 · 고용금 · 시급. 도장을 찍으면 고용한다 (HirePanel.TryHire).
     /// 모양은 가로 이력서 (UI 샘플 ClipboardScene, 2026-11-19): 직무 색 아바타 · 스탯 게이지 2개 · 고용금 · 상태(도장 대기중 / 채용 확정).
     /// 고용되면 `[ 고용 ]` 도장 자국 + 회색 필터, 고용할 수 없으면 흔들리며 사유 (StampCard). 지갑 돈이 모자라면 카드 바탕이 회색.
     /// </summary>

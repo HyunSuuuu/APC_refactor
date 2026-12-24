@@ -8,7 +8,7 @@ using static APC.UI.BeltGeometry;
 
 namespace APC.UI
 {
-    /// <summary>깔린 벨트에 붙는 자리 (M40-2, GDD 7.10a): 이미 있는 지점, 또는 깔린 구간 위 한 점(저장 때 새 지점으로 자름).</summary>
+    /// <summary>깔린 벨트에 붙는 자리 (M40-2, GDD 7.7): 이미 있는 지점, 또는 깔린 구간 위 한 점(저장 때 새 지점으로 자름).</summary>
     struct BeltTap
     {
         public BeltJunction Junction;
@@ -202,7 +202,7 @@ namespace APC.UI
         }
 
         /// <summary>
-        /// 벨트 끝이 붙는 사각형 (M54-3, GDD 7.10): 분류 작업대 임시 보관함은 존(작업대 앞뒤 사람 자리까지 넓음)이 아니라 보관함 몸체(4 × 4칸 = 2m),
+        /// 벨트 끝이 붙는 사각형 (M54-3, GDD 7.7): 분류 작업대 임시 보관함은 존(작업대 앞뒤 사람 자리까지 넓음)이 아니라 보관함 몸체(4 × 4칸 = 2m),
         /// 들어가는 축은 그 가운데의 1m 칸 — 0.5m 칸 배치라 연결 칸이 (2, 3) 또는 (1, 2) · (3, 4). 작업대 쪽 변은 막음(`closed` = 보관함 → 작업대 방향). 그 밖은 존 그대로.
         /// </summary>
         public static Rect EndRect(InteractionZone zone, out Vector3 closed)
@@ -226,7 +226,7 @@ namespace APC.UI
         // ── 깔린 벨트에 붙기 (합류 · 분리, M40-2) ─────────────────
 
         /// <summary>
-        /// 그 바닥 점에서 깔린 벨트에 붙을 자리 (GDD 7.10a `임시` 규칙): 이미 있는 지점(합류/분리 섞임 금지 · 3줄까지) 또는
+        /// 그 바닥 점에서 깔린 벨트에 붙을 자리 (GDD 7.7 `임시` 규칙): 이미 있는 지점(합류/분리 섞임 금지 · 3줄까지) 또는
         /// 구간 위 1m 칸 가운데(꺾인 점 포함) — 양 끝(하차 팔레트 · 분류 테이블 · 지점) · 게이트에서 1m 이상. reason = 벨트 위인데 못 붙는 이유.
         /// asStart = 분리(나가는 줄 추가), 아니면 합류(들어오는 줄 추가).
         /// </summary>
@@ -274,7 +274,7 @@ namespace APC.UI
             return true;
         }
 
-        // ── 하차 팔레트 출구 (M54-4, GDD 7.10) ──────
+        // ── 하차 팔레트 출구 (M54-4, GDD 7.7) ──────
 
         static readonly float[] Lanes = { 0f, -1f, 1f }; // 가운데 출구 + 양옆 1m (1m 칸) `임시`
         const float ExitPickRadius = 0.9f; // 화살표를 누르는 거리 (m) `임시`

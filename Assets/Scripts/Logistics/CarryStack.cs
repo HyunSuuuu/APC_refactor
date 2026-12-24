@@ -10,7 +10,7 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 머리 위 운반 스택 (GDD 5.3, 체크리스트 M2-2). 플레이어와 알바가 같이 쓴다.
+    /// 머리 위 운반 스택 (GDD 5.4, 체크리스트 M2-2). 플레이어와 알바가 같이 쓴다.
     /// 품목이 섞여도 되고, 중간 상자가 빠지면 위 상자들이 내려앉는다.
     /// </summary>
     public sealed class CarryStack : MonoBehaviour, APC.Core.ILateUpdate
@@ -61,7 +61,7 @@ namespace APC.Logistics
         }
 
         /// <summary>
-        /// 스택 바닥을 바꾼다 (맨손 ↔ 지게차 팔레트, GDD 5.3). null = 처음 바닥(머리 위). 든 상자는 새 바닥으로 옮겨 다시 쌓는다.
+        /// 스택 바닥을 바꾼다 (맨손 ↔ 지게차 팔레트, GDD 5.4). null = 처음 바닥(머리 위). 든 상자는 새 바닥으로 옮겨 다시 쌓는다.
         /// perSide > 1 = 한 층에 perSide × perSide 격자로 깔고 위로 쌓음 (지게차 팔레트, 2026-12-09).
         /// </summary>
         public void UseAnchor(Transform newAnchor, int perSide = 1, float spacing = 0f)

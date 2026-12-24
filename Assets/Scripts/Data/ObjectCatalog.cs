@@ -23,7 +23,7 @@ namespace APC.Data
     /// <summary>외곽 벽에 붙여 놓는 쪽 (M53-7 하차 = 왼쪽 · M53-8 상차 = 오른쪽, GDD 7.1 · 7.6). 붙는 것은 회전 없음 — 왼쪽 = 회전 0, 오른쪽 = 180, 북 = 90, 남 = 270 (로컬 −x = 바깥). 북 · 남은 전체 맵(FullMap)용.</summary>
     public enum WallMount { None, Left, Right, North, South }
 
-    /// <summary>기능 = 업무에 쓰임, 일반 = 꾸미기 (GDD 19b 오브젝트 배치).</summary>
+    /// <summary>기능 = 업무에 쓰임, 일반 = 꾸미기 (GDD 4.3 오브젝트 배치).</summary>
     public enum ObjectKind { Function, Decor }
 
     /// <summary>몸체 위를 걷는 법 (R4-2, 옛: 코드가 선반 · 분류대 · 벽 오브젝트를 골라 냄).</summary>
@@ -34,7 +34,7 @@ namespace APC.Data
         Over,      // 막지 않음 — 팔레트 · 작업 자리 위를 걷는다 (하차 · 상차 벽 오브젝트 M53-7)
     }
 
-    /// <summary>오브젝트 한 종류 (M31-1, GDD 19b). 칸 수 = 몸체만 — 작업 자리(상호작용 존, 사방)는 칸에 안 들어간다 (M32-3).</summary>
+    /// <summary>오브젝트 한 종류 (M31-1, GDD 4.3). 칸 수 = 몸체만 — 작업 자리(상호작용 존, 사방)는 칸에 안 들어간다 (M32-3).</summary>
     [Serializable]
     public sealed class ObjectDefinition
     {
@@ -69,7 +69,7 @@ namespace APC.Data
 
     /// <summary>
     /// 오브젝트 목록 (M31-1, GameDatabase.Objects). 기능 오브젝트(선반 · 팔레트 · 사무실 · 휴게실) + 꾸미기(M31-6).
-    /// 크기 · 가격 · 해금 레벨 · 최대 개수는 `임시` (GDD 18장 77 · 80).
+    /// 크기 · 가격 · 해금 레벨 · 최대 개수는 `임시` (GDD 17장 77 · 80).
     /// </summary>
     [CreateAssetMenu(menuName = "APC/Data/Object Catalog", fileName = "ObjectCatalog")]
     public sealed class ObjectCatalog : ScriptableObject

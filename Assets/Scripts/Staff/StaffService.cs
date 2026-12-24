@@ -9,7 +9,7 @@ using VContainer;
 
 namespace APC.Staff
 {
-    /// <summary>고용 탭 후보 1명 (GDD 11.1). 고용하면 Hired가 켜지고 다음 교체(파트 · 새로고침)까지 그 자리에 남는다.</summary>
+    /// <summary>고용 탭 후보 1명 (GDD 10.1). 고용하면 Hired가 켜지고 다음 교체(파트 · 새로고침)까지 그 자리에 남는다.</summary>
     public sealed class StaffCandidate
     {
         public StaffCandidate(StaffRole role, StaffStats stats, bool costume, bool free = false)
@@ -20,13 +20,13 @@ namespace APC.Staff
             Free = free;
         }
 
-        /// <summary>고용금 0 (튜토리얼 첫 고용, GDD 13).</summary>
+        /// <summary>고용금 0 (튜토리얼 첫 고용, GDD 12).</summary>
         public bool Free { get; }
 
-        /// <summary>정해져 나온 직무 (고용 뒤 바꿀 수 없음, GDD 11.1 · 2026-11-18).</summary>
+        /// <summary>정해져 나온 직무 (고용 뒤 바꿀 수 없음, GDD 10.1 · 2026-11-18).</summary>
         public StaffRole Role { get; }
         public StaffStats Stats { get; }
-        /// <summary>코스튬 알바 (아니면 물류 유니폼, GDD 11.1).</summary>
+        /// <summary>코스튬 알바 (아니면 물류 유니폼, GDD 10.1).</summary>
         public bool Costume { get; }
         public bool Hired { get; internal set; }
     }
@@ -35,7 +35,7 @@ namespace APC.Staff
     public enum HireBlock { None, Hired, Cash, NoForklift, Full } // Full = 알바 자리 수 × 3 (M50-4)
 
     /// <summary>
-    /// 알바 명단 · 후보 · 고용 (GDD 11.1, 11.3). 씬에 하나 둔다 (Site/Logistics).
+    /// 알바 명단 · 후보 · 고용 (GDD 10.1, 11.3). 씬에 하나 둔다 (Site/Logistics).
     /// 후보는 [공고]로만 다시 뽑는다 (M50-5: 하루 첫 공고 무료 · 뒤로 비싸짐, 날이 바뀌면 후보 사라짐 · 가격 처음으로 — 옛 30분 자동 교체 · 새로고침 삭제). 고용금은 보유 재화에서만 낸다.
     /// </summary>
     public sealed class StaffService : MonoBehaviour
@@ -62,7 +62,7 @@ namespace APC.Staff
         int postsToday; // 오늘 올린 공고 수 (M50-5)
         int postDay = -1; // postsToday를 센 날
 
-        /// <summary>고용 순서대로 (시급 지급 순서, GDD 11.7).</summary>
+        /// <summary>고용 순서대로 (시급 지급 순서, GDD 10.6).</summary>
         public IReadOnlyList<StaffWorker> Workers => workers;
 
         public IReadOnlyList<StaffCandidate> Candidates => candidates;
@@ -328,7 +328,7 @@ namespace APC.Staff
 
         public int GetHireCost(StaffCandidate candidate) => candidate.Free ? 0 : database.Staff.GetHireCost(candidate.Stats.Total);
 
-        /// <summary>튜토리얼 첫 고용 (GDD 13): 첫 후보 자리를 무료 고정 알바로 바꾼다. 이미 있으면 그대로.</summary>
+        /// <summary>튜토리얼 첫 고용 (GDD 12): 첫 후보 자리를 무료 고정 알바로 바꾼다. 이미 있으면 그대로.</summary>
         public void OfferFreeCandidate(StaffRole role, StaffStats stats)
         {
             foreach (var c in candidates)
@@ -579,7 +579,7 @@ namespace APC.Staff
             return worker;
         }
 
-        /// <summary>해고 (배치 탭, GDD 11.3). 고용금은 돌려받지 않는다. 밀린 일급(`UnpaidWage`)을 함께 낸다 — 재화가 모자라면 해고 못 함(false, M50-12).</summary>
+        /// <summary>해고 (배치 탭, GDD 10.3). 고용금은 돌려받지 않는다. 밀린 일급(`UnpaidWage`)을 함께 낸다 — 재화가 모자라면 해고 못 함(false, M50-12).</summary>
         public bool Fire(StaffWorker worker)
         {
             if (worker == null || !CanFire(worker)) return false;

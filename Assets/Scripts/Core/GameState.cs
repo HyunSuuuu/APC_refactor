@@ -14,7 +14,7 @@ namespace APC.Core
         /// <summary>일시정지. timeScale = 0.</summary>
         Paused,
 
-        /// <summary>팝업이 열려 있음 — 이동 · 상호작용 막힘. 보통 timeScale = 0(하루 타이머도 멈춤, GDD 11.7), 컴퓨터 창 · 튜토리얼 강조는 시간이 흐른다 (`OpenPopup(stopTime: false)`, 2026-12-14).</summary>
+        /// <summary>팝업이 열려 있음 — 이동 · 상호작용 막힘. 보통 timeScale = 0(하루 타이머도 멈춤, GDD 10.6), 컴퓨터 창 · 튜토리얼 강조는 시간이 흐른다 (`OpenPopup(stopTime: false)`, 2026-12-14).</summary>
         Popup,
     }
 }

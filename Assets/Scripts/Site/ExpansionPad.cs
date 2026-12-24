@@ -5,8 +5,8 @@ using VContainer;
 namespace APC.Site
 {
     /// <summary>
-    /// 모듈 해금 발판 (GDD 9.2 · 9.3). 다 내면 그 배치의 묶음 전체를 해금한다 (+ XP, PurchasePad). SiteUnlocker가 만들고 놓는다.
-    /// 시작 순서(StartSequence, GDD 9.6)도 쓴다: XP 없음, 배치 id가 없으면(건물 발판) 해금 없이 Purchased만 보낸다.
+    /// 모듈 해금 발판 (GDD 4.4 · 9.3). 다 내면 그 배치의 묶음 전체를 해금한다 (+ XP, PurchasePad). SiteUnlocker가 만들고 놓는다.
+    /// 시작 순서(StartSequence, 옛 GDD 9.6)도 쓴다: XP 없음, 배치 id가 없으면(건물 발판) 해금 없이 Purchased만 보낸다.
     /// </summary>
     public sealed class ExpansionPad : PurchasePad
     {

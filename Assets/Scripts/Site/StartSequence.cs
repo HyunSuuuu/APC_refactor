@@ -13,7 +13,7 @@ using VContainer;
 namespace APC.Site
 {
     /// <summary>
-    /// 시작 — 빈 땅에서 건물 세우기 (GDD 9.6). SiteGrid 오브젝트에 붙는다 (SiteGrid.Awake보다 먼저 돌아야 함).
+    /// 시작 — 빈 땅에서 건물 세우기 (옛 GDD 9.6). SiteGrid 오브젝트에 붙는다 (SiteGrid.Awake보다 먼저 돌아야 함).
     /// ① 씬에 놓인 시작 모듈(isStartArea)을 모두 꺼 두고(SiteGrid.Park), 13칸 둘레에 공사 울타리(입구 칸만 트임) · 플레이어는 입구 앞 도로변.
     /// ② 발판을 하나씩: 건물 → 하차 1 → A보관 → 상차 1 → 사무실 (비용 EconomyConfig.StartBuildCost, XP 없음).
     ///    건물을 사면 플레이어가 선 칸부터 거리 순서로 칸이 열리며 바닥 · 쓰레기장이 팝 (안 지은 모듈 칸은 빈 바닥 자리표시).

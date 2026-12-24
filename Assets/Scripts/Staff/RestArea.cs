@@ -15,10 +15,10 @@ namespace APC.Staff
     /// 50이면 못 씀 + 쉬던 알바 모두 일하러 (StaffWorker.RestBlocked). 상태 = 초록 · 노랑(30~) · 빨강(50) — 쓰레기통 아이콘(TrashBinZone) · 화면 밖이면 캡슐 토스트(RestTrashToast).
     /// **정원 (2026-12-11 사용자)**: 한 휴게실에 쉬는 알바 최대 `capacity`(10) — 의자 수가 아니라 정원으로 받는다. 빈 의자가 있으면 앉고, 없으면 방 안 바닥 자리에 서서
     /// 쉰다(소파에 안 앉아도 휴게실에 있으면 회복, 속도 `standRecoverPerSecond`). 정원 · 쓰레기 최대는 인스펙터에서 바꾼다.
-    /// **M53-3 (2026-12-15 사용자, GDD 11.0)**: 휴게실 방 삭제 — 이 컴포넌트는 부지(SiteGrid)에 **하나만** 두고, 어디에 놓였든 모든 소파 · 간식(`Registry<RestSeat>`)을 쓴다.
+    /// **M53-3 (2026-12-15 사용자, GDD 10)**: 휴게실 방 삭제 — 이 컴포넌트는 부지(SiteGrid)에 **하나만** 두고, 어디에 놓였든 모든 소파 · 간식(`Registry<RestSeat>`)을 쓴다.
     /// 쉬는 곳 = 가장 가까운 빈 소파 자리뿐(서서 쉬기 · 정원 삭제), 간식 = 가장 가까운 재고 있는 것, 자리가 다 차면 소파 앞에서 기다리다 도망(StaffWorker).
     /// 소파가 없으면 스트레스가 오르지 않는다(`AnyOpen`). 위의 방 · 정원 · 바닥 쓰레기 설명은 옛 기록.
-    /// **M53-6 (GDD 11.0)**: 쓰레기 = 소파 1번 사용마다 **그 소파 앞** 1개(최대 `trashPerSofa` 5), 그 소파 회복 1개당 −10%(최저 50%). 막지는 않음.
+    /// **M53-6 (GDD 10)**: 쓰레기 = 소파 1번 사용마다 **그 소파 앞** 1개(최대 `trashPerSofa` 5), 그 소파 회복 1개당 −10%(최저 50%). 막지는 않음.
     /// 플레이어만 지나가며 주워 쓰레기통에 버린다. M49 휴게실 쓰레기 최대 · 상태 아이콘 · 토스트 · 쓰레기통 강화는 삭제.
     /// </summary>
     public sealed class RestArea : MonoBehaviour
@@ -33,7 +33,7 @@ namespace APC.Staff
         [SerializeField, Min(0f), Tooltip("고른 소파(테이블) 자리에서 이 거리 안 자판기만 들러 마심 (m, M56-9 레벨디자인 v2 `임시` 6)")] float vendingRange = 6f;
         [SerializeField, Min(0.01f), Tooltip("기본 회복 — 소파에서 초당 줄어드는 스트레스 (2026-12-11 사용자 `임시`)")] float standRecoverPerSecond = 3f;
 
-        [Header("소파 쓰레기 (M53-6, GDD 11.0)")]
+        [Header("소파 쓰레기 (M53-6, GDD 10)")]
         [SerializeField, Min(1), Tooltip("소파 하나 앞 쓰레기 최대 `임시`")] int trashPerSofa = 5;
         [SerializeField, Range(0f, 1f), Tooltip("쓰레기 1개마다 그 소파 회복 감소 (0.1 = −10%) `임시`")] float trashPenalty = 0.1f;
         [SerializeField, Range(0f, 1f), Tooltip("쓰레기가 많아도 이 배율 아래로는 안 내려감 (0.5 = 50%) `임시`")] float trashFloor = 0.5f;

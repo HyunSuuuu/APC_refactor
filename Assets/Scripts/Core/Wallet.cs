@@ -5,7 +5,7 @@ using UnityEngine;
 namespace APC.Core
 {
     /// <summary>
-    /// 돈 (GDD 9.1, 9.5). 두 칸으로 나뉜다.
+    /// 돈 (GDD 8.1, 9.5). 두 칸으로 나뉜다.
     /// - <see cref="Cash"/> = **보유 재화**: 실제로 쓰는 돈 (구매 패드 · 고용).
     /// - <see cref="Piggy"/> = **저금통**: 오늘 주운 돈. 쓸 수 없고, 하루 끝 영수증 때 보유 재화로 옮겨진다 (M26-3).
     /// </summary>
@@ -67,7 +67,7 @@ namespace APC.Core
             return true;
         }
 
-        /// <summary>가진 만큼만 보유 재화에서 차감하고 실제로 낸 금액을 돌려준다 (구매 패드의 부분 투입, GDD 9.2).</summary>
+        /// <summary>가진 만큼만 보유 재화에서 차감하고 실제로 낸 금액을 돌려준다 (구매 패드의 부분 투입, GDD 4.4).</summary>
         public int SpendUpTo(int amount)
         {
             var paid = Mathf.Clamp(amount, 0, Mathf.Max(0, cash.Value)); // 파산 중엔 음수

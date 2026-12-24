@@ -5,7 +5,7 @@ namespace APC.Characters
 {
     /// <summary>
     /// 캐릭터 모델 애니 (플레이어 · 알바 공용). 실제 이동 속도와 운반 스택으로 상태를 고른다:
-    /// 빈손 = idle / walk, 맨손으로 들기 = carry_idle / carry_move, 구루마 = push_wagon_idle / push_wagon, 롤테이너 = push_rolltainer_idle / push_rolltainer (GDD 5.3, 2026-11-18), 지게차 = riding, 잡혀 끌리는 알바 = handling.
+    /// 빈손 = idle / walk, 맨손으로 들기 = carry_idle / carry_move, 구루마 = push_wagon_idle / push_wagon, 롤테이너 = push_rolltainer_idle / push_rolltainer (GDD 5.4, 2026-11-18), 지게차 = riding, 잡혀 끌리는 알바 = handling.
     /// Animator는 자식 중 켜진 모델의 것을 쓴다 (알바는 모델 여러 개 중 하나만 켜짐). 상태 이름은 컨트롤러의 상태 이름과 같다.
     /// </summary>
     public sealed class CharacterAnimator : MonoBehaviour, APC.Core.ILateUpdate

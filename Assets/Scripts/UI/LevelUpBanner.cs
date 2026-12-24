@@ -12,7 +12,7 @@ using APC.Visuals;
 namespace APC.UI
 {
     /// <summary>
-    /// 레벨업 연출 v2 (GDD 10.2, 2026-11-25 자물쇠 해금 연출로 교체). 게임은 멈추지 않고 입력도 막지 않는다.
+    /// 레벨업 연출 v2 (GDD 9.1, 2026-11-25 자물쇠 해금 연출로 교체). 게임은 멈추지 않고 입력도 막지 않는다.
     /// 여러 레벨이 한꺼번에 오르면 차례로 보여준다.
     ///
     /// 순서 (초, DOTween Sequence 하나): 배너 팝인 0 → 열쇠가 아래에서 올라와 꽂힘 0.2 · 0.65 → 자물쇠 1~2회 흔들림 0.8
@@ -271,7 +271,7 @@ namespace APC.UI
             chipItems.Clear();
             AddNote(database.Levels.GetUnlockNote(level));
             foreach (var company in database.Companies)
-                if (company.UnlockLevel == level) AddNote($"새 트럭: {company.DisplayName}"); // GDD 6.3
+                if (company.UnlockLevel == level) AddNote($"새 트럭: {company.DisplayName}"); // GDD 6.2
 
             int shown = Mathf.Min(chipItems.Count, chips.Length);
             float maxWidth = banner.rect.width - SidePad * 2f;

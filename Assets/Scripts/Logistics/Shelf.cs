@@ -8,7 +8,7 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 선반 오브젝트 하나의 보관함 (GDD 7.3 · 19b, M31-2 2026-11-30: 랙 1개 = 선반 오브젝트 1개 — 옛 M20-2는 구역 하나에 랙 4개 통합).
+    /// 선반 오브젝트 하나의 보관함 (GDD 7.4 · 19b, M31-2 2026-11-30: 랙 1개 = 선반 오브젝트 1개 — 옛 M20-2는 구역 하나에 랙 4개 통합).
     /// 선반 모델(`ShelfModel`, 바로 아래 자식)에 상자가 실제로 올라가고 수량(3/6)을 표시한다. 앞 작업 줄의 ShelfZone으로 넣고 꺼낸다.
     /// 모델이 여럿이면 칸 순서 = 모델을 돌아가며 하나씩.
     /// 화면에는 제자리 칸 수(선반 1개 12 · 보라 8)까지만 상자를 그린다 — 넘는 상자는 더미 뒤쪽에 데이터로만(`VisibleMax`) 두었다가
@@ -171,7 +171,7 @@ namespace APC.Logistics
             pile.Relayout();
         }
 
-        /// <summary>단계 용량 (GDD 7.3): 단계마다 모델 1개당 `shelfStageStepPerModel`(2)칸씩 → 랙 1개 6 · 8 · 10.</summary>
+        /// <summary>단계 용량 (GDD 7.4): 단계마다 모델 1개당 `shelfStageStepPerModel`(2)칸씩 → 랙 1개 6 · 8 · 10.</summary>
         public int CapacityAt(int stage)
         {
             var config = database.Logistics;
@@ -179,7 +179,7 @@ namespace APC.Logistics
                 : BaseCapacity + config.ShelfStageStepPerModel * ModelCount * (stage - 1);
         }
 
-        /// <summary>선반 단계 (GDD 7.3): 용량만 바뀌고 모양 · 상자는 그대로.</summary>
+        /// <summary>선반 단계 (GDD 7.4): 용량만 바뀌고 모양 · 상자는 그대로.</summary>
         public void SetCapacity(int value)
         {
             if (broken)

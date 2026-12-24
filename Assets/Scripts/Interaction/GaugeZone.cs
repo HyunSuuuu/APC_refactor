@@ -4,7 +4,7 @@ using UnityEngine;
 namespace APC.Interaction
 {
     /// <summary>
-    /// 게이지 존 (GDD 5.2, 체크리스트 M2-4). 존 안에서 멈추는 순간부터 게이지가 차고(따로 기다리지 않음), 다 차면 OnCompleted.
+    /// 게이지 존 (GDD 5.3, 체크리스트 M2-4). 존 안에서 멈추는 순간부터 게이지가 차고(따로 기다리지 않음), 다 차면 OnCompleted.
     /// 움직이거나 벗어나면 멈추고 진행도는 유지된다. 구매 패드 · 계약 PC · 고용 데스크 등이 상속한다.
     /// </summary>
     public abstract class GaugeZone : InteractionZone
@@ -35,7 +35,7 @@ namespace APC.Interaction
         public sealed override void Tick(Interactor who, float deltaTime)
         {
             if (IsComplete || !CanProgress(who)) return;
-            if (lastTickFrame == Time.frameCount) return; // 여럿이 서 있어도 1배 (GDD 11.3)
+            if (lastTickFrame == Time.frameCount) return; // 여럿이 서 있어도 1배 (GDD 10.3)
             lastTickFrame = Time.frameCount;
 
             progress.Value = Mathf.Clamp01(Advance(who, progress.Value, deltaTime));
@@ -47,7 +47,7 @@ namespace APC.Interaction
         /// <summary>게이지를 그 값으로 (세이브 불러오기, M31-9). 완료 처리는 하지 않는다.</summary>
         protected void SetGauge(float value) => progress.Value = Mathf.Clamp01(value);
 
-        /// <summary>다음 진행도를 계산한다. 구매 패드는 재화를 넣은 만큼만 진행하도록 덮어쓴다 (GDD 9.2).</summary>
+        /// <summary>다음 진행도를 계산한다. 구매 패드는 재화를 넣은 만큼만 진행하도록 덮어쓴다 (GDD 4.4).</summary>
         protected virtual float Advance(Interactor who, float current, float deltaTime) => current + deltaTime / duration;
 
         protected virtual bool CanProgress(Interactor who) => true;

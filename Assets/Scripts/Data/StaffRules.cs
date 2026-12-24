@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace APC.Data
 {
-    /// <summary>알바 직무 5개 (GDD 11.3). 하차 = 트럭 → 하차 칸 공간, 보관(Sort) = 공간 → 선반, 상차(Pick) = 선반 → 상차 트럭, 반품 = 반품 구역 (M13-12), 지게차 = D 가구만 (M11-8). 숫자 고정 — 끝에만 더한다.</summary>
+    /// <summary>알바 직무 5개 (GDD 10.3). 하차 = 트럭 → 하차 칸 공간, 보관(Sort) = 공간 → 선반, 상차(Pick) = 선반 → 상차 트럭, 반품 = 반품 구역 (M13-12), 지게차 = D 가구만 (M11-8). 숫자 고정 — 끝에만 더한다.</summary>
     // Sort = 운반 · Pick = 상차 (이름은 옛 그대로, M24-4). 3 = 옛 반품 (M23-1 삭제) — 저장된 숫자를 지키려고 비워 둠
     public enum StaffRole { Unload, Sort, Pick, Forklift = 4, Scan = 5, Idle = 7 } // 6 = 옛 검수 (M25-2, M45-2에서 없앰 — 세이브는 운반으로 바꿔 읽음), 7 = 대기실 (M35-1: 일 안 함, 인사실 근처에서 쉼)
 
@@ -48,11 +48,11 @@ namespace APC.Data
         }
     }
 
-    /// <summary>알바 스탯 생성 · 효과 · 비용 · 외형 (GDD 11.1, 11.2, 11.7, 9.4).</summary>
+    /// <summary>알바 스탯 생성 · 효과 · 비용 · 외형 (GDD 10.1, 11.2, 11.7, 9.4).</summary>
     [CreateAssetMenu(menuName = "APC/Data/Staff Rules", fileName = "StaffRules")]
     public sealed class StaffRules : ScriptableObject
     {
-        /// <summary>직무 이름 (GDD 11.3). R5-2: 옛 `UI.HireCard.RoleName` — 입력(StaffDragger)과 UI가 같이 쓴다.</summary>
+        /// <summary>직무 이름 (GDD 10.3). R5-2: 옛 `UI.HireCard.RoleName` — 입력(StaffDragger)과 UI가 같이 쓴다.</summary>
         public static string RoleName(StaffRole role) => role switch
         {
             StaffRole.Unload => "하차",
@@ -111,7 +111,7 @@ namespace APC.Data
         [SerializeField, Min(0), Tooltip("고용비 = 스탯 합 × 이 값 (무료 알바 제외)")] int hireCostPerStat = 15;
         [SerializeField, Min(0), Tooltip("파트 정산마다")] int wagePerStat = 4;
 
-        [Header("외형 (GDD 11.1)")]
+        [Header("외형 (GDD 10.1)")]
         [SerializeField, Range(0f, 1f), Tooltip("코스튬 알바가 나올 확률 (나머지는 물류 유니폼)")] float costumeChance = 0.1f;
 
         [Header("직무 색 (발밑 원판)")]
@@ -166,7 +166,7 @@ namespace APC.Data
         /// <summary>이동 속도 단계 1 ~ 5 → m/s: 2.5 · 2.75 · 3 · 3.25 · 3.5.</summary>
         public float GetMoveSpeed(int moveSpeed) => Mathf.Lerp(baseMoveSpeed, maxMoveSpeed, (moveSpeed - 1) / (float)Mathf.Max(1, statMax - 1));
 
-        /// <summary>그 직무의 최대 적재 수: 지게차는 고정, 나머지는 적재량 스탯 (GDD 11.2 · 11.3).
+        /// <summary>그 직무의 최대 적재 수: 지게차는 고정, 나머지는 적재량 스탯 (GDD 10.2 · 11.3).
         /// 맵마다 상한(전체 맵 5개 · 캡슐 2개)은 알바가 자기 맵 설정으로 깎는다 (StaffWorker.ApplyRide).</summary>
         public int GetCarry(StaffRole role, int carry) => role == StaffRole.Forklift ? GetCarryCapacity(carry) * forkliftCarryMultiplier : GetCarryCapacity(carry);
 

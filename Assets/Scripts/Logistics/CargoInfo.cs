@@ -14,13 +14,13 @@ namespace APC.Logistics
         /// <summary>마지막으로 꺼낸 곳 (받는 쪽이 판단, GDD 7.2).</summary>
         public CargoOrigin Origin;
 
-        /// <summary>분류 전 상자 (GDD 7.2a). 색(Item)은 하차 때 정해져 있다 (M45-2).</summary>
+        /// <summary>분류 전 상자 (GDD 7.3). 색(Item)은 하차 때 정해져 있다 (M45-2).</summary>
         public bool Unsorted;
 
         /// <summary>트럭에서 꺼낸 화물이 가야 할 하차 칸 공간 (GDD 7.2). 그 밖에는 null.</summary>
         public SharedStorage Home;
 
-        /// <summary>더미 · 선반에 착지하는 게임 시각. 벨트는 착지 후 잠깐 지난 상자만 가져간다 (GDD 7.10).</summary>
+        /// <summary>더미 · 선반에 착지하는 게임 시각. 벨트는 착지 후 잠깐 지난 상자만 가져간다 (GDD 7.7).</summary>
         public float LandedAt;
 
         /// <summary>마지막으로 꺼낸 더미 · 선반. 플레이어가 같은 곳에 되돌려 놓을 수 있다 (2026-12-02).</summary>

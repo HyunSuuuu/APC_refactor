@@ -2,7 +2,7 @@ using System;
 
 namespace APC.Offline
 {
-    /// <summary>오프라인 정산 방식 (GDD 9.7). 3 · 4번(서버 계산 · 실시간 서버)은 이후.</summary>
+    /// <summary>오프라인 정산 방식 (GDD 8.5). 3 · 4번(서버 계산 · 실시간 서버)은 이후.</summary>
     public enum OfflineMode
     {
         /// <summary>1. 기기 시간으로 로컬 계산.</summary>
@@ -66,7 +66,7 @@ namespace APC.Offline
     }
 
     /// <summary>
-    /// 오프라인 정산 공식 (GDD 9.7 · 3파트 · 공과금 비례 차감).
+    /// 오프라인 정산 공식 (GDD 8.5 · 3파트 · 공과금 비례 차감).
     /// 지급액 = MAX(0, 내림(알바 하루 수익 × 인정 일수) − 올림(알바 하루 월급 × 인정 일수) − 올림(일평균 공과금 × 인정 일수)).
     /// </summary>
     public static class OfflineFormula

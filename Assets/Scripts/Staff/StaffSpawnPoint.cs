@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace APC.Staff
 {
-    /// <summary>사무실 문 앞 — 고용한 알바가 나타나는 곳 (GDD 11.1). 사무실 모듈 안에 있으므로 스스로 등록한다.</summary>
+    /// <summary>사무실 문 앞 — 고용한 알바가 나타나는 곳 (GDD 10.1). 사무실 모듈 안에 있으므로 스스로 등록한다.</summary>
     public sealed class StaffSpawnPoint : MonoBehaviour
     {
         public static StaffSpawnPoint Current { get; private set; }

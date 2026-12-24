@@ -12,7 +12,7 @@ using VContainer;
 namespace APC.UI
 {
     /// <summary>
-    /// 지게차 열쇠 HUD 패널 (2026-12-10 사용자, GDD 18장 98): 씬 `HUD Canvas/ForkliftKeyPanel` 아래 **가로 `Landscape` · 세로 `Portrait` 패널을 따로** 둔다
+    /// 지게차 열쇠 HUD 패널 (2026-12-10 사용자, GDD 17장 98): 씬 `HUD Canvas/ForkliftKeyPanel` 아래 **가로 `Landscape` · 세로 `Portrait` 패널을 따로** 둔다
     /// (화면 방향에 맞는 쪽만 켬 — 위치 · 크기 · 그림 · 글자를 각각 씬에서 손으로). 패널마다 위 열쇠 그림(`icon`, 샘플 = 정점 열쇠),
     /// 아래 `열쇠(n/m)`(지금 파트에 더 줄 수 있는 열쇠 / 가진 지게차). 누르면 **열쇠 모드** — 일하는 알바(대기실 빼고) 머리 위에 정사각형 박스.
     /// 빈 박스를 누르면 패널의 열쇠가 날아가 박스에 안착 → 그 알바가 같은 일을 지게차로(StaffService.ToggleKey, 지금 파트만, 보관 · 상차만 — 하차 · 분류는 빨강, M50-1). 열쇠가 든 박스를 누르면 열쇠가 패널로 돌아가고 거둠.

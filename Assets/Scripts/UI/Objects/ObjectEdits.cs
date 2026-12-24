@@ -142,7 +142,7 @@ namespace APC.UI
             foreach (var edit in edits)
             {
                 if (!edit.removed || edit.obj == null) continue;
-                if (edit.obj.TryGetComponent<Shelf>(out var shelf)) shelf.ClearCargo(); // 남은 상자는 삭제 (GDD 19b)
+                if (edit.obj.TryGetComponent<Shelf>(out var shelf)) shelf.ClearCargo(); // 남은 상자는 삭제 (GDD 4.3)
                 if (edit.obj.TryGetComponent<SharedStorage>(out var storage)) storage.ClearCargo();
                 Object.Destroy(edit.obj.gameObject);
             }

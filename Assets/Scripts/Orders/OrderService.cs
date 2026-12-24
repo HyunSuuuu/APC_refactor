@@ -10,7 +10,7 @@ using VContainer;
 namespace APC.Orders
 {
     /// <summary>
-    /// 상차 트럭 주문 (GDD 8.1~8.4, 변경사항 2). 주문서 큐 · 생성 간격은 없다: **상차 칸이 비면** 그 칸이 `CreateForTruck`으로 새 주문을 바로 만든다.
+    /// 상차 트럭 주문 (GDD 7.5~8.4, 변경사항 2). 주문서 큐 · 생성 간격은 없다: **상차 칸이 비면** 그 칸이 `CreateForTruck`으로 새 주문을 바로 만든다.
     /// 주문 = 1색 × 그 색 · 상차 트럭 단계 싣는 수 (M46-5, 옛 합계 3~6). 상차 트럭이 0대면 안 생긴다 (M56-5 색 없이 대수 · 단계 하나). 첫 주문(튜토리얼)만 선반에 있는 만큼, 그 뒤는 **선반 재고와 상관없이** 선반 있는 색으로 바로 생긴다 (2026-12-02, 옛 2026-11-19 '선반에 있을 때만').
     /// 다 실으면 Complete로 보상을 받는다. 씬에 하나 둔다 (Site/Logistics).
     /// </summary>
@@ -66,7 +66,7 @@ namespace APC.Orders
         }
 
         /// <summary>
-        /// 빈 상차 칸이 들어올 트럭의 주문 1건을 만든다 (GDD 8.1 · 8.2). **선반에 주문 수량만큼 있을 때만** 만든다 (2026-11-19) —
+        /// 빈 상차 칸이 들어올 트럭의 주문 1건을 만든다 (GDD 7.5 · 8.2). **선반에 주문 수량만큼 있을 때만** 만든다 (2026-11-19) —
         /// 없으면 null(트럭이 아직 안 옴, OutboundBay가 매 프레임 다시 부름). 수량은 한 번 뽑아 두고 주문이 생길 때까지 그대로 (작은 수가 유리해지지 않게).
         /// 색 = 선반 여유(선반 수 − 다른 주문에 잡힌 수)가 주문 수량만큼 있는 색 중 가중치로, **1색만** (M45-5 — 트럭은 그 색 상자만 받음, 옛 최대 2색).
         /// </summary>
@@ -99,7 +99,7 @@ namespace APC.Orders
                 }
             }
             if (candidates.Count == 0) return null; // 선반에 아직 모자람
-            var first = Rules.WeightedPick.Pick(candidates, c => c.Weight, Random.value); // 회사 가중치 비율 (GDD 8.1, 옛 StockBalancer)
+            var first = Rules.WeightedPick.Pick(candidates, c => c.Weight, Random.value); // 회사 가중치 비율 (GDD 7.5, 옛 StockBalancer)
             var total = first.GetOutboundCapacity(upgrades.LoadStage);
             if (!firstOrderMade && Economy.PartService.TutorialPhase(partService)) total = Mathf.Min(total, Economy.PartService.TutorialBoxes); // 튜토리얼 첫 상차 트럭 8개 (튜토리얼_1 설정)
             var lines = new List<OrderLine> { new(first, total) };
@@ -124,7 +124,7 @@ namespace APC.Orders
         }
 
         /// <summary>
-        /// 현재 수요 (GDD 8.4) = 정차 중인 트럭 주문의 남은 수량 − 이미 선반에서 꺼내 들고 있는 수 − 예약된 수.
+        /// 현재 수요 (GDD 7.5) = 정차 중인 트럭 주문의 남은 수량 − 이미 선반에서 꺼내 들고 있는 수 − 예약된 수.
         /// 선반 수거 존은 이만큼만 집게 한다.
         /// </summary>
         public int GetDemand(ItemDefinition item)

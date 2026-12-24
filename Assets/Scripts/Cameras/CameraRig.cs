@@ -56,7 +56,7 @@ namespace APC.Cameras
         float shownDefault; // 지난 프레임의 기본 거리 — 자유 모드에서도 인스펙터로 고친 값이 바로 보이게
         Tween returnTween;
         bool spotlight; // 튜토리얼 강조 중: 플레이어를 따라가지 않는다
-        bool topDown;   // 벨트 설치 상태 (GDD 7.10): 따라가지 않고 바깥(BeltPlacer)이 이동 · 줌
+        bool topDown;   // 벨트 설치 상태 (GDD 7.7): 따라가지 않고 바깥(BeltPlacer)이 이동 · 줌
         float topDownBlend; // 0 = config 각도, 1 = 위에서 보기 각도(topDownPitch · topDownYaw)
         float topDownPitch = 90f; // 벨트 = 수직 90, 오브젝트 배치 = PlacementCameraConfig (M31-5)
         float topDownYaw;
@@ -329,7 +329,7 @@ namespace APC.Cameras
         }
 
         /// <summary>
-        /// 튜토리얼 강조 (GDD 13): 카메라를 `point`로 옮기고 기본 거리 × `zoom`으로 확대한다. 시간이 멈춰 있어도 움직인다 (unscaled).
+        /// 튜토리얼 강조 (GDD 12): 카메라를 `point`로 옮기고 기본 거리 × `zoom`으로 확대한다. 시간이 멈춰 있어도 움직인다 (unscaled).
         /// 끝나면 EndSpotlight로 플레이어에게 돌아온다.
         /// </summary>
         public Tween Spotlight(Vector3 point, float zoom, float duration)
@@ -358,7 +358,7 @@ namespace APC.Cameras
         }
 
         /// <summary>
-        /// 벨트 설치 상태 (GDD 7.10): 위에서 수직으로 내려다보며(Yaw 0 = 격자가 화면과 나란히) area 전체가 보이게 줌아웃한다. 시간이 멈춰도 움직인다.
+        /// 벨트 설치 상태 (GDD 7.7): 위에서 수직으로 내려다보며(Yaw 0 = 격자가 화면과 나란히) area 전체가 보이게 줌아웃한다. 시간이 멈춰도 움직인다.
         /// 이동 · 줌은 PanTopDown · ZoomTopDown, 끝나면 EndTopDown으로 플레이어에게 돌아온다.
         /// </summary>
         public void BeginTopDown(Bounds area, float duration, float pitch = 90f, float yaw = 0f, bool turns = false)

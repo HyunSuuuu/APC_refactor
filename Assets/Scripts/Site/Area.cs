@@ -35,7 +35,7 @@ namespace APC.Site
         public Transform Content => content;
         public bool IsOpen => module.gameObject.activeInHierarchy;
 
-        /// <summary>빈 바닥 — 칸 경계 없이 이어지고 무엇이든 놓임 (GDD 4.2 · M53-3).</summary>
+        /// <summary>빈 바닥 — 칸 경계 없이 이어지고 무엇이든 놓임 (GDD 4.1 · M53-3).</summary>
         public bool IsOpenFloor => module.Kind == SiteModule.ModuleKind.Empty;
         /// <summary>구역 종류 (데이터: SiteLayout.zone, 옛: id 앞글자). 빈 바닥 = Empty.</summary>
         public ObjectZone Zone => IsOpenFloor ? ObjectZone.Empty : owner.ZoneOf(Id);

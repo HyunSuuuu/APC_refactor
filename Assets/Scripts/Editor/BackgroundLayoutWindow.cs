@@ -15,7 +15,7 @@ namespace APC.EditorTools
     {
         const string PrefabFolder = "Assets/Prefabs/Modules/Background";
         const string PreviewName = "[BackgroundPreview]";
-        const int SiteRows = 4, SiteColumns = 6; // GDD 4.2 6 × 4 (행 1~4 · 열 1~6)
+        const int SiteRows = 4, SiteColumns = 6; // GDD 4.1 6 × 4 (행 1~4 · 열 1~6)
         static readonly int[] Rotations = { 0, 90, 180, 270 };
 
         SiteLayout layout;

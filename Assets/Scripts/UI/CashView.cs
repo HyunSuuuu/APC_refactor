@@ -8,7 +8,7 @@ using VContainer;
 namespace APC.UI
 {
     /// <summary>
-    /// HUD 좌상단 돈 (GDD 12.1, 9.1): **지갑 한 칸**(크게) + 옆 작은 저금통 아이콘 `+180`(이번 파트 주운 돈, 쓸 수 없음).
+    /// HUD 좌상단 돈 (GDD 11.1, 9.1): **지갑 한 칸**(크게) + 옆 작은 저금통 아이콘 `+180`(이번 파트 주운 돈, 쓸 수 없음).
     /// 값이 바뀌면 숫자가 굴러가듯 바뀌고, 오를 때 튄다. 정산 때 저금통이 줄고 지갑이 오르는 모습이 그대로 보인다.
     /// </summary>
     public sealed class CashView : MonoBehaviour

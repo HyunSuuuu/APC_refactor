@@ -10,15 +10,15 @@ using VContainer;
 namespace APC.Staff
 {
     /// <summary>
-    /// 알바 1명 (GDD 11). 부지 A* 격자(StaffNav)로 움직이고 (2026-11-26 NavMesh 삭제), 플레이어와 같은 Interactor + CarryStack으로 존과 상호작용한다.
-    /// 작업 상태 머신 (GDD 11.4): 대기 → 대상 탐색 · 예약 → 집으러 이동 → 집기 → 운반 → 내려놓기 → 대기.
+    /// 알바 1명 (GDD 10). 부지 A* 격자(StaffNav)로 움직이고 (2026-11-26 NavMesh 삭제), 플레이어와 같은 Interactor + CarryStack으로 존과 상호작용한다.
+    /// 작업 상태 머신 (GDD 10.4): 대기 → 대상 탐색 · 예약 → 집으러 이동 → 집기 → 운반 → 내려놓기 → 대기.
     /// - 집는 곳은 역할로 정한다: 하차 = 트럭 픽업 존, 분류 = 팔레트 둘레 존, 피킹 = 선반 둘레 존.
     /// - 내려놓는 곳은 **들고 있는 화물**로 정한다 (그 화물을 받는 존). 그래서 역할을 바꿔도 들고 있던 화물은 원래 목적지로 간다.
     /// - 2026-11-19 알바 상호작용 개편: 작업 자리(WorkSlot)는 **예약하지 않는다**. 존 사각형 안에 들어가 멈추면 일한다 (플레이어와 같음).
     ///   서는 위치 = 후보(WorkSlot) 중 사람 적은 곳 → 다 차면 존 안에서 비켜 서기. 존 고르기 = 거리 + 같은 직무 몰림 벌점.
     ///   화물 예약(트럭 · 선반 빈자리 · 주문 수요)은 그대로.
     /// - 할 일이 없으면 마지막 일한 존 밖으로 비켜 선 곳(일한 적 없으면 생성 지점 근처)에서 기다린다 (Parked, 아무 존도 막지 않음).
-    /// - 작업 고정 · 전환 쿨타임 · 가이드 화살표는 플레이어 전용이라 쓰지 않는다 (GDD 5.3).
+    /// - 작업 고정 · 전환 쿨타임 · 가이드 화살표는 플레이어 전용이라 쓰지 않는다 (GDD 5.4).
     /// R6-1 나눔: 이 클래스는 판단(Think) · 상태 전환 · 공용 부품만 든다. 상태별 동작 = <see cref="StaffState"/> 하위 클래스,
     /// 근무 칸 = <see cref="StaffDuty"/>, 스트레스 = <see cref="StaffStress"/>, 길 = <see cref="StaffMover"/>, 일감 · 예약 = <see cref="StaffJob"/>,
     /// 존 · 서는 위치 고르기 = <see cref="StaffTargeting"/>, 대기 위치 = <see cref="StaffWaitSpot"/>, 휴게 = <see cref="StaffRestVisit"/>.
@@ -61,7 +61,7 @@ namespace APC.Staff
         public enum Phase { Idle, Moving, Working, Parked, Waiting, Resting }
 
         [SerializeField, Tooltip("역할 색을 칠할 것 (모델이 있으면 발밑 원판)")] Renderer body;
-        [SerializeField, Tooltip("외형 후보. [0] = 물류 유니폼, [1..] = 코스튬 (Setup에서 하나만 켠다, GDD 11.1). 비우면 그대로")] GameObject[] models;
+        [SerializeField, Tooltip("외형 후보. [0] = 물류 유니폼, [1..] = 코스튬 (Setup에서 하나만 켠다, GDD 10.1). 비우면 그대로")] GameObject[] models;
         [SerializeField, Tooltip("지게차 모델 (Prop/Forklift + 포크 Plastic_Pallet, 꺼진 채). 지게차 직무일 때만 켠다 (M11-8)")] GameObject forklift;
         [SerializeField, Tooltip("지게차 포크 팔레트 위 — 상자가 격자로 쌓이는 바닥")] Transform forkliftAnchor;
         [SerializeField, Min(1), Tooltip("지게차 팔레트 한 층 상자 수 = 이 값 × 이 값 (2026-12-09 `임시`)")] int forkliftGrid = 2;
@@ -231,7 +231,7 @@ namespace APC.Staff
             Stress = new StaffStress(this);
             interactor.RestrictToTarget = true; // 목표 존에서만 상호작용
             interactor.OwnReservation = (at, item) => at != null && at == job.Zone ? job.Reservation.Own(item) : 0; // 존이 내줄 때 더해 볼 자기 예약
-            interactor.AllowScan = false; // 하차 알바가 스캔하러 갔을 때만 켠다 (GDD 7.2a)
+            interactor.AllowScan = false; // 하차 알바가 스캔하러 갔을 때만 켠다 (GDD 7.3)
             interactor.Worked += boxes => Stress.OnSorted(boxes); // 분류 스트레스 (M50-7)
             StressGauge.Attach(this);
             // 역할 원판은 DecalBatch가 모든 알바 것을 메시 하나로 그린다 (최적화 2차 D3) — 원판 렌더러는 자리 표시로만
@@ -269,7 +269,7 @@ namespace APC.Staff
                 .SetLink(gameObject);
         }
 
-        /// <param name="costume">true면 models[1..] 중 무작위 코스튬, 아니면 models[0] 물류 유니폼 (GDD 11.1).</param>
+        /// <param name="costume">true면 models[1..] 중 무작위 코스튬, 아니면 models[0] 물류 유니폼 (GDD 10.1).</param>
         public void Setup(StaffRole role, StaffStats stats, bool costume)
         {
             if (models != null && models.Length > 0)
@@ -331,7 +331,7 @@ namespace APC.Staff
         }
 
         /// <summary>
-        /// 해고 (GDD 11.3). 바로 명단에서 빠진다 (빈자리는 다시 고용 가능).
+        /// 해고 (GDD 10.3). 바로 명단에서 빠진다 (빈자리는 다시 고용 가능).
         /// 배달하러 가는 중 · 내려놓는 중이면 끝내고, 아니면 지금 일을 멈춘다. 손에 화물이 남아 있으면 배달부터 한다.
         /// </summary>
         public void Fire()
@@ -352,7 +352,7 @@ namespace APC.Staff
             if (siteGrid != null) siteGrid.OnMoved.Subscribe(_ => Repath()).AddTo(this);
         }
 
-        /// <summary>모듈 재배치 알림 (GDD 4.4). 옮긴 모듈은 팝 연출(크기 0 → 1) 중이라 바로 계산하지 않고, 연출이 끝난 뒤 판단 때 <see cref="ApplyRepath"/>.</summary>
+        /// <summary>모듈 재배치 알림 (GDD 4.3). 옮긴 모듈은 팝 연출(크기 0 → 1) 중이라 바로 계산하지 않고, 연출이 끝난 뒤 판단 때 <see cref="ApplyRepath"/>.</summary>
         void Repath()
         {
             if (rules == null || leaving) return;
@@ -360,7 +360,7 @@ namespace APC.Staff
         }
 
         /// <summary>
-        /// 모듈 재배치 (GDD 4.4): 서는 위치는 대상 존 로컬로 들고 있어 존과 같이 옮겨진다 — 1m 넘게 옮겨갔으면 새 자리로 다시 간다.
+        /// 모듈 재배치 (GDD 4.3): 서는 위치는 대상 존 로컬로 들고 있어 존과 같이 옮겨진다 — 1m 넘게 옮겨갔으면 새 자리로 다시 간다.
         /// 대기 중이면 대기 위치를 다시 고른다 (옮겨진 모듈이 대기 자리를 덮었을 수 있음).
         /// </summary>
         void ApplyRepath()
@@ -479,7 +479,7 @@ namespace APC.Staff
             state.Tick(this, deltaTime, think);
         }
 
-        /// <summary>할 일 고르기 (GDD 11.4). 고른 일의 상태로 들어간다.</summary>
+        /// <summary>할 일 고르기 (GDD 10.4). 고른 일의 상태로 들어간다.</summary>
         internal void Think()
         {
             thinkBudget.CountThink();

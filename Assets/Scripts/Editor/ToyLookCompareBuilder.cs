@@ -6,7 +6,7 @@ using UnityEngine;
 namespace APC.EditorTools
 {
     /// <summary>
-    /// 장난감 재질 톤 3종 비교 씬 (TA, 2026-12-21, GDD 18장 109): 같은 소품 세트를 세 줄로 놓고
+    /// 장난감 재질 톤 3종 비교 씬 (TA, 2026-12-21, GDD 17장 109): 같은 소품 세트를 세 줄로 놓고
     /// 왼쪽부터 물 빠진(`M_Toy_Soft`) · 중간(공 · 테이프만 선명) · 선명한(`M_Toy_Vivid`)을 입힌다.
     /// 소품의 `APC/MatCapToon` 재질은 톤 재질의 Material Variant로 바꾼다(색 · 팔레트만 덮어씀) —
     /// 그래서 `M_Toy_Soft` · `M_Toy_Vivid` 값을 고치면 씬 전체가 바로 따라 바뀐다.

@@ -7,7 +7,7 @@ namespace APC.Interaction
 {
     /// <summary>
     /// 존과 상호작용하는 주체 (플레이어, 알바). 자기 위치의 존을 찾아 매 프레임 진행시킨다.
-    /// 존 안에서 readyDelay 이상 가만히 있어야 상호작용이 시작된다 (GDD 5.2).
+    /// 존 안에서 readyDelay 이상 가만히 있어야 상호작용이 시작된다 (GDD 5.3).
     /// </summary>
     public sealed class Interactor : MonoBehaviour, APC.Core.IUpdate
     {
@@ -35,10 +35,10 @@ namespace APC.Interaction
         /// <summary>이번 프레임에 멈춰 있는가.</summary>
         public bool IsStill => stillTime > 0f;
 
-        /// <summary>존 안팎 상관없이 멈춰 있은 시간 (초). 하차 스캔 시작 대기 (GDD 7.2a).</summary>
+        /// <summary>존 안팎 상관없이 멈춰 있은 시간 (초). 하차 스캔 시작 대기 (GDD 7.3).</summary>
         public float StillTime => stillTime;
 
-        /// <summary>하차 칸 공간에서 스캔할 수 있는가 (GDD 7.2a). 플레이어 = true, 알바는 하차 알바가 스캔하러 갔을 때만 켠다.</summary>
+        /// <summary>하차 칸 공간에서 스캔할 수 있는가 (GDD 7.3). 플레이어 = true, 알바는 하차 알바가 스캔하러 갔을 때만 켠다.</summary>
         public bool AllowScan { get; set; } = true;
 
         /// <summary>스캔 정확도 % (M25-1). 플레이어 100 (틀리지 않음), 알바는 스탯 정확도.</summary>
@@ -90,7 +90,7 @@ namespace APC.Interaction
         internal float TransferTimer { get; set; }
 
         /// <summary>
-        /// 작업 고정 (GDD 5.3, 플레이어만): 들고 있는 화물이 있으면 **같은 출처의 화물만** 더 집을 수 있다.
+        /// 작업 고정 (GDD 5.4, 플레이어만): 들고 있는 화물이 있으면 **같은 출처의 화물만** 더 집을 수 있다.
         /// 예: 팔레트에서 분류용으로 집은 화물을 들고 있으면, 선반에서 주문용 화물을 집지 않는다 (다 내려놓아야 다음 일).
         /// </summary>
         public bool TaskLock { get; private set; }

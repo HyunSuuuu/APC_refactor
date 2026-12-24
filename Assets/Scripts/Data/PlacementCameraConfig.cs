@@ -3,7 +3,7 @@ using UnityEngine;
 namespace APC.Data
 {
     /// <summary>
-    /// 배치 화면(오브젝트 탭) 카메라 (M31-1, GDD 19b): 비스듬히 위에서 고른 구역 1칸을 크게. 시점을 바꾸려면 이 값만 고친다. 값은 `임시`.
+    /// 배치 화면(오브젝트 탭) 카메라 (M31-1, GDD 4.3): 비스듬히 위에서 고른 구역 1칸을 크게. 시점을 바꾸려면 이 값만 고친다. 값은 `임시`.
     /// </summary>
     [CreateAssetMenu(menuName = "APC/Data/Placement Camera Config", fileName = "PlacementCameraConfig")]
     public sealed class PlacementCameraConfig : ScriptableObject

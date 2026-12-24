@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace APC.Data
 {
-    /// <summary>상차 트럭 주문 규칙 (GDD 8.1): 트럭 1대 합계 수량 가중치 · 두 색 확률. 주문서 큐 · 생성 간격은 삭제 (2026-11-15).</summary>
+    /// <summary>상차 트럭 주문 규칙 (GDD 7.5): 트럭 1대 합계 수량 가중치 · 두 색 확률. 주문서 큐 · 생성 간격은 삭제 (2026-11-15).</summary>
     [CreateAssetMenu(menuName = "APC/Data/Order Rules", fileName = "OrderRules")]
     public sealed class OrderRules : ScriptableObject
     {
@@ -15,7 +15,7 @@ namespace APC.Data
             [Min(0)] public int weight;
         }
 
-        [SerializeField, Tooltip("상차 트럭 1대 합계 수량 가중치 (레벨 · 색 무관, GDD 8.1)")]
+        [SerializeField, Tooltip("상차 트럭 1대 합계 수량 가중치 (레벨 · 색 무관, GDD 7.5)")]
         List<QuantityWeight> quantityWeights = new()
         {
             new QuantityWeight { quantity = 3, weight = 40 },

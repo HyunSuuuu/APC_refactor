@@ -9,7 +9,7 @@ using VContainer;
 namespace APC.Site
 {
     /// <summary>
-    /// 씬의 부지 (GDD 4.2, 9.3). SiteLayout config대로 붙은 모듈을 관리한다.
+    /// 씬의 부지 (GDD 4.1, 9.3). SiteLayout config대로 붙은 모듈을 관리한다.
     /// 잠긴 칸에는 아무것도 없고(보이지 않음 · 들어갈 수 없음), 해금(Unlock)하면 모듈 프리팹이 팝 연출과 함께 나타난다.
     /// 플레이어 · 알바는 열린 칸 안에서만 움직인다 (IsAreaWalkable).
     /// </summary>
@@ -31,7 +31,7 @@ namespace APC.Site
         readonly Subject<string> unlocked = new();
         readonly Subject<Unit> movedSubject = new();
         readonly HashSet<Vector2Int> openCells = new(); // (열, 행)
-        readonly HashSet<Vector2Int> extraWalkable = new(); // 시작 전 빈 땅 + 입구 (StartSequence, GDD 9.6)
+        readonly HashSet<Vector2Int> extraWalkable = new(); // 시작 전 빈 땅 + 입구 (StartSequence, 옛 GDD 9.6)
         readonly Dictionary<string, SiteModule> parked = new(); // 씬에 미리 놓였지만 아직 안 지은 시작 모듈 (꺼 둠)
         SiteLayout layout;
 
@@ -40,7 +40,7 @@ namespace APC.Site
         /// <summary>모듈이 붙을 때마다 그 id를 보낸다 (네비메시 재굽기 · 저장 등). 묶음 해금이면 모듈마다 한 번씩.</summary>
         public Observable<string> OnUnlocked => unlocked;
 
-        /// <summary>모듈 재배치가 적용될 때 (네비메시 재굽기 · 알바 길 다시 찾기 · 발판 자리, GDD 4.4).</summary>
+        /// <summary>모듈 재배치가 적용될 때 (네비메시 재굽기 · 알바 길 다시 찾기 · 발판 자리, GDD 4.3).</summary>
         public Observable<Unit> OnMoved => movedSubject;
 
         void Awake()
@@ -116,7 +116,7 @@ namespace APC.Site
                 var position = layout.GetModuleCenter(placement, placement.module.Size);
                 if (cells.Count == 1 && openCells.Contains(cells[0]))
                 {
-                    // 빈 공간 칸에 놓이는 모듈: 처음 칸이 재배치로 차 있으면 가장 가까운 빈 공간 (GDD 4.2 · 4.4, 발판 자리와 같은 규칙)
+                    // 빈 공간 칸에 놓이는 모듈: 처음 칸이 재배치로 차 있으면 가장 가까운 빈 공간 (GDD 4.1 · 4.4, 발판 자리와 같은 규칙)
                     if (!TryFindEmptyCell(cells[0], out var cell))
                     {
                         GameLog.Warn($"[SiteGrid] '{id}'를 놓을 빈 공간이 없습니다.", this);
@@ -174,7 +174,7 @@ namespace APC.Site
         /// <summary>모듈 자리가 한꺼번에 바뀌었다 (세이브 불러오기) — 길찾기 · 벽 · 발판이 다시 맞춘다.</summary>
         public void NotifyMoved() => movedSubject.OnNext(Unit.Default);
 
-        /// <summary>그 칸들의 빈 공간 타일을 끈다 (GDD 4.2). 끈 타일도 붙어 있는 것으로 친다 (instance 유지).</summary>
+        /// <summary>그 칸들의 빈 공간 타일을 끈다 (GDD 4.1). 끈 타일도 붙어 있는 것으로 친다 (instance 유지).</summary>
         void HideEmptyTiles(List<Vector2Int> cells)
         {
             foreach (var cell in cells)
@@ -258,7 +258,7 @@ namespace APC.Site
         }
 
         /// <summary>
-        /// 모듈 재배치 적용 (GDD 4.4, 사무실 PC `모듈` 탭을 닫을 때). 모듈 → 새 칸. 보관 · 반품 · 빈 공간 모듈의 자리 맞바꿈이라 열린 칸은 그대로다.
+        /// 모듈 재배치 적용 (GDD 4.3, 사무실 PC `모듈` 탭을 닫을 때). 모듈 → 새 칸. 보관 · 반품 · 빈 공간 모듈의 자리 맞바꿈이라 열린 칸은 그대로다.
         /// 모듈 통째로 옮기므로 선반 · 상자 · 작업 지점 · 주차한 트럭이 같이 간다. 옮기거나 돌린 모듈은 팝 연출, 하나라도 바뀌었으면 OnMoved.
         /// yaw = Y 회전 (0 / 90 / 180 / 270, M20-3 [회전]).
         /// </summary>
@@ -319,7 +319,7 @@ namespace APC.Site
         }
 
         /// <summary>
-        /// 시작 순서(StartSequence, GDD 9.6): 씬에 놓인 모듈을 꺼서 잠근다 — 나중에 Unlock하면 새로 만들지 않고 이것을 켠다.
+        /// 시작 순서(StartSequence, 옛 GDD 9.6): 씬에 놓인 모듈을 꺼서 잠근다 — 나중에 Unlock하면 새로 만들지 않고 이것을 켠다.
         /// SiteGrid.Awake보다 먼저 불러야 칸이 열리지 않는다.
         /// </summary>
         public void Park(string id)

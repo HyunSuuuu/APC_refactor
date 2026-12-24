@@ -5,7 +5,7 @@ using UnityEngine;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 랜드마크 뽑기 기계 (M57-11, GDD 4.5): 볼풀(`pool`, Scan 더미)에 던져 넣은 캡슐을 일정 간격으로 1개씩 꺼내
+    /// 랜드마크 뽑기 기계 (M57-11, GDD 13.4): 볼풀(`pool`, Scan 더미)에 던져 넣은 캡슐을 일정 간격으로 1개씩 꺼내
     /// 미끄럼틀 경로를 따라 까는 구역 더미(`buffer`, 분류 작업대 Buffer)로 보낸다. `TakeTop` → `ReceiveFromBelt`.
     /// shortcut: 색별 미끄럼틀 줄 없이 까는 구역 더미 하나로 바로 보냄(색은 까는 구역에서 정함) — 색 줄 연출이 필요하면 색마다 경로를 나눌 것
     /// </summary>

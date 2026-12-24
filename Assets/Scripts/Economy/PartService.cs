@@ -217,7 +217,7 @@ namespace APC.Economy
 
         void Start()
         {
-            // 첫 회사(A사) 입고가 시작되는 순간 = 게임 시작에 1파트 시작 (GDD 11.7)
+            // 첫 회사(A사) 입고가 시작되는 순간 = 게임 시작에 1파트 시작 (GDD 10.6)
             contracts.OnContracted
                 .Subscribe(_ =>
                 {
@@ -232,7 +232,7 @@ namespace APC.Economy
             }).AddTo(this);
         }
 
-        /// <summary>사무실을 지었을 때 (StartSequence, GDD 9.6): 파트 시계가 멈춰 있었으면 1파트를 시작한다.</summary>
+        /// <summary>사무실을 지었을 때 (StartSequence, 옛 GDD 9.6): 파트 시계가 멈춰 있었으면 1파트를 시작한다.</summary>
         public void BeginFirstPart()
         {
             if ((part.Value == 0 || Tutorial) && contracts != null && contracts.HasAnyContract) BeginPart(1);

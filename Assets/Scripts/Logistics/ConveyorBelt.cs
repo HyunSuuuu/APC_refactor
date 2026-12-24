@@ -6,17 +6,17 @@ using VContainer;
 
 namespace APC.Logistics
 {
-    /// <summary>벨트 Start (GDD 7.10): 벨트에 올릴 화물 1개를 꺼낸다 — 그 End가 받을 것만. 없으면 null.</summary>
+    /// <summary>벨트 Start (GDD 7.7): 벨트에 올릴 화물 1개를 꺼낸다 — 그 End가 받을 것만. 없으면 null.</summary>
     public interface IBeltStart
     {
         Cargo TakeForBelt(IBeltEnd end);
 
-        /// <summary>철거 · 회차로 벨트 위 화물을 되돌려 받는다 — 가득 찼어도 넣는다 (넘침 허용, GDD 7.10). 출처(Origin)도 원래대로.</summary>
+        /// <summary>철거 · 회차로 벨트 위 화물을 되돌려 받는다 — 가득 찼어도 넣는다 (넘침 허용, GDD 7.7). 출처(Origin)도 원래대로.</summary>
         void ReturnFromBelt(Cargo cargo);
     }
 
     /// <summary>
-    /// 벨트 End (GDD 7.10). `Wants` = 이 화물을 보내도 되는가 (종류 + 이미 벨트로 오는 수를 뺀 자리, Start가 꺼내기 전에 묻는다),
+    /// 벨트 End (GDD 7.7). `Wants` = 이 화물을 보내도 되는가 (종류 + 이미 벨트로 오는 수를 뺀 자리, Start가 꺼내기 전에 묻는다),
     /// `CanTakeFromBelt` = 벨트 from 맨 앞 화물을 지금 받을 자리가 있는가, `ReceiveFromBelt` = 받기.
     /// R9-1: 벨트 위 상자는 데이터 — GameObject가 필요한 쪽(더미로 날아감)은 `from.Spawn`으로 만든다.
     /// </summary>
@@ -26,12 +26,12 @@ namespace APC.Logistics
         bool CanTakeFromBelt(ConveyorBelt from, in CargoInfo cargo);
         void ReceiveFromBelt(ConveyorBelt from, in CargoInfo cargo);
 
-        /// <summary>더 보낼 자리가 있는가 — 없고 벨트가 비었으면 벨트가 선 것으로 보인다 (GDD 7.10).</summary>
+        /// <summary>더 보낼 자리가 있는가 — 없고 벨트가 비었으면 벨트가 선 것으로 보인다 (GDD 7.7).</summary>
         bool HasBeltSpace { get; }
     }
 
     /// <summary>
-    /// 컨베이어 벨트 1개 (GDD 7.10, M18-1). 꺾임 점을 잇는 경로를 따라 화물을 `beltCellSize` 간격 · 초당 `beltCellsPerSecond`칸으로 옮긴다.
+    /// 컨베이어 벨트 1개 (GDD 7.7, M18-1). 꺾임 점을 잇는 경로를 따라 화물을 `beltCellSize` 간격 · 초당 `beltCellsPerSecond`칸으로 옮긴다.
     /// Start는 첫 칸이 비면 하나 올리고, End가 못 받으면 맨 앞부터 줄지어 멈췄다가 자리가 나면 다시 간다.
     /// 벨트 위 화물은 아무 스택 · 더미에도 없으므로 누구도 집지 못한다. 벨트는 벽처럼 막는다 — 사람 · 알바가 못 지나감 (M20-4).
     /// R9-1: 벨트 위 상자는 데이터(`CargoInfo` + 거리)이고 `CargoRenderer`가 그린다. GameObject는 Start에서 첫 칸으로 뛰어오르는 동안만.
@@ -66,7 +66,7 @@ namespace APC.Logistics
         public int CargoCount => slots.Count;
         public IReadOnlyList<Vector3> Points => points;
 
-        /// <summary>설치비 (철거 환불 기준: 설치 상태 철거 50%, 모듈 재배치 철거 100%, GDD 7.10).</summary>
+        /// <summary>설치비 (철거 환불 기준: 설치 상태 철거 50%, 모듈 재배치 철거 100%, GDD 7.7).</summary>
         public int Cost { get; set; }
         public IBeltStart Start => start;
         public IBeltEnd End => end;
@@ -111,7 +111,7 @@ namespace APC.Logistics
             return n;
         }
 
-        /// <summary>벨트 위 화물 중 조건에 맞는 수 (End가 맞는 벨트만). '찼다' 계산에 손에 든 수처럼 더한다 (GDD 7.10).</summary>
+        /// <summary>벨트 위 화물 중 조건에 맞는 수 (End가 맞는 벨트만). '찼다' 계산에 손에 든 수처럼 더한다 (GDD 7.7).</summary>
         public static int CountOnBelts(Core.Registry<ConveyorBelt> all, System.Func<ConveyorBelt, bool> beltMatch, System.Func<CargoInfo, bool> cargoMatch)
         {
             var n = 0;
@@ -128,10 +128,10 @@ namespace APC.Logistics
 
 
         /// <summary>
-        /// 이을 수 있는 Start → End: **하차 칸 공간 → 스캔 모듈 팔레트** 하나뿐 (2026-11-24 축소, 옛 7구간 삭제 — GDD 7.10).
+        /// 이을 수 있는 Start → End: **하차 칸 공간 → 스캔 모듈 팔레트** 하나뿐 (2026-11-24 축소, 옛 7구간 삭제 — GDD 7.7).
         /// </summary>
         public static bool CanConnect(Core.Registry<ConveyorBelt> all, IBeltStart start, IBeltEnd end)
-            => (start is SharedStorage { Kind: StorageKind.Pallet } || start is BeltJunction) // 합류 · 분리 지점도 (M40, GDD 7.10a)
+            => (start is SharedStorage { Kind: StorageKind.Pallet } || start is BeltJunction) // 합류 · 분리 지점도 (M40, GDD 7.7)
             && (end is SharedStorage { Kind: StorageKind.Scan } && CanTakeBelt(all, end) || end is BeltJunction); // 그리기 규칙(벨트 → 벨트 금지 등)은 설치 화면 (M40-2)
 
         /// <summary>그 끝으로 들어오는 벨트가 이미 있는가 — 스캔 작업대마다 1줄 (M28-3).</summary>
@@ -156,7 +156,7 @@ namespace APC.Logistics
             return false;
         }
 
-        /// <summary>착지 후 beltPickupDelay가 지났는가 — 쌓이자마자 벨트로 빠져 순간이동처럼 보이지 않게 (GDD 7.10).</summary>
+        /// <summary>착지 후 beltPickupDelay가 지났는가 — 쌓이자마자 벨트로 빠져 순간이동처럼 보이지 않게 (GDD 7.7).</summary>
         public static bool Settled(float landedAt, Data.LogisticsConfig config) => Time.time >= landedAt + config.BeltPickupDelay; // R2-5: 설정을 인자로, R9-1: 착지 시각만
 
         /// <summary>벨트 폭 (m) — 판 · 막는 상자 · 설치 판정이 같이 쓴다 (R2-5: 옛 정적 `Width` — 밖에서는 `LogisticsConfig.BeltWidth`).</summary>
@@ -181,7 +181,7 @@ namespace APC.Logistics
             return length;
         }
 
-        /// <summary>설치비 = 길이(m, 올림, 최소 1) × beltCostPerMeter (GDD 7.10 M20-4).</summary>
+        /// <summary>설치비 = 길이(m, 올림, 최소 1) × beltCostPerMeter (GDD 7.7 M20-4).</summary>
         public static int CostOf(IReadOnlyList<Vector3> path, Data.LogisticsConfig config) // R2-5: 설정을 인자로
             => Mathf.Max(1, Mathf.CeilToInt(PathLength(path) - 0.01f)) * config.BeltCostPerMeter;
 
@@ -217,7 +217,7 @@ namespace APC.Logistics
         }
 
         /// <summary>
-        /// 철거 (GDD 7.10): 벨트 위 화물을 모두 Start로 되돌리고(넘침 허용) 없앤다. 환불은 부르는 쪽 (설치 상태 50% · 모듈 재배치 100%).
+        /// 철거 (GDD 7.7): 벨트 위 화물을 모두 Start로 되돌리고(넘침 허용) 없앤다. 환불은 부르는 쪽 (설치 상태 50% · 모듈 재배치 100%).
         /// </summary>
         public void Dismantle()
         {
@@ -274,7 +274,7 @@ namespace APC.Logistics
         }
 
         /// <summary>
-        /// 지점에 줄이 2개(들어옴 1 · 나감 1)만 남았을 때 (M40-6, GDD 7.10a): 두 구간을 한 벨트로 다시 잇고 지점을 없앤다.
+        /// 지점에 줄이 2개(들어옴 1 · 나감 1)만 남았을 때 (M40-6, GDD 7.7): 두 구간을 한 벨트로 다시 잇고 지점을 없앤다.
         /// 위 상자 · 게이트 · 설치비는 그대로 옮긴다. 지점 값 환불은 부르는 쪽.
         /// </summary>
         public static ConveyorBelt JoinAt(BeltJunction junction)
@@ -302,7 +302,7 @@ namespace APC.Logistics
         }
 
         /// <summary>
-        /// 철거 묶음 (M40-6, GDD 7.10a): seeds + 그 바람에 하차 팔레트나 스캔 작업대에 안 닿게 된 구간(지점 너머로 이어 따라감).
+        /// 철거 묶음 (M40-6, GDD 7.7): seeds + 그 바람에 하차 팔레트나 스캔 작업대에 안 닿게 된 구간(지점 너머로 이어 따라감).
         /// junctions = 남는 줄이 0개(없앰)이거나 들어옴 1 · 나감 1(한 줄로 이음)이 되어 값을 돌려줄 지점.
         /// </summary>
         public static void CollectRemoval(Core.Registry<ConveyorBelt> all, Core.Registry<BeltJunction> allJunctions, IEnumerable<ConveyorBelt> seeds, List<ConveyorBelt> belts, List<BeltJunction> junctions) // R3-1: 목록을 인자로
@@ -408,7 +408,7 @@ namespace APC.Logistics
         }
 
         /// <summary>
-        /// 모듈 재배치 때 같이 철거할 벨트인가 (GDD 7.10): Start · End가 그 공간 안이거나, 경로가 그 공간 바닥을 지나감.
+        /// 모듈 재배치 때 같이 철거할 벨트인가 (GDD 7.7): Start · End가 그 공간 안이거나, 경로가 그 공간 바닥을 지나감.
         /// </summary>
         public bool Touches(Site.Area area)
         {
@@ -570,7 +570,7 @@ namespace APC.Logistics
                 belt.lastFeed = Time.time;
                 cargo.transform.DOKill();
                 cargo.transform.SetParent(belt.transform, true);
-                // 꺼낸 자리 → 벨트 첫 점: 플레이어가 집을 때와 같은 포물선 (GDD 7.10). 내려앉으면 데이터로
+                // 꺼낸 자리 → 벨트 첫 점: 플레이어가 집을 때와 같은 포물선 (GDD 7.7). 내려앉으면 데이터로
                 var carry = database.Carry;
                 belt.Append(new Slot { Info = cargo.Info, Body = cargo, LandTime = Time.time + carry.FlyDuration });
                 belt.Pose(0f, out var position, out var rotation);
@@ -632,7 +632,7 @@ namespace APC.Logistics
         }
 
         /// <summary>
-        /// shortcut: 구간마다 회색 판 하나 (화살표 · 움직이는 무늬 없음) — 벨트 모델이 오면 교체 (GDD 18장 57).
+        /// shortcut: 구간마다 회색 판 하나 (화살표 · 움직이는 무늬 없음) — 벨트 모델이 오면 교체 (GDD 17장 57).
         /// 구간마다 막는 상자(충돌체 + 네비메시 장애물 carving) — 사람 · 알바가 못 지나감 (M20-4). 충돌체가 바닥으로 구워지지 않게 굽기에서 뺀다 (선반과 같음).
         /// </summary>
         void BuildVisual()

@@ -7,7 +7,7 @@ using VContainer;
 
 namespace APC.UI
 {
-    /// <summary>HUD 파트 시계 (GDD 12.1, M26-1): `2일 오후 · 01:42`. 계약 전(파트 0)에는 숨기고, 10초 남으면 빨갛게.</summary>
+    /// <summary>HUD 파트 시계 (GDD 11.1, M26-1): `2일 오후 · 01:42`. 계약 전(파트 0)에는 숨기고, 10초 남으면 빨갛게.</summary>
     public sealed class PartClockView : MonoBehaviour
     {
         [Inject] APC.Economy.PartService partService; // R2-5

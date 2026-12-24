@@ -11,9 +11,9 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 상차 베이 1곳 (GDD 7.6, 8.3). 상차 주차장 모듈 안에 있다.
+    /// 상차 베이 1곳 (GDD 7.5, 8.3). 상차 주차장 모듈 안에 있다.
     /// 칸이 비면 **새 주문을 바로 만들어**(OrderService.CreateForTruck) 그 트럭이 주차 칸 바깥쪽에 나타나 **후진으로 곧장** 주차하고,
-    /// 주문을 다 실으면 앞으로 나가 사라지며 보상이 지갑에 바로 들어간다 (GDD 7.6 · 8.2, M53-9 — 옛: 옆 현금 존에 쌓임). InboundBay와 같은 방식이라 모듈이 어디에 붙든 혼자 동작한다.
+    /// 주문을 다 실으면 앞으로 나가 사라지며 보상이 지갑에 바로 들어간다 (GDD 7.5 · 8.2, M53-9 — 옛: 옆 현금 존에 쌓임). InboundBay와 같은 방식이라 모듈이 어디에 붙든 혼자 동작한다.
     /// 파트 · 하루가 바뀌어도 정차한 트럭은 주문을 다 실을 때까지 남는다 (M26-1 — 옛: 하루 끝에 덜 실은 채 떠남).
     /// **M56-5 (2026-12-16, 레벨디자인 v2)**: 트럭은 색 없이 산다(`PlayerUpgrades.LoadTrucks`) — 상차장마다 고르게 나눠(1곳 최대 `LoadTrucksPerDock`) 이 칸 색을 따른다.
     /// 트럭마다 떠난 뒤 돌아오는 시간(이 색 · 단계)이 따로 돌고, 다 돈 트럭은 대기열에 서서(머리 위 `대기 n대`) 칸이 비고 주문이 생기면 차례로 들어온다. 트럭이 없으면 안 옴.
@@ -229,7 +229,7 @@ namespace APC.Logistics
                 yield return new WaitUntil(() => order.IsFulfilled);
                 DockedTruck = null;
 
-                // 마지막 상자가 뒷문에 들어갈 때까지 기다렸다가 출발한다. 출발하는 순간 출고 현금 (GDD 7.6).
+                // 마지막 상자가 뒷문에 들어갈 때까지 기다렸다가 출발한다. 출발하는 순간 출고 현금 (GDD 7.5).
                 yield return new WaitForSeconds(gm.Database.Carry.FlyDuration);
                 var reward = orders.Complete(order);
                 partService?.CountShipment(order.LoadedCount, reward); // 영수증 집계
@@ -252,7 +252,7 @@ namespace APC.Logistics
         }
 
         /// <summary>
-        /// 출고 돈은 지갑에 바로 (M53-9, GDD 7.6). 금액은 바로 더하고(종료돼도 안 사라지게) 트럭에서 HUD 지갑으로 지폐 몇 장을 날린다.
+        /// 출고 돈은 지갑에 바로 (M53-9, GDD 7.5). 금액은 바로 더하고(종료돼도 안 사라지게) 트럭에서 HUD 지갑으로 지폐 몇 장을 날린다.
         /// </summary>
         void Pay(Wallet wallet, int reward, Vector3 from)
         {

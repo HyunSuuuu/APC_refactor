@@ -9,7 +9,7 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 출고 트럭 1대 (GDD 7.6). 주문 1건을 맡고, 위에 주문 카드(품목별 실은 수 / 필요 수)를 띄운다.
+    /// 출고 트럭 1대 (GDD 7.5). 주문 1건을 맡고, 위에 주문 카드(품목별 실은 수 / 필요 수)를 띄운다.
     /// 이동은 OutboundBay가 한다.
     /// </summary>
     public sealed class OutboundTruck : MonoBehaviour, IPooledTruck
@@ -92,7 +92,7 @@ namespace APC.Logistics
             Bubble.Punch();
         }
 
-        /// <summary>주문 말풍선 (GDD 12.2): 모든 줄 합 `실은 / 필요` + 막대. 색 = 아직 덜 실은 첫 줄의 테이프 색, 다 실으면 초록.</summary>
+        /// <summary>주문 말풍선 (GDD 11.2): 모든 줄 합 `실은 / 필요` + 막대. 색 = 아직 덜 실은 첫 줄의 테이프 색, 다 실으면 초록.</summary>
         void Refresh()
         {
             int loaded = 0, total = 0;

@@ -6,7 +6,7 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 색 라인 켜기 (M45-3 분류 모듈 색 칸 → M54-1 분류 작업대 색 라인, GDD 7.2a): 그 색 지역(회사 `UnlockLevel`)이 열리면 그 라인의 보관(`Sorted`)을 켠다.
+    /// 색 라인 켜기 (M45-3 분류 모듈 색 칸 → M54-1 분류 작업대 색 라인, GDD 7.3): 그 색 지역(회사 `UnlockLevel`)이 열리면 그 라인의 보관(`Sorted`)을 켠다.
     /// 잠긴 라인은 보관을 꺼 두고 바닥 선(`Image`, 라인 부모 아래)을 회색으로 칠한다. 레벨은 오르기만 하니 한 번 켠 라인은 끄지 않는다. 작업대 · 옛 모듈 뿌리에 붙는다.
     /// </summary>
     public sealed class SortColorCells : MonoBehaviour

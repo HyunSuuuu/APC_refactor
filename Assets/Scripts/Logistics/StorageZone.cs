@@ -39,9 +39,9 @@ namespace APC.Logistics
         protected override bool TryGive(Interactor who, out Cargo cargo)
         {
             cargo = null;
-            if (HoldsPick(who)) return false; // 내려놓기 → 스캔 → 집기 (GDD 7.2a)
+            if (HoldsPick(who)) return false; // 내려놓기 → 스캔 → 집기 (GDD 7.3)
             cargo = storage.TakeForShelves(who, this);
-            // 상자는 있는데 하나도 못 집음 (플레이어만): 스캔 팔레트 = 그 색 선반이 다 참(GDD 7.3), 하차 칸 공간 = 스캔 팔레트가 다 참
+            // 상자는 있는데 하나도 못 집음 (플레이어만): 스캔 팔레트 = 그 색 선반이 다 참(GDD 7.4), 하차 칸 공간 = 스캔 팔레트가 다 참
             if (cargo == null && storage.Count.CurrentValue > 0)
             {
                 if (storage.Kind == StorageKind.Sorted) Notice(who, storage.CountLabel, LabelPosition, "선반 가득"); // 분류대 (M24-2)
@@ -51,7 +51,7 @@ namespace APC.Logistics
             return cargo != null;
         }
 
-        // ── 스캔 (GDD 7.2a, M17-4) — 스캔 모듈 팔레트(Scan)에서만 (2026-11-24, 옛 하차 칸 공간에서 옮김) ─────────────
+        // ── 스캔 (GDD 7.3, M17-4) — 스캔 모듈 팔레트(Scan)에서만 (2026-11-24, 옛 하차 칸 공간에서 옮김) ─────────────
 
         /// <summary>지금까지 끝낸 스캔 수 (모든 하차 칸, 튜토리얼 단계 5-1).</summary>
         public static int ScanCount { get; private set; }
@@ -79,7 +79,7 @@ namespace APC.Logistics
 
         bool IsPallet => storage != null && storage.Kind == StorageKind.Scan && fullMap == null; // 전체 맵은 LandmarkSorter가 혼자 분류 // 스캔하는 팔레트 (이름은 옛 그대로)
 
-        /// <summary>하차 알바가 스캔하러 올 만한가: 스캔할 수 있다(미분류 1개 이상 · 남은 빈자리 있음). 최소 개수 규칙 없음 (GDD 7.2a, M20-1).</summary>
+        /// <summary>하차 알바가 스캔하러 올 만한가: 스캔할 수 있다(미분류 1개 이상 · 남은 빈자리 있음). 최소 개수 규칙 없음 (GDD 7.3, M20-1).</summary>
         public bool StaffScanWanted => IsPallet && storage.CanScan;
 
         /// <summary>
@@ -120,7 +120,7 @@ namespace APC.Logistics
             if (!IsPallet) return;
             var config = database.Logistics;
 
-            // 스캔하던 사람이 움직이거나 떠나면 게이지 0 (GDD 7.2a)
+            // 스캔하던 사람이 움직이거나 떠나면 게이지 0 (GDD 7.3)
             if (scanner != null && (!scanner.isActiveAndEnabled || !scanner.IsStill || !CanScanBy(scanner, needRoom: false)))
             {
                 // 같이 하던 사람이 남아 있으면 그 사람이 이어받는다 (게이지 유지)

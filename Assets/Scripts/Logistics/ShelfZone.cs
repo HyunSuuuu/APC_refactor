@@ -6,9 +6,9 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 정사각형 선반 둘레 존 (GDD 7.3, 7.4). 근처에서 멈추면 내려놓기를 먼저 하고(그 품목 · 공용 보관소에서 집은 화물),
-    /// 내려놓을 것이 없으면 **주문 수요만큼만** 집는다 (정차 트럭 남은 수 − 이미 들고 있는 수, GDD 8.4).
-    /// 상차 시간이 아니면(2파트가 끝나 회차한 뒤) 선반에서 꺼내 들고 있던 상자도 되돌려 받는다 (M17-1, GDD 7.6). 그 자리는 들고 있는 동안 잡혀 있다(`SharedStorage.ShelfAllowance`).
+    /// 정사각형 선반 둘레 존 (GDD 7.4, 7.4). 근처에서 멈추면 내려놓기를 먼저 하고(그 품목 · 공용 보관소에서 집은 화물),
+    /// 내려놓을 것이 없으면 **주문 수요만큼만** 집는다 (정차 트럭 남은 수 − 이미 들고 있는 수, GDD 7.5).
+    /// 상차 시간이 아니면(2파트가 끝나 회차한 뒤) 선반에서 꺼내 들고 있던 상자도 되돌려 받는다 (M17-1, GDD 7.5). 그 자리는 들고 있는 동안 잡혀 있다(`SharedStorage.ShelfAllowance`).
     /// 검수 · 오분류 옮기기는 없앴다 (M45-2 — 옛 M25-2/3). 플레이어는 분류 전 상자를 하차 칸에서 바로 가져와 넣을 수 있다 (분류 건너뛰기).
     /// </summary>
     public sealed class ShelfZone : CargoZone
@@ -42,7 +42,7 @@ namespace APC.Logistics
         protected override bool CanReceive(Cargo cargo, Interactor who)
             => cargo.Item == shelf.Item
                && (cargo.Origin == CargoOrigin.Storage // 분류대에서 온 상자 — D도 보라 분류대 → 지게차 (M31-8, 옛 M11-8: 트럭 → 랙 바로)
-                   || (cargo.Origin == CargoOrigin.Shelf && !Economy.PartService.OutboundOpen(partService)) // 상차 시간이 아니면 꺼낸 상자를 되돌림 (M17-1, GDD 7.6)
+                   || (cargo.Origin == CargoOrigin.Shelf && !Economy.PartService.OutboundOpen(partService)) // 상차 시간이 아니면 꺼낸 상자를 되돌림 (M17-1, GDD 7.5)
                    || (cargo.Origin == CargoOrigin.Shelf && !who.RestrictToTarget && ReferenceEquals(cargo.TakenFrom, shelf)) // 플레이어는 이 선반에서 집은 상자를 되돌려 놓음 (2026-12-02)
                    || (cargo.Origin == CargoOrigin.Unscanned && fullMap == null && (!who.RestrictToTarget || !SharedStorage.HasSortTable(sharedStorages)))) // 플레이어는 분류를 건너뛰고 하차 상자를 바로 (M45-2), 분류 테이블이 없으면 알바도 (M45-3)
                && cargo.State == CargoState.Normal
@@ -56,7 +56,7 @@ namespace APC.Logistics
         }
 
         /// <summary>
-        /// 하나도 못 넣었을 때 (플레이어만, GDD 7.3): 이 색 상자를 들었는데 선반이 꽉 찼으면 '가득', 그 밖의 상자면 '넣을 수 없음'.
+        /// 하나도 못 넣었을 때 (플레이어만, GDD 7.4): 이 색 상자를 들었는데 선반이 꽉 찼으면 '가득', 그 밖의 상자면 '넣을 수 없음'.
         /// 선반에서 꺼낸 상자(상차로 가는 중)는 세지 않는다.
         /// </summary>
         protected override void OnNothingDropped(Interactor who)

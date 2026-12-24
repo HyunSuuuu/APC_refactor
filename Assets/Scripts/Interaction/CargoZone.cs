@@ -7,9 +7,9 @@ using APC.Visuals;
 namespace APC.Interaction
 {
     /// <summary>
-    /// 운반 존 (GDD 5.2, 체크리스트 M2-3). 간격마다 1개씩 옮긴다.
+    /// 운반 존 (GDD 5.3, 체크리스트 M2-3). 간격마다 1개씩 옮긴다.
     /// 받을 수 있는 화물이 있으면 내려놓기를 먼저 하고, 없으면 집는다.
-    /// 플레이어 규칙 (GDD 5.3): 내려놓기 ↔ 집기를 바꿀 때 쿨타임, 들고 있는 일과 다른 출처의 화물은 집지 않음 (작업 고정).
+    /// 플레이어 규칙 (GDD 5.4): 내려놓기 ↔ 집기를 바꿀 때 쿨타임, 들고 있는 일과 다른 출처의 화물은 집지 않음 (작업 고정).
     /// 하위 클래스는 "받는 품목"(CanReceive/Receive)과 "주는 품목"(TryGive, GiveOrigin)만 정한다.
     /// </summary>
     public abstract class CargoZone : InteractionZone
@@ -81,7 +81,7 @@ namespace APC.Interaction
         /// <summary>false면 이번엔 내려놓지 않고 기다린다 (상차 트럭 싣는 속도, M46-6). 받을 품목 판단(CanReceive)과 따로 — 알바 목적지 찾기는 그대로.</summary>
         protected virtual bool ReadyToReceive => true;
 
-        /// <summary>true면 적재 수(손 3 · 구루마 8 …)와 상관없이 준다 — 상한은 TryGive가 정한다 (쓰레기 5개, GDD 7.9).</summary>
+        /// <summary>true면 적재 수(손 3 · 구루마 8 …)와 상관없이 준다 — 상한은 TryGive가 정한다 (쓰레기 5개, 옛 GDD 7.9).</summary>
         protected virtual bool IgnoresCarryCapacity => false;
 
         /// <summary>이 존이 주는 화물의 출처 (작업 고정 확인용). 주지 않는 존은 그대로 둔다.</summary>
@@ -96,7 +96,7 @@ namespace APC.Interaction
         /// <summary>받은 화물을 보관하고 날아오는 연출을 한다. 화물은 이미 스택에서 빠져 있다.</summary>
         protected virtual void Receive(Cargo cargo, Interactor who) { }
 
-        /// <summary>화물을 들고 멈췄는데 하나도 못 내려놓았다 (알림용, GDD 5.3 · 7.3). 기본은 아무것도 안 함.</summary>
+        /// <summary>화물을 들고 멈췄는데 하나도 못 내려놓았다 (알림용, GDD 5.4 · 7.3). 기본은 아무것도 안 함.</summary>
         protected virtual void OnNothingDropped(Interactor who) { }
 
         /// <summary>떠오르는 알림 글자 ('넣을 수 없음' 등). 플레이어만, 존마다 1.5초에 한 번.</summary>
@@ -117,7 +117,7 @@ namespace APC.Interaction
             FloatingNotice.ShowIcon(carry.CannotDropIcon, position, carry.CannotDropIconSize);
         }
 
-        /// <summary>줄 화물을 꺼낸다. 날아가는 연출은 스택이 한다. 수요 기반 집기(GDD 8.4)는 여기서 거른다.</summary>
+        /// <summary>줄 화물을 꺼낸다. 날아가는 연출은 스택이 한다. 수요 기반 집기(GDD 7.5)는 여기서 거른다.</summary>
         protected virtual bool TryGive(Interactor who, out Cargo cargo)
         {
             cargo = null;

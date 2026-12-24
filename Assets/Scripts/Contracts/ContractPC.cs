@@ -7,7 +7,7 @@ using VContainer;
 namespace APC.Contracts
 {
     /// <summary>
-    /// 사무실 방 컴퓨터 (GDD 4.3, M30-2 2026-11-30: 방마다 컴퓨터, 탭을 나눔). 게이지가 차면 책상 팝업을 연다. 벗어나면 게이지를 되돌린다.
+    /// 사무실 방 컴퓨터 (GDD 4.2, M30-2 2026-11-30: 방마다 컴퓨터, 탭을 나눔). 게이지가 차면 책상 팝업을 연다. 벗어나면 게이지를 되돌린다.
     /// 인사 담당실 = `고용 | 명부`, 사무실 = `설비 | 트럭 | 구역 | 벨트`, 사장실 = `스탯`(플레이어 업그레이드).
     /// 해금 레벨 전에는 모델(자식)이 숨겨지고 열리지 않으며, 그 레벨이 되면 팝 연출로 올라온다 (unlockLevel 1이면 처음부터).
     /// 방 모듈 프리팹 안에 있으므로 팝업은 컨테이너가 넣어 준다 (IDeskScreen, R5-2).
@@ -18,7 +18,7 @@ namespace APC.Contracts
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] IDeskScreen deskScreen; // R5-2: 옛 UI.ContractPopup 직접
         [SerializeField, Tooltip("어느 방 컴퓨터인가 — 여는 탭이 다르다 (M30-2)")] Desk room;
-        [SerializeField, Min(1), Tooltip("컴퓨터가 올라오는 레벨 (GDD 10.3). 1 = 처음부터")] int unlockLevel = 1;
+        [SerializeField, Min(1), Tooltip("컴퓨터가 올라오는 레벨 (GDD 9.2). 1 = 처음부터")] int unlockLevel = 1;
 
         public Desk Room => room;
 

@@ -6,8 +6,8 @@ using UnityEngine.Serialization;
 namespace APC.Data
 {
     /// <summary>
-    /// 부지 배치 config (GDD 4.2, 9.3): 어떤 모듈을 어디(행 · 열 · 회전)에 붙이고, 몇 레벨에 해금하는지.
-    /// R = 행 (R1이 위, 아래로 늘어남), C = 열. 부지는 가로 6 × 세로 4 (R1~R4 × C1~C6, GDD 4.2).
+    /// 부지 배치 config (GDD 4.1, 9.3): 어떤 모듈을 어디(행 · 열 · 회전)에 붙이고, 몇 레벨에 해금하는지.
+    /// R = 행 (R1이 위, 아래로 늘어남), C = 열. 부지는 가로 6 × 세로 4 (R1~R4 × C1~C6, GDD 4.1).
     /// 확장은 레벨이 되면 해금 발판이 나타나고, 돈을 채우면 붙는다 (SiteUnlocker). 하차 · 상차장은 가장자리 모듈이라 회전으로 주차장 방향을 정한다.
     /// </summary>
     [CreateAssetMenu(menuName = "APC/Data/Site Layout", fileName = "SiteLayout")]
@@ -203,7 +203,7 @@ namespace APC.Data
             get { foreach (var rc in EmptyRowColumns) yield return $"Empty_R{rc.x}C{rc.y}"; }
         }
 
-        // 6 × 4 (GDD 4.2, 2026-11-14). 행 1~4 (위 → 아래) · 열 1~6 (왼쪽 → 오른쪽). 회전은 StandardModules.DefaultAssignments가 채운다.
+        // 6 × 4 (GDD 4.1, 2026-11-14). 행 1~4 (위 → 아래) · 열 1~6 (왼쪽 → 오른쪽). 회전은 StandardModules.DefaultAssignments가 채운다.
         // 빈 공간 칸에 놓이는 해금 모듈(B보관 · A보관 2)은 그 칸의 빈 공간과 같은 칸을 쓴다 — 해금되면 빈 공간이 꺼진다 (SiteGrid).
         static List<ModulePlacement> DefaultModules()
         {
@@ -214,11 +214,11 @@ namespace APC.Data
                 new() { id = "In1", row = 4, column = 2, isStartArea = true, unlockLevel = 1, content = "하차장 1 (팔레트, 트럭은 왼쪽에서)" },
                 new() { id = "StoreA1", row = 3, column = 3, isStartArea = true, unlockLevel = 1, content = "A보관 (A사 선반)" },
                 new() { id = "Out1", row = 2, column = 4, isStartArea = true, unlockLevel = 1, content = "상차장 1 (트럭은 오른쪽에서)" },
-                // 해금 모듈 (레벨 · 비용 임시, GDD 4.2 표)
+                // 해금 모듈 (레벨 · 비용 임시, GDD 4.1 표)
                 new() { id = "StoreB", row = 4, column = 4, unlockLevel = 1, cost = 100, content = "B보관 (B사 선반)" },
                 new() { id = "StoreC", row = 4, column = 5, unlockLevel = 3, cost = 250, content = "C보관 (C사 선반)" },
                 new() { id = "In2", row = 3, column = 1, unlockLevel = 2, cost = 200, content = "하차장 2 (팔레트, 트럭은 아래에서)" },
-                // 해금 레벨 = GDD 4.2 (2026-11-18 기획 타임라인 순서)
+                // 해금 레벨 = GDD 4.1 (2026-11-18 기획 타임라인 순서)
                 new() { id = "StoreD", row = 4, column = 6, unlockLevel = 4, cost = 500, content = "D보관 (D사 대형 선반)" },
                 new() { id = "StoreA2", row = 4, column = 3, unlockLevel = 5, cost = 350, content = "A보관 2 (A사 선반)" },
                 new() { id = "Out2", row = 3, column = 5, unlockLevel = 3, cost = 400, content = "상차장 2 (트럭은 위에서)" },

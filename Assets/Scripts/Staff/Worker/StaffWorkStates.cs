@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace APC.Staff
 {
-    /// <summary>일하러 가는 중 (집기 · 내려놓기 · 분류 · 수리). 가는 중에 대상이 사라지면 예약을 풀고 다시 고른다 (GDD 11.4).</summary>
+    /// <summary>일하러 가는 중 (집기 · 내려놓기 · 분류 · 수리). 가는 중에 대상이 사라지면 예약을 풀고 다시 고른다 (GDD 10.4).</summary>
     sealed class WorkTripState : StaffState
     {
         static readonly Dictionary<ItemDefinition, int> ScratchPlan = new(); // PickBudget 계산용 (메인 스레드 · 재진입 없음)
@@ -35,7 +35,7 @@ namespace APC.Staff
             return StaffTargeting.IsRoleZone(w.Role, zone) && zone.HasCargoFor(w.interactor);
         }
 
-        /// <summary>집으러 · 내려놓으러 간다. 집으러 가면 가져갈 만큼 예약한다 (GDD 8.4).</summary>
+        /// <summary>집으러 · 내려놓으러 간다. 집으러 가면 가져갈 만큼 예약한다 (GDD 7.5).</summary>
         internal static void Go(StaffWorker w, CargoZone target, bool drop)
         {
             w.ReleaseAll();
@@ -44,13 +44,13 @@ namespace APC.Staff
             job.SetStand(target, w.targeting.ChooseStand(target));
             job.Dropping = drop;
             if (!drop && target is StorageZone sortZone && w.Role == StaffRole.Sort) // M58: 하차 팔레트 → 선반도 운반 알바
-                job.PickBudget = PickBudget(w.stack, sortZone.Storage); // 출발할 때 선반에 갈 상자만 (GDD 7.2a)
+                job.PickBudget = PickBudget(w.stack, sortZone.Storage); // 출발할 때 선반에 갈 상자만 (GDD 7.3)
             if (!drop) job.Reservation.Reserve(target, w.stack, w.siteWarehouse, w.orderService, w.Role == StaffRole.Sort);
             Depart(w);
         }
 
         /// <summary>
-        /// 분류 알바 (GDD 7.2a): 분류할 상자가 있고 아무도 맡지 않은 가장 가까운 분류 작업대로 간다. 한 대 한 사람.
+        /// 분류 알바 (GDD 7.3): 분류할 상자가 있고 아무도 맡지 않은 가장 가까운 분류 작업대로 간다. 한 대 한 사람.
         /// </summary>
         internal static bool TryScan(StaffWorker w)
         {

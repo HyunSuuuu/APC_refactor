@@ -6,7 +6,7 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 컨베이어 합류 · 분리 지점 (GDD 7.10a, M40). 벨트 구간(`ConveyorBelt`)의 End이자 Start — 들어온 상자를 멈추지 않고 나가는 구간 첫 칸에 바로 넘긴다.
+    /// 컨베이어 합류 · 분리 지점 (GDD 7.7, M40). 벨트 구간(`ConveyorBelt`)의 End이자 Start — 들어온 상자를 멈추지 않고 나가는 구간 첫 칸에 바로 넘긴다.
     /// 합류 = 들어옴 2~3 · 나감 1 (오래 기다린 줄부터 번갈아), 분리 = 들어옴 1 · 나감 2~3 (`PickOutput`). 나갈 줄이 없으면 들어오는 줄이 지점 앞에서 줄지어 멈춘다.
     /// </summary>
     public sealed class BeltJunction : MonoBehaviour, IBeltStart, IBeltEnd
@@ -28,7 +28,7 @@ namespace APC.Logistics
         public bool IsMerge => inputs.Count > 1;
         public bool IsSplit => outputs.Count > 1;
 
-        /// <summary>설치비 (지점이 새로 생길 때, 철거 환불 기준 — GDD 7.10a).</summary>
+        /// <summary>설치비 (지점이 새로 생길 때, 철거 환불 기준 — GDD 7.7).</summary>
         public int Cost { get; set; }
 
 
@@ -80,7 +80,7 @@ namespace APC.Logistics
 
         /// <summary>
         /// 이 상자를 보내도 되는가 (하차 팔레트가 벨트에 올리기 전에 묻는다) = 지점 뒤 빈자리 − **들어오는 줄 위 상자 모두**가 남고(M40-5 '찼다',
-        /// GDD 7.10a — 분리 앞 상자는 작업대들 빈자리 합에서 뺌), 나가는 줄 중 하나라도 그 끝이 원함.
+        /// GDD 7.7 — 분리 앞 상자는 작업대들 빈자리 합에서 뺌), 나가는 줄 중 하나라도 그 끝이 원함.
         /// </summary>
         public bool Wants(in CargoInfo cargo)
         {
@@ -124,7 +124,7 @@ namespace APC.Logistics
 
         /// <summary>
         /// 이 상자를 보낼 나가는 줄. 합류(나감 1) = 첫 칸이 비면 그 줄.
-        /// 분리 (M40-4, GDD 7.10a 사용자): 그 끝이 원하는 줄 중 **빈자리(`RoomVia`) 가장 많은 쪽**, 같으면 `nextOutput`부터(번갈아).
+        /// 분리 (M40-4, GDD 7.7 사용자): 그 끝이 원하는 줄 중 **빈자리(`RoomVia`) 가장 많은 쪽**, 같으면 `nextOutput`부터(번갈아).
         /// 고른 줄의 첫 칸이 차 있으면 다른 줄로 돌리지 않고 기다린다 — 모두 가득이면 null(지점 앞에서 멈춤).
         /// </summary>
         ConveyorBelt PickOutput(in CargoInfo cargo)

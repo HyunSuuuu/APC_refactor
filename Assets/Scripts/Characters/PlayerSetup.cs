@@ -13,7 +13,7 @@ namespace APC.Characters
     {
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
-        [SerializeField, Tooltip("적재 도구 단계별 모델 ([0] = 구루마, [1] = 롤테이너). 자식 StackAnchor부터 상자를 쌓는다 (GDD 5.3)")]
+        [SerializeField, Tooltip("적재 도구 단계별 모델 ([0] = 구루마, [1] = 롤테이너). 자식 StackAnchor부터 상자를 쌓는다 (GDD 5.4)")]
         GameObject[] tools = new GameObject[0];
 
         /// <summary>지금 켜진 적재 도구의 렌더러 (맨손이면 빈 배열). PlayerMover가 벽에 닿지 않게 쓴다.</summary>
@@ -70,7 +70,7 @@ namespace APC.Characters
             upgrades.CarryStep.Subscribe(_ => stack.SetCapacity(upgrades.Capacity)).AddTo(this); // 업그레이드 탭 (GDD 5.1)
             var interactor = GetComponent<Interactor>();
             interactor.Configure(config.PickInterval, config.InteractionDelay);
-            interactor.ConfigureRules(taskLock: true, config.TransferSwitchCooldown); // GDD 5.3 — 플레이어만
+            interactor.ConfigureRules(taskLock: true, config.TransferSwitchCooldown); // GDD 5.4 — 플레이어만
         }
     }
 }

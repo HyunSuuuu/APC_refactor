@@ -94,8 +94,8 @@ namespace APC.Logistics
             while (true)
             {
                 yield return null;
-                // 트럭 = 일반(선반이 하나라도 있을 때) · 황금 (GDD 6.3, 2026-11-24 — 색 뽑기 · 3대 연속 삭제).
-                if (truckPrefab == null || !Site.StartSequence.TrucksOpen || !AnyShelf()) continue; // 상차 1을 지어야 시작 (GDD 9.6)
+                // 트럭 = 일반(선반이 하나라도 있을 때) · 황금 (GDD 6.2, 2026-11-24 — 색 뽑기 · 3대 연속 삭제).
+                if (truckPrefab == null || !Site.StartSequence.TrucksOpen || !AnyShelf()) continue; // 상차 1을 지어야 시작 (옛 GDD 9.6)
                 var bays = inboundBays;
                 if (bays.Count == 0) continue;
                 var perDock = config.InboundTrucksPerDock;
@@ -146,7 +146,7 @@ namespace APC.Logistics
                 var tutorialTruck = arrived++ == 0 && !Site.StartSequence.OfficeBuilt; // 튜토리얼 트럭: 황금 없음 (상자는 평소 30, `튜토리얼_v2` 설정 — M56-12)
                 var step = upgrades.UnloadStage - 1; // 하차 트럭 단계 (M56-6, 강화는 M56-7)
                 truck.LoadNormal(config.GetNormalTruckCapacity(step));
-                if (!tutorialTruck && (ForceGoldenNext || Random.value < database.GoldenTruck.Chance)) truck.MakeGolden(); // 황금 트럭 (GDD 6.4)
+                if (!tutorialTruck && (ForceGoldenNext || Random.value < database.GoldenTruck.Chance)) truck.MakeGolden(); // 황금 트럭 (GDD 7.9)
                 ForceGoldenNext = false;
 
                 var line = LineOf(target);

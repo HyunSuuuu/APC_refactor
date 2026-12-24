@@ -8,7 +8,7 @@ using VContainer;
 namespace APC.Interaction
 {
     /// <summary>
-    /// 구매 / 해금 패드 (GDD 9.2). 위에 멈춰 서 있으면 보유 현금이 조금씩 들어가고 게이지가 찬다.
+    /// 구매 / 해금 패드 (GDD 4.4). 위에 멈춰 서 있으면 보유 현금이 조금씩 들어가고 게이지가 찬다.
     /// 금액과 관계없이 전액이 들어가는 데 padFillDuration(1.5초). 현금이 모자라면 가진 만큼만 들어가고 멈추며, 들어간 금액은 유지된다.
     /// 다 차면 OnPurchased(시설 생성 등) → 경험치 → 패드가 사라진다. 플레이어만 돈을 낸다 (CashCollector가 있는 대상).
     /// </summary>
@@ -108,7 +108,7 @@ namespace APC.Interaction
             Disappear();
         }
 
-        /// <summary>다 냈을 때 XP를 주는가 (시작 순서 발판은 안 줌, GDD 9.6).</summary>
+        /// <summary>다 냈을 때 XP를 주는가 (시작 순서 발판은 안 줌, 옛 GDD 9.6).</summary>
 
         /// <summary>구매 완료 시 할 일 (시설 생성, 칸 해금 등).</summary>
         protected abstract void OnPurchased(Interactor who);

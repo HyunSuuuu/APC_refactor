@@ -450,7 +450,7 @@ namespace APC.Logistics
         public bool CanTakeFromBelt(ConveyorBelt from, in CargoInfo cargo) => CanAccept(in cargo);
 
         /// <summary>
-        /// 벨트 Start (GDD 7.10): 사람이 집는 것과 같은 조건(FindForShelves)인 화물 중 End가 원하는 것을 최근 것부터.
+        /// 벨트 Start (GDD 7.7): 사람이 집는 것과 같은 조건(FindForShelves)인 화물 중 End가 원하는 것을 최근 것부터.
         /// </summary>
         public Cargo TakeForBelt(IBeltEnd end)
         {
@@ -600,7 +600,7 @@ namespace APC.Logistics
             return true;
         }
 
-        // ── 하차 스캔 (GDD 7.2a, M17-4) ─────────────────────────────
+        // ── 하차 스캔 (GDD 7.3, M17-4) ─────────────────────────────
 
         /// <summary>미분류 상자 수.</summary>
         public int UnsortedCount
@@ -719,7 +719,7 @@ namespace APC.Logistics
         }
 
         /// <summary>
-        /// 분류 1회 (GDD 7.2a, M45-2): 분류 전 상자 1개를 (색은 하차 때 정해짐) 그 색 칸으로 옮긴다. 옮긴 수(0 · 1)를 돌려준다.
+        /// 분류 1회 (GDD 7.3, M45-2): 분류 전 상자 1개를 (색은 하차 때 정해짐) 그 색 칸으로 옮긴다. 옮긴 수(0 · 1)를 돌려준다.
         /// 옛: 10개까지 한 번에 · 색은 이때 무작위 · 정확도로 오분류 (M25-1) — 없앴다.
         /// </summary>
         public int SortOne()

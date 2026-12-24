@@ -104,7 +104,7 @@ Git UPM 패키지는 모두 **태그로 버전을 고정**했다 (`Packages/mani
 ### 4.4 UnityMCP — 개발 보조
 
 - GDD의 수치표(레벨, 비용, 회사·품목, 확장 칸)를 ScriptableObject 데이터로 생성·입력
-- 임시 프리미티브 프리팹 생성, 부지 그리드(GDD 4.2) 배치
+- 임시 프리미티브 프리팹 생성, 부지 그리드(GDD 4.1) 배치
 - 콘솔 에러 확인, 플레이 모드 실행 확인
 - 빌드에는 영향 없음 (에디터 전용 패키지)
 - **Windows 측정 빌드** (2026-12-04): 메뉴 `APC > Build > Windows — RenderingTest (Development)` — RenderingTest 씬만 Development 빌드 → `Builds/Windows/RenderingTest/`. 에디터 렌더 수치(PC 렌더 에셋 + 에디터 GPU 몫)와 비교용. 실행 인수 `-measureView` · `-rp=mobile`, F5 = 렌더 에셋 PC ↔ Mobile.
@@ -214,7 +214,7 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 
 ### 5.7 부지 모듈
 
-부지는 **n × m 칸 모듈 프리팹을 config대로 붙여** 만든다 (GDD 4.2).
+부지는 **n × m 칸 모듈 프리팹을 config대로 붙여** 만든다 (GDD 4.1).
 
 | 구성 | 역할 |
 |---|---|

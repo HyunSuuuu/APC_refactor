@@ -16,9 +16,9 @@ namespace APC.Staff
         public InteractionZone ScanStation; // 분류 알바가 서서 스캔하는 자리 (IScanStation — Zone 대신)
         /// <summary>내려놓으러 감. ReleaseAll(Clear)로 꺼지지 않는다 — 해고 · 퇴근이 배달 중인지 볼 때 옛 규칙 그대로.</summary>
         public bool Dropping;
-        public bool Scanning; // 분류 알바가 분류 작업대로 감 · 분류 중 (GDD 7.2a)
+        public bool Scanning; // 분류 알바가 분류 작업대로 감 · 분류 중 (GDD 7.3)
         public bool Repairing; // 터진 파레트 · 선반 고치러 감 · 고치는 중 (Zone = 그 둘레 존, 2026-12-10)
-        public int PickBudget = -1; // 보관 알바: 이번에 집을 최대 수 = 출발할 때 스캔돼 있던 상자 (GDD 7.2a). -1 = 제한 없음
+        public int PickBudget = -1; // 보관 알바: 이번에 집을 최대 수 = 출발할 때 스캔돼 있던 상자 (GDD 7.3). -1 = 제한 없음
         public float WorkTime;
         public float IdleTime;
         public int LastCount;
@@ -53,7 +53,7 @@ namespace APC.Staff
     }
 
     /// <summary>
-    /// 집으러 출발할 때 잡는 화물 예약 (GDD 8.4, R6-1 나눔). 여러 알바가 같은 화물 · 수요를 두고 같은 곳으로 가지 않게.
+    /// 집으러 출발할 때 잡는 화물 예약 (GDD 7.5, R6-1 나눔). 여러 알바가 같은 화물 · 수요를 두고 같은 곳으로 가지 않게.
     /// 하차 = 트럭 남은 화물, 분류 = 선반 빈자리(품목별), 피킹 = 주문 수요. 2026-11-26: 람다 대신 필드 — 판단마다 풀고 다시 잡아 클로저 · Dictionary가 쌓였다.
     /// </summary>
     internal sealed class StaffReservation
@@ -78,7 +78,7 @@ namespace APC.Staff
                 case TruckPickupZone pickup when pickup.Bay.DockedTruck != null:
                 {
                     var docked = pickup.Bay.DockedTruck;
-                    var n = Mathf.Min(room, Mathf.Min(docked.Available, pickup.Room)); // 그 칸 공간 빈자리까지 (GDD 8.4)
+                    var n = Mathf.Min(room, Mathf.Min(docked.Available, pickup.Room)); // 그 칸 공간 빈자리까지 (GDD 7.5)
                     if (n <= 0) return;
                     docked.Reserve(n);
                     kind = Kind.Truck;

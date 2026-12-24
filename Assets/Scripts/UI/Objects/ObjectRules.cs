@@ -9,7 +9,7 @@ namespace APC.UI
 {
     /// <summary>
     /// 오브젝트 놓기 판정 (R6-3, 옛 ObjectPlacer.Edit의 칸 · 판정 · 벽에 붙는 오브젝트 부분). 몸체 · 벨트 겹침은 공간(`IPlacementSpace`, R4-3), 구역 · 방은 `Areas`.
-    /// 칸 = 0.5m(`ObjectDefinition.Cell`, 바닥 타일 1장 = 2 × 2, GDD 4.2 M53), 오브젝트 뿌리 = 몸체(차지 칸) 가운데, 작업 자리 = 프리팹의 상호작용 존(칸에 안 들어감, M32-3).
+    /// 칸 = 0.5m(`ObjectDefinition.Cell`, 바닥 타일 1장 = 2 × 2, GDD 4.1 M53), 오브젝트 뿌리 = 몸체(차지 칸) 가운데, 작업 자리 = 프리팹의 상호작용 존(칸에 안 들어감, M32-3).
     /// 못 놓음 = 몸체가 모듈 밖 · 경계 넘음 · 허용 구역 아님 · 다른 몸체와 겹침 · 벨트 칸 · 다른 작업 존을 덮음, 또는 내 작업 존을 다른 몸체가 덮음.
     /// 작업 자리(상호작용 존)는 칸 수에 안 들어가고 존끼리는 겹쳐도 된다 (2026-12-01). 마지막 판정이 걸린 상대는 `HasConflict` · `ConflictRect`(격자에 빨갛게).
     /// </summary>
@@ -209,7 +209,7 @@ namespace APC.UI
                 why = $"{MountName(definition)} 바깥 벽에 붙여 놓으세요";
                 return false;
             }
-            // 빈 바닥이면 무엇이든 (M53-3 · 선반도 M53-4, GDD 4.2 — 옛 ㄷ자 선반 구역 가운데 1개 M45-6 삭제), 남은 모듈 방은 구역 규칙 그대로
+            // 빈 바닥이면 무엇이든 (M53-3 · 선반도 M53-4, GDD 4.1 — 옛 ㄷ자 선반 구역 가운데 1개 M45-6 삭제), 남은 모듈 방은 구역 규칙 그대로
             var anywhere = module.IsOpenFloor;
             if (definition != null && !anywhere && (definition.zones & module.Zone) == 0) { why = $"{definition.displayName}은(는) 이 구역에 놓을 수 없어요"; return false; }
             // 휴게실은 모듈보다 방(벽)이 작다 — 벽 밖 띠(문 앞 등)에 놓이지 않게 방 안쪽만 (2026-12-12 사용자)
@@ -277,7 +277,7 @@ namespace APC.UI
         }
 
         /// <summary>
-        /// 몸체가 놓일 바닥 안인가 (M53-2, GDD 4.2): 가운데가 빈 바닥 칸이면 몸체가 걸친 칸이 모두 열린 빈 바닥이면 된다(칸 경계 없음).
+        /// 몸체가 놓일 바닥 안인가 (M53-2, GDD 4.1): 가운데가 빈 바닥 칸이면 몸체가 걸친 칸이 모두 열린 빈 바닥이면 된다(칸 경계 없음).
         /// 그 밖의 모듈(분류 · 하차 · 상차 등 아직 남은 방)은 그 모듈 안에만.
         /// </summary>
         bool InsideFloor(Rect rect, Area module, Rect moduleRect)

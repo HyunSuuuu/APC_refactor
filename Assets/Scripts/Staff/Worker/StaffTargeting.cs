@@ -15,7 +15,7 @@ namespace APC.Staff
         // 대기 위치는 어떤 존 사각형에서도 이만큼(m) 떨어진다 (몸이 존에 걸쳐 바닥 색이 켜지지 않게, 알바 반경 0.3 근처)
         const float WaitZoneClearance = 0.2f;
 
-        /// <summary>분류 작업대 1개에 분류 알바 1명 (M54-1, GDD 7.2a — 옛: 같이 스캔 최대 `MaxScanners`). 플레이어는 같이 할 수 있다.</summary>
+        /// <summary>분류 작업대 1개에 분류 알바 1명 (M54-1, GDD 7.3 — 옛: 같이 스캔 최대 `MaxScanners`). 플레이어는 같이 할 수 있다.</summary>
         const int StaffPerSortStation = 1;
 
         // 직무별로 볼 존을 미리 나눠 둔다 (2026-11-27). 판단마다 존 전체(TycoonTest 약 190개)를 돌며 직무와 상관없는 존까지 확인하던 것.
@@ -122,7 +122,7 @@ namespace APC.Staff
         }
 
         /// <summary>
-        /// 분류 알바가 갈 분류 작업대 (GDD 7.2a): 분류할 상자가 있고 다른 분류 알바가 맡지 않은 가장 가까운 곳 (빈 분류대부터, M50-7).
+        /// 분류 알바가 갈 분류 작업대 (GDD 7.3): 분류할 상자가 있고 다른 분류 알바가 맡지 않은 가장 가까운 곳 (빈 분류대부터, M50-7).
         /// </summary>
         public InteractionZone NearestScanStation()
         {

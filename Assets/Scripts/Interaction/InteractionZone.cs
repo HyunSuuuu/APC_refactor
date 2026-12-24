@@ -5,7 +5,7 @@ using VContainer;
 namespace APC.Interaction
 {
     /// <summary>
-    /// 바닥 마킹이 있는 상호작용 존의 기반 (GDD 5.2). 영역은 루트 기준 XZ 사각형이며 루트 크기는 1로 둔다.
+    /// 바닥 마킹이 있는 상호작용 존의 기반 (GDD 5.3). 영역은 루트 기준 XZ 사각형이며 루트 크기는 1로 둔다.
     /// 존끼리는 겹치지 않게 배치한다 (겹치면 먼저 등록된 존이 우선).
     /// </summary>
     public abstract class InteractionZone : MonoBehaviour, APC.Core.IUpdate
@@ -104,7 +104,7 @@ namespace APC.Interaction
         /// </summary>
         public virtual bool WaitsForReadyDelay => true;
 
-        /// <summary>true면 멈추지 않아도 존 안에 있는 동안 Tick이 불린다 (쓰레기장, GDD 7.9).</summary>
+        /// <summary>true면 멈추지 않아도 존 안에 있는 동안 Tick이 불린다 (쓰레기장, 옛 GDD 7.9).</summary>
         public virtual bool TicksWhileMoving => false;
 
         /// <summary>상호작용 가능한 interactor마다 매 프레임 호출된다.</summary>

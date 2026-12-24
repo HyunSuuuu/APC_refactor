@@ -6,7 +6,7 @@ using VContainer;
 namespace APC.UI
 {
     /// <summary>
-    /// 가이드 화살표 (GDD 12.1, 플레이어만). 들고 있는 화물의 목적지를 가리킨다 — 손이 비면 표시하지 않는다 (튜토리얼 중엔 단계 대상).
+    /// 가이드 화살표 (GDD 11.1, 플레이어만). 들고 있는 화물의 목적지를 가리킨다 — 손이 비면 표시하지 않는다 (튜토리얼 중엔 단계 대상).
     /// 트럭 화물 → 가장 가까운 빈자리 있는 팔레트 / 팔레트 화물 → 그 품목 선반 / 선반 화물 → 그 품목이 필요한 정차 출고 트럭 상차 존.
     /// 목표가 화면 안이면 목표 위에서 아래를 가리키며 통통 튀고, 화면 밖이면 화면 가장자리에서 목표 쪽을 가리키며 늘었다 줄었다 한다.
     /// </summary>
@@ -28,7 +28,7 @@ namespace APC.UI
         Canvas canvas;
         Vector3? target;
 
-        /// <summary>튜토리얼 단계 대상 (GDD 13). 손이 비었을 때 가리킨다.</summary>
+        /// <summary>튜토리얼 단계 대상 (GDD 12). 손이 비었을 때 가리킨다.</summary>
         public static Transform TutorialTarget;
         float nextSearch;
 

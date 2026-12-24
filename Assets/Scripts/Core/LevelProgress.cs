@@ -5,7 +5,7 @@ using R3;
 namespace APC.Core
 {
     /// <summary>
-    /// 레벨 (GDD 10). **M46-1 (2026-12-11, 레벨 디자인 엑셀)**: 레벨 = 장(Lv.1~5 = 3×3 → 5×5). 누적으로 번 돈(`Wallet.Earned`, GameManager가 연결)은
+    /// 레벨 (GDD 9). **M46-1 (2026-12-11, 레벨 디자인 엑셀)**: 레벨 = 장(Lv.1~5 = 3×3 → 5×5). 누적으로 번 돈(`Wallet.Earned`, GameManager가 연결)은
     /// 장 확장 저금통을 켜는 조건일 뿐이고, 레벨은 장이 넓어질 때(SiteExpansion.Expand → ReachLevel) 오른다. 마지막 장 = 최대 레벨.
     /// 이름(Xp · TotalXp)은 그대로 두고 단위만 ₩ — Xp = 처음부터 번 돈.
     /// </summary>

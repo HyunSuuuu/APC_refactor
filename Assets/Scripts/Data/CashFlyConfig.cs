@@ -3,7 +3,7 @@ using UnityEngine;
 namespace APC.Data
 {
     /// <summary>
-    /// 주운 현금 → HUD 저금통 달러 아이콘 연출 값 (GDD 7.6). `Assets/Data/CashFlyConfig.asset` — 인스펙터에서 바로 조절한다.
+    /// 주운 현금 → HUD 저금통 달러 아이콘 연출 값 (GDD 7.5). `Assets/Data/CashFlyConfig.asset` — 인스펙터에서 바로 조절한다.
     /// Build Site가 HUD의 CashFlyEffect에 연결한다. 그래프의 가로축은 모두 비행 진행(0 = 출발, 1 = 도착).
     /// </summary>
     [CreateAssetMenu(menuName = "APC/Cash Fly Config", fileName = "CashFlyConfig")]

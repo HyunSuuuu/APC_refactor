@@ -35,8 +35,8 @@ namespace APC.Data
         [SerializeField, Min(0.01f), Tooltip("집기/내려놓기 간격 (초 / 1개)")] float pickInterval = 0.15f;
 
         [Header("상호작용")]
-        [SerializeField, Min(0f), Tooltip("존 안에서 이만큼 가만히 있어야 상호작용 시작 (초, GDD 5.2)")] float interactionDelay = 0.5f;
-        [SerializeField, Min(0f), Tooltip("내려놓기 ↔ 집기를 바꿀 때 쉬는 시간 (초, GDD 5.3). 플레이어만")] float transferSwitchCooldown = 0.5f;
+        [SerializeField, Min(0f), Tooltip("존 안에서 이만큼 가만히 있어야 상호작용 시작 (초, GDD 5.3)")] float interactionDelay = 0.5f;
+        [SerializeField, Min(0f), Tooltip("내려놓기 ↔ 집기를 바꿀 때 쉬는 시간 (초, GDD 5.4). 플레이어만")] float transferSwitchCooldown = 0.5f;
 
         [Header("업그레이드 (사무실 책상, 기본값 다음 단계부터)")]
         [SerializeField, Tooltip("적재량 5단계 (M33-2): value = 손으로 드는 최대 상자 수 — 기본 3에서 단계마다 +3 (2026-12-01) `임시`")]

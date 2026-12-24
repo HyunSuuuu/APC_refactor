@@ -32,18 +32,18 @@ namespace APC.Logistics
         readonly List<ItemDefinition> load = new();
         readonly ReactiveProperty<int> remaining = new(0);
 
-        /// <summary>보라(D 가구) 트럭이면 그 색. 일반 트럭(미분류 상자, GDD 7.2a)이면 null.</summary>
+        /// <summary>보라(D 가구) 트럭이면 그 색. 일반 트럭(미분류 상자, GDD 7.3)이면 null.</summary>
         public CompanyDefinition Company { get; private set; }
         public bool HasCargo => load.Count > 0;
         public ReadOnlyReactiveProperty<int> Remaining => remaining;
 
-        /// <summary>하차 알바가 집으러 오는 중인 수 (GDD 8.4 예약). 같은 화물을 두고 여러 알바가 오지 않게.</summary>
+        /// <summary>하차 알바가 집으러 오는 중인 수 (GDD 7.5 예약). 같은 화물을 두고 여러 알바가 오지 않게.</summary>
         public int Reserved { get; private set; }
 
         /// <summary>아직 아무도 예약하지 않은 화물 수.</summary>
         public int Available => Mathf.Max(0, load.Count - Reserved);
 
-        /// <summary>아직 트럭에 남은 그 품목 수 (상차 주문 색 후보 확인용, GDD 8.1).</summary>
+        /// <summary>아직 트럭에 남은 그 품목 수 (상차 주문 색 후보 확인용, GDD 7.5).</summary>
         public int CountOf(ItemDefinition item)
         {
             var n = 0;
@@ -89,7 +89,7 @@ namespace APC.Logistics
             countLabel.transform.DOKill(true);
         }
 
-        /// <summary>황금 트럭 (GDD 6.4): 실은 것은 모두 금덩이. 사람이 꺼내지 않고 TruckPickupZone이 존 바닥에 쏟는다.</summary>
+        /// <summary>황금 트럭 (GDD 7.9): 실은 것은 모두 금덩이. 사람이 꺼내지 않고 TruckPickupZone이 존 바닥에 쏟는다.</summary>
         public bool Golden { get; private set; }
 
         readonly List<Renderer> goldenRenderers = new();
@@ -182,7 +182,7 @@ namespace APC.Logistics
             SetModel(database.Logistics.GetNormalTruckModel(0)); // 하차 트럭 = 흰색 (M47-5, 옛: 회사 색)
         }
 
-        /// <summary>일반 트럭 (GDD 6.3 · 7.2a): 색 없는 미분류 상자 count개, 모델 = 흰색 하차 트럭 (M47-5, 옛 M36-2: 회사 트럭 색 중 무작위).</summary>
+        /// <summary>일반 트럭 (GDD 6.2 · 7.2a): 색 없는 미분류 상자 count개, 모델 = 흰색 하차 트럭 (M47-5, 옛 M36-2: 회사 트럭 색 중 무작위).</summary>
         public void LoadNormal(int count)
         {
             Company = null;
@@ -207,7 +207,7 @@ namespace APC.Logistics
             countLabel.transform.DOKill(true);
             countLabel.transform.DOPunchScale(Vector3.one * 0.25f, 0.2f, 6, 0.5f);
 
-            // 일반 트럭 = 분류 전 상자 — 색은 하차 때 정한다 (M45-2 — 옛: 스캔할 때, GDD 7.2a)
+            // 일반 트럭 = 분류 전 상자 — 색은 하차 때 정한다 (M45-2 — 옛: 스캔할 때, GDD 7.3)
             var cargo = cargoPool.Spawn(item, Golden ? CargoState.Gold : CargoState.Normal, null, cargoExit.position);
             cargo.Origin = CargoOrigin.Truck;
             if (Company == null && !Golden) cargo.MarkUnsorted(SharedStorage.PickInboundItem(sharedStorages, outboundBays, warehouse, database, levelProgress.Level.CurrentValue), LandmarkSorter.PickBranch(fullMap, sorters));

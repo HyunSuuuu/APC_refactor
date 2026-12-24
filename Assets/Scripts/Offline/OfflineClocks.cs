@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace APC.Offline
 {
-    /// <summary>오프라인 정산용 시계 (GDD 9.7). 1번 = 기기 시계, 2번 = 서버 시계.</summary>
+    /// <summary>오프라인 정산용 시계 (GDD 8.5). 1번 = 기기 시계, 2번 = 서버 시계.</summary>
     public interface IOfflineClock
     {
         /// <summary>네트워크 없이 바로 알 수 있는 현재 시각 (종료 저장용). 모르면 false.</summary>
