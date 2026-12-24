@@ -9,7 +9,7 @@
 - **지금 상태**: 리팩터 구조(VContainer 주입 · 어셈블리 층 · CSV 표 · 세이브 버전) 위에 원본 `APC_proto`의 기능이 전부 들어왔다(원본 `73b9edee`까지, RefactorCheckList R14). 저장소 `HyunSuuuu/APC_refactor` main.
 - **자동 확인**: 컴파일 0 오류 · EditMode 41/41 · 씬 연기 테스트 5/5 · 최종 형태 2/2 · 원본과 A/B 같음(Game Lv.15 오브젝트 328개, NewGame 3 × 4) · 세이브 왕복 같음. **사람 손 테스트 아직.**
 - **다음 작업**: T-1 사람 손 통플레이 → D-1 분류 작업대 결정(노랑 · 초록 상자가 Game에서 안 들어옴) → T-4 기기 성능.
-- **문서**: 2026-12-24 GDD · CheckList를 지금 상태 기준으로 다시 씀. 끝난 시안 · 실험 · 계획 문서(Capsule · Full · LightBaking · ECS_준비 · ReceiptTear_기획 · WIP · docs/)는 삭제(git `551d60e3`에 있음).
+- **문서**: 2026-12-24 GDD · CheckList · ParameterList · ConfigGuide · Optimization · Wiki 3장(흐름)을 지금 상태 기준으로 다시 씀. 끝난 시안 · 실험 · 계획 문서(Capsule · Full · LightBaking · ECS_준비 · ReceiptTear_기획 · WIP · docs/)는 삭제(git `551d60e3`에 있음).
 
 ## 1. 진행 현황
 

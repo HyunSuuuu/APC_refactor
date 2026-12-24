@@ -243,22 +243,29 @@ void OnDisable() => registration.Disable(this);
 
 ## 3. 주요 흐름
 
+Game 씬 기준. 규칙 · 수치는 GDD, 여기는 **어느 클래스가 어떤 순서로** 움직이는지만 적는다.
+
 ### 3.0 씬이 켜지는 순서
 
 ```
 ProjectLifetimeScope (앱 시작 때 한 번) — 서버가 로컬 세이브를 동기로 읽음
    ▼  씬 로드
 GameLifetimeScope.Awake (−5000)
-   ├ Configure: 프로토타입 자리 → 씬 DB → 상태 서비스 → 목록 · 틱 → 씬 서비스(Scene<T>)
+   ├ Configure: 프로토타입 자리(Game = null) → 씬 DB → 상태 서비스 → 목록 · 틱 → 씬 서비스(Scene<T>)
    └ 빌드 콜백: Spawn.Bind → ToastQueue · StaffInfoSheet 연결 → 씬 루트 전부 InjectGameObject
    ▼
 GameManager.Awake (−1000) — 설정 검사, 실패하면 스스로 끔
    ▼  다른 Awake · OnEnable (Registry 등록, Ticker 시작)
+   │    TutorialGuide.Awake: 튜토리얼을 돌릴 거면 StartSequence.HoldForTutorial — 첫 전화를 끊을 때까지 파트 시계 · 하차 트럭 멈춤
    ▼  Start
-GameSave — 세이브가 있으면 불러오기 (없으면 StartSequence · 튜토리얼)
+GameSave — 세이브가 있으면 불러오기(경제 → 구조 → 놓인 오브젝트), 있으면 튜토리얼은 시작하지 않음
+ContractService (한 프레임 뒤) — 레벨이 된 색(회사)을 입고 시작 → OrderService · PartService가 구독
    ▼
-전체 맵: FullMapStart — 튜토리얼 건너뛰기 · 시작 세트 놓기 (IObjectPlacing.PlaceAt)
+전체 맵(NewGame)만: FullMapStart — 튜토리얼 건너뛰기 · 시작 세트 놓기 (IObjectPlacing.PlaceAt)
 ```
+
+- `StartSequence`(빈 땅에서 건물 세우기, 옛 GDD 9.6)는 Game 씬에 없다. 정적 값 `TrucksOpen` · `OfficeBuilt`만 남아 튜토리얼이 트럭을 묶는 데 쓴다.
+- `ContractService`는 이름만 옛것이다(계약 시스템은 삭제). 하는 일 = 레벨 ≥ `unlockLevel`인 색을 켜는 것.
 
 ### 3.1 한 프레임의 상호작용
 
@@ -268,118 +275,148 @@ Interactor.OnUpdate (Ticker — 플레이어 · 알바마다)
  ├ InteractionZone.FindAt(Registry<InteractionZone>, 내 위치) → 존이 바뀌면 이전 존 Exit, 새 존 Enter
  └ 조건을 만족하면 zone.Tick(this, deltaTime)
       · 운반 존(CargoZone)  : 0.5초(interactionDelay) 이상 멈춰 있어야 함
-      · 게이지 존(GaugeZone): 멈춰 있기만 하면 됨 (게이지가 대기 역할)
+      · 게이지 존(GaugeZone): 멈춰 있기만 하면 됨 (게이지가 대기 역할) — 사장실 오브젝트 · 저금통 · 수리
       · 알바(`RestrictToTarget`): `Target` 존이 아니면 아무것도 하지 않는다
-CargoZone.Tick → 간격(0.15초)마다 1개
+CargoZone.Tick → 간격마다 1개
  ├ 스택에서 받을 수 있는 화물이 있으면 → 내려놓기 (CanReceive → Receive)
  └ 없고 스택에 자리가 있으면          → 집기 (TryGive → CarryStack.TryAdd)
 GaugeZone.Tick → 진행도 += deltaTime / duration → 1이 되면 OnCompleted
 ```
 
-존은 물리 충돌체가 아니라 **바닥 사각형 판정**이다 (`InteractionZone.Contains`, 루트 기준 XZ). 존끼리 겹치지 않게 배치한다.
+존은 물리 충돌체가 아니라 **바닥 사각형 판정**이다 (`InteractionZone.Contains`, 루트 기준 XZ). 존끼리 겹치지 않게 놓는다 — 오브젝트 놓기 판정(`ObjectRules`)이 작업 자리 겹침을 막는다.
 
-### 3.2 화물이 흘러가는 길
+### 3.2 상자가 흘러가는 길
 
-화물은 `CargoOrigin`(마지막으로 꺼낸 곳)으로 갈 수 있는 곳이 정해진다. 트럭 화물을 선반에 바로 넣는 것을 막는 장치다.
+상자는 `CargoOrigin`(마지막으로 꺼낸 곳)으로 갈 수 있는 곳이 정해진다. 트럭 상자를 선반에 바로 넣지 못하게 하는 장치다. 하차 상자의 색은 **트럭에서 꺼낼 때** 정해진다(`SharedStorage.PickInboundItem`, GDD 6.2) — 분류 전에는 흰 상자로 보인다(`Cargo.Unsorted`).
 
-| 단계 | 스크립트 | Origin 변화 | 받는 조건 |
+```
+하차 트럭 ──꺼냄──▶ 하차 팔레트 ──집음(Unscanned)──┬──▶ 선반 ──꺼냄(Shelf)──▶ 상차 트럭
+ (Truck)                                    │      ▲
+                                            │      └─ 색 라인 (Storage) ◀── 분류 작업대 (분류)
+                                            ├──▶ 분류 작업대 보관함 ───────┘
+                                            └──▶ 상차 트럭 (플레이어만, 분류 건너뜀)
+```
+
+| 단계 | 존 → 데이터 | Origin | 받는 조건 |
 |---|---|---|---|
-| 트럭에서 꺼냄 | `TruckPickupZone` → `InboundTruck.TakeCargo` | → `Truck` | — |
-| 보관소에 내려놓음 | `StorageZone`(팔레트 둘레) → `SharedStorage.Store` | 유지 | Origin = `Truck`, 빈자리 있음 (내려놓기가 먼저) |
-| 보관소에서 집음 | `StorageZone`(같은 존) → `SharedStorage.TakeForShelves` | → `Storage` | 내려놓을 것이 없고, 그 품목 선반에 빈자리(− 이미 들고 가는 수)가 있을 때만 |
-| 선반에 넣음 | `ShelfZone`(둘레 존) → `Shelf.Store` | → `Shelf` | 같은 품목, Origin = `Storage`, 빈자리 있음 (내려놓기가 먼저) |
-| 선반에서 꺼냄 | `ShelfZone`(같은 존) → `Shelf.TakeOne` | 유지 (`Shelf`) | 내려놓을 것이 없고, 그 품목의 **수요**(정차 트럭 남은 수 − 이미 들고 있는 수)가 있을 때만 |
-| 트럭에 실음 | `TruckLoadZone` → `OutboundTruck.Receive` | 풀로 반환 | Origin = `Shelf`, 정차한 트럭 주문에 그 품목이 남아 있음 |
+| 트럭에서 꺼냄 | `TruckPickupZone` → `InboundTruck.TakeCargo` | → `Truck` | — (마지막으로 꺼낸 시각을 남김 → 60초 뒤 출발) |
+| 하차 팔레트에 둠 | `StorageZone`(Kind `Pallet`) → `SharedStorage.Store` | 유지 | Origin = `Truck`, 빈자리(넘침 한도까지) |
+| 하차 팔레트에서 집음 | 같은 존 | → `Unscanned` | 내려놓을 것이 없을 때 |
+| 분류 작업대 보관함에 둠 | `StorageZone`(Kind `Scan`) | 유지 | Origin = `Unscanned` |
+| 분류 | 작업대 앞에 서 있기 → `SharedStorage` 분류 1회(1초) | 색 라인으로 | 그 색 라인에 빈자리 |
+| 색 라인에서 집음 | `StorageZone`(Kind `Sorted`) | → `Storage` | 그 색 선반에 빈자리(− 이미 들고 가는 수) |
+| 선반에 넣음 | `ShelfZone` → `Shelf.Store` | → `Shelf` | 같은 색 + Origin = `Storage`, 또는 `Unscanned`(플레이어 · 분류 작업대가 없을 때 알바) |
+| 선반에서 꺼냄 | 같은 존 → `Shelf.TakeOne` | 유지 | 그 색 **수요**(`OrderService.GetDemand` = 정차 트럭 남은 수 − 이미 들고 있는 수) |
+| 트럭에 실음 | `TruckLoadZone` → `OutboundTruck.Receive` | 풀로 반환 | 정차한 트럭 주문에 그 색이 남음 + Origin = `Shelf` 또는 `Unscanned`(플레이어만) |
 
-### 3.3 계약
+- 분류 작업대는 Game에서 해금 Lv.99라 지금은 `Unscanned` → 선반 · 트럭 길만 쓴다 (GDD 17 #1).
+- 꽉 찬 팔레트 · 선반은 `SharedStorage` · `Shelf`가 넘침 → 터짐 → 고장을 돌리고, 고친 동안(`StorageRepair`, 고장 동안만 Ticker) 받지 않는다 (GDD 7.6).
+- 상자는 데이터(`CargoInfo`)로 더미에 있고 `CargoRenderer`가 그린다. 들고 있는 · 날아가는 상자만 `Cargo` GameObject (`CargoPool`).
 
-```
-ContractService (Start 한 프레임 뒤) → Level 구독: 레벨 ≥ 회사 unlockLevel인 회사를 입고 시작 (계약 없음, 2026-11-13)
-       ├ 첫 OnContracted 이벤트 → OrderService가 첫 주문 1건 · PartService가 1파트 시작 (게임 시작 = A사, 이후 회사는 주문 즉시 생성 없음)
-InboundBay 코루틴: 선반 있는 입고 색이 생기면 트럭을 부르기 시작 (색 = 가중치 비율, 같은 색 최대 3연속)
-ContractPC (게이지 0.5초) → IDeskScreen.Open(desk) = ContractPopup (Hr = 고용 · 명부, Office = 설비 · 트럭 · 벨트, Boss = 사장 강화, Phone = 주문) → GameManager.OpenPopup (timeScale 0)
-OrderService.Update: 이후 레벨 구간 간격(Lv.1~3 15초)마다 주문 1건 (큐 8건이면 멈춤)
-```
-
-### 3.4 입고 트럭 한 대
-
-`InboundQueue`가 도착을, `InboundBay`가 주차를 맡는다 (GDD 7.1 차량 대기열).
-
-1. `InboundQueue`: 시작 때 1대, 그 뒤 **하차 칸마다 따로** `inboundArrivalInterval`(30초 정확히)마다 그 칸으로 트럭 1대 도착 (색 뽑기 없음 — 하차 스캔으로 삭제, GDD 6.2). 기다리는 하차 칸이 있으면 바로 넘기고, 없으면 도로 대기 자리에 줄 (최대 `inboundQueueSize` 3대, 차면 도착 멈춤)
-
-2. `InboundBay`: 빈 칸이 되면 `Request` → 줄 맨 앞이 작아지며 사라지고 줄이 한 칸씩 당겨짐 (줄이 비면 다음 도착을 기다림)
-
-3. 받은 트럭을 베이 자식으로 옮겨 `spawnPoint`에서 크기 0→1 팝 → `parkPoint`까지 후진 (`truckReverseDuration`)
-
-4. `DockedTruck` 설정 → 픽업 존이 화물을 꺼낼 수 있음
-
-5. 화물이 다 빠지면 `spawnPoint`로 나가며 작아짐 → 삭제 → 2로
-
-도로나 경로가 없어서 주차장 모듈이 어디에 붙든 혼자 동작한다.
-
-### 3.5 부지 해금
+### 3.3 하루 · 파트 · 영수증
 
 ```
-SiteLayout(config) : 어떤 모듈을 어디(행·열·회전)에, 언제(레벨·비용) 붙일지
-   │  에디터 Build Site → 시작 모듈만 프리팹 인스턴스로 씬에 굽기
+PartService — 하루 = 3파트 × partLengthSeconds(180초)
+   │  파트가 바뀔 때 OnShift → StaffService: 근무 파트가 아닌 알바 퇴근 · 근무 파트 알바 출근, 교대 배너
+   │  튜토리얼 동안엔 하차 파트(1) → 상차 파트(2)만 (InboundOpen · OutboundOpen이 트럭을 막음)
+   ▼  마지막 파트가 끝나면
+BuildReceipt — 공과금(3일마다, 밀린 금액 + 이자 먼저) → 일급(고용 순서, 못 받으면 밀림) → SettlementResult
+   ▼  settlementReady → SettlementPopup(영수증, 시간 멈춤) → [확인]
+Settle — 밀린 일급 · 미납 횟수 갱신, 3번 미납이면 파산(알바 0명), Wallet.SettleDay
    ▼
-SiteUnlocker : 잠긴 칸이 있는 다음 구역 1곳에 공사장 울타리 + `잠금해제 : LV N`
-   │  다음 해금 배치(레벨 가장 낮은 1곳)의 레벨이 되면 ExpansionPad(남은 금액)
-   │    — 빈 공간 칸 모듈이면 그 칸 중앙, 잠긴 칸이면 울타리 옆 열린 칸 → 플레이어가 서 있으면 보유 재화로 채움
-   ▼  다 채우면 SiteGrid.Unlock + XP +3
-SiteGrid(씬) : 붙은 모듈 목록 + 열린 칸 집합
-   │  Unlock(id) → 그 칸의 빈 공간 타일 끄기 → 모듈 Instantiate → 칸 열기 → 팝 연출 → OnUnlocked
-   ▼
-PlayerMover : 이동 전에 SiteGrid.IsAreaWalkable로 열린 칸 안인지 확인
-StaffNav : 팝 연출이 끝나면 A* 격자 다시 굽기 (알바용)
-SiteUnlocker : 울타리를 다음 구역으로 옮김
-모듈 재배치 (GDD 4.3) — 부르는 곳: 장 확장(`SiteExpansion`) · [최종 형태]뿐
-SiteGrid.ApplyArrangement(칸 + yaw) → 모듈 통째로 이동 · 회전(선반 · 상자 · 작업 지점 · 주차 트럭 함께) → OnMoved
-   → StaffNav A* 격자 다시 굽기 · StaffWorker.Repath · SiteUnlocker 빈 공간 발판 자리 · SiteWalls 다시 짓기
+다음 날 1파트 · GameSave 저장 (파트가 바뀔 때마다)
 ```
 
-잠긴 칸에는 아무것도 없다 (보이지 않고 들어갈 수 없음). 해금하면 그 모듈 안의 `ShelfSlot`, `InboundBay` 등이 켜지면서 스스로 동작을 시작한다.
+- 돈은 들어오는 즉시 지갑(`Wallet.Cash`)으로 간다 — 상차 수입 · 금덩이. 누적 번 돈(`LevelProgress.TotalXp`)은 이 둘만 센다 (GDD 8.1).
+- 출근할 때 일급이 밀린 알바는 확률 · 일수로 도망 (`StaffDuty.UnpaidDays`, GDD 10.6).
 
-**같이 해금 묶음** — 배치의 `unlockWith`에 대표 id를 적으면 대표와 한꺼번에 열린다. 빈 타일 `Module_Empty`와 묶으면 ㄱ자처럼 직사각형이 아닌 구역을 만들 수 있다 (절차는 TechStack 5.7).
+### 3.4 하차 트럭 한 대
 
-**칸 좌표** — 칸 한 변 10m. (행 R, 열 C)의 중심 = `(C × 10, 0, −(R − 1) × 10)`. R1이 맨 위, 아래로 갈수록 R이 커진다.
+`InboundQueue`가 도착 · 대수를, `InboundBay`(하차장 오브젝트 안)가 주차 · 출발을 맡는다 (GDD 7.1).
 
-### 3.6 주문 한 건
+1. `InboundQueue`: 튜토리얼이 트럭을 풀고(`StartSequence.TrucksOpen`) 선반이 하나라도 있으면 시작. 대수 = **산 하차 트럭**(`PlayerUpgrades.UnloadTrucks`)을 하차장마다 고르게(1곳 최대 `inboundTrucksPerDock` 2). 새로 산 트럭은 바로 온다.
+2. 도착한 트럭은 그 하차장이 비어 있고 `PartService.InboundOpen`이면 바로 넘기고, 아니면 칸 앞 도로에 줄 선다(칸마다 최대 `inboundQueueSize` 3).
+3. `InboundBay`: 트럭을 자식으로 옮겨 `spawnPoint`에서 크기 0 → 1 팝 → `parkPoint`까지 후진 → `DockedTruck` 설정 → `TruckPickupZone`이 꺼낼 수 있음.
+4. 상자 수 = 트럭 단계(`normalTruckCapacity` 30 · 32 · 36 · 40). 꺼낼 때마다 색을 뽑는다 (3.2).
+5. 다 빠지거나 마지막으로 꺼낸 지 `inboundIdleSeconds`(60초)가 지나면 앞으로 나가 사라짐 → 남은 상자는 버림 → `InboundQueue.Returned` → 단계별 `inboundReturnSeconds`(50 · 40 · 30 · 20초) 뒤 다시 1.
+6. 황금 트럭(`GoldenTruckConfig`, 확률)은 금을 쏟고 정해진 시간 뒤 떠난다 — 지나가기만 해도 흡수.
+
+트럭은 풀(`TruckPool`)에서 꺼내고 돌려준다. 도로 · 경로 없이 칸 방향만 써서 하차장이 벽 어디에 붙든 혼자 동작한다.
+
+### 3.5 상차 트럭 한 대
+
+`OutboundBay`(상차장 오브젝트 안)가 트럭을, `OrderService`가 주문 · 수요를 맡는다 (GDD 7.5).
 
 ```
-OrderService.TryGenerate ─ 상태 Waiting ("대기" 카드가 큐 왼쪽에 추가)
-   │  OutboundBay: 채울 수 있는 대기 주문이 있으면 AssignOldestWaiting → Arriving (대형 주문은 지게차 전까지 건너뜀)
-   ▼  출고 트럭이 나타나 후진 주차 (outboundReverseDuration 3초)
-MarkDocked ─ 상태 Docked ("도착") → 이때부터 수요(GetDemand)에 잡힌다
-   │  플레이어: 선반 둘레 존에서 수요만큼 집음 → 상차 존에 내려놓음 → Order.TryLoad
-   ▼  주문 품목이 다 차면 (IsFulfilled)
-(마지막 상자가 들어갈 때까지 잠깐 대기 = 출발 순간)
-Complete ─ 상태 Departed ("출발") → 큐에서 빠짐, XP 지급, 출고 현금(실린 상자 수 × 계약 단가) 반환
-   │  OutboundBay: 출고 돈을 지갑에 바로(+ HUD 지갑으로 지폐 연출, M53-9) → 트럭이 앞으로 나가 사라짐 → 1초 뒤 다음 주문
-   ▼
-PartService: 하루 3파트(오전 · 오후 · 새벽, 180초씩) — 새벽이 끝나면 영수증 → [확인] → Wallet.SettleDay (저금통 → 보유 재화, 알바비 · 공과금 · 벌금 뺀 값) → 다음 날 오전 (M26)
+OutboundBay — 산 상차 트럭(PlayerUpgrades.LoadTrucks)을 상차장마다 고르게 나눠 들고, 트럭마다 돌아올 시각을 따로 돈다
+   │  칸이 비고 OutboundOpen이고 돌아온 트럭이 있으면 → OrderService.CreateForTruck(이 칸 색)
+   │     주문 = 1색 × 그 색 · 트럭 단계 싣는 수 (Upgrade.csv truckLoad*)
+   ▼  트럭이 칸 바깥에 나타나 후진 주차 (outboundReverseDuration)
+MarkDocked ─ 상태 Docked → 이때부터 수요(GetDemand)에 잡힌다
+   │  플레이어 · 상차 알바: 선반에서 수요만큼 집음 → TruckLoadZone → Order.TryLoad (1개 = outboundLoadSeconds)
+   ▼  다 실으면 (IsFulfilled)
+Complete ─ 상태 Departed → 수입(실은 수 × 그 색 단가) 지갑으로 + HUD로 지폐 연출 → 트럭이 나가 사라짐
+   ▼  그 트럭은 색 · 단계별 outboundReturnSeconds 뒤 대기열로 (머리 위 '대기 n대')
 ```
 
-**회사 가중치** (GDD 6.2 · 8.1): 상차 주문 색을 `weight` 비율(40/30/20/10)로 고른다(`Rules.WeightedPick`). 하차 트럭 색 뽑기 · 3대 연속 제한은 삭제. 교착 방지 규칙(옛 GDD 7.8)은 삭제 — 흐름이 막혀도 둔다. 주문은 아직 재고 비례 (M11-2에서 바꿈).
+- 파트 · 하루가 바뀌어도 정차한 트럭은 다 실을 때까지 남는다.
+- 상차장 색 = 그 상차장 오브젝트 종류(`LoadBrown` 빨강 · `LoadBlue` 파랑 · `LoadPurple` 노랑 · `LoadGreen` 초록).
+
+### 3.6 사장실 · 사기 · 놓기 · 넓히기
+
+```
+사장실 오브젝트 앞에 0.5초 멈춤 (ContractPC = GaugeZone)
+   ▼  IDeskScreen.Open(desk) = UI.ContractPopup (시간 멈춤)
+      Phone(주문 전화기) → ObjectShopPanel: 사기 → ObjectInventory(보관함)에 개수 +1 · 트럭 · 지게차 대수 +1
+      Office(센터 모형 탁자) → 설비 · 트럭 강화 / [배치] → ObjectPlacer / [벨트] → BeltPlacer
+      Boss(컴퓨터) → UpgradePanel: 사장 힘 · 속도 (PlayerUpgrades)
+      Hr(인사 책상) → 공고 · 자리 배치 · 목록 (StaffService)
+ObjectPlacer (배치 화면, 시간 멈춤, PlacementCameraConfig 카메라)
+   │  보관함 카드 → 1개 꺼냄 → ObjectEditor 끌기 · [돌리기] · [빼기] → ObjectRules 판정(겹침 · 작업 자리 · 동선 ObjectRoutes)
+   ▼  [확인] → ObjectEdits 적용: 프리팹 Spawn(주입) → PlacedObject가 Registry에 등록
+      → 안의 Shelf · InboundBay · OutboundBay · 쉼 물건이 켜지며 스스로 동작 · StaffNav 격자 다시 굽기
+```
+
+```
+돼지 저금통 (ExpansionPad = PurchasePad)
+   │  누적 번 돈 ≥ 다음 레벨 earnedRequired 전엔 잠김 (FinishGate)
+   ▼  서 있으면 지갑 돈이 들어감 (나눠 내도 저장), 다 차면
+SiteExpansion — SiteGrid.Unlock(그 장의 빈 칸들) → 부지 한 줄 넓어짐 → LevelProgress.ReachLevel(레벨 = 장)
+   → 벽 오브젝트(하차장 · 상차장)는 ObjectWallPusher가 새 벽으로 · 배경(도로 · 주차장) 다시 깔기
+   → LevelUpBanner · 열림 안내(TutorialGuide, TutorialGuide.csv 조건)
+```
+
+- 부지 모양은 `SiteLayout`(사장실 `BossRoom` + 장마다 빈 칸 `Empty_RxCy`)과 `Level.csv`가 정한다. 칸 한 변 10m, (행 R, 열 C) 중심 = `(C × 10, 0, −(R − 1) × 10)`.
+- 잠긴 칸은 보이지 않고 들어갈 수 없다 — `PlayerMover`는 `SiteGrid.IsAreaWalkable`, 알바는 `StaffNav` 격자로 막힌다.
+- `SiteUnlocker`(레벨별 모듈 해금 발판)는 씬에 남아 있지만, 모듈이 사장실 하나뿐이라 Game에서 할 일이 없다.
 
 ### 3.7 알바 한 사이클
 
-알바는 State 패턴이다. 상태 객체(`StaffState.Idle` · `WorkTrip` · `Work` · `ParkTrip` · `RestTrip` …)는 데이터 없이 하나씩만 있고, 알바별 데이터는 `StaffWorker`의 부품(`StaffJob` · `StaffWaitSpot` · `StaffStress` · `StaffMover` · `StaffDuty`)에 있다.
+알바는 State 패턴이다. 상태 객체(`Idle` · `Waiting` · `Parked` · `WorkTrip` · `Work` · `ParkTrip` · `LeaveTrip` · `YardTrip` · `RestTrip` · `RestQueue` · `Rest`)는 데이터 없이 하나씩만 있고, 알바별 데이터는 `StaffWorker`의 부품(`StaffJob` · `StaffWaitSpot` · `StaffStress` · `StaffMover` · `StaffDuty`)에 있다.
+
+| 직무 (`StaffRole`) | 집는 곳 → 두는 곳 | 자리 |
+|---|---|---|
+| 하차 `Unload` | 하차 트럭 → 하차 팔레트 | 하차장 |
+| 분류 `Scan` | 하차 팔레트 → 분류 작업대, 작업대 앞에서 분류 | 분류 작업대 1개당 1명 |
+| 보관 `Sort` | 색 라인(작업대가 없으면 하차 팔레트) → 선반 | 선반 |
+| 상차 `Pick` | 선반 → 상차 트럭 | 상차장 |
 
 ```
 StaffWorker.OnUpdate (Ticker) → state.Tick
  ├ Idle / Waiting / Parked (ThinkState): thinkInterval마다 판단 — 한 프레임 판단 수는 StaffThinkBudget이 묶음
- │    · StaffTargeting이 직무 존 · 서는 위치를 고름 → StaffJob 예약
- │      (하차 = 트럭 `Reserve`, 분류 = 선반 빈자리 + 그 더미 상자 `ReserveBoxes`, 피킹 = `OrderService.Reserve`)
+ │    · StaffTargeting: 직무 존(IsRoleZone) 중 거리 + 몰림 벌점이 가장 작은 곳 · 서는 자리 → StaffJob 예약
+ │      (하차 = 트럭 Reserve, 보관 = 선반 빈자리 + 그 더미 상자, 상차 = OrderService.Reserve)
  │    · 할 일 없음 → ParkTrip (StaffWaitSpot: 기다리는 알바가 가장 적은 작업 구역 가장자리)
- ├ WorkTrip: StaffMover(A*)로 이동, 가는 중 대상이 사라지면 예약을 풀고 다시 고름 (GDD 10.4)
+ ├ WorkTrip: StaffMover(A*)로 이동, 가는 중 대상이 사라지면 예약을 풀고 다시 고름
  ├ Work: Interactor.Target = 그 존 → CargoZone.Tick로 집기 · 내려놓기, 예약은 집을 때마다 1씩 줄임
- │    · 옮길 것이 workIdleTimeout 동안 없거나 가득 · 빈손 → 끝 → 슬롯 Release → Idle
- └ StaffStress가 쉬어야 한다고 하면 RestTrip → RestQueue → Rest (휴게실 의자 · 간식), 못 쉬고 오래 기다리면 도망
+ │    · 옮길 것이 workIdleTimeout 동안 없거나 가득 · 빈손 → 끝 → Idle
+ ├ YardTrip: 지게차 열쇠를 받은 보관 · 상차 알바가 주차 자리로 가서 탐 → 같은 일을 적재 × 4로
+ ├ StaffStress가 쉬어야 한다고 하면 RestTrip → RestQueue → Rest (소파 · 테이블 · 자판기), 쉴 곳 없이 오래 기다리면 도망
+ └ 근무 파트가 끝나면 LeaveTrip → 퇴근 (들고 있던 상자는 내려놓고, 못 내려놓으면 버림)
 ```
 
 - 존이 자기 예약을 더해서 보므로(`Interactor.Reserved`) 예약을 풀지 않고 확인한다.
-- 플레이어와 달리 작업 고정 · 전환 쿨타임 · 가이드 화살표가 없다 (GDD 5.4).
+- 오브젝트를 옮기면 그 자리 알바도 새 자리로, 보관함으로 치우면 대기 명단으로 (`StaffSeat`).
 - 전체 맵: 기차가 지나갈 레일 앞에서는 `TrainService.KeepClear`가 멈추게 한다 (`StaffWorker.WaitForTrain`).
 
 ### 3.8 전체 맵 한 바퀴 (NewGame)
@@ -1213,7 +1250,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Logistics/InboundBay.cs](../Scripts/Logistics/InboundBay.cs)
 
 - **회차 삭제**: 옛 '상차 파트 시작에 정차 트럭 회차' 없음 — 트럭은 다 비울 때까지 남는다.
-- **역할**: 하차 베이 1곳. 하차 주차장 모듈 안에 있다. [3.4](#34-입고-트럭-한-대)의 주차 · 출발을 코루틴으로 실행한다. 트럭 도착 · 색은 `InboundQueue`가 정한다.
+- **역할**: 하차 베이 1곳. 하차장 오브젝트 안에 있다. [3.4](#34-하차-트럭-한-대)의 주차 · 출발을 코루틴으로 실행한다. 트럭 도착 · 색은 `InboundQueue`가 정한다.
 - **칸 앞 줄 · 도로**: `LineSlot(i, spacing)` · `LineRotation` = 이 칸 대기 줄 자리(주차 방향 그대로, `spawnPoint`에서 바깥쪽 `lineOffset` 12m부터). 받은 트럭은 줄 맨 앞에서 도로를 건너 **후진으로 곧장** 주차(`TruckReverseDuration` 그대로 `임시`), 떠날 때 앞으로 나가 칸 앞 도로(`roadOffset` 4.8m)에서 왼쪽으로 꺾어 `exitDistance` 15m 가서 작아지며 사라진다.
 - **황금 트럭**: 금은 `TruckPickupZone`이 쏟는다. 이 베이는 트럭이 빌 때까지 기다렸다가 보낸다. 떠난 트럭은 `TruckPool.Release`.
 - **동작**: `InboundQueue.Request(this)` → `Receive(truck)`로 받을 때까지 대기. 꺼지면(`OnDisable`) 기다리는 목록에서 빠진다. `Storage` = 이 칸의 상자 두는 공간 (`Awake`에서 `GetComponentInParent<SharedStorage>`, M13-2).
@@ -1245,7 +1282,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Logistics/OutboundBay.cs](../Scripts/Logistics/OutboundBay.cs)
 
 - **주차 자리 ('입구와 더 가깝게')**: `Module_LotOutbound(_M)`의 `ParkPoint` x −11.14 → **−8.64**(하차 칸과 같음) — 트럭 뒷면이 모듈 로컬 x −6.44(입구 벽, 모듈 끝 −6)에 붙음. 싣는 존(`LoadZone` −4.32)은 그대로.
-- **역할**: 상차 베이 1곳. 상차 주차장 모듈 안에 있다. [3.6](#36-주문-한-건)의 트럭 부분을 코루틴으로 반복한다.
+- **역할**: 상차 베이 1곳. 상차장 오브젝트 안에 있다. [3.5](#35-상차-트럭-한-대)의 트럭 부분을 코루틴으로 반복한다.
 - **동작**: 칸이 비고 `PartService.OutboundOpen`(사무실 전 또는 상차 파트)이면 `OrderService.CreateForTruck`으로 새 주문 → 트럭 생성 · 후진 주차 → `MarkDocked` → 주문이 다 차면 마지막 상자가 들어갈 때까지 기다림 → **출발하는 순간** `Complete` → 돈(줄마다 실은 수 × 색 단가)을 `cashZone`에 쌓음 → 출발 → `OutboundRespawnDelay` 뒤 다음 트럭. 트럭은 `TruckPool.Get` · `Release`(시작 때 `Prewarm(2)` `임시`).
 - **연결**: `OrderService`(주입), `truckPrefab`(OutboundTruck), `parkPoint`, `spawnPoint`, `cashZone`. 하차 베이(`InboundBay`)와 구조가 같다. 켜진 상차 칸은 `Registry<OutboundBay>`, 하차 칸은 `Registry<InboundBay>`.
 
@@ -2812,7 +2849,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 1. `CargoZone`을 상속한다.
 2. 받는 존이면 `CanReceive` + `Receive`, 주는 존이면 `TryGive`를 구현한다.
-3. **`CargoOrigin` 규칙을 지킨다**: 받을 때 Origin을 확인하고, 내보낼 때 Origin을 바꾼다 ([3.2](#32-화물이-흘러가는-길)).
+3. **`CargoOrigin` 규칙을 지킨다**: 받을 때 Origin을 확인하고, 내보낼 때 Origin을 바꾼다 ([3.2](#32-상자가-흘러가는-길)).
 4. 프리팹에 놓을 때는 `BuildKit.Zone<T>`를 쓰거나, 직접 놓고 `size`와 바닥 `Renderer`를 연결한다. 다른 존과 겹치지 않게 한다.
 
 ```csharp
