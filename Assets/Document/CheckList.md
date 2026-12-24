@@ -1,14 +1,15 @@
 # 앙팡물류센터 — 구현 체크리스트
 
-> 기준 문서: [GDD.md](GDD.md) v0.4 · [Wiki.md](Wiki.md) · [TechStack.md](TechStack.md). 코드 구조 작업(R0 ~ R14)은 [RefactorCheckList.md](RefactorCheckList.md).
+> 기준 문서: [GDD.md](GDD.md) v0.4 · [Wiki.md](Wiki.md) · [TechStack.md](TechStack.md). 코드 구조 작업(R0 ~ R15)은 [RefactorCheckList.md](RefactorCheckList.md).
 > 이 문서는 **지금 상태와 남은 일만** 적는다. 지난 작업 이력(M0 ~ M59, 2026-11 ~ 12-23)은 git `551d60e3`의 이 파일과 커밋 기록에 있다.
 > 체크 방법: 작업이 끝나면 `- [ ]` → `- [x]` + 들여쓴 메모 1 ~ 3줄. 사람 손 테스트를 안 했으면 결과 줄에 "아직".
 
 ## 인수인계 (2026-12-24)
 
-- **지금 상태**: 리팩터 구조(VContainer 주입 · 어셈블리 층 · CSV 표 · 세이브 버전) 위에 원본 `APC_proto`의 기능이 전부 들어왔다(원본 `73b9edee`까지, RefactorCheckList R14). 저장소 `HyunSuuuu/APC_refactor` main.
-- **자동 확인**: 컴파일 0 오류 · EditMode 41/41 · 씬 연기 테스트 5/5 · 최종 형태 2/2 · 원본과 A/B 같음(Game Lv.15 오브젝트 328개, NewGame 3 × 4) · 세이브 왕복 같음. **사람 손 테스트 아직.**
-- **다음 작업**: T-1 사람 손 통플레이 → D-1 분류 작업대 결정(노랑 · 초록 상자가 Game에서 안 들어옴) → T-4 기기 성능.
+- **지금 상태**: 리팩터 구조(VContainer 주입 · 어셈블리 층 · CSV 표 · 세이브 버전) 위에 원본 `APC_proto`의 기능이 전부 들어왔다(원본 `5560c7a3` = PR #85까지, RefactorCheckList R14 · R15). 저장소 `HyunSuuuu/APC_refactor` main.
+- **R15로 바뀐 것**: `NewGame`이 장난감 성 맵이 됐다(GDD 13.1 · 13.2) — 성 3단계 · 하차 서 / 상차 동 · 구역 담당제(`StaffZones`) · 승강장 기차(역 앞 파레트 없음) · 대포 출퇴근(`StaffCommute`) · 부품 끼우기 · 큰 주문 · 대방출. 실시간 그림자(`SunShadows`, 기본 켬) · `APC/SoftTone` 재질은 Game에도 들어간다.
+- **자동 확인** (R15 뒤): 컴파일 0 오류 · EditMode 41/41 · 씬 연기 테스트 5/5 · 최종 형태 2/2(Game 오브젝트 333개 · 다시 열어도 같음, NewGame 성 10 × 10: 하차 10 · 상차 9 · 적재함 36 · 역 6 · 알바 80명) · 전체 맵 자가 점검 통과. R15는 원본과 A/B를 아직 안 했다. **사람 손 테스트 아직.**
+- **다음 작업**: T-3 손 테스트에 성 맵(원본 `5560c7a3`과 나란히) 포함 → T-1 사람 손 통플레이 → D-1 분류 작업대 결정(노랑 · 초록 상자가 Game에서 안 들어옴) → T-4 기기 성능.
 - **문서**: 2026-12-24 GDD · CheckList · ParameterList · ConfigGuide · Optimization · Wiki 3장(흐름)을 지금 상태 기준으로 다시 씀. 끝난 시안 · 실험 · 계획 문서(Capsule · Full · LightBaking · ECS_준비 · ReceiptTear_기획 · WIP · docs/)는 삭제(git `551d60e3`에 있음).
 
 ## 1. 진행 현황
@@ -88,7 +89,8 @@
 |---|---|---|
 | EditMode (`APC.Tests`) | 41/41 통과 | 2026-12-24 |
 | 씬 연기 테스트 (`SceneSmokeTests`, 씬 5개 × 10초) | 5/5 에러 0 | 2026-12-24 |
-| 최종 형태 A/B (`FinalFormTests`) | 2/2 · 원본과 같음 | 2026-12-24 |
+| 최종 형태 (`FinalFormTests`) | 2/2 · Game 333개 · NewGame 성 10 × 10 알바 80명 (R15 원본 A/B 아직) | 2026-12-24 |
+| 전체 맵 자가 점검 (`FullMapSelfTest`) | 통과 | 2026-12-24 |
 | 세이브 왕복 | 같음 | 2026-12-24 |
 | 사람 손 통플레이 | 아직 | — |
 | 기기 성능 (G7) | 아직 | — |

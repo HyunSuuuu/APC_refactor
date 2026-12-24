@@ -142,7 +142,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b99aa0f87d4784844824e7f4fe516f6e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.Rail.StationCrew
-  stack: {fileID: 9167950330676660444}
   models:
   - {fileID: 8981823565079738353}
   - {fileID: 8339742535349424212}

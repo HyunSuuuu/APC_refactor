@@ -8,9 +8,10 @@
 
 ### 0. 현재 위치 (작업마다 고침)
 - **끝난 마일스톤**: R1 · R2 · R3 · R4 · R5 · R6(항목 4/4 — 완료 확인 '600줄 넘는 클래스 없음'은 7개 남아 미룸) · R7(항목 3/3 · 완료 확인 통과 — G1 2026-12-22 사용자) · R8 · R10(항목 2/2 — 완료 확인 G7 기기 아직) · R9(항목 5/5 — 완료 확인 G1 통과 · G7 기기 아직). R0은 3/4(G3 사람 손 · G7 나중)
-- **진행 중**: **R14 원본 따라잡기** (2026-12-24 사용자) — worktree `D:\Git\APC_sync` · 브랜치 `sync/proto-73b9edee`. **R14-1 ~ R14-5 끝** (merge `625e6c3a` → 주입 `f613214f` → 세이브 v2 · 재질 `6c6b36da` → 씬 `9bd4a6be` → 문서): 컴파일 0 오류 · EditMode 41/41 · 씬 연기 테스트 5/5 · 자가 점검 5개 통과, 정적 Instance 0개. R14-6 자동 A/B 통과(최종 형태 Game · NewGame 원본과 같음, Game 세이브 왕복 같음) → main 합침. 남은 것 = 사람 손 테스트(새 게임 튜토리얼 · 전체 맵 씬). main 합치기는 R14-6 뒤(사용자 허용: 컴파일 · 테스트 통과 후). R11은 서버 담당이 아니라 보류. 최종 보고서 `Reports/RefactorReport_2026-12-22.html`
-- **다음** (이어서 할 때): R11 보류(서버 담당 · 6절 3번). 사람 손: G1 통과(2026-12-22) · G3 첫 상차 금액 아직. R6 완료 확인용 600줄 넘는 7개 나누기(점검에서 `TutorialGuide` partial 합계 1,052줄 추가) · ① 잔재(숨은 정적 싱글턴 5 · 정적 통로 6, 보고서 6.3)는 따로. 원본 `73b9edee`까지는 R14로 들어옴 — 다음 따라잡기는 다시 `git merge`. 기능 · 테스트 남은 일은 [CheckList.md](CheckList.md) 3장(2026-12-24 지금 상태 기준으로 다시 씀)
-- **마지막 커밋**: 문서 정리 브랜치 `docs/rewrite` → main 합침 (2026-12-24): GDD v0.4 · CheckList · ParameterList · ConfigGuide · Optimization을 지금 상태 기준으로 다시 씀, 끝난 시안 · 실험 · 계획 문서 삭제, 코드 주석 · Wiki · TechStack의 GDD 절 번호를 새 번호로. 그 전 = R14 main 합침 `009b7e22`. 로컬 `D:\Git\APC_refactor`는 커밋 안 된 변경이 있어 건드리지 않음 — `git pull`로 받으면 된다
+- **R15 원본 따라잡기 2** (2026-12-24): 원본 `5560c7a3`(PR #85 성 맵) — 브랜치 `sync/proto-5560c7a3`, merge `b3ec1547`. R15-1 ~ R15-3 끝(컴파일 0 · EditMode 41/41 · 씬 연기 5/5 · 최종 형태 2/2 · 전체 맵 자가 점검), R15-4(원본 A/B · `CastleFlowProbe` · 사람 손) 아직 → main 합침
+- **이전 — R14 원본 따라잡기** (2026-12-24 사용자) — worktree `D:\Git\APC_sync` · 브랜치 `sync/proto-73b9edee`. **R14-1 ~ R14-5 끝** (merge `625e6c3a` → 주입 `f613214f` → 세이브 v2 · 재질 `6c6b36da` → 씬 `9bd4a6be` → 문서): 컴파일 0 오류 · EditMode 41/41 · 씬 연기 테스트 5/5 · 자가 점검 5개 통과, 정적 Instance 0개. R14-6 자동 A/B 통과(최종 형태 Game · NewGame 원본과 같음, Game 세이브 왕복 같음) → main 합침. 남은 것 = 사람 손 테스트(새 게임 튜토리얼 · 전체 맵 씬). main 합치기는 R14-6 뒤(사용자 허용: 컴파일 · 테스트 통과 후). R11은 서버 담당이 아니라 보류. 최종 보고서 `Reports/RefactorReport_2026-12-22.html`
+- **다음** (이어서 할 때): R11 보류(서버 담당 · 6절 3번). 사람 손: G1 통과(2026-12-22) · G3 첫 상차 금액 아직. R6 완료 확인용 600줄 넘는 7개 나누기(점검에서 `TutorialGuide` partial 합계 1,052줄 추가) · ① 잔재(숨은 정적 싱글턴 5 · 정적 통로 6, 보고서 6.3)는 따로. 원본 `5560c7a3`까지는 R14 · R15로 들어옴 — 다음 따라잡기는 다시 `git merge`. R15-4 A/B(성 알바 80 vs 70명). 기능 · 테스트 남은 일은 [CheckList.md](CheckList.md) 3장(2026-12-24 지금 상태 기준으로 다시 씀)
+- **마지막 커밋**: R15 문서 → main 합침 (2026-12-24, merge `b3ec1547` 뒤). 그 전 = 문서 정리 브랜치 `docs/rewrite` → main 합침: GDD v0.4 · CheckList · ParameterList · ConfigGuide · Optimization을 지금 상태 기준으로 다시 씀, 끝난 시안 · 실험 · 계획 문서 삭제, 코드 주석 · Wiki · TechStack의 GDD 절 번호를 새 번호로. 그 전 = R14 main 합침 `009b7e22`. 로컬 `D:\Git\APC_refactor`는 커밋 안 된 변경이 있어 건드리지 않음 — `git pull`로 받으면 된다
 - 전체 이력은 아래 1절(오래된 것부터)
 
 ### 1. 지금 상태
@@ -146,7 +147,8 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
 | R14 원본 따라잡기 | 6 | 5 |
-| **합계** | **55** | **43** |
+| R15 원본 따라잡기 2 (PR #85) | 4 | 3 |
+| **합계** | **59** | **46** |
 
 ---
 
@@ -400,6 +402,7 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | 따라잡은 원본 | 원본 날짜 | 사본 merge 커밋 | 비고 |
 |---|---|---|---|
 | `73b9edee` (기준점 `f887c089` 뒤 55커밋) | 2026-12-23 | `625e6c3a` (R14-1) → main `009b7e22` | `_Recovery/0.unity`(Unity 복구 파일)는 안 들임 |
+| `5560c7a3` (PR #85 `ReportBuild`, 성 맵) | 2026-12-24 | `b3ec1547` (R15, 브랜치 `sync/proto-5560c7a3`) | 아래 R15 |
 
 - [x] **R14-1 충돌 풀기** — 양쪽이 바꾼 46개(스크립트 36 · 문서 4 · 에셋 6). 사본에서 옮긴 · 나눈 파일(StaffWorker · BeltPlacer · ModulePanel · ObjectPlacer.*)은 원본 변경을 새 위치에 다시 넣음
   - 복사가 아니라 구조에 맞게: M58 직무(분류 알바 = 팔레트 → 작업대)는 `StaffTargeting.IsRoleZone`(종류) + `Wants`(작업대 유무)로, 하차 튜토리얼은 `TutorialStep.csv` T10~T13 + `TutorialDone` 4개로, 북 · 남 벽 · 레일 · 역 규칙은 `ObjectRules`로, 명찰 카드는 `Duty` · `Stress` API로. **바뀜**: `VfxPool` = 정적 MonoBehaviour → 씬 범위 주입 서비스(`ITickable`), `LandmarkSorter` = `Registry` + Ticker
@@ -423,3 +426,15 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
   - 사람 손 테스트 아직. main 합침(사용자 허용: 컴파일 · 테스트 통과 뒤)
 
 **완료 확인**: R14-6 통과, 표에 merge 커밋 기록.
+
+### R15. 원본 따라잡기 2 — PR #85 성 맵 (2026-12-24)
+
+원본 main `5560c7a3`(PR #85: 장난감 성 맵 · 승강장 기차 · 대포 출퇴근 · 부품 · 큰 주문 · 대방출 · 실시간 그림자 · SoftTone)을 R14처럼 `git merge`로 들이고 사본 구조로 다시 짰다.
+
+- [x] **R15-1 충돌 풀기 · 구조 옮김** — 원본 새 스크립트 23개 · 지운 3개(`RailRouting` · `CannonCrew` · `BakedShadows`)
+  - 원본 정적 상태 → 씬 서비스: `CastleWorks`(구역 건물 단계 · 부품, 옛 `ZoneBuilding` · `MachinePart` 정적), `CastleArranger`(옛 정적 `CastleStages.Arrange` · `LayRail` · `CastleDecor.Frames` — `CastleStages`는 자료만), `StaffZones`(정적 클래스 → 인스턴스). `FullMapLifetimeScope` 함수 등록, Game · 다른 시안은 `Prototypes.RegisterNoCastle` null
+  - 알바 출퇴근 필드 → `StaffCommute`(`worker.Commute`). `BigOrder` · `MassLaunch` · `SorterMotion` · `SunShadows`는 Ticker, `SpeechBubble`은 `Showing` 인스턴스, `OrderService.BigQuantity` 인스턴스. **바뀜**: 게임 층 `CannonShow` · `MachinePart`가 `UI.GuideArrow`를 부르던 것 → `CastleWorks.Pointing`을 UI가 읽음. 옛 `Staff/StaffWorker.cs` · `UI/ObjectPlacer.Apply/Edit/Walls.cs`(원본 쪽 옛 위치) 삭제
+  - 데이터: `ObjectCatalog_Castle` `size` → `body`(× 0.5 m) · `snap` 0.5 · `walk`(Shelf = 1 · 상하차 = 2). `GameDatabase_Castle`에 튜토리얼 표 2개. `NewGame.unity`는 원본 씬에서 ModulePage ×2 · 구역 버튼 · 모듈 버리기 확인창 지우고 `moduleTab` → `placeTab` · 뿌리에 `FullMapLifetimeScope`
+- [x] **R15-2 컴파일 · 테스트** — batchmode 컴파일 0 오류 · 0 경고, EditMode 41/41, 씬 연기 5/5, `FinalFormTests` 2/2(Game 333개 · 다시 열어도 같음, NewGame 성 10 × 10: 하차 10 · 상차 9 · 적재함 36 · 역 6 · 알바 80명), `FullMapSelfTest` 통과
+- [x] **R15-3 문서** — GDD 13.1 · 13.2(성 맵 · 대포 출퇴근) · 14.1 · 14.2(SoftTone · 실시간 그림자) · 17 #13 · #20 · #22, CheckList 인수인계 · 테스트 결과, TechStack 5.2b, Wiki 1.3 · 2.6 · 3.8 · 새 항목(CastleWorks · CastleArranger · StaffZones · StaffCommute · BigOrder · MassLaunch · SorterMotion · SunShadows · HeadcountPanel · 성 에디터 도구 등)
+- [ ] **R15-4 검증** — 원본 `5560c7a3`과 A/B(성 최종 형태 — 원본 문서는 70명, 사본 80명 확인 필요) · `CastleFlowProbe` 물류 측정 · 사람 손 테스트

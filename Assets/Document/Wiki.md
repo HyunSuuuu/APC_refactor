@@ -100,8 +100,8 @@ graph TD
 | 씬 | 스코프 | 내용 |
 |---|---|---|
 | `Scenes/Game.unity` | `GameLifetimeScope` | 본 게임. 세이브 · 부재중 정산 있음 |
-| `Scenes/NewGame.unity` | `FullMapLifetimeScope` | 전체 맵 시안 (북 하차 · 남 상차 · 자동 분류 · 기차 · 대포). 세이브 없음 |
-| `Scenes/NewGame_Teams.unity` | `TeamShowLifetimeScope` | 전체 맵 + 조별 출동 시안 |
+| `Scenes/NewGame.unity` | `FullMapLifetimeScope` | 장난감 성 맵 (R15: 성 3단계 · 하차 서 / 상차 동 · 승강장 기차 · 대포 출퇴근 · 부품 · 큰 주문 · 대방출). `GameDatabase_Castle` · `FullMapConfig_Castle`, 1단계는 `CastleSiteBaker`로 구워 둠. 세이브 없음 |
+| `Scenes/NewGame_Teams.unity` | `TeamShowLifetimeScope` | 옛 전체 맵(북 하차 · 남 상차) + 조별 출동 시안 |
 | `Lab/ToyLook/ToyLook_Test.unity` | `CapsuleLifetimeScope` | 캡슐토이 2층 맵 시안 |
 | `Scenes/TycoonTest.unity` | `GameLifetimeScope` | 15 × 15 부지 시험 |
 | `Scenes/BrokeCashScene.unity` | 없음 | 저금통 깨기 R&D |
@@ -148,7 +148,7 @@ graph TD
 
 | 종류 | 등록 | 예 |
 |---|---|---|
-| 씬 설정 | 씬 `GameManager.Database`가 있으면 루트 기본값을 덮음 | 전체 맵 = `GameDatabase_Full`, 캡슐 · 타이쿤도 자기 DB |
+| 씬 설정 | 씬 `GameManager.Database`가 있으면 루트 기본값을 덮음 | `NewGame` = `GameDatabase_Castle`, `NewGame_Teams` = `GameDatabase_Full`, 캡슐 · 타이쿤도 자기 DB |
 | 상태 서비스 | 컨테이너가 `new`, Scoped | `Wallet` · `LevelProgress` · `PlayerUpgrades` · `ObjectInventory` |
 | 씬 서비스 | `Scene<T>` — 이 씬에서 찾아 등록, **없으면 null** | `GameManager` · `GameSave` · `SiteGrid` · `CargoPool` · `Warehouse` · `OrderService` · `StaffService` · `PartService` · `CameraRig` · `ObjectPlacer` · `ContractPopup` … |
 | 씬 상태 객체 | 일반 클래스, Scoped | `Toasts` · `TutorialProgress` · `StaffTaps` · `BrokenStorages` · `RestTrashCarry` · `LabelSpread` · `Areas` · `IPlacementSpace` · `StaffThinkBudget` · `CarriedIndex` |
@@ -221,12 +221,13 @@ void OnDisable() => registration.Disable(this);
 | 기능 | Game | NewGame | NewGame_Teams | ToyLook_Test |
 |---|---|---|---|---|
 | `FullMap` · `CannonShow` · `RailTrack` · `TrainService` · `RailNetwork` · `IRailDrawing` | null | 씬 것 | 씬 것 | null |
+| `CastleWorks` · `CastleArranger` · `StaffZones` (R15) | null | 함수 등록 | null | null |
 | `TeamShow` | null | null | 씬 것 | null |
 | `CapsuleMap` | null | null | null | 씬 것 |
 | 세이브 · 부재중 정산 | 있음 | 없음 (`Saves => false`) | 없음 | 있음 |
 | 미니맵 | 없음 | 빌드 콜백이 만듦 | 만듦 | 없음 |
 
-새 프로토타입 기능을 넣으면 `App/Prototypes.cs`(null 자리)와 그 씬 스코프(진짜) 두 곳에 적는다.
+새 프로토타입 기능을 넣으면 `App/Prototypes.cs`(null 자리)와 그 씬 스코프(진짜) 두 곳에 적는다. 성 맵 서비스는 `Prototypes.RegisterNoCastle`(`RegisterNoRail`이 부름)이 null 자리다. 씬 컴포넌트가 아닌 일반 서비스는 `Register(r => new X(…))` 함수 등록으로 넣어 VContainer 순환 검사를 피한다.
 
 ### 2.7 남은 정적
 
@@ -419,22 +420,24 @@ StaffWorker.OnUpdate (Ticker) → state.Tick
 - 오브젝트를 옮기면 그 자리 알바도 새 자리로, 보관함으로 치우면 대기 명단으로 (`StaffSeat`).
 - 전체 맵: 기차가 지나갈 레일 앞에서는 `TrainService.KeepClear`가 멈추게 한다 (`StaffWorker.WaitForTrain`).
 
-### 3.8 전체 맵 한 바퀴 (NewGame)
+### 3.8 성 맵 한 바퀴 (NewGame, R15)
 
 ```
-하차 트럭 (북쪽 벽 Unload) → 사람이 꺼내 메인 랜드마크 입구(intake)에
-   ▼  LandmarkSorter: 초당 PerSecond개씩 색별 자리로 (막힌 색은 건너뜀)
-색별 자리 ─┬→ 사람이 상차 적재함(남쪽 벽 Load)으로 → 출고 트럭
-          └→ 기차가 열린 뒤: 역 싣는 자리 → TrainService(짐칸 8개씩) → 내릴 역 = RailNetwork가 고른 받을 곳과 가장 가까운 역
-                 → StationCrew가 내려 분류기 · 창고행 자리로
-냉동 · 온실 창고 (AnnexLandmark): 열리면 트럭에 그 상자가 섞여 오고, 창고 분류기에서 나뉜 상자는 값을 더 받음
+FullMapStart → CastleArranger.Arrange(1) (1단계 땅 · 방 · 분류기 · 적재함 4 · 하차 2 · 상차 2) → 첫 분류기 부품 → CannonShow.Begin
+
+하차 트럭 (서쪽 벽) → 하차 알바가 꺼내 → 가까우면 걸어서 / 멀면 승강장(PlatformZone)에서 기차로
+   ▼  분류기 투입구에 던져 넣음 → LandmarkSorter + SorterMotion: 초당 PerSecond개 × CastleWorks.SorterScale
+색 자리 → 보관 알바(StaffZones 구역 담당) → 적재함 → 상차 알바 → 상차 트럭 (동쪽 벽) · 큰 주문 칸은 BigOrder가 맡음
+트럭이 떠남 → CannonShow.Shipped → MassLaunch 게이지
+
+알바: CannonShow가 꺼진 알바를 쏨(일당) → StaffFlight → Commute.Land → 배달마다 체력 −1 → 0이면 대포로 걸어가 Board → Vanish
+성 발판(SiteExpansion) → CastleArranger.Arrange(stage) → CannonShow.Follow · 길찾기 다시 굽기
 ```
 
-- 땅은 6 × 6 → 8 × 8 → 10 × 10 단계(`SiteExpansion`), 상하차 최대 수 = 땅 단계 표(`FullMapConfig.DockCap` → `ObjectInventory`).
-- 랜드마크(기차역 · 냉동 · 온실)는 `LockedLandmark` — 차례가 되면 앞에 발판이 나오고 돈을 내면 열린다.
-- 상자는 출처(`CargoOrigin`)를 지닌 채 역을 지나간다 — 사람은 내리는 자리에서 자기 일 출처의 상자만 집는다 (`SharedStorage.Station`).
-
----
+- 성 단계 = 3 × 4 → 6 × 6 → 10 × 10칸. 놓는 자리는 표(`CastleStages`)로 정해져 있다.
+- 3단계 기차 = `TrainLandmark` → `CastleArranger.LayRail`(역 6곳). 상자의 내릴 곳은 구역(`District`)이고 `RailNetwork`가 고른다. 역 앞 더미는 없다 — 사람이 든 채 서 있는 기차에 바로 싣고 내린다.
+- 휴식 · 교육 · 설비 건물(`ZoneBuilding`)과 부품(`MachinePart`) 단계는 `CastleWorks`에 있다.
+- 옛 전체 맵(북 하차 · 남 상차 · 저금통)은 `NewGame_Teams`에 남는다 (`FullMapConfig.Castle` 꺼짐).
 
 ## 4. APC.Rules — 순수 계산 · 포트
 
@@ -794,6 +797,14 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
   - 예약: `Reserve` / `Unreserve` — M6 알바가 작업을 고를 때 쓴다.
 
 - **연결**: `OnRemoved` → `PartService`(출발 대수). `OutboundBay`, `ShelfZone`, `StaffWorker`가 읽는다.
+
+#### BigOrder
+[Orders/BigOrder.cs](../Scripts/Orders/BigOrder.cs)
+
+- **역할**: 성 맵 큰 주문 — 다음에 비는 상차 칸을 맡아 두고 30초 전에 알린 뒤 1.6배 트럭이 2배 수량을 90초 동안 받는다. 다 실으면 값 1.5배 + 대방출 게이지 가득, 못 채우면 실은 만큼만 (벌 없음).
+- **동작**: 상차 칸이 비면 `OutboundBay`가 `Holds`를 묻고, 맡은 칸이면 `Take`가 주문을 줄 때까지 기다린다. `Expired`면 덜 채워도 떠난다. 알림 카드(누르면 그 칸으로) · 경광등 · 바닥 테두리(`StorageGauge`). Ticker로 돈다.
+- **연결**: `CannonShow`가 붙이고 주입(`CannonShow.BigOrder`, R15 — 원본 정적 Instance). `OrderService.BigQuantity`(성 단계 기준 수량), `CameraRig` · `Warehouse` · `GameManager`. 시간은 `BigOrder` 상수 `임시`.
+- **주의**: 남은 상자를 든 상차 알바는 받을 트럭이 없으면 적재함에 되돌린다(`ShelfZone`).
 
 ### 7.5 Offline — 오프라인 수익
 
@@ -1345,9 +1356,9 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### SharedStorage.Station
 [Logistics/SharedStorage.Station.cs](../Scripts/Logistics/SharedStorage.Station.cs)
 
-- **역할**: 역의 싣는 자리(`StationIn`) · 내리는 자리(`StationOut`) · 창고행 자리(`Transfer`) 규칙 (전체 맵).
-- **동작**: 상자는 출처(`Origin`)를 그대로 지닌 채 지나간다 — 사람은 내리는 자리에서 자기 일 출처의 상자만 집는다 (하차 = 분류 전, 보관 = 분류됨, 상차 = 적재함에서 꺼냄).
-- **연결**: 주입한 `Registry<SharedStorage>` · `RailNetwork rail`(기차 없는 씬 null) · `CarriedIndex`.
+- **역할**: 전체 맵 분류기끼리의 규칙 — 메인 분류기 옆 냉동 · 온실 창고행 자리(`Transfer`)와 창고 입구에 더 보낼 수 있는 수(빈자리 − 들고 가는 상자 − 기차의 상자).
+- **연결**: 주입한 `Registry<SharedStorage>` · `RailNetwork rail`(기차 없는 씬 null) · `CarriedIndex`. 기차에서 되돌아온 상자의 제자리는 `RailNetwork.HomeOf`.
+- **주의**: 역에는 상자가 쌓이지 않는다(R15, `PlatformZone`) — 옛 역 칸(`StationIn` · `StationOut`)은 없다.
 
 #### LandmarkSorter
 [Logistics/LandmarkSorter.cs](../Scripts/Logistics/LandmarkSorter.cs)
@@ -1355,6 +1366,14 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 메인 랜드마크 자동 분류기 (전체 맵): 입구(`intake`, Scan 더미)에 쌓인 갈색 상자를 사람 없이 초당 `PerSecond`개씩 색별 자리로 보낸다.
 - **동작**: Ticker로 돈다. 막힌 색은 건너뛴다(`SharedStorage.SortOne`). 상자는 이 오브젝트 아래에 있어 랜드마크를 옮기면 함께 간다. 분류 속도는 `PlayerUpgrades`.
 - **연결**: `Registry<LandmarkSorter>` + 목록을 받는 정적 함수 — `Of(all, branch)`, `PickBranch(fullMap, all)`(하차 트럭 상자의 분류기 고르기, `InboundTruck`이 부름). `RailNetwork` · `LandmarkFeeder` · `AnnexLandmark`.
+
+#### SorterMotion
+[Logistics/SorterMotion.cs](../Scripts/Logistics/SorterMotion.cs)
+
+- **역할**: 성 맵 분류기의 덜컹거림 · 나선 회전 · 붙은 부품 그림. 내보낼 자리가 꽉 차면 나선이 멈추고 떤다.
+- **동작**: 0.2초마다 쉼 · 작동 · 막힘과 `CastleWorks.SorterLevel`을 본다. Ticker로 돈다.
+- **연결**: `LandmarkSorter`가 성 맵일 때 `AddComponent` 뒤 `Spawn.Resolver?.Inject`. `CastleWorks` · `CannonShow`(색) 주입. 상자 드나듦은 `SharedStorage.FeedMachine`(투입구 · 미끄럼틀) + `CargoPile.Swallow`.
+- **주의**: 모델의 `Art` · `Helix001` 이름을 쓴다.
 
 #### BrokenStorages
 [Logistics/BrokenStorages.cs](../Scripts/Logistics/BrokenStorages.cs)
@@ -1454,6 +1473,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
   - **출근 나눠 켜기** (최적화 2차 4.5): `ApplyDuty`는 꺼져 있던(출근할) 알바를 `arrivals` 줄에 넣고, `Update` 첫머리 `TickArrivals`가 프레임마다 `ArrivalsPerFrame`(2 `임시`)명씩 지금 파트로 `ApplyPart` — 한 프레임에 20명 켜면 에디터 4.8ms(명당 0.24ms)였다. 이미 켜진 알바 · 퇴근은 바로. 줄이 비면 `OnWorkersChanged`.
 
+- **성 맵** (R15): `CannonShow.Commutes`가 참이면 `Spawn`은 알바를 숨겨 두고(대포가 출근시킴), `ApplyPart`는 출근시키지 않고, `GetDayWage`는 0(일당은 출근 때). `SetHeadcount(role, n)` · `BulkHireCost` = 인사 책상 `알바 수` 화면(`HeadcountPanel`)의 한 번에 고용 · 해고. `SpawnTemp` = 대방출 임시 알바(명단 밖, `ShowWalker.Ground`로 대포 옆 바닥에).
 - **연결**: `StaffSpawnPoint.Current`, `StaffRules`, `PartService`(후보 교체), `HirePanel`(고용 탭), `RosterPanel`(배치 탭), 디버그 메뉴 `Staff` 절.
 - **주의**: 네비메시가 없으면 `Spawn`은 null이고 고용도 실패한다 (돈은 나가지 않음).
 
@@ -1479,6 +1499,20 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 휴게실 쓰레기 줍기 · 버리기 (씬 상태 객체). 플레이어 손에 든 쓰레기(맨 아래부터)와 모델별로 꺼 둔 쓰레기 풀을 갖는다.
 - **연결**: `RestTrash`(소파 쓰레기) · `TrashBinZone`(버리기). `GameLifetimeScope`가 `new RestTrashCarry(resolver)`로 등록.
+
+#### StaffZones
+[Staff/StaffZones.cs](../Scripts/Staff/StaffZones.cs)
+
+- **역할**: 구역 담당제 (성 맵 · 레일이 깔렸을 때, GDD 13.1). 구역마다 2명부터 채우고 남는 알바는 밀린 구역으로 보낸다. 집기는 자기 구역에서만, 내려놓기는 어디든. 임시 알바(대방출)는 나누지 않는다.
+- **동작**: `Tick`이 10초마다 `Split`(구역별 인원) · `Order`(할 일 있는 구역 차례, 30초마다 돌림)로 알바 `WorkZone`을 정한다. `Covers(worker, point)` = 그 알바가 그 자리에서 집어도 되나. `Active` = 성 맵이고 레일이 있다.
+- **연결**: R15 — 원본 정적 클래스 → `FullMapLifetimeScope` 함수 등록(`FullMap` · `RailTrack` · `RailNetwork` · `TrainService` · `Registry<LandmarkSorter>` · `Registry<RailStation>`), 다른 씬은 null. 나누는 규칙 `Split` · `Order`만 정적(테스트용). 쓰는 곳 `StaffTargeting.Find` · `StaffWaitSpot.WaitsAt`.
+- **주의**: 상자 수를 세는 새 코드는 더미 + 선반 + 손 + 기차를 모두 더할 것. 물류 측정은 메뉴 `APC/Test/성 물류 …`(`CastleFlowProbe`).
+
+#### StaffFlight · SpeechBubble
+[Staff/StaffFlight.cs](../Scripts/Staff/StaffFlight.cs) · [Staff/SpeechBubble.cs](../Scripts/Staff/SpeechBubble.cs)
+
+- **역할**: `StaffFlight` = 대포로 출퇴근하는 알바 한 명의 포물선 · 꼬리 · 착지(`Landing`: 보통 · 낙하산 · 머리부터 처박힘). `SpeechBubble` = 퇴근하는 알바의 한마디(한 번에 최대 3개 · 2.5초 · 줌아웃하면 숨김).
+- **연결**: 둘 다 `CannonShow`가 쓴다. `StaffFlight`는 알바의 `cannonShow`에서 색(`Paint`) · 연기(`Smoke`)를 받는다. `SpeechBubble.Showing`(떠 있는 말풍선 목록 + `CameraRig` · `LogisticsConfig`)은 `CannonShow`가 하나 들고 `Say(showing, …)`로 넘긴다 (R15, 원본 정적 목록 · `CameraRig.Instance`).
 
 ### 7.12 Staff/Worker — 알바 한 명
 
@@ -1534,6 +1568,8 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
   - `StaffWaitSpot` = 할 일 없을 때 대기 위치(기다리는 알바가 가장 적은 작업 구역 가장자리에서 `waitOffset` 비켜, 겹치면 `waitSpacing`씩 옆으로).
   - `StaffTargeting` = 갈 존 · 서는 위치 고르기(직무별 존 목록 · 몰림 세기 · 분류 · 수리 대상).
   - `StaffThinkBudget` = 한 프레임 판단 수를 `MaxThinksPerFrame`으로 묶고, 못 쓴 알바는 다음 프레임에 먼저.
+  - `StaffCommute` (R15, `worker.Commute`) = 대포 출퇴근 상태(성 맵): `Flying` · `Temp`(대방출, 이동 × 1.5) · 체력(`tripsLeft`) · `ReturnAt` · 첫 출근 빚(`ShiftOwed`). `BeginShift` → `Land` → `TripDone` … → `Board` → `Vanished`. 나는 동안 판단 · 길찾기를 멈춘다.
+- **성 맵 이동** (R15): `StaffMover`의 `GoAround`(역에 선 기차를 돌아감) · `Reached` · `BesideTrain`. 거의 다 찬 손(`OnFootFill` 80%)이나 기차를 30초 기다리면 걸어서 나른다(`onFoot`). `StaffTargeting.Find`가 `StaffZones.Covers` · `RideFrom`(어느 역에서 탈지) · 승강장 · `FreeDistrict`를 본다. 이동 속도 = 능력치 × `CastleWorks.WalkScale` × `Commute.SpeedScale`, 드는 수 = `CastleWorks.StaffCarry`.
 - **연결**: `StaffThinkBudget`만 Game 스코프 Scoped 등록(알바가 `[Inject]`), 나머지는 `StaffWorker`가 만든다.
 - **주의**: 대기 중엔 아무 존도 막지 않는다. 전체 맵에서는 레일 위(`RailTrack.OnTrack`) 자리를 대기 · 작업 자리에서 뺀다.
 
@@ -1744,13 +1780,13 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **동작**: 만들 때 열린 칸 범위로 격자를 잡고 전체 굽기(`BuildMs`). 방 (rx, rz) = (열 − 최소 열, 최대 행 − 행). `Collect` = `OverlapBox`(높이 띠, 트리거 제외) → 위가 수직인 BoxCollider는 회전 상자, 나머지는 경계 상자.
 - **주의**: 게임에는 아직 안 붙임(알바는 NavMesh). 격자 범위는 만들 때 열린 칸 기준 — 범위 밖 해금은 다시 만들어야 한다.
 
-#### CannonShow · CannonCrew
-[Site/CannonShow.cs](../Scripts/Site/CannonShow.cs) · [Staff/CannonCrew.cs](../Scripts/Staff/CannonCrew.cs) · [Site/CannonRide.cs](../Scripts/Site/CannonRide.cs)
+#### CannonShow · CannonRide
+[Site/CannonShow.cs](../Scripts/Site/CannonShow.cs) · [Site/CannonRide.cs](../Scripts/Site/CannonRide.cs)
 
-- **역할**: 사장실 대포가 알바를 구역으로 쏘는 발표용 시안. `CannonShow` = 대포 · 구역 건물 · 말풍선 / 이름표 · 누르기, `CannonCrew` = 알바 한 명(날기 → 일 → 딴짓 → 걸어서 복귀).
-- **동작**: 구역 표(이름 · 색 · 자리 · 건물 · 인원 · 딴짓)는 `NewGame`의 `FullMap` 오브젝트에 있다. 자동 발사는 0.6초마다, 딴짓 알바가 대포에 있으면 조준을 기다린다. 알바는 `StationCrew` 프리팹의 모습만 쓰고 그 스크립트는 끈다.
-- **연결**: `FullMapFinalForm.Build`가 `Begin`, 디버그 메뉴 Site가 `Begin` / `End`. 누른 손가락은 `StaffDragger.ClaimsPointer`를 거쳐 조이스틱 · 카메라 · 알바 끌기가 건너뛴다. 기관차는 `TrainService.EngineNear`, 앉는 자세는 `CharacterAnimator.UseSitting`. 플레이어 탑승은 `CannonRide` — 타는 동안 `PlayerMover` · `CharacterController` · `Interactor`를 끄고 `CameraRig.Riding`으로 물러나 따라간다. 구역 고르기 · 8초 발사는 잡힌 알바와 같은 `FireAt`.
-- **주의**: 고용 명단 · 일급 · 상자 흐름과 무관하다. 만든 것은 `Site` 아래에 두어야 길찾기가 건물을 피한다. 사장실을 옮기면 대포는 따라가지 않는다 — 끄고 다시 켠다.
+- **역할**: 성 맵 대포 출퇴근(R15, GDD 13.2). `CannonShow` = 대포 · 발사 순서 · 일당 · 교대 · 말풍선 목록, `CannonRide` = 플레이어 타기. 정원제 — 명단(`StaffService.Workers`)은 그대로이고 퇴근해 꺼진 알바가 일당을 받고 다른 모습으로 다시 온다.
+- **동작**: 꺼진 알바를 `Commute.ReturnAt`이 이른 순서로 골라 일당을 받고 `Commute.BeginShift` → `StaffFlight` → `Commute.Land`. 체력(`tripsLeft`)이 0이면 `SetOffDuty(true)` → 대포까지 걸어가 `Commute.Board` → 담장 너머로 날아 `Vanish`. 출근과 퇴근을 번갈아 쏜다. 돈이 일당보다 적으면 첫 출근(고용금에 포함)만.
+- **연결**: `FullMapLifetimeScope`가 `Scene<CannonShow>`, Game 씬은 null. `FullMapStart`가 `Begin`, `CastleArranger.Arrange`가 `Follow`. 만든 뒤 `CannonRide` · `MassLaunch` · `BigOrder`를 `Spawn.Inject`로 붙인다. 플레이어 탑승은 `PlayerMover` · `CharacterController` · `Interactor`를 끄고 `CameraRig.Riding`으로 따라간다. 상자를 들고 있으면(`CarryStack`) 단추가 없다. `Paint` · `Smoke`는 꼬리 · 부품 · 큰 주문이 같이 쓴다.
+- **주의**: 나는 동안(`Commute.Flying`)은 길찾기에 등록되지 않는다 — `OnEnable` 전에 켠다. 기본 자리를 바꾸면 `FullMapSelfTest`의 대포 자리도 고친다.
 
 #### TeamShow · WorkTeam · TeamCrew
 [Site/TeamShow.cs](../Scripts/Site/TeamShow.cs) · [Site/TeamShow.Managers.cs](../Scripts/Site/TeamShow.Managers.cs) · [Site/TeamShow.Urgent.cs](../Scripts/Site/TeamShow.Urgent.cs) · [Site/TeamShow.Jobs.cs](../Scripts/Site/TeamShow.Jobs.cs) · [Site/TeamShow.Select.cs](../Scripts/Site/TeamShow.Select.cs) · [Site/FanSectors.cs](../Scripts/Site/FanSectors.cs) · [Staff/WorkTeam.cs](../Scripts/Staff/WorkTeam.cs) · [Staff/TeamCrew.cs](../Scripts/Staff/TeamCrew.cs)
@@ -1768,16 +1804,45 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### FullMap
 [Site/FullMap.cs](../Scripts/Site/FullMap.cs)
 
-- **역할**: 전체 맵 시안 스위치 — 씬에 있으면 새 규칙(북 하차 · 남 상차 · 자동 분류 · 기차)을 켠다. 값은 `Config`(`FullMapConfig`).
+- **역할**: 전체 맵 시안 스위치 — 씬에 있으면 새 규칙(자동 분류 · 기차, `Config.Castle`이면 성 맵: 하차 서 · 상차 동 · 정해진 자리)을 켠다. 값은 `Config`(`FullMapConfig`, `NewGame` = `FullMapConfig_Castle`).
 - **연결**: `FullMapLifetimeScope`가 `Scene<FullMap>`으로 등록, Game 씬은 null. 게임 코드는 `[Inject] FullMap fullMap`이 null인지로 가른다(`OutboundBay` · `StorageZone` · `TruckLoadZone` · `StaffWorker` · `LockedLandmark` …). 구역 표(`CannonShow` · `TeamShow`)도 이 오브젝트에 있다.
 - **주의**: 새 전체 맵 규칙은 `fullMap != null` 분기로 넣고, Game 씬 동작을 바꾸지 않는다.
 
 #### FullMapStart
 [Site/FullMapStart.cs](../Scripts/Site/FullMapStart.cs)
 
-- **역할**: 전체 맵 새 게임 시작: 튜토리얼 · 안내를 건너뛰고 메인 랜드마크 · 하차 1 · 상차 2 · 적재함 4를 놓는다. 레벨 최대(해금은 땅 단계와 돈으로만), 트럭 상 · 하차 1대씩, 돈 ₩0 · 알바 0명 `임시`.
+- **역할**: 전체 맵 새 게임 시작: 튜토리얼 · 안내를 건너뛰고 시작 세트를 놓는다(성 맵 = `CastleArranger.Arrange(1)` + 첫 분류기 부품 + `CannonShow.Begin`, `NewGame_Teams` = 메인 랜드마크 · 하차 1 · 상차 2 · 적재함 4). 레벨 최대(해금은 땅 단계와 돈으로만), 트럭 상 · 하차 1대씩, 돈 ₩0 · 알바 0명 `임시`.
 - **동작**: 레벨 · 트럭을 정한 뒤 `TutorialProgress.SkipAll`, 오브젝트는 `IObjectPlacing.PlaceAt(id, point, yaw, out why)` — 못 놓으면 `[전체 맵] 시작 세트를 못 놓음: … — 이유` 에러.
-- **주의**: 자리는 `ObjectCatalog_Full`의 몸체(`body`) · 벽 붙음(`mount`)과 맞아야 한다. 씬 연기 테스트(`SceneSmokeTests`)가 이 에러를 잡는다.
+- **주의**: 자리는 `ObjectCatalog_Full` · `ObjectCatalog_Castle`의 몸체(`body`) · 벽 붙음(`mount`)과 맞아야 한다. 씬 연기 테스트(`SceneSmokeTests`)가 이 에러를 잡는다.
+
+#### CastleWorks · CastleArranger
+[Site/CastleWorks.cs](../Scripts/Site/CastleWorks.cs) · [Site/CastleArranger.cs](../Scripts/Site/CastleArranger.cs)
+
+- **역할**: 성 맵 씬 서비스 2개 (R15 — 원본의 정적 단계 · 목록 · `Arrange`를 옮김). `CastleWorks` = 구역 건물 단계 · 분류기에 끼운 부품 · 떨어진 / 든 부품 · 화살표가 가리킬 곳(`Pointing`), `CastleArranger` = 단계 배치를 실제로 놓기.
+- **동작**: `CastleArranger.Arrange(stage)`가 방을 구석으로 옮기고 → 있던 것은 표(`CastleStages`) 자리로(`IObjectPlacing.MoveTo`), 없는 것은 새로(`Make`), 남는 것은 보관함으로 → 구역 테두리(`CastleDecor.FrameMesh`) → 벽 · 길찾기를 다시 한다. `LayRail()`은 기차를 열 때 역 6곳과 고리를 놓는다. `CastleWorks.WalkScale` · `StaffCarry` · `SorterScale`은 건물 단계에서 계산.
+- **연결**: 둘 다 `FullMapLifetimeScope` 함수 등록, Game · 다른 시안 씬은 `Prototypes.RegisterNoCastle`로 null — 부르는 쪽이 null이면 강화 · 배치 없음. 쓰는 곳 `FullMapStart` · `SiteExpansion` · `TrainLandmark` · `FullMapFinalForm` · `StaffWorker` · `LandmarkSorter` · `ZoneBuilding` · `MachinePart` · `UI.GuideArrow`(`Pointing`).
+- **주의**: 게임 층이라 UI를 모른다 — 화살표는 `GuideArrow`가 `Pointing`을 읽는다(원본은 부품이 `GuideArrow.TutorialTarget`을 직접 씀).
+
+#### CastleStages · CastleView · CastleDecor
+[Site/CastleStages.cs](../Scripts/Site/CastleStages.cs) · [Site/CastleView.cs](../Scripts/Site/CastleView.cs) · [Site/CastleDecor.cs](../Scripts/Site/CastleDecor.cs)
+
+- **역할**: `CastleStages` = 단계별 땅 · 방 · 건물 · 레일 자리 표(자료만, R15), `CastleView` = 성 모델 3개 바꾸기, `CastleDecor` = 구역 테두리 메시 만들기(`FrameMesh`).
+- **연결**: `CastleView`는 `SiteExpansion` · `GameDatabase` · `VfxPool` 주입. 에디터는 [Editor/CastleBuilder.cs](../Scripts/Editor/CastleBuilder.cs)(모델) · [Editor/CastleSiteBaker.cs](../Scripts/Editor/CastleSiteBaker.cs)(1단계 굽기).
+- **주의**: 표를 고치면 `APC/Setup/Bake Castle Site` → 씬 저장 → `APC/Test/전체 맵 자가 점검`. 고용한 알바는 성 프리팹의 `StaffSpawn`에서 나온다(1단계에는 사무실이 없다).
+
+#### ZoneBuilding · MachinePart
+[Site/ZoneBuilding.cs](../Scripts/Site/ZoneBuilding.cs) · [Site/MachinePart.cs](../Scripts/Site/MachinePart.cs)
+
+- **역할**: `ZoneBuilding` = 휴식 · 교육 · 설비 건물, 앞 발판에 돈을 내면 3단계까지. 설비는 바로 오르지 않고 부품이 나온다. `MachinePart` = 플레이어가 들고 가 끼우는 부품(톱니바퀴 · 엔진 · 로켓)과 그 모습.
+- **동작**: `CastleWorks.SpawnPart` → 빈손으로 닿으면 듦(`Interactor`를 꺼 상자 · 발판을 막음) → 기계 5m 안에 2초 서 있으면 끼움. 끼울 기계는 매번 다시 묻고, 성이 자라 기계가 옮겨지면 바닥의 부품도 따라간다.
+- **연결**: 단계 · 부품 상태는 `CastleWorks`. 분류기는 `CastleWorks.DropSorterPart`(첫 것은 `FullMapStart`), 기차는 `TrainLandmark` → `TrainService.AddPart`. 값은 `FullMapConfig_Castle`. 디버그 [최종 형태]는 `ZoneBuilding.DebugMax`.
+
+#### MassLaunch
+[Site/MassLaunch.cs](../Scripts/Site/MassLaunch.cs)
+
+- **역할**: 대방출 — 출고 상자로 게이지가 차면 [대방출!]로 임시 알바를 쏟아낸다(공짜, GDD 13.1).
+- **동작**: `StaffService.SpawnTemp`로 명단 밖 알바(`Commute.Temp`, 이동 1.5배)를 만들고 `CannonShow.FireIn`으로 쏜 뒤, 시간이 되면 대포로 내보낸다. 쏟아내는 동안 평소 발사 · 플레이어 탑승을 멈춘다. Ticker로 돈다.
+- **연결**: `CannonShow`가 붙이고 주입(`StaffService` · `OrderService` · `Warehouse` · `Registry<StaffWorker>` · `Registry<SharedStorage>` · `Registry<InboundBay>`). 트럭이 떠날 때 `CannonShow.Shipped` → `Charge`. 값은 `CannonShow` Inspector.
 
 #### LockedLandmark · AnnexLandmark
 [Site/LockedLandmark.cs](../Scripts/Site/LockedLandmark.cs) · [Site/AnnexLandmark.cs](../Scripts/Site/AnnexLandmark.cs)
@@ -1805,10 +1870,9 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### StationCrew
 [Rail/StationCrew.cs](../Scripts/Rail/StationCrew.cs)
 
-- **역할**: 역에 딸린 역원 · 감시원 (전체 맵). 역원은 기차 짐칸 ↔ 역 더미 ↔ 분류기를 최대 5개씩 나르고, 감시원은 기차가 오면 깃발을 든다.
-- **동작**: `Choose`가 일을 고름(기차 내리기 → 싣기 → 내린 상자를 분류기로 → 색별 자리를 역으로). 기차 쪽에서는 레일을 따라 걷고(`GoAlong`), 밖에서는 승강장 끝을 돌아 길찾기(`Walk`).
-- **연결**: `RailStation.Locate`가 만들고 역이 꺼지면 지움. 짐칸은 `TrainService.Unload` · `Load`. 프리팹 `Prefabs/Full/StationCrew`, 인원은 `FullMapConfig.crewPerStation` · `crewAtSorter`.
-- **주의**: 고용 명단에 없고 일급도 없음. 든 상자는 `RailStation.ForEachHeld`로 센다 — 상자 수를 세는 새 코드는 이것도 더할 것.
+- **역할**: 역마다 1명인 역원 (전체 맵). 승강장 끝에서 기차가 오면 깃발만 든다. 상자는 만지지 않는다 (R15, 옛: 짐칸 ↔ 역 더미 ↔ 분류기를 나름 · 감시원 따로).
+- **연결**: `RailStation.Locate`가 만들고 역이 꺼지면 지움. `TrainService` 주입, Ticker로 돈다. 프리팹 `Prefabs/Full/StationCrew`.
+- **주의**: 고용 명단에 없고 일급도 없음 `임시`.
 
 #### RailTrack
 [Rail/RailTrack.cs](../Scripts/Rail/RailTrack.cs)
@@ -1817,39 +1881,38 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **동작**: 길은 막지 않는다(충돌체 없음). 다른 오브젝트는 레일 위에 못 놓고(`ObjectRules.CanPlaceAt`), 오브젝트 · 사무실 위로는 레일을 못 깐다(`Block` · `Obstacles` — 열린 구역 밖 · 몸체). `Near` = 레일 둘레 0.5m 칸 → 레일 거리, `OnTrack` = 레일 위인가.
 - **연결**: `FullMapLifetimeScope`가 `Scene<RailTrack>`. `Areas` · `IPlacementSpace` · `SiteGrid` · `RailNetwork` 주입. 그리기 화면 `UI.RailPlacer`.
 
-#### RailLoop · RailRouting
-[Rail/RailLoop.cs](../Scripts/Rail/RailLoop.cs) · [Rail/RailRouting.cs](../Scripts/Rail/RailRouting.cs)
+#### RailLoop · TrainRules
+[Rail/RailLoop.cs](../Scripts/Rail/RailLoop.cs) · [Rail/TrainRules.cs](../Scripts/Rail/TrainRules.cs)
 
-- **역할**: 계산만. `RailLoop` = 이어진 레일 고리(1m 격자 모서리 → 직선 + 반지름 3m 90° 곡선), 거리(m)로 자리와 앞 방향. 거리 0 = 첫 모서리의 곡선이 끝난 자리. `RailRouting` = 받을 곳과 가장 가까운 역.
+- **역할**: 계산만. `RailLoop` = 이어진 레일 고리(1m 격자 모서리 → 직선 + 반지름 3m 90° 곡선), 거리(m)로 자리와 앞 방향. 거리 0 = 첫 모서리의 곡선이 끝난 자리. `TrainRules` = 실을 칸(짐칸 하나에 같은 종류만) · 내릴 구역 · 떠나는 때 · 탈지 걸을지 (옛 `RailRouting` 대신, R15).
 - **연결**: 점검 메뉴 `APC/Test/레일 자가 점검`(`RailSelfTest`).
 
-#### RailStation
-[Rail/RailStation.cs](../Scripts/Rail/RailStation.cs)
+#### RailStation · PlatformZone
+[Rail/RailStation.cs](../Scripts/Rail/RailStation.cs) · [Rail/PlatformZone.cs](../Scripts/Rail/PlatformZone.cs)
 
-- **역할**: 역 (전체 맵): 레일 옆 1m 안에 놓는 승강장. 싣는 자리(`boarding`)와 내리는 자리(`arrivals`).
-- **동작**: 싣고 내리기와 3m 안 분류기로 옮기기는 역에 딸린 역원(`StationCrew`)이 손으로 한다. 레일을 바꿔 1m 밖이 되면 쉬는 역 — 남은 상자는 내리는 자리로 옮겨 사람이 나른다. Ticker로 돈다.
-- **연결**: `FullMap` · `RailNetwork` · `RailTrack` · `TrainService` 주입. 카탈로그 id = `RailStation.Id`(`ObjectRules.StationId`).
-- **주의**: 든 상자는 `ForEachHeld`로 센다 — 상자 수를 세는 새 코드는 이것도 더할 것.
+- **역할**: 역 (전체 맵): 레일 옆 1m 안에 놓는 승강장. 상자는 쌓아 두지 않는다 — `PlatformZone`(운반 존)에서 기차가 서 있는 동안 사람이 든 상자를 짐칸에 싣고, 이 구역에 내릴 상자를 집는다 (R15, 옛: 싣는 자리 · 내리는 자리 더미 · 역원이 나름).
+- **동작**: 상자가 내릴 곳은 역이 아니라 구역(`District`) — 성 맵은 알바 `WorkZone`, 그 밖은 역마다 하나. `Boards(cargo)` = 이 역에서 태울 상자인가(내릴 구역이 다른 곳). 레일을 바꿔 1m 밖이 되면 쉬는 역. Ticker로 돈다.
+- **연결**: `FullMap` · `RailNetwork` · `RailTrack` · `TrainService` 주입. 카탈로그 id = `RailStation.Id`. `PlatformZone`은 `TrainService` 주입, 바닥 표시는 `CargoZone.MarksNear`(성 맵은 6m 안만).
 
 #### RailNetwork
 [Rail/RailNetwork.cs](../Scripts/Rail/RailNetwork.cs)
 
-- **역할**: 역 · 기차 전체 질의 (씬 상태 객체, 전체 맵만 — 다른 씬은 null). ① 목적지: 그 상자를 내릴 역 = 받을 곳(분류기 · 빈 적재함 · 그 색 트럭)과 가장 가까운 레일 위 역(`RouteLife`초 동안 기억). ② 오가는 수: 역 · 역원 · 기차에 있는 상자 수 — 적재함 · 분류기가 넘치게 보내지 않도록 들고 있는 수처럼 센다.
-- **동작**: 바뀐 표시가 있을 때만 다시 센다.
-- **연결**: `FullMapLifetimeScope`가 Scoped 등록. `RailStation` · `TrainService` · `SharedStorage.Station` · `Warehouse`.
+- **역할**: 역 · 기차 전체 질의 (씬 상태 객체, 전체 맵만 — 다른 씬은 null). ① 내릴 구역: 받을 곳(분류기 투입구 · 그 품목 적재함)의 빈자리 − 그리로 정해진 상자(기차 + 손)가 가장 많은 구역(`RouteLife`초 동안 기억), `InDistrict` = 상자가 이 구역 것인가. ② 오가는 수: 기차에 실린 상자 수 — 적재함 · 분류기가 넘치게 보내지 않도록 들고 있는 수처럼 센다.
+- **동작**: 바뀐 표시가 있을 때만 다시 센다. 역이 옮겨지면 `StationsMoved`.
+- **연결**: `FullMapLifetimeScope` 함수 등록(`Registry<Interactor>` · `FullMap` 포함). `RailStation` · `TrainService` · `ShelfZone` · `StaffTargeting` · `Warehouse`.
 
 #### TrainService
 [Rail/TrainService.cs](../Scripts/Rail/TrainService.cs)
 
 - **역할**: 레일을 도는 기차 전부 (전체 맵): 기관차 + 짐칸(칸마다 상자 8개), 한 방향.
-- **동작**: 싣거나 내릴 것이 있는 역에만 서고, 역원이 다 나르거나 `StationWait`초가 지나면 떠난다. 알바는 기차가 지나갈 레일 앞에서 멈춰 기다리고(`KeepClear` → `StaffWorker.WaitForTrain` · `StaffNav.Nudge`), 이미 레일 위에 있으면 기차가 멈춰 준다. 앞 기차와 차 길이 + 2m. 물리 · Animator 없이 Update 하나가 모두 옮기고, 차량은 다시 쓴다.
+- **동작**: 싣거나 내릴 것이 있는 역에만 서고, 그때 나와 있는 상자를 다 싣고 내리거나(`TrainRules`) `StationWait`초가 지나면 떠난다. 역에 **서 있는** 기차가 길을 막으면 알바는 기다리지 않고 가까운 끝으로 돌아간다(`StaffWorker.GoAround`). 짐칸은 `Load` · `Unload`, 속도 부품은 `AddPart`. 알바는 기차가 지나갈 레일 앞에서 멈춰 기다리고(`KeepClear` → `StaffWorker.WaitForTrain` · `StaffNav.Nudge`), 이미 레일 위에 있으면 기차가 멈춰 준다. 앞 기차와 차 길이 + 2m. 물리 · Animator 없이 Update 하나가 모두 옮기고, 차량은 다시 쓴다.
 - **연결**: `FullMapLifetimeScope`가 `Scene<TrainService>`. `FullMap` · `RailNetwork` · `RailTrack` · `Registry<RailStation>` · `Registry<StaffWorker>` 주입. 점검 메뉴 `APC/Test/기차 상자 수 점검`.
 - **주의**: 플레이어는 대상이 아님. 기다리다 6초가 지나면 지나가므로 드물게 겹칠 수 있다.
 
 #### TrainLandmark · RailDrawZone · IRailDrawing
 [Rail/TrainLandmark.cs](../Scripts/Rail/TrainLandmark.cs) · [Rail/RailDrawZone.cs](../Scripts/Rail/RailDrawZone.cs) · [Rail/IRailDrawing.cs](../Scripts/Rail/IRailDrawing.cs)
 
-- **역할**: `TrainLandmark` = 기차역 랜드마크 — 발판에 돈을 내면 기본 레일 · 역 3곳 · 기차 1대가 생기고, 그 뒤로 짐칸 · 기차 · 속도 발판과 [레일 그리기] 자리가 나온다. `RailDrawZone` = 그 자리(게이지를 채우면 그리기 화면). `IRailDrawing` = 그리기 화면 포트.
+- **역할**: `TrainLandmark` = 기차역 랜드마크 — 발판에 돈을 내면 기본 레일 · 역 3곳(성 맵은 `CastleArranger.LayRail` = 역 6곳) · 기차 1대가 생기고, 성 맵은 그 뒤 속도 부품(`CastleWorks.SpawnPart`)을 끼운다. 그 밖은 그 뒤로 짐칸 · 기차 · 속도 발판과 [레일 그리기] 자리가 나온다. `RailDrawZone` = 그 자리(게이지를 채우면 그리기 화면). `IRailDrawing` = 그리기 화면 포트.
 - **연결**: 역 놓기 · 그리기 화면은 UI 층이라 포트(`IObjectPlacing` · `IRailDrawing`)로 부른다. 값은 `FullMapConfig` `임시`.
 
 ### 7.15 Visuals — 그림 · 월드 표시
@@ -1913,8 +1976,8 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 캐릭터 발밑 원형 그림자. 메인 라이트 그림자(Mobile · PC 렌더 에셋 모두 끔)를 대신한다.
 - **동작**: 정적 `Attach(대상, 지름)` — 자식 `BlobShadow` 쿼드(내장 Quad, 바닥에 눕힘, 발 위 0.14m — 바닥 타일 윗면 0.117 위)를 만들거나 지름만 바꾼다. 셰이더는 곱하기 합성 + UV 가운데에서 멀수록 옅게(텍스처 없음), SRP Batcher.
 - **연결**: `PlayerSetup.Start`(1.1m), `StaffWorker.SetRole`(1.1m, 지게차 2.4m), `PlayerSetup.ToolShadow`(도구 구루마, 롤테이너 — 플레이어 자식 `ToolShadow`, 도구 발자국 × 1.5 타원, 도구 없으면 끔). 겹이름 `Attach(대상, 이름, 가로·세로 지름, 로컬 중심)`. 도구 아래가 아니라 플레이어 자식인 이유: `ToolRenderers`(PlayerMover 벽 거리)에 섞이지 않게.
-- **디버그**: `SetHidden(bool)` — 블롭 · 구운 그림자(`M_BakedShadow`) 렌더러를 모두 끄고 켠다. 새로 붙는 그림자도 `Hidden`을 따른다. DebugMenu Site 줄 `Shadows`. **기본 숨김** (사용자: 라이트 베이킹 전까지 그림자 off) — 플레이어 · 알바 블롭도 같이 꺼짐, 켜기 = 디버그 `Shadows on`.
-- **주의**:. GPU 인스턴싱(`Graphics.RenderMeshInstanced` · 재질 인스턴싱)으로는 이 프로젝트에서 그려지지 않아 뺐다(원인 미확인). 움직이는 것(플레이어, 알바, 도구, 트럭 — 트럭은 `TruckRig`)은 블롭, 정적 물체는 `BakedShadows`. 블롭은 앞으로 켤 계획 — 드로 합치기는 최적화 2차 D3.
+- **디버그**: `SetHidden(bool)` — 블롭과 실시간 그림자(`SunShadows`)를 끄고 켠다. 새로 붙는 그림자도 `Hidden`을 따른다. DebugMenu Site 줄 `Shadows` · 설정 창 그림자 토글. **기본 켬** (R15, 옛: 숨김). 블롭은 저사양 등급에서만 그린다(보통 등급은 `SunShadows`).
+- **주의**: GPU 인스턴싱(`Graphics.RenderMeshInstanced` · 재질 인스턴싱)으로는 이 프로젝트에서 그려지지 않아 뺐다(원인 미확인). 보통 등급에서는 움직이는 것 · 정적 물체 모두 `SunShadows`(R15), 블롭은 저사양 등급 대신용.
 
 #### DecalBatch
 [Visuals/DecalBatch.cs](../Scripts/Visuals/DecalBatch.cs) · 재질 `Resources/M_BlobShadow` · `Resources/M_RoleRing`(`APC/Flat` + `_LAMBERT` · `_VERTEX_COLOR`)
@@ -1932,14 +1995,13 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **연결**: 수명 1초 · 크기 0.7 · 색 · 옅어짐(0.3초 뒤부터)은 같은 오브젝트의 ParticleSystem 인스펙터에서.
 - **주의**: TycoonTest는 Game 씬을 복사해 만들므로 `TycoonTestBuilder.BuildScene`이 지운다. 걷는 먼지(`VFX_WalkDust`, 캐릭터마다 붙음)는 따로, 그대로.
 
-#### BakedShadows
-- **거의 수직** (천장 빛): `Bake`가 씬 빛의 방위(y)만 쓰고 기울기는 `SunTilt` 10° `임시`로 바꿔 찍는다. 물체 셰이딩 방향(`_APC_ShadeDir`)은 그대로.
+#### SunShadows
+[Visuals/SunShadows.cs](../Scripts/Visuals/SunShadows.cs) · 셰이더 `Shaders/FloorShadow.shader`(`APC/FloorShadow`) · `Shaders/ShadowCaster.hlsl` · 재질 `Resources/M_FloorShadow`
 
-[Visuals/BakedShadows.cs](../Scripts/Visuals/BakedShadows.cs) · 셰이더 `Shaders/BakedShadow.shader`(`APC/BakedShadow`) · 재질 `Resources/M_BakedShadow`
-
-- **역할**: 구운 그림자. 메인 라이트 그림자를 끈 대신 정적 물체(벽 · 기둥 · 선반 · 소품)의 실제 그림자를 **부지가 바뀔 때만** 한 번 찍어 바닥에 깐다 — 프레임마다 계산하지 않음. 기본 꺼짐(`BlobShadow.Hidden` 기본 true) — 꺼진 동안 `LateUpdate`가 굽지 않고 예약만 남겨, 디버그 `Shadows on`으로 켜면 남은 예약이 굽는다(라이트 베이킹 전까지, RAM 아낌). `Excluded`(배치 화면에서 고른 오브젝트)는 굽지 않고, `BakeNextFrame` = 팝 · 2초 재굽기 없이 다음 프레임 한 번만 (ObjectPlacer가 고르기 바뀔 때, **시점 회전**(`CameraRig.Quarter`) 때도 — 빛만 돌고 물체는 그대로라 전엔 3번 굽던 것을 1번. MCP Play: 회전 뒤 1번 7ms, 예약 남지 않음).
-- **동작**: `SiteGrid.Awake`가 붙인다. 시작 · `SiteGrid.OnUnlocked` · `OnMoved` · 레벨 변경(공사 울타리) 때 **바로** 굽고 2초 동안 0.1초마다 다시(팝 연출 · 차례로 튀어나오는 선반을 따라감, 시간 멈춤이어도 `unscaledTime`. — 처음엔 2초 뒤 한 번이라 늦게 생겼다) `Bake`: 그림자를 드리우던(`shadowCastingMode` ≠ Off) 켜진 `MeshRenderer` 중 높이 0.15m 이상만 남기고 나머지는 잠깐 `forceRenderingOff` → 방향광 회전의 직교 카메라(꺼진 채, `Camera.Render` 한 번, 그림자 · 후처리 · MSAA 끔, 벽 구멍 끔)가 물체 + 그림자가 닿는 바닥 범위를 0.06m/칸(최대 2048)으로 찍어 알파 = 실루엣 마스크 → 전역 `_BakedShadowMask` · `_BakedShadowVP`. 바닥 높이(0.13m) 판 `BakedShadowOverlay` 하나가 자기 위치를 그 행렬로 투영해 마스크(5점 평균) 만큼 곱하기로 어둡게(색 0.62). `LastBakeMs` 측정용.
-- **주의**: 그림자는 바닥(판 높이)에만 생기고 물체 옆면 · 윗면에는 없다. 캐릭터(스킨) · 캐릭터에 붙은 것(`CarryStack` 아래 = 도구, 지게차, 든 상자, 구운 자리에 그림자가 남던 것, 블롭으로) · 상자 · 트럭(그림자 끔) · 바닥 타일 · 발판은 안 찍힌다. 즉 움직이지 않는 물체만 굽는다. 마스크 RenderTexture 최대 2048² ARGB32(약 16MB). 에디터 TycoonTest: 첫 굽기 489ms(셰이더 준비 포함, 씬 시작 때) · 다시 굽기 3.5ms, Game 씬 2.3~2.5ms. 물체마다 미리 구운 그림자를 프리팹에 넣는 방식은 안 씀 — 모듈이 회전 · 이동하면 그림자 방향이 빛과 어긋나고, 벽은 실행 중에 만들어지며, 옆 물체에 떨어지는 그림자를 담을 수 없다. 부지 신호 없이 물체를 새로 놓는 코드를 추가하면 `Schedule`을 부른다.
+- **역할**: 방향광 실시간 그림자 (R15, 옛 `BakedShadows` 구운 그림자 — 움직이는 물체의 그림자가 멈춰 있던 문제, GDD 14.2).
+- **동작**: 바닥 높이(0.13m)의 큰 판 하나가 메인 라이트 그림자 지도를 9점 평균해 곱하기로 어둡게 한다. 빛 방향 = 셰이딩 빛 방위 + `SunTurn` 89°, 기울기 `SunTilt` 38° `임시`. 그림자 거리를 화면에 보이는 바닥까지로 맞추고(LateUpdate → Ticker `ILateUpdate`), 끝날 때 렌더 에셋 값을 되돌린다.
+- **연결**: `SiteGrid.Awake`가 붙인다. 방향은 `CameraRig.TurnSun`이 시점과 같이 돌린다. `BlobShadow.Hidden`(설정 · 디버그 토글, 기본 켬)이거나 `GraphicsTier.Low`면 빛과 판을 끈다.
+- **주의**: 물체 윗면 · 옆면에는 그림자가 안 생긴다. 벽은 드리우지 않는다(`SiteWalls.NoShadow` · `WallFadeTarget`). 새 월드 셰이더는 `ShadowCaster` 패스를 넣는다(`APC/SoftTone` · `Flat` · `MatCap` · `MatCapToon` · `Toon`에 있음).
 
 #### PaletteShade
 [Visuals/PaletteShade.cs](../Scripts/Visuals/PaletteShade.cs) · 재질 `Art/Materials/M_PropUnlit`(URP Unlit + `Color_Pallet`) · 버퍼 `Art/PaletteShade/{프리팹}.asset`
@@ -2177,7 +2239,14 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### LevelView
 [UI/LevelView.cs](../Scripts/UI/LevelView.cs)
 
-- **역할**: HUD 좌상단 `Lv.N`(줄바꿈 없이 자동 크기) + 경험치 아이콘(`Art/Temp/Star`, Build Site, **XP가 오를 때마다 통통 튐** `xpIconPunch`) + 경험치 바 + **누적** `TotalXp/NextLevelXp` (Lv.1 `0/30` → Lv.2 `30/80`). 바는 이번 레벨 안에서 찬 비율로 부드럽게 차고, 레벨이 오르면 패널이 튄다. **M46-1**: 글자 = `₩누적/₩다음 장 조건`, 바 = (누적 − 이번 장 조건) / 두 조건 차, 최대 레벨이면 `MAX` · 바 가득.
+- **역할**: HUD 좌상단 `Lv.N`(줄바꿈 없이 자동 크기) + 경험치 아이콘(`Art/Temp/Star`, Build Site, **XP가 오를 때마다 통통 튐** `xpIconPunch`) + 경험치 바 + **누적** `TotalXp/NextLevelXp` (Lv.1 `0/30` → Lv.2 `30/80`). 바는 이번 레벨 안에서 찬 비율로 부드럽게 차고, 레벨이 오르면 패널이 튄다. **M46-1**: 글자 = `₩누적/₩다음 장 조건`, 바 = (누적 − 이번 장 조건) / 두 조건 차, 최대 레벨이면 `MAX` · 바 가득. 성 맵(R15)은 레벨 대신 `성 N단계`와 다음 성까지 넣은 돈(`FullMap` · `SiteExpansion` 주입).
+
+#### HeadcountPanel
+[UI/HeadcountPanel.cs](../Scripts/UI/HeadcountPanel.cs)
+
+- **역할**: 성 맵 인사 책상의 `알바 수` 화면 (R15). 하차 · 보관 · 상차 수를 누르거나 입력하고 [적용]하면 한 번에 고용 · 해고.
+- **동작**: `Replace`가 배치 페이지의 옛 내용을 끄고 같은 자리에 가로 · 세로 크기에 맞춰 코드로 짓는다. 돈이 모자라면 [적용]이 꺼진다.
+- **연결**: `ContractPopup.ShowView`(성 맵일 때)가 만들고 `Spawn.Inject(go)` 뒤 Build. `StaffService.SetHeadcount` · `BulkHireCost`, `Wallet` · `GameDatabase` 주입.
 
 #### CapsuleFillBar
 [UI/CapsuleFillBar.cs](../Scripts/UI/CapsuleFillBar.cs)
@@ -2218,7 +2287,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **역할**: 가이드 화살표 (플레이어만, GDD 5.4). 들고 있는 화물의 목적지를 가리킨다 — 트럭 화물 → 가장 가까운 빈자리 팔레트(`StorageZone`), 팔레트 화물 → 그 품목 선반, 선반 화물 → 그 품목이 필요한 정차 출고 트럭(`TruckLoadZone`), 쓰레기(Origin Trash) → 쓰레기통 앞 `TrashDropZone`. **손이 비면 숨김.**
 - **동작**: 0.2초마다 목표를 다시 찾는다. 화면 안 = 목표 위 4m에서 아래를 가리키며 통통, 화면 밖 = 화면 가장자리에서 목표 쪽으로 돌아 길이가 늘었다 줄었다. 삼각형 스프라이트는 코드로 만든 임시.
 - **고침**: 화면 밖 방향 = 카메라 공간 x · y(`InverseTransformPoint`). 옛 코드는 화면 좌표를 카메라 뒤(z < 0)에서 뒤집었는데(원근 전제) 카메라가 직교라 카메라 쪽 먼 목표(화면 아래 방향)에서 화살표가 정반대를 가리켰음.
-- **튜토리얼**: 손이 비었으면 static `TutorialTarget`(TutorialGuide가 넣는 단계 대상)을 가리킨다.
+- **튜토리얼**: 손이 비었으면 static `TutorialTarget`(TutorialGuide가 넣는 단계 대상)을 가리킨다. 성 맵은 그보다 먼저 `CastleWorks.Pointing`(놓인 · 든 부품이 가리킬 기계, R15).
 - **연결**: HUD `GuideArrow/Arrow` (Build Site), Player의 `CarryStack`.
 
 #### TutorialGuide
@@ -2583,7 +2652,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### FullMapFinalForm
 [Debugging/FullMapFinalForm.cs](../Scripts/Debugging/FullMapFinalForm.cs)
 
-- **역할**: 전체 맵(`NewGame`)의 [최종 형태] 자리 표와 만들기.
+- **역할**: 전체 맵의 [최종 형태] 자리 표와 만들기. 성 맵(`NewGame`)은 `BuildCastle` — 배치는 `CastleArranger`가 끝냈으므로 기차 · 창고 · 건물(`ZoneBuilding.DebugMax`)을 열고 알바만 채운다. 아래 `Build`는 `NewGame_Teams`.
 - **동작** (3 × 4로 바뀜): `Build` = 랜드마크 `LockedLandmark.DebugMax` → 알바 내보냄 → `RailTrack.Clear`(레일 · 기차 없앰) → `CenterOffice`(사장실을 가운데로) → `Arrange`(놓인 것은 자리 표 `Landmarks` · `Objects`로 옮기고 남는 것은 보관함) → `SiteGrid.DebugCrop`(열 4 ~ 6 · 행 4 ~ 7만 남김) → 모자란 것을 새로 놓음 → `PlaceShelfLandmark`(적재함 상자 탑, `FullMapConfig.ShelfLandmark` — 카탈로그 밖 꾸밈이라 상점 · 저장에 없음) → `CannonShow.Begin` 또는 `TeamShow.Begin` → 알바를 `StaffService.SlotCount`까지. 못 놓은 것은 로그 `못 놓음`에 남긴다.
 - **연결**: `DebugMenu.FinalForm`이 `FullMap`이 있을 때(전체 맵 씬) 땅을 끝까지 넓힌 뒤 부르고, 끝나면 선반을 최대 단계로(`RaiseShelves`).
 - **주의**: 땅 단계는 최대로 둔 채 자르므로 이 뒤로는 확장이 없다. `SiteBackground`는 `SiteGrid.Crop`이 있으면 그 크기로 둘레를 깐다. 상 · 하차는 7.5m, 적재함은 6 × 4m보다 좁으면 안 놓인다. 부지를 바꾸면 `FanSectors.Site`와 두 씬의 구역 좌표도 같이 고친다.
@@ -2619,8 +2688,8 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### FullMapLifetimeScope · TeamShowLifetimeScope · CapsuleLifetimeScope · Prototypes
 [App/FullMapLifetimeScope.cs](../Scripts/App/FullMapLifetimeScope.cs) · [App/TeamShowLifetimeScope.cs](../Scripts/App/TeamShowLifetimeScope.cs) · [App/CapsuleLifetimeScope.cs](../Scripts/App/CapsuleLifetimeScope.cs) · [App/Prototypes.cs](../Scripts/App/Prototypes.cs)
 
-- **역할**: 프로토타입 씬 컨테이너. `GameLifetimeScope`를 물려받아 `ConfigurePrototypes`만 바꾼다. `Prototypes.RegisterNone` = Game 씬용 null 자리(`FullMap` · `CapsuleMap` · `CannonShow` · `TeamShow` + `RegisterNoRail`: `RailTrack` · `TrainService` · `RailNetwork` · `IRailDrawing`).
-- **동작**: `FullMapLifetimeScope`(`NewGame`) = `FullMap` · `CannonShow` · 레일 · 기차 · `RailNetwork` · `RailPlacer`(+ `IRailDrawing`) 등록, `Saves => false`(세이브 · 부재중 정산 없음), 빌드 콜백에서 `MiniMap.Create`. `TeamShowLifetimeScope`(`NewGame_Teams`) = 그 위에 `ConfigureShow`로 진짜 `TeamShow`. `CapsuleLifetimeScope`(`ToyLook_Test`) = `CapsuleMap`만, 세이브는 있음.
+- **역할**: 프로토타입 씬 컨테이너. `GameLifetimeScope`를 물려받아 `ConfigurePrototypes`만 바꾼다. `Prototypes.RegisterNone` = Game 씬용 null 자리(`FullMap` · `CapsuleMap` · `CannonShow` · `TeamShow` + `RegisterNoRail`: `RailTrack` · `TrainService` · `RailNetwork` · `IRailDrawing` + `RegisterNoCastle`: `CastleWorks` · `CastleArranger` · `StaffZones`).
+- **동작**: `FullMapLifetimeScope`(`NewGame`) = `FullMap` · `CannonShow` · 레일 · 기차 · `RailNetwork` · `RailPlacer`(+ `IRailDrawing`) 등록, 성 맵 서비스 `CastleWorks` · `CastleArranger` · `StaffZones`는 함수 등록(R15), `Saves => false`(세이브 · 부재중 정산 없음), 빌드 콜백에서 `MiniMap.Create`. `TeamShowLifetimeScope`(`NewGame_Teams`) = 그 위에 `ConfigureShow`로 진짜 `TeamShow`. `CapsuleLifetimeScope`(`ToyLook_Test`) = `CapsuleMap`만, 세이브는 있음.
 - **주의**: 새 프로토타입 기능은 `Prototypes`(null)와 씬 스코프(진짜) 두 곳에 적는다 ([14.6](#146-새-프로토타입-기능)).
 
 ---
@@ -2813,13 +2882,19 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: HUD Canvas에 `OfflineRewardPopup`을 가로(`Body`) · 세로(`BodyPortrait`) 하이어라키로 만든다. 진행 바는 9슬라이스 `PillBar.png`. 메뉴 `APC/UI/Build Offline Reward Popup`.
 
-#### OutlineValidator · PropToneApply
-[Editor/OutlineValidator.cs](../Scripts/Editor/OutlineValidator.cs) · [Editor/PropToneApply.cs](../Scripts/Editor/PropToneApply.cs)
+#### OutlineValidator · SoftToneApply · AoBake
+[Editor/OutlineValidator.cs](../Scripts/Editor/OutlineValidator.cs) · [Editor/SoftToneApply.cs](../Scripts/Editor/SoftToneApply.cs) · [Editor/AoBake.cs](../Scripts/Editor/AoBake.cs)
 
-- **역할**: `OutlineValidator` = 외곽선 재질(`APC/OutlineStencil` · `APC/Toon` · `APC/MatCapToon`) 점검 — 그룹 255(관찰)만 `OutlineOuter` 패스를 켜고, 일반 그룹이 127 이상이거나 16의 배수면 경고. `PropToneApply` = 소품 재질을 `APC/PropTone`(언릿 3톤)으로 — 부모 · 자식 재질 파일의 `m_Shader` 줄을 직접 바꾼다.
-- **주의**: `PropToneApply`는 부모만 바꾸면 자식 파일이 옛 셰이더로 남아 `WallCutout` 이름 판정이 어긋나므로 둘 다 고친다. 되돌리기 = git.
+- **역할**: `OutlineValidator` = 외곽선 재질(`APC/OutlineStencil` · `APC/Toon` · `APC/MatCapToon`) 점검 — 그룹 255(관찰)만 `OutlineOuter` 패스를 켜고, 일반 그룹이 127 이상이거나 16의 배수면 경고. `SoftToneApply` = 메뉴 `APC/Art/Apply SoftTone`, 소품 재질을 `APC/SoftTone`(부드러운 명암, R15 · 옛 `PropToneApply` → `APC/PropTone`)으로 — 부모 · 자식 재질 파일의 `m_Shader` 줄을 직접 바꾼다. `AoBake` = 메시 정점 색 A에 AO(1 = 트임)를 굽는다(`_AoStrength`가 읽음).
+- **연결**: `AoBake`는 `FlatMaterialImport`(소품 fbx · `Prop_5` 랜드마크) · `CastleBuilder`(성)가 `CreaseEdges.Bake` 뒤에 부른다.
+- **주의**: 부모만 바꾸면 자식 파일이 옛 셰이더로 남아 `WallCutout` 이름 판정이 어긋나므로 둘 다 고친다. 되돌리기 = git. `AoBake`는 메시 하나 안의 가림만 잰다. 정점 색 A는 AO 전용.
 
----
+#### CastleBuilder · CastleSiteBaker · MiniMapIconBaker · CastleFlowProbe
+[Editor/CastleBuilder.cs](../Scripts/Editor/CastleBuilder.cs) · [Editor/CastleSiteBaker.cs](../Scripts/Editor/CastleSiteBaker.cs) · [Editor/MiniMapIconBaker.cs](../Scripts/Editor/MiniMapIconBaker.cs) · [Editor/CastleFlowProbe.cs](../Scripts/Editor/CastleFlowProbe.cs)
+
+- **역할**: 성 맵 에디터 도구 (R15). `CastleBuilder` = 메뉴 `APC/Art/Build Castle`, 성 모델 3단계를 코드로 만든다(`Art/Castle/` · `Landmark_Castle.prefab`, 크기 `Sizes` · 충돌체 `bodies`). `CastleSiteBaker` = `APC/Setup/Bake Castle Site`, 열린 `NewGame`에 1단계 땅 · 건물을 실제 게임과 똑같이 깐다. `MiniMapIconBaker` = 미니맵 아이콘 굽기. `CastleFlowProbe` = 메뉴 `APC/Test/성 물류 측정 (4배속 5분)` · `성 물류 훑어보기 (4배속 1분)` · `성 물류 적은 인원 (…)` — Play 중 [최종 형태]를 만들고 출고 · 밀림을 잰다.
+- **연결**: 서비스는 `DebugServices.Get<T>()`, 목록은 `Registry<T>`(R15 — 원본 `Instance` · `All`). 상자 수는 `SharedStorage.Stored`.
+- **주의**: 표(`CastleStages` · `SiteLayout_Castle`)를 고치면 다시 굽고 `APC/Test/전체 맵 자가 점검`.
 
 ## 13. 테스트
 
@@ -2882,7 +2957,7 @@ TechStack 5.7 "새 모듈 추가 절차"를 따른다. 요약: New Module 생성
 
 - **기존 테이블에 추가**: 해당 config에 `[SerializeField, Tooltip("...")]` 필드 + 읽기 전용 프로퍼티. 기존 에셋에는 기본값이 들어간다.
 - **새 테이블 추가**: ScriptableObject 작성 → `GameDatabase`에 필드 · 프로퍼티 · `Validate` 항목 추가 → 에셋을 `Assets/Data`에 만들어 `GameDatabase`에 연결.
-- **씬마다 DB가 다르다**: `Game` = `GameDatabase`, `NewGame` 계열 = `Full/GameDatabase_Full`, 캡슐 = `GameDatabase_Capsule`, 타이쿤 = `Tycoon/GameDatabase_Tycoon`. 새 테이블은 네 DB 모두에 연결한다 — 빠지면 `GameManager.Validate`가 실패해 GameManager가 꺼진다.
+- **씬마다 DB가 다르다**: `Game` = `GameDatabase`, `NewGame` = `Castle/GameDatabase_Castle`, `NewGame_Teams` = `Full/GameDatabase_Full`, 캡슐 = `GameDatabase_Capsule`, 타이쿤 = `Tycoon/GameDatabase_Tycoon`. 새 테이블은 다섯 DB 모두에 연결한다 — 빠지면 `GameManager.Validate`가 실패해 GameManager가 꺼진다.
 
 ### 14.5 새 씬 서비스 추가
 
