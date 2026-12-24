@@ -8,9 +8,9 @@
 
 ### 0. 현재 위치 (작업마다 고침)
 - **끝난 마일스톤**: R1 · R2 · R3 · R4 · R5 · R6(항목 4/4 — 완료 확인 '600줄 넘는 클래스 없음'은 7개 남아 미룸) · R7(항목 3/3 · 완료 확인 통과 — G1 2026-12-22 사용자) · R8 · R10(항목 2/2 — 완료 확인 G7 기기 아직) · R9(항목 5/5 — 완료 확인 G1 통과 · G7 기기 아직). R0은 3/4(G3 사람 손 · G7 나중)
-- **진행 중**: **R14 원본 따라잡기** (2026-12-24 사용자) — worktree `D:\Git\APC_sync` · 브랜치 `sync/proto-73b9edee`. **R14-1 끝** = merge 커밋 `625e6c3a`(충돌 46개 모두 리팩터 구조로 옮김). 다음 = R14-2 새 시스템 주입(Rail · FullMap · CapsuleMap · CannonShow · TeamShow · ClawMachine), 할 일은 worktree `.r14_todo.md`. 아직 컴파일 안 됨(R14-2 · R14-3에서). main에는 안 합침(사용자). R11은 서버 담당이 아니라 보류. 최종 보고서 `Reports/RefactorReport_2026-12-22.html`(원본 대비 최종 비교 = 2절)
+- **진행 중**: **R14 원본 따라잡기** (2026-12-24 사용자) — worktree `D:\Git\APC_sync` · 브랜치 `sync/proto-73b9edee`. **R14-1 · R14-2 · R14-3 끝** (merge `625e6c3a` → 주입 `f613214f` → 세이브 v2 · 재질 `6c6b36da`): 컴파일 0 오류 · EditMode 41/41 · 자가 점검 5개 통과, 정적 Instance 0개. 다음 = R14-4 프로토타입 씬(씬별 LifetimeScope 붙이기). main 합치기는 R14-6 뒤(사용자 허용: 컴파일 · 테스트 통과 후). R11은 서버 담당이 아니라 보류. 최종 보고서 `Reports/RefactorReport_2026-12-22.html`
 - **다음** (이어서 할 때): R11 보류(서버 담당 · 6절 3번). 사람 손: G1 통과(2026-12-22) · G3 첫 상차 금액 아직. R6 완료 확인용 600줄 넘는 7개 나누기(점검에서 `TutorialGuide` partial 합계 1,052줄 추가) · ① 잔재(숨은 정적 싱글턴 5 · 정적 통로 6, 보고서 6.3)는 따로. 원본 `f887c089` 뒤 커밋 23개(스크립트 75개)는 사본에 없음
-- **마지막 커밋**: 기기에서 쌓인 상자 안 보임 수정 (아래 (49) 줄). push는 R10-2 `9b1120cc`까지 (2026-12-22)
+- **마지막 커밋**: R14-3 `6c6b36da` (브랜치 `sync/proto-73b9edee`, push함)
 - 전체 이력은 아래 1절(오래된 것부터)
 
 ### 1. 지금 상태
@@ -145,8 +145,8 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| R14 원본 따라잡기 | 6 | 1 |
-| **합계** | **55** | **39** |
+| R14 원본 따라잡기 | 6 | 3 |
+| **합계** | **55** | **41** |
 
 ---
 
@@ -404,8 +404,12 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 - [x] **R14-1 충돌 풀기** — 양쪽이 바꾼 46개(스크립트 36 · 문서 4 · 에셋 6). 사본에서 옮긴 · 나눈 파일(StaffWorker · BeltPlacer · ModulePanel · ObjectPlacer.*)은 원본 변경을 새 위치에 다시 넣음
   - 복사가 아니라 구조에 맞게: M58 직무(분류 알바 = 팔레트 → 작업대)는 `StaffTargeting.IsRoleZone`(종류) + `Wants`(작업대 유무)로, 하차 튜토리얼은 `TutorialStep.csv` T10~T13 + `TutorialDone` 4개로, 북 · 남 벽 · 레일 · 역 규칙은 `ObjectRules`로, 명찰 카드는 `Duty` · `Stress` API로. **바뀜**: `VfxPool` = 정적 MonoBehaviour → 씬 범위 주입 서비스(`ITickable`), `LandmarkSorter` = `Registry` + Ticker
   - 안 옮김: `ModulePanel`용 `ZoneSwapBlock` · `ZoneLabel`(R6-4에서 칸 지도 삭제) · `_Recovery/0.unity` · `GameVertical`(원본에서 삭제 → 빌드 메뉴도 뺌). Wiki는 R14-5에서 새로 씀(지금은 리팩터 쪽 그대로)
-- [ ] **R14-2 새 시스템 주입** — 원본 새 스크립트 63개(ClawMachine · Rail · Site/FullMap · TeamShow · CannonShow · VfxPool 등)의 싱글턴(`FullMap` · `TrainService` · `RailTrack` · `CapsuleMap` …)과 없어진 싱글턴 사용(`SiteGrid.Instance` · `GameManager.Instance` 등 약 250곳)을 주입으로. 새 폴더 asmref
-- [ ] **R14-3 컴파일 · 테스트** — 0 에러 · EditMode 전부 통과
+- [x] **R14-2 새 시스템 주입** — 원본 새 스크립트 63개(ClawMachine · Rail · Site/FullMap · TeamShow · CannonShow · VfxPool 등)의 싱글턴(`FullMap` · `TrainService` · `RailTrack` · `CapsuleMap` …)과 없어진 싱글턴 사용(`SiteGrid.Instance` · `GameManager.Instance` 등 약 250곳)을 주입으로. 새 폴더 asmref
+  - 씬별 스코프 `FullMapLifetimeScope`(NewGame) · `TeamShowLifetimeScope`(NewGame_Teams) · `CapsuleLifetimeScope`(ToyLook_Test), Game은 `Prototypes.RegisterNone`(null) — 게임 코드는 `[Inject] FullMap`이 null인지로 가름. **바뀜**: 정적 `X.Instance` 분기 → 주입 null 검사 · 만들 때 값(LevelProgress 최대 레벨, ObjectInventory 상하차 수)
+  - 게임 층 → UI 포트 `Site.IObjectPlacing` · `Rail.IRailDrawing` · `TutorialProgress.SkipAll`. `Rail.RailNetwork`(옛 RailStation 정적 목적지 · 운송 중 수), `RailTrack.Obstacles/Block`(옛 ObjectPlacer.RailBlock). 층 정리: `CargoBranch` → Data, `StorageGauge` · `UIShape` → Visuals, `VfxPool` 인스턴스(APC.Vfx)
+- [x] **R14-3 컴파일 · 테스트** — 0 에러 · EditMode 전부 통과
+  - batchmode 컴파일 0 오류 · EditMode 41/41 · 자가 점검 5개(VFX 풀 · 전체 맵 · 레일 · 글자 밀어내기 · 세이브 컬럼) 통과
+  - 세이브 `SaveMigrations.Current` 2(원본 M58 개발 12 → 2, v1 · 개발 4 ~ 11 새로 시작 — 원본 결정 그대로). 상자 변형 재질 · 캡슐 재질 8개 GPU 인스턴싱, G4 기준값 = 원본 73b9edee 선반 값
 - [ ] **R14-4 씬** — `Game.unity` 자동 병합 확인. 원본 Game 씬 사본인 `NewGame` · `NewGame_Teams` · `Lab/ToyLook/ToyLook_Test`는 사본 Game 씬에서 다시 만들고 원본 차이를 옮김
 - [ ] **R14-5 문서** — CheckList · GDD · TechStack · Wiki 병합(원본 내용 + 사본 구조)
 - [ ] **R14-6 검증** — 원본 `73b9edee` worktree와 A/B(최종 형태 · 세이브 왕복 · 새 씬), 사람 손 테스트. 끝나면 `main`에 합침
