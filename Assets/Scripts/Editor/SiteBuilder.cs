@@ -582,7 +582,7 @@ namespace APC.EditorTools
             root.SetAsLastSibling();
         }
 
-        // ── 계약 PC 팝업 업그레이드 탭 (GDD 5.1, M11-3) ─────────────────────
+        // ── 책상 창 업그레이드 탭 (GDD 5.1, M11-3) ─────────────────────
 
         static UpgradePanel BuildUpgradePage(RectTransform panelRect)
         {
@@ -658,7 +658,7 @@ namespace APC.EditorTools
             var dim = UIImage("Dim", body, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.55f), null);
             dim.raycastTarget = true;
 
-            // 계약 PC 팝업: 고용 | 배치 | 업그레이드 탭 (GDD 10.1, 계약 탭은 2026-11-13 삭제)
+            // 책상 창: 고용 | 배치 | 업그레이드 탭 (GDD 10.1, 계약 탭은 2026-11-13 삭제)
             var panel = UIImage("Panel", body, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1500f, 900f),
                 new Color(0.97f, 0.96f, 0.93f), BuiltinSprite("UI/Skin/UISprite.psd"));
             panel.type = Image.Type.Sliced;
@@ -722,7 +722,7 @@ namespace APC.EditorTools
         }
 
         /// <summary>
-        /// 계약 PC 팝업 오른쪽 아래 도장: 평소 앞모습(Art/Temp/Stamp_Front), 들면 윗모습(Stamp_Top).
+        /// 책상 창 오른쪽 아래 도장: 평소 앞모습(Art/Temp/Stamp_Front), 들면 윗모습(Stamp_Top).
         /// 끌어서 계약 · 후보 카드에 놓으면 찍는다.
         /// </summary>
         static GameObject BuildStamp(RectTransform panelRect)

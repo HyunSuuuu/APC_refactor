@@ -260,7 +260,7 @@ namespace APC.Staff
         {
             StaffRole.Unload => zone is TruckPickupZone || IsArrivals(zone), // 하차 = 트럭 → 하차 팔레트만 (M58)
             StaffRole.Scan => zone is StorageZone pallet && pallet.Storage.Kind == StorageKind.Pallet, // 분류 = 하차 팔레트 → 분류 작업대 (+ TryScan, M58)
-            StaffRole.Sort => zone is StorageZone storage && storage.Storage.Kind is StorageKind.Sorted or StorageKind.Pallet or StorageKind.StationOut or StorageKind.Transfer, // 운반 = 분류대 → 선반, 작업대가 없으면 하차 팔레트 → 선반도 (M58)
+            StaffRole.Sort => zone is StorageZone storage && storage.Storage.Kind is StorageKind.Sorted or StorageKind.Pallet or StorageKind.StationOut or StorageKind.Transfer, // 운반 = 색 라인 → 선반, 작업대가 없으면 하차 팔레트 → 선반도 (M58)
             StaffRole.Pick => zone is ShelfZone || IsArrivals(zone), // 상차 = 선반 → 트럭 바로 (2026-12-11, 옛 M24-3 중간 공간 삭제)
             _ => false,
         };

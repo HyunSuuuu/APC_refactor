@@ -26,7 +26,7 @@ namespace APC.Data
     /// <summary>기능 = 업무에 쓰임, 일반 = 꾸미기 (GDD 4.3 오브젝트 배치).</summary>
     public enum ObjectKind { Function, Decor }
 
-    /// <summary>몸체 위를 걷는 법 (R4-2, 옛: 코드가 선반 · 분류대 · 벽 오브젝트를 골라 냄).</summary>
+    /// <summary>몸체 위를 걷는 법 (R4-2, 옛: 코드가 선반 · 색 라인 · 벽 오브젝트를 골라 냄).</summary>
     public enum BodyWalk
     {
         Block,     // 몸체 전체를 막음
@@ -57,7 +57,7 @@ namespace APC.Data
         [Tooltip("종류별 최대 개수 (보관함 + 놓인 것). maxPerLevel이 있으면 그쪽"), Min(1)] public int maxCount = 1;
         [Tooltip("레벨(1 ~ 5)마다 최대 개수 (M46-10 엑셀 `오브젝트`). 비우면 maxCount")] public int[] maxPerLevel;
         [Tooltip("같은 이름끼리 최대 개수를 합쳐 셈 (선반 4색 = Shelf, M46-10). 비우면 혼자")] public string limitGroup;
-        [Tooltip("새 게임 보관함에 처음 들어 있는 수 (갈색 선반 4 — 시작 보관 구역도 빈 모듈, 2026-12-01 M33-3)"), Min(0)] public int startCount;
+        [Tooltip("새 게임 보관함에 처음 들어 있는 수 (빨강 선반 4 — 시작 보관 구역도 빈 모듈, 2026-12-01 M33-3)"), Min(0)] public int startCount;
         [Tooltip("선반 · 팔레트가 담는 상자 수. 0 = 상자 없음")] public int capacity;
         [Tooltip("선반 색 = 받는 회사 (M30-1). 비우면 색 없음")] public CompanyDefinition company;
         [Tooltip("놓을 프리팹 (M31-2에서 채움)")] public GameObject prefab;
@@ -69,7 +69,7 @@ namespace APC.Data
 
     /// <summary>
     /// 오브젝트 목록 (M31-1, GameDatabase.Objects). 기능 오브젝트(선반 · 팔레트 · 사무실 · 휴게실) + 꾸미기(M31-6).
-    /// 크기 · 가격 · 해금 레벨 · 최대 개수는 `임시` (GDD 17장 77 · 80).
+    /// 크기 · 가격 · 해금 레벨 · 최대 개수는 `임시` (GDD 4.4).
     /// </summary>
     [CreateAssetMenu(menuName = "APC/Data/Object Catalog", fileName = "ObjectCatalog")]
     public sealed class ObjectCatalog : ScriptableObject

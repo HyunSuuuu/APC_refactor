@@ -17,10 +17,10 @@ namespace APC.Logistics
 
         // 1~5 = 옛 반품 팔레트 · 재포장 상자 팔레트 · (검수 출력) · 재포장 입력 · 쓰레기 출력 (M23-1 반품 · 쓰레기장 삭제, 2026-11-28) — 프리팹에 저장된 숫자를 지키려고 비워 둠
 
-        /// <summary>스캔 작업대 (스캔 모듈 가운데, 2026-11-24 · M24-2): 하차 칸 공간에서 온 미분류 상자를 받는다. 스캔해 색이 정해지면 그 색 분류대(Sorted)로 옮겨 간다.</summary>
+        /// <summary>분류 작업대 (분류 작업대 가운데, 2026-11-24 · M24-2): 하차 칸 공간에서 온 미분류 상자를 받는다. 스캔해 색이 정해지면 그 색 라인(Sorted)로 옮겨 간다.</summary>
         Scan = 6,
 
-        /// <summary>임시 분류대 (스캔 모듈 모서리, M24-2): `item` 색 상자만 스캔 작업대에서 자동으로 받고, 선반 빈자리만큼 준다 (운반 알바 · 플레이어).</summary>
+        /// <summary>색 라인 (분류 작업대 네 귀퉁이, M24-2): `item` 색 상자만 분류 작업대에서 자동으로 받고, 선반 빈자리만큼 준다 (운반 알바 · 플레이어).</summary>
         Sorted = 7,
 
         /// <summary>옛 상차 구역 중간 공간 (M24-3) — 2026-12-11 삭제(상차 모듈 팔레트 없앰, 선반 → 트럭 바로). 프리팹 번호를 지키려고 남김.</summary>
@@ -38,7 +38,7 @@ namespace APC.Logistics
 
     /// <summary>
     /// 공용 보관소 본체 (GDD 7.2). 트럭에서 꺼낸 화물만 받고, 품목을 섞어 바닥 팔레트에 쌓는다.
-    /// 존은 따로 있다 — 내려놓기 존(트럭 쪽) / 집기 존(선반 쪽). 스캔 모듈 팔레트도 같은 더미를 쓴다 (`kind`).
+    /// 존은 따로 있다 — 내려놓기 존(트럭 쪽) / 집기 존(선반 쪽). 분류 작업대 팔레트도 같은 더미를 쓴다 (`kind`).
     /// </summary>
     public sealed partial class SharedStorage : MonoBehaviour, IBeltStart, IBeltEnd, IOverflowStorage
     {
@@ -56,7 +56,7 @@ namespace APC.Logistics
         [Inject] APC.Rail.RailNetwork rail; // 역 · 기차의 상자 수 (R14, 옛 RailStation 정적) — 기차 없는 씬은 null
         [Inject] APC.Orders.OrderService orderService; // 역 내리는 자리의 상차 몫 (R14)
         [SerializeField] StorageKind kind = StorageKind.Pallet;
-        [SerializeField, Tooltip("분류대(Sorted)가 받는 색 품목 (M24-2). 다른 종류는 비워 둔다")] ItemDefinition item;
+        [SerializeField, Tooltip("색 라인(Sorted)이 받는 색 품목 (M24-2). 다른 종류는 비워 둔다")] ItemDefinition item;
         [SerializeField] Transform pileRoot;
         [SerializeField, Tooltip("하차 칸 = 2 × 2 한 층(4개)씩 위로 쌓기 (2026-11-17)")] CargoGridLayout layout = new(2, 2, 0.6f, 0.5f);
         [SerializeField] TMP_Text countLabel;
@@ -116,7 +116,7 @@ namespace APC.Logistics
             }
         }
 
-        /// <summary>분류대(Sorted)가 받는 색 품목. 다른 종류는 null.</summary>
+        /// <summary>색 라인(Sorted)이 받는 색 품목. 다른 종류는 null.</summary>
         public ItemDefinition Item => item;
 
         /// <summary>수량 글자 (떠오르는 알림 글자의 폰트 · 모양 원본으로도 쓴다).</summary>
@@ -134,7 +134,7 @@ namespace APC.Logistics
         public int Limit => kind == StorageKind.Pallet ? Mathf.FloorToInt(capacity * database.Logistics.ShelfOverfillRatio) : capacity;
 
 
-        // 보라(D)도 일반 상자와 같은 격자 (2026-12-09 큰 상자 삭제 — 옛 M38-2 절반 크기 · 한 줄 쌓기 없앰)
+        // 노랑(D)도 일반 상자와 같은 격자 (2026-12-09 큰 상자 삭제 — 옛 M38-2 절반 크기 · 한 줄 쌓기 없앰)
         void Awake()
         {
             pile = new CargoPile(pileRoot, pit ? PitSlot : ballPit ? BallPitSlot : LayoutSlot, () => database.Carry, () => cargoPool) { FillGapFromTop = pit, RollIn = pit };
@@ -409,7 +409,7 @@ namespace APC.Logistics
         }
 
         /// <summary>
-        /// 빈자리가 있고: 하차 칸 공간 = **이 하차 칸 트럭**에서 꺼낸 화물 (하차 칸마다 따로, GDD 7.2),
+        /// 빈자리가 있고: 하차 팔레트 = **이 하차 칸 트럭**에서 꺼낸 화물 (하차 칸마다 따로, GDD 7.2),
         /// 스캔 팔레트 = 하차 칸 공간에서 꺼낸 미분류 상자.
         /// </summary>
         public bool CanAccept(in CargoInfo cargo)
@@ -481,7 +481,7 @@ namespace APC.Logistics
         /// <summary>벨트 끝 자리에서 GameObject로 만들어 더미로 날린다 (R9-1).</summary>
         public void ReceiveFromBelt(ConveyorBelt from, in CargoInfo cargo) => Store(from.Spawn(in cargo, from.Length));
 
-        /// <summary>벨트 철거 · 회차: 이 더미 출처로 되돌려 쌓는다 (넘침 허용). 하차 칸 공간은 트럭 화물로.</summary>
+        /// <summary>벨트 철거 · 회차: 이 더미 출처로 되돌려 쌓는다 (넘침 허용). 하차 팔레트는 트럭 화물로.</summary>
         public void ReturnFromBelt(Cargo cargo)
         {
             if (kind == StorageKind.Pallet)
@@ -494,7 +494,7 @@ namespace APC.Logistics
 
         public void Store(Cargo cargo)
         {
-            // 스캔 작업대에 색이 정해진 상자가 오면(스캔 완료 · 벨트 스캔 구역) 그 색 분류대로 (M24-2). 분류대가 없으면 작업대에 남김
+            // 분류 작업대에 색이 정해진 상자가 오면(스캔 완료 · 벨트 스캔 구역) 그 색 라인으로 (M24-2). 색 라인이 없으면 작업대에 남김
             if (kind == StorageKind.Scan && !cargo.Unsorted && cargo.State == CargoState.Normal && SortedNear(cargo.Item) is { } sorted)
             {
                 sorted.Put(cargo);
@@ -669,7 +669,7 @@ namespace APC.Logistics
 
         /// <summary>
         /// 하차 때 상자 색 (M45-2 — 옛: 스캔할 때). 들어올 수 있는 색 중 색 가중치(6.2)로 무작위.
-        /// 새 지역 조건 (M45-5): 지역이 열렸고(회사 해금 레벨) · 그 색 선반 · 그 색 상차 칸(`OutboundBay.HasBayFor`, 2026-12-11)이 있고 · 분류 모듈이 있어야. 첫 지역(갈색, 해금 Lv.1)만 분류 모듈 없이.
+        /// 새 지역 조건 (M45-5): 지역이 열렸고(회사 해금 레벨) · 그 색 선반 · 그 색 상차 칸(`OutboundBay.HasBayFor`, 2026-12-11)이 있고 · 분류 작업대가 있어야. 해금 Lv.1 색(빨강 · 파랑)만 분류 작업대 없이 (GDD 6.2).
         /// 들어올 색이 하나도 없으면 첫 회사 색.
         /// </summary>
         public static ItemDefinition PickInboundItem(Core.Registry<SharedStorage> storages, Core.Registry<OutboundBay> bays, Warehouse warehouse, GameDatabase database, int level) // R2-5: 창고 · 설정 · 레벨을 인자로, R3-1: 목록도
@@ -701,7 +701,7 @@ namespace APC.Logistics
         /// 그 색으로 더 스캔해 줄 수 있는 수 = 선반 빈자리 − 하차 칸 공간에 그 색으로 스캔돼 있는 상자 − 들고 가는 상자 (선반행 · 회차 되돌릴 상차용).
         /// 보관 알바 예약은 공간에 있는 상자를 예약한 것이라 따로 빼지 않는다 (두 번 빠지지 않게).
         /// </summary>
-        /// <param name="station">스캔하는 작업대 — 분류대 빈자리는 그 작업대 모듈 것만 (2026-12-02, 스캔 구역 2개). null = 모든 분류대.</param>
+        /// <param name="station">스캔하는 작업대 — 색 라인 빈자리는 그 작업대 모듈 것만 (2026-12-02, 스캔 구역 2개). null = 모든 색 라인.</param>
         public int ScanRoom(ItemDefinition item, SharedStorage station = null)
         {
             if (fullMap != null) return SortedFree(item, station); // 전체 맵: 적재함과 상관없이 색별 자리가 빌 때까지 쌓는다
@@ -713,9 +713,9 @@ namespace APC.Logistics
                 if (storage.kind is StorageKind.Scan or StorageKind.Sorted) room -= storage.CountOf(item); // 작업대 · 분류대에 그 색으로 스캔돼 기다리는 상자
             }
             // 벨트 스캔 구역에서 색이 정해져 스캔 팔레트로 가는 중인 상자 (M20-5)
-            var onBelt = ConveyorBelt.CountOnBelts(conveyorBelts, _ => true, c => !c.Unsorted && c.Item == item && c.State == CargoState.Normal); // 벨트는 모두 스캔 작업대로 감 — 지점 앞 구간도 (M40-5)
+            var onBelt = ConveyorBelt.CountOnBelts(conveyorBelts, _ => true, c => !c.Unsorted && c.Item == item && c.State == CargoState.Normal); // 벨트는 모두 분류 작업대로 감 — 지점 앞 구간도 (M40-5)
             room -= onBelt;
-            return Mathf.Min(room, SortedFree(item, station) - onBelt); // 분류대 빈자리까지만 (M24-2)
+            return Mathf.Min(room, SortedFree(item, station) - onBelt); // 색 라인 빈자리까지만 (M24-2)
         }
 
         /// <summary>
@@ -779,7 +779,7 @@ namespace APC.Logistics
             return pile.IndexOfBody(onBench);
         }
 
-        /// <summary>작업대에서 색이 정해진 상자를 그 색 분류대로 옮긴다 (M24-2). 분류대가 없는 색은 남긴다.</summary>
+        /// <summary>작업대에서 색이 정해진 상자를 그 색 라인으로 옮긴다 (M24-2). 색 라인이 없는 색은 남긴다.</summary>
         void MoveRevealedToSorted()
         {
             if (kind != StorageKind.Scan) return;
@@ -792,7 +792,7 @@ namespace APC.Logistics
             count.Value = pile.Count;
         }
 
-        /// <summary>그 색 분류대가 하나라도 놓였나 (M31-8 — 보라 분류대가 있어야 D가 열림).</summary>
+        /// <summary>그 색 라인이 하나라도 있나 (분류 작업대가 놓였나).</summary>
         public static bool HasSorted(Core.Registry<SharedStorage> all, ItemDefinition item) // R3-1: 목록을 인자로
         {
             foreach (var storage in all ?? None)
@@ -807,7 +807,7 @@ namespace APC.Logistics
 
         Component group; // 작업대 · 라인은 서로 떨어지지 않는다 — 한 번 찾아 둠 (분류 판단마다 불림)
 
-        /// <summary>그 분류대가 이 작업대 몫인가: 같은 작업대에 그 색 라인이 있으면 그것만, 없으면 모든 작업대 것.</summary>
+        /// <summary>그 색 라인이 이 작업대 몫인가: 같은 작업대에 그 색 라인이 있으면 그것만, 없으면 모든 작업대 것.</summary>
         static bool Serves(SharedStorage sorted, ItemDefinition item, Component module, bool ownExists)
             => sorted.kind == StorageKind.Sorted && sorted.item == item && (!ownExists || sorted.Module == module);
 
@@ -822,8 +822,8 @@ namespace APC.Logistics
         }
 
         /// <summary>
-        /// 이 작업대에서 스캔한 그 색 상자를 보낼 분류대 (자리 있는 것 먼저). 없으면 null.
-        /// 같은 모듈 분류대 먼저 — 스캔 구역이 2개면 두 번째 작업대 상자가 첫 번째 구역 분류대로 갔다 (2026-12-02).
+        /// 이 작업대에서 스캔한 그 색 상자를 보낼 색 라인 (자리 있는 것 먼저). 없으면 null.
+        /// 같은 모듈 색 라인 먼저 — 스캔 구역이 2개면 두 번째 작업대 상자가 첫 번째 구역 색 라인으로 갔다 (2026-12-02).
         /// </summary>
         SharedStorage SortedNear(ItemDefinition item)
         {
@@ -839,7 +839,7 @@ namespace APC.Logistics
             return fallback;
         }
 
-        /// <summary>그 색 분류대 빈자리 합 (station이 있으면 그 작업대 몫만). 분류대가 하나도 없으면 int.MaxValue (작업대에 남는다).</summary>
+        /// <summary>그 색 라인 빈자리 합 (station이 있으면 그 작업대 몫만). 색 라인이 하나도 없으면 int.MaxValue (작업대에 남는다).</summary>
         int SortedFree(ItemDefinition item, SharedStorage station) // R3-1: 인스턴스로 (목록)
         {
             var module = station != null ? station.Module : null;
@@ -876,7 +876,7 @@ namespace APC.Logistics
         }
 
         /// <summary>
-        /// 이 화물을 지금 내줘도 되는가. 하차 칸 공간 = 미분류 상자만, 스캔 팔레트에 자리가 있을 때 (스캔은 스캔 모듈에서만, 2026-11-24).
+        /// 이 화물을 지금 내줘도 되는가. 하차 팔레트 = 미분류 상자만, 스캔 팔레트에 자리가 있을 때 (스캔은 스캔 모듈에서만, 2026-11-24).
         /// 그 밖 = 스캔된 일반 상자만, 선반 여유가 있을 때.
         /// </summary>
         bool CanGive(in CargoInfo candidate, APC.Interaction.Interactor who = null, APC.Interaction.InteractionZone at = null) => kind switch

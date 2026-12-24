@@ -66,7 +66,7 @@ namespace APC.Logistics
             }
         }
 
-        /// <summary>그 하차 칸 공간으로 가는 트럭 화물 수 (Origin = Truck, Home = storage).</summary>
+        /// <summary>그 하차 팔레트로 가는 트럭 화물 수 (Origin = Truck, Home = storage).</summary>
         public int TruckCargoHeadingTo(SharedStorage storage)
         {
             Refresh();

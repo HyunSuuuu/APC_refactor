@@ -12,7 +12,7 @@ namespace APC.Logistics
 
         // 1 · 2 = 옛 찌그러진 상자 · 포장 쓰레기 (M23-1 반품 · 쓰레기장 삭제, 2026-11-28) — 번호는 비워 둠
 
-        /// <summary>금덩이 (황금 트럭, GDD 7.9). 하차 칸 공간 칸을 차지하고, 근처를 지나는 사람이 흡수 → 저금통. 옮기지 않는다. 숫자 고정 — 끝에만 더한다.</summary>
+        /// <summary>금덩이 (황금 트럭, GDD 7.9). 하차 팔레트 칸을 차지하고, 근처를 지나는 사람이 흡수 → 저금통. 옮기지 않는다. 숫자 고정 — 끝에만 더한다.</summary>
         Gold = 3,
     }
 
@@ -32,7 +32,7 @@ namespace APC.Logistics
 
         // 4 · 5 = 옛 반품 팔레트 · 쓰레기 출처 (M23-1 삭제) — 번호는 비워 둠
 
-        /// <summary>하차 칸 공간에서 꺼낸 미분류 상자 → 스캔 모듈 팔레트만 받는다 (2026-11-24, 스캔은 스캔 모듈에서만).</summary>
+        /// <summary>하차 팔레트에서 집은 분류 전 상자 → 분류 작업대 보관함, 플레이어는 선반 · 상차 트럭에도 (분류 건너뛰기, Wiki 3.2).</summary>
         Unscanned = 6,
 
         /// <summary>옛 상차 구역 중간 공간에서 꺼냄 (M24-3) — 2026-12-11 삭제, 번호만 남김.</summary>
@@ -75,7 +75,7 @@ namespace APC.Logistics
         /// <summary>분류 전 상자 (일반 트럭, GDD 7.3). 색(Item)은 하차 때 이미 정해져 있다 (M45-2) — 분류 테이블에서 분류하면 Reveal로 풀린다.</summary>
         public bool Unsorted => info.Unsorted;
 
-        /// <summary>트럭에서 꺼낸 화물이 가야 할 하차 칸 공간 (하차 칸마다 따로, GDD 7.2). 그 밖에는 null.</summary>
+        /// <summary>트럭에서 꺼낸 화물이 가야 할 하차 팔레트 (하차 칸마다 따로, GDD 7.2). 그 밖에는 null.</summary>
         public SharedStorage Home { get => info.Home; set => info.Home = value; }
 
         /// <summary>어느 분류기에서 나뉘나 (전체 맵).</summary>
@@ -96,7 +96,7 @@ namespace APC.Logistics
         public Transform Visual => visual;
 
         /// <summary>
-        /// 통 튀기 (스캔 · 검수 · 쌓일 때). 원래 크기로 되돌린 뒤 시작 — 펀치는 시작 크기로 돌아가서, 다른 펀치 도중에 시작하면
+        /// 통 튀기 (분류 · 쌓일 때). 원래 크기로 되돌린 뒤 시작 — 펀치는 시작 크기로 돌아가서, 다른 펀치 도중에 시작하면
         /// 부푼 크기(1.17 등)에 멈췄다 (2026-12-08 버그 '스캔 뒤 상자 크기 들쭉날쭉').
         /// </summary>
         public void Punch(float amount, float duration)
@@ -249,7 +249,7 @@ namespace APC.Logistics
                 foreach (var r in model.GetComponentsInChildren<Renderer>())
                 {
                     if (asIs) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; continue; } // 캡슐은 에셋 재질 그대로 (M57-8)
-                    Visuals.PropPalette.Apply(r, modelMaterial, database.Logistics.LegacyPropMaterial); // 옛 모델(반품 · 미분류 상자)은 옛 팔레트 (M22)
+                    Visuals.PropPalette.Apply(r, modelMaterial, database.Logistics.LegacyPropMaterial); // 옛 모델(미분류 상자)은 옛 팔레트 (M22)
                     // shortcut: 모델 캐시가 프리팹 키라, 한 프리팹을 두 품목이 다른 재질로 쓰면 먼저 만든 재질로 보임 — 그런 품목이 생기면 키에 재질도 넣기
                     if (Item != null && Item.BoxMaterial != null) r.sharedMaterials = System.Array.ConvertAll(r.sharedMaterials, _ => Item.BoxMaterial); // 노랑 = 보라 모델 + 노랑 팔레트 (M50-1)
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // 상자가 많다

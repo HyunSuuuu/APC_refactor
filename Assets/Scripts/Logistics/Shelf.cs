@@ -11,7 +11,7 @@ namespace APC.Logistics
     /// 선반 오브젝트 하나의 보관함 (GDD 7.4 · 19b, M31-2 2026-11-30: 랙 1개 = 선반 오브젝트 1개 — 옛 M20-2는 구역 하나에 랙 4개 통합).
     /// 선반 모델(`ShelfModel`, 바로 아래 자식)에 상자가 실제로 올라가고 수량(3/6)을 표시한다. 앞 작업 줄의 ShelfZone으로 넣고 꺼낸다.
     /// 모델이 여럿이면 칸 순서 = 모델을 돌아가며 하나씩.
-    /// 화면에는 제자리 칸 수(선반 1개 12 · 보라 8)까지만 상자를 그린다 — 넘는 상자는 더미 뒤쪽에 데이터로만(`VisibleMax`) 두었다가
+    /// 화면에는 제자리 칸 수(선반 1개 12 · 노랑 8)까지만 상자를 그린다 — 넘는 상자는 더미 뒤쪽에 데이터로만(`VisibleMax`) 두었다가
     /// 앞 칸이 비면 당겨져 보인다 (2026-12-10, R9-1: 모든 상자가 데이터 — 옛 `packed` 목록을 더미 하나로 합침).
     /// </summary>
     public sealed class Shelf : MonoBehaviour, IOverflowStorage, APC.Core.ILateUpdate

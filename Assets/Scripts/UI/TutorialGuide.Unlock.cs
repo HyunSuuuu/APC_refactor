@@ -227,7 +227,7 @@ namespace APC.UI
             return () => false;
         }
 
-        /// <summary>받침 있으면 a(을 · 이), 없으면 b(를 · 가) — 지역 이름(초록 · 파랑 · 보라)이 바뀌어도 맞게.</summary>
+        /// <summary>받침 있으면 a(을 · 이), 없으면 b(를 · 가) — 지역 이름(초록 · 파랑 · 노랑)이 바뀌어도 맞게.</summary>
         string Josa(string word, string a, string b)
         {
             var c = string.IsNullOrEmpty(word) ? ' ' : word[^1];

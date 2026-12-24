@@ -11,7 +11,7 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 상차 베이 1곳 (GDD 7.5, 8.3). 상차 주차장 모듈 안에 있다.
+    /// 상차 베이 1곳 (GDD 7.5). 상차장 오브젝트 안에 있다.
     /// 칸이 비면 **새 주문을 바로 만들어**(OrderService.CreateForTruck) 그 트럭이 주차 칸 바깥쪽에 나타나 **후진으로 곧장** 주차하고,
     /// 주문을 다 실으면 앞으로 나가 사라지며 보상이 지갑에 바로 들어간다 (GDD 7.5 · 8.2, M53-9 — 옛: 옆 현금 존에 쌓임). InboundBay와 같은 방식이라 모듈이 어디에 붙든 혼자 동작한다.
     /// 파트 · 하루가 바뀌어도 정차한 트럭은 주문을 다 실을 때까지 남는다 (M26-1 — 옛: 하루 끝에 덜 실은 채 떠남).
@@ -52,7 +52,7 @@ namespace APC.Logistics
         public Transform ParkPoint => parkPoint;
 
         /// <summary>
-        /// 이 상차 칸의 색 (2026-12-11 사용자, 레벨디자인 `상차는 지역마다 1개`): 모듈 `Out{n}` = 회사 목록 n번째(갈색 · 초록 · 파랑 · 보라).
+        /// 이 상차 칸의 색 (2026-12-11 사용자, 레벨디자인 `상차는 지역마다 1개`): 오브젝트 카탈로그 색(`LoadBrown` 빨강 · `LoadGreen` 초록 · `LoadBlue` 파랑 · `LoadPurple` 노랑).
         /// null = 배치 id가 `Out{n}`이 아닌 테스트 모듈 — 아무 색이나 (옛 동작).
         /// </summary>
         public CompanyDefinition Company { get; private set; }
@@ -70,7 +70,7 @@ namespace APC.Logistics
 
         CompanyDefinition ColorOf(Transform t)
         {
-            // 상차 오브젝트 (M53-8): 카탈로그 그 카드의 색 (상차 빨강 · 초록 · 파랑 · 보라)
+            // 상차 오브젝트 (M53-8): 카탈로그 그 카드의 색 (상차 빨강 · 초록 · 파랑 · 노랑)
             var placed = t.GetComponentInParent<Site.PlacedObject>();
             if (placed != null) return database.Objects.Get(placed.Id)?.company;
             var area = areas.Of(t);

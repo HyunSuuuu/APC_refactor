@@ -43,11 +43,11 @@ namespace APC.Data
     {
         public Vector3[] points;
         public Vector3 start; // 하차 팔레트 자리 (불러올 때 가장 가까운 것)
-        public Vector3 end;   // 스캔 작업대 자리
+        public Vector3 end;   // 분류 작업대 자리
         public int cost;      // 게이트 값 포함
         public float[] gates;
         public int startNode; // 합류 · 분리 지점 번호 + 1 (0 = 하차 팔레트, M40-7)
-        public int endNode;   // 0 = 스캔 작업대
+        public int endNode;   // 0 = 분류 작업대
     }
 
     [Serializable]

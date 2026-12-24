@@ -55,7 +55,7 @@ namespace APC.Staff
         }
     }
 
-    /// <summary>해고 · 퇴근 후 빈손: 생성 지점(사무실 PC 앞)으로 걸어가 사라진다 (퇴근이면 꺼 둔다).</summary>
+    /// <summary>해고 · 퇴근 후 빈손: 생성 지점(인사 책상 앞)으로 걸어가 사라진다 (퇴근이면 꺼 둔다).</summary>
     sealed class LeaveTripState : StaffState
     {
         const float GiveUp = 30f; // `임시`
@@ -88,7 +88,7 @@ namespace APC.Staff
     }
 
     /// <summary>
-    /// 지게차 구역으로 가는 중 (2026-12-10 사용자, 기획 `알바 규칙 1210` · GDD 17장 98): 열쇠를 받으면 걸어가 타고,
+    /// 지게차 구역으로 가는 중 (2026-12-10 사용자, 기획 `알바 규칙 1210` · GDD 7.8): 열쇠를 받으면 걸어가 타고,
     /// 열쇠를 잃거나(다른 직무 · 빼기) 쉬러 · 퇴근 · 해고면 든 상자를 배달한 뒤 구역에 세우고 내린다.
     /// </summary>
     sealed class YardTripState : StaffState

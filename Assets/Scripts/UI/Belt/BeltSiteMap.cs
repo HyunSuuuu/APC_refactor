@@ -110,7 +110,7 @@ namespace APC.UI
                 if (storage.Bench == null) continue;
                 var c = storage.transform.position;
                 FacilityRects.Add(new Rect(c.x - 0.5f, c.z - 0.5f, 1f, 1f));
-                // 분류대 앞 통로(보관함 중심에서 3 ~ 5m, 분류대 폭 2m): 벨트가 지나가면 분류하는 알바가 못 들어감
+                // 색 라인 앞 통로(보관함 중심에서 3 ~ 5m, 색 라인 폭 2m): 벨트가 지나가면 분류하는 알바가 못 들어감
                 var d = storage.Bench.position - c;
                 var toBench = Mathf.Abs(d.x) > Mathf.Abs(d.z) ? new Vector3(Mathf.Sign(d.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(d.z));
                 var side = new Vector3(toBench.z, 0f, toBench.x);
@@ -154,7 +154,7 @@ namespace APC.UI
 
         // ── 존 · 벨트 찾기 ───────────────────────────────────
 
-        // 연결은 하차 칸 공간 → 스캔 모듈 팔레트뿐 (2026-11-24 축소, ConveyorBelt.CanConnect)
+        // 연결은 하차 팔레트 → 분류 작업대 팔레트뿐 (2026-11-24 축소, ConveyorBelt.CanConnect)
         public static IBeltStart AsStart(InteractionZone zone) => zone is StorageZone { Storage: { Kind: StorageKind.Pallet } storage } ? storage : null;
 
         public static IBeltEnd AsEnd(InteractionZone zone) => zone is StorageZone { Storage: { Kind: StorageKind.Scan } storage } ? storage : null;

@@ -37,7 +37,7 @@ namespace APC.Staff
         void OnDisable() { registration.Disable(this); tick.Stop(this); }
 
         public Transform[] Points => points;
-        /// <summary>강화 단계 (M46-8, 사무실 PC [설비]). 1 = 처음.</summary>
+        /// <summary>강화 단계 (M46-8, 센터 모형 탁자 [설비]). 1 = 처음.</summary>
         public int Stage { get; set; } = 1;
 
         /// <summary>그 단계 회복 +비율 (0 = 처음, 단계마다 `EconomyConfig.restStageBonus`).</summary>

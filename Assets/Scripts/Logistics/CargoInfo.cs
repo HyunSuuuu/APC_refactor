@@ -17,7 +17,7 @@ namespace APC.Logistics
         /// <summary>분류 전 상자 (GDD 7.3). 색(Item)은 하차 때 정해져 있다 (M45-2).</summary>
         public bool Unsorted;
 
-        /// <summary>트럭에서 꺼낸 화물이 가야 할 하차 칸 공간 (GDD 7.2). 그 밖에는 null.</summary>
+        /// <summary>트럭에서 꺼낸 화물이 가야 할 하차 팔레트 (GDD 7.2). 그 밖에는 null.</summary>
         public SharedStorage Home;
 
         /// <summary>더미 · 선반에 착지하는 게임 시각. 벨트는 착지 후 잠깐 지난 상자만 가져간다 (GDD 7.7).</summary>

@@ -149,7 +149,7 @@ namespace APC.Logistics
             return best != null && best.ReadyToFeed ? best : null;
         }
 
-        /// <summary>그 구간 끝으로 더 보낼 수 있는 수: 스캔 작업대 = `BeltRoom`(그 구간 위 상자 이미 뺌), 지점 = 그 지점 `RoomExcept` − 구간 위 상자.</summary>
+        /// <summary>그 구간 끝으로 더 보낼 수 있는 수: 분류 작업대 = `BeltRoom`(그 구간 위 상자 이미 뺌), 지점 = 그 지점 `RoomExcept` − 구간 위 상자.</summary>
         static int RoomVia(ConveyorBelt belt)
         {
             if (belt.End is SharedStorage storage) return storage.BeltRoom;

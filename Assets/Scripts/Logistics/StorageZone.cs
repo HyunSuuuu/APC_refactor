@@ -27,7 +27,7 @@ namespace APC.Logistics
 
         protected override CargoOrigin GiveOrigin => storage.Kind switch
         {
-            StorageKind.Pallet => CargoOrigin.Unscanned, // 하차 칸 공간 = 미분류만 줌 (SharedStorage.OriginOnTake와 같게 — 다르면 작업 고정에 걸려 1개만 집힘)
+            StorageKind.Pallet => CargoOrigin.Unscanned, // 하차 팔레트 = 미분류만 줌 (SharedStorage.OriginOnTake와 같게 — 다르면 작업 고정에 걸려 1개만 집힘)
             StorageKind.Transfer => storage.IntakeOrigin,
             _ => CargoOrigin.Storage,
         };
@@ -41,17 +41,17 @@ namespace APC.Logistics
             cargo = null;
             if (HoldsPick(who)) return false; // 내려놓기 → 스캔 → 집기 (GDD 7.3)
             cargo = storage.TakeForShelves(who, this);
-            // 상자는 있는데 하나도 못 집음 (플레이어만): 스캔 팔레트 = 그 색 선반이 다 참(GDD 7.4), 하차 칸 공간 = 스캔 팔레트가 다 참
+            // 상자는 있는데 하나도 못 집음 (플레이어만): 스캔 팔레트 = 그 색 선반이 다 참(GDD 7.4), 하차 팔레트 = 스캔 팔레트가 다 참
             if (cargo == null && storage.Count.CurrentValue > 0)
             {
-                if (storage.Kind == StorageKind.Sorted) Notice(who, storage.CountLabel, LabelPosition, "선반 가득"); // 분류대 (M24-2)
+                if (storage.Kind == StorageKind.Sorted) Notice(who, storage.CountLabel, LabelPosition, "선반 가득"); // 색 라인 (M24-2)
                 else if (storage.Kind == StorageKind.Pallet) Notice(who, storage.CountLabel, LabelPosition, "분류 대기 칸 가득");
                 else if (storage.Kind == StorageKind.Transfer) Notice(who, storage.CountLabel, LabelPosition, "창고 입구 가득");
             }
             return cargo != null;
         }
 
-        // ── 스캔 (GDD 7.3, M17-4) — 스캔 모듈 팔레트(Scan)에서만 (2026-11-24, 옛 하차 칸 공간에서 옮김) ─────────────
+        // ── 스캔 (GDD 7.3, M17-4) — 분류 작업대 보관함(Scan)에서만 (2026-11-24, 옛 하차 칸 공간에서 옮김) ─────────────
 
         /// <summary>지금까지 끝낸 스캔 수 (모든 하차 칸, 튜토리얼 단계 5-1).</summary>
         public static int ScanCount { get; private set; }

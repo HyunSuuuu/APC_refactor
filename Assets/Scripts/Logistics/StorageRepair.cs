@@ -40,7 +40,7 @@ namespace APC.Logistics
 
         IOverflowStorage storage;
         Transform body; // 연출 중심 — 선반 = 뿌리, 파레트 = 판 둘레 존 (하차 · 상차 보관함은 모듈 전체라서)
-        bool cleanupOnly; // 분류대: 수리 없이 '수습 중...' 뒤 저절로
+        bool cleanupOnly; // 색 라인: 수리 없이 '수습 중...' 뒤 저절로
         Transform[] models;
         Quaternion[] modelRotations;
         Mesh[] modelMeshes; // 찌그러뜨리기 전 메시 (파레트 판)
@@ -68,7 +68,7 @@ namespace APC.Logistics
 
         /// <param name="models">기울이고 회색으로 칠할 모델 (선반 모델 · 파레트 판 `Box_Interaction` — 판은 찌그러뜨림).</param>
         /// <param name="body">말풍선 · 두드림 · 연기 중심.</param>
-        /// <param name="cleanupOnly">고칠 판이 없는 바닥 분류대: '수습 중...' `RepairSeconds` 뒤 저절로 다시 씀 (알바 · 말풍선 없음).</param>
+        /// <param name="cleanupOnly">고칠 판이 없는 바닥 색 라인: '수습 중...' `RepairSeconds` 뒤 저절로 다시 씀 (알바 · 말풍선 없음).</param>
         internal static StorageRepair Attach(GameObject go, IOverflowStorage storage, Transform[] models, Transform body, bool cleanupOnly)
         {
             var repair = go.AddComponent<StorageRepair>();
@@ -213,7 +213,7 @@ namespace APC.Logistics
             tinted.Clear();
             if (storage.CountLabel != null) storage.CountLabel.color = labelColor;
             storage.SetBroken(false); // 글자 0/용량
-            if (cleanupOnly) { if (paid) ShowNotice("뾰로롱~"); return; } // 분류대 수습 끝: 저절로면 조용히
+            if (cleanupOnly) { if (paid) ShowNotice("뾰로롱~"); return; } // 색 라인 수습 끝: 저절로면 조용히
 
             body.DOKill(true);
             body.DOPunchScale(Vector3.one * 0.2f, 0.4f, 6, 0.5f).SetLink(gameObject);

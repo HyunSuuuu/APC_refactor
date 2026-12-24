@@ -131,10 +131,10 @@ namespace APC.Interaction
             Worked?.Invoke(1);
         }
 
-        /// <summary>일을 했다 (상자 1개 집기 · 내려놓기 · 스캔 · 검수 = 1, M27-2). 알바가 스트레스로 받는다.</summary>
+        /// <summary>일을 했다 (상자 1개 집기 · 내려놓기 · 분류 = 1, M27-2). 알바가 스트레스로 받는다.</summary>
         public event System.Action<int> Worked;
 
-        /// <summary>스캔 · 검수 자리가 부른다 (상자 n개).</summary>
+        /// <summary>분류 자리가 부른다 (상자 n개).</summary>
         public void NotifyWork(int boxes)
         {
             if (boxes > 0) Worked?.Invoke(boxes);

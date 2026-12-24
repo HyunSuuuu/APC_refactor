@@ -4,7 +4,7 @@ using UnityEngine;
 namespace APC.Data
 {
     /// <summary>
-    /// 계약 PC 도장 연출 값 (GDD 6.2 · 11.1). `Assets/Data/StampConfig.asset` — 인스펙터에서 바로 조절한다.
+    /// 책상 창 도장 연출 값 (인사 책상 고용, GDD 10.1). `Assets/Data/StampConfig.asset` — 인스펙터에서 바로 조절한다.
     /// 도장(Stamp) · 도장 카드(StampCard) · 계약 팝업(ContractPopup)이 Build Site에서 이 에셋을 참조한다. 시간은 모두 실시간(초).
     /// </summary>
     [CreateAssetMenu(menuName = "APC/Stamp Config", fileName = "StampConfig")]

@@ -24,7 +24,7 @@ namespace APC.Debugging
         [SerializeField, Min(1)] int targetLevel = 5;
         [SerializeField, Min(0), Tooltip("시작 때 지갑에 넣는 돈 — 고용 탭에서 직접 뽑기용")] int startCash = 100000;
         [SerializeField, Min(0)] int unload;
-        [SerializeField, Min(0), Tooltip("스캔 직무 (M24 — 하차 → 스캔 팔레트 → 분류대)")] int scan;
+        [SerializeField, Min(0), Tooltip("스캔 직무 (M24 — 하차 → 스캔 팔레트 → 색 라인)")] int scan;
         [SerializeField, Min(0)] int sort;
         [SerializeField, Min(0)] int pick;
         [SerializeField, Min(0)] int forklift;

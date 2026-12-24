@@ -89,8 +89,8 @@ namespace APC.Logistics
             var cleanupOnly = false;
             if (!isShelf)
             {
-                // 파레트 (2026-12-10 사용자): 바닥 판 모델(`Box_Interaction`)이 있는 것(하차 · 스캔 작업대 · 상차 중간)만 고장 → 수리,
-                // 바닥 테두리뿐인 분류대는 '수습 중...' 뒤 저절로 다시 씀. 하차 · 상차는 보관함이 모듈 전체(Content)라 몸통 = 판 둘레 존
+                // 파레트 (2026-12-10 사용자): 바닥 판 모델(`Box_Interaction`)이 있는 것(하차 · 분류 작업대 · 상차 중간)만 고장 → 수리,
+                // 바닥 테두리뿐인 색 라인은 '수습 중...' 뒤 저절로 다시 씀. 하차 · 상차는 보관함이 모듈 전체(Content)라 몸통 = 판 둘레 존
                 var board = FindChild(go.transform, "Box_Interaction");
                 cleanupOnly = board == null;
                 if (board != null) models = new[] { board };
@@ -150,7 +150,7 @@ namespace APC.Logistics
         /// <summary>디버그: 가득 채움 → 경고 → 5초 뒤 무너짐 / 터짐 (그동안 알바가 빼 가면 다시 처음부터). now면 바로.</summary>
         public void DebugOverfill(bool now)
         {
-            // 그 보관함에 원래 오는 상자로: 하차 · 스캔 작업대 = 미분류(트럭처럼), 분류대 = 제 색, 선반 = 제 품목, 상차 = 있는 상자 색(없으면 첫 품목).
+            // 그 보관함에 원래 오는 상자로: 하차 · 분류 작업대 = 미분류(트럭처럼), 색 라인 = 제 색, 선반 = 제 품목, 상차 = 있는 상자 색(없으면 첫 품목).
             // 예전엔 더미 첫 상자 색을 베껴서 미분류(색 null) 더미면 색 없는 '분류된' 상자가 생겨 알바 PlanForShelves가 null 키로 터졌다 (2026-12-10)
             var shared = storage as SharedStorage;
             var unsorted = shared != null && (shared.Kind == StorageKind.Pallet || shared.Kind == StorageKind.Scan);
@@ -175,7 +175,7 @@ namespace APC.Logistics
                     s.Store(cargo);
                 }
                 else ((SharedStorage)storage).ReturnFromBelt(cargo);
-                if (storage.Stored == before) break; // 다른 곳으로 갔음 (스캔 작업대 → 분류대)
+                if (storage.Stored == before) break; // 다른 곳으로 갔음 (분류 작업대 → 색 라인)
             }
             if (now) Burst();
         }

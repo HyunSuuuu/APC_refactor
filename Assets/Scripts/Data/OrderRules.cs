@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace APC.Data
 {
-    /// <summary>상차 트럭 주문 규칙 (GDD 7.5): 트럭 1대 합계 수량 가중치 · 두 색 확률. 주문서 큐 · 생성 간격은 삭제 (2026-11-15).</summary>
+    /// <summary>옛 상차 주문 수량 규칙 — **지금 안 씀** (주문 = 상차 트럭 단계 싣는 수, GDD 7.5). RefactorCheckList R12 정리 후보.</summary>
     [CreateAssetMenu(menuName = "APC/Data/Order Rules", fileName = "OrderRules")]
     public sealed class OrderRules : ScriptableObject
     {

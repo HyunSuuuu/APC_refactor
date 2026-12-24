@@ -265,7 +265,7 @@ namespace APC.EditorTools
             return shelf;
         }
 
-        /// <summary>사무실 (7번). 계약 PC는 오른쪽 위.</summary>
+        /// <summary>사무실 (7번). 사장실 책상은 오른쪽 위.</summary>
         static void BuildOffice(GameObject root)
         {
             var content = ModuleFactory.Content(root);
@@ -276,7 +276,7 @@ namespace APC.EditorTools
             BuildKit.Cube("Monitor", pc.transform, desk + new Vector3(0f, 1.1f, 0.1f), new Vector3(0.9f, 0.55f, 0.08f), BuildKit.Mat("M_Monitor", new Color(0.15f, 0.2f, 0.3f))); // 게이지는 플레이어 머리 위 HeadGaugeBar
             BuildPiggyBank(content, new Vector3(-2.6f, 0f, 2.6f));
 
-            // 고용한 알바가 나타나는 곳: 계약 PC 책상 건너편 = PC 존 바로 앞, PC 쪽을 바라봄 (GDD 11.1. 고용은 PC 팝업 고용 탭)
+            // 고용한 알바가 나타나는 곳: 사장실 책상 책상 건너편 = PC 존 바로 앞, PC 쪽을 바라봄 (GDD 11.1. 고용은 PC 팝업 고용 탭)
             var spawn = new GameObject("StaffSpawnPoint");
             spawn.transform.SetParent(content, false);
             spawn.transform.SetPositionAndRotation(new Vector3(2f, 0f, -0.4f), Quaternion.LookRotation(Vector3.forward));

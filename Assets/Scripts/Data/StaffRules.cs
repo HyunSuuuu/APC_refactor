@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace APC.Data
 {
-    /// <summary>알바 직무 5개 (GDD 10.3). 하차 = 트럭 → 하차 칸 공간, 보관(Sort) = 공간 → 선반, 상차(Pick) = 선반 → 상차 트럭, 반품 = 반품 구역 (M13-12), 지게차 = D 가구만 (M11-8). 숫자 고정 — 끝에만 더한다.</summary>
+    /// <summary>알바 직무 (GDD 10.3). 하차(Unload) = 트럭 → 하차 팔레트, 분류(Scan) = 하차 팔레트 → 분류 작업대, 보관(Sort) = 색 라인(작업대가 없으면 하차 팔레트) → 선반, 상차(Pick) = 선반 → 상차 트럭. Forklift = 지게차 열쇠 칸(보관 · 상차 알바가 받음). 숫자 고정 — 끝에만 더한다.</summary>
     // Sort = 운반 · Pick = 상차 (이름은 옛 그대로, M24-4). 3 = 옛 반품 (M23-1 삭제) — 저장된 숫자를 지키려고 비워 둠
     public enum StaffRole { Unload, Sort, Pick, Forklift = 4, Scan = 5, Idle = 7 } // 6 = 옛 검수 (M25-2, M45-2에서 없앰 — 세이브는 운반으로 바꿔 읽음), 7 = 대기실 (M35-1: 일 안 함, 인사실 근처에서 쉼)
 

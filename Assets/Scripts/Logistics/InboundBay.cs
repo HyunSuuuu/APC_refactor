@@ -9,10 +9,9 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 하차 베이 1곳 (GDD 7.1). 주차장 모듈 안에 있다.
+    /// 하차 베이 1곳 (GDD 7.1). 하차장 오브젝트 안에 있다.
     /// InboundQueue가 이 칸 앞(도로 너머) 대기 줄 맨 앞 트럭을 넘기면 **후진으로 곧장** 주차하고,
-    /// 화물이 다 빠지거나 마지막으로 꺼낸 지 `InboundIdleSeconds`초가 지나면(M58) 앞으로 나가 칸 앞 도로에서 왼쪽으로 꺾어 떠난다 (2026-11-25). 경로 없이 칸 방향만 써서 모듈이 어디에 붙든 동작한다.
-    /// 상차 파트가 시작되면(PartService.OnShift) 남은 상자가 있어도 바로 떠난다 (2026-11-20).
+    /// 화물이 다 빠지거나 마지막으로 꺼낸 지 `InboundIdleSeconds`초가 지나면(M58) 앞으로 나가 칸 앞 도로에서 왼쪽으로 꺾어 떠난다 (2026-11-25). 경로 없이 칸 방향만 써서 하차장이 벽 어디에 붙든 동작한다.
     /// </summary>
     public sealed class InboundBay : MonoBehaviour
     {

@@ -194,7 +194,7 @@ namespace APC.Data
         [ContextMenu("배치 목록을 GDD 기본값으로 되돌리기 (모듈 참조는 Build Site가 채움)")]
         public void ResetModules() => modules = DefaultModules();
 
-        // Lv.1 빈 공간 7칸 (행, 열) — 처음부터 열림. id = Empty_R{행}C{열}. (3,2)는 스캔 모듈 (2026-11-24)
+        // Lv.1 빈 공간 7칸 (행, 열) — 처음부터 열림. id = Empty_R{행}C{열}. (3,2)는 옛 분류 작업대 자리
         static readonly Vector2Int[] EmptyRowColumns = { new(1, 1), new(1, 2), new(1, 3), new(2, 2), new(2, 3), new(3, 4), new(4, 3), new(4, 4) }; // (1,3) = 옛 쓰레기장 (M23-1)
 
         /// <summary>빈 공간 배치 id (기본 모듈 배정용).</summary>

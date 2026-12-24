@@ -218,7 +218,7 @@ namespace APC.Debugging
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Level Up", buttonStyle)) level.LevelUpNow(siteExpansion);
             if (GUILayout.Button("Earned +100", buttonStyle)) level.AddXp(100); // 누적 번 돈만 (지갑은 그대로)
-            if (GUILayout.Button("Lv.5", buttonStyle)) // 목표 레벨 · 모든 보관 구역 건설 타일 (GDD 9.2)
+            if (GUILayout.Button("Lv.5", buttonStyle)) // Lv.5로 넓히기 (GDD 9.2)
             {
                 while (!level.IsMax) level.LevelUpNow(siteExpansion);
             }
@@ -679,7 +679,7 @@ namespace APC.Debugging
         }
 
         const int CrewPerPart = 20; // 40은 S20에서 너무 무겁다 (2026-12-03)
-        // 파트마다 직무 인원 `임시` — 하차 4곳 · 스캔 작업대 · 상차 4곳 기준. 남는 인원(20 − 지게차 − 이 합)은 운반(분류)
+        // 파트마다 직무 인원 `임시` — 하차 4곳 · 분류 작업대 · 상차 4곳 기준. 남는 인원(20 − 지게차 − 이 합)은 운반(분류)
         static readonly (StaffRole role, int count)[] CrewPerRole = { (StaffRole.Unload, 4), (StaffRole.Scan, 3), (StaffRole.Pick, 4) };
 
         /// <summary>

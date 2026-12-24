@@ -128,13 +128,13 @@ namespace APC.Logistics
 
 
         /// <summary>
-        /// 이을 수 있는 Start → End: **하차 칸 공간 → 스캔 모듈 팔레트** 하나뿐 (2026-11-24 축소, 옛 7구간 삭제 — GDD 7.7).
+        /// 이을 수 있는 Start → End: **하차 팔레트 → 분류 작업대 보관함** 하나뿐 (2026-11-24 축소, 옛 7구간 삭제 — GDD 7.7).
         /// </summary>
         public static bool CanConnect(Core.Registry<ConveyorBelt> all, IBeltStart start, IBeltEnd end)
             => (start is SharedStorage { Kind: StorageKind.Pallet } || start is BeltJunction) // 합류 · 분리 지점도 (M40, GDD 7.7)
             && (end is SharedStorage { Kind: StorageKind.Scan } && CanTakeBelt(all, end) || end is BeltJunction); // 그리기 규칙(벨트 → 벨트 금지 등)은 설치 화면 (M40-2)
 
-        /// <summary>그 끝으로 들어오는 벨트가 이미 있는가 — 스캔 작업대마다 1줄 (M28-3).</summary>
+        /// <summary>그 끝으로 들어오는 벨트가 이미 있는가 — 분류 작업대마다 1줄 (M28-3).</summary>
         /// <summary>벨트를 하나 더 받을 수 있나: 옛 분류 테이블 1줄 (M28-3), 분류 작업대 임시 보관함은 작업대 아닌 세 면에 1줄씩 (M54).</summary>
         public static bool CanTakeBelt(Core.Registry<ConveyorBelt> all, IBeltEnd end)
         {
@@ -302,7 +302,7 @@ namespace APC.Logistics
         }
 
         /// <summary>
-        /// 철거 묶음 (M40-6, GDD 7.7): seeds + 그 바람에 하차 팔레트나 스캔 작업대에 안 닿게 된 구간(지점 너머로 이어 따라감).
+        /// 철거 묶음 (M40-6, GDD 7.7): seeds + 그 바람에 하차 팔레트나 분류 작업대에 안 닿게 된 구간(지점 너머로 이어 따라감).
         /// junctions = 남는 줄이 0개(없앰)이거나 들어옴 1 · 나감 1(한 줄로 이음)이 되어 값을 돌려줄 지점.
         /// </summary>
         public static void CollectRemoval(Core.Registry<ConveyorBelt> all, Core.Registry<BeltJunction> allJunctions, IEnumerable<ConveyorBelt> seeds, List<ConveyorBelt> belts, List<BeltJunction> junctions) // R3-1: 목록을 인자로
@@ -632,7 +632,7 @@ namespace APC.Logistics
         }
 
         /// <summary>
-        /// shortcut: 구간마다 회색 판 하나 (화살표 · 움직이는 무늬 없음) — 벨트 모델이 오면 교체 (GDD 17장 57).
+        /// shortcut: 구간마다 회색 판 하나 (화살표 · 움직이는 무늬 없음) — 벨트 모델이 오면 교체 (GDD 7.7).
         /// 구간마다 막는 상자(충돌체 + 네비메시 장애물 carving) — 사람 · 알바가 못 지나감 (M20-4). 충돌체가 바닥으로 구워지지 않게 굽기에서 뺀다 (선반과 같음).
         /// </summary>
         void BuildVisual()
@@ -679,7 +679,7 @@ namespace APC.Logistics
 
         /// <summary>
         /// 1m 조각 깔기 (M36-2 C, 2026-12-07): 꺾인 점 = 커브 한 칸, 그 사이 직선은 1m 조각 — 남는 길이는 같은 구간 조각들을 고르게 늘여 맞춤(시설 변에서 나오는 토막).
-        /// 하차 팔레트 쪽 첫 칸 = 시작 끝, 스캔 작업대 쪽 마지막 칸 = 도착 끝(M40-9로 끝 칸은 늘 곧음). 지점 쪽 끝은 지점 모델이 반 칸을 차지.
+        /// 하차 팔레트 쪽 첫 칸 = 시작 끝, 분류 작업대 쪽 마지막 칸 = 도착 끝(M40-9로 끝 칸은 늘 곧음). 지점 쪽 끝은 지점 모델이 반 칸을 차지.
         /// </summary>
         void BuildPieces(Data.LogisticsConfig config)
         {

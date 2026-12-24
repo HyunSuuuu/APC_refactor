@@ -32,7 +32,7 @@ namespace APC.Logistics
         readonly List<ItemDefinition> load = new();
         readonly ReactiveProperty<int> remaining = new(0);
 
-        /// <summary>보라(D 가구) 트럭이면 그 색. 일반 트럭(미분류 상자, GDD 7.3)이면 null.</summary>
+        /// <summary>색 트럭이면 그 색. 일반 트럭(분류 전 상자, GDD 6.2)이면 null — Game 하차 트럭은 모두 일반.</summary>
         public CompanyDefinition Company { get; private set; }
         public bool HasCargo => load.Count > 0;
         public ReadOnlyReactiveProperty<int> Remaining => remaining;

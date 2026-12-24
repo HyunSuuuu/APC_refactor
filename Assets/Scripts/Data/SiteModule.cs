@@ -10,7 +10,7 @@ namespace APC.Data
     [DisallowMultipleComponent]
     public sealed class SiteModule : MonoBehaviour
     {
-        /// <summary>재배치 규칙 (GDD 4.3): 고정(사무실 · 쓰레기장 · 하차 · 상차) / 빈 공간 / 옮길 수 있음(보관 · 반품).</summary>
+        /// <summary>재배치 규칙: 고정 / 빈 공간 / 옮길 수 있음. 지금 Game 모듈은 사장실(고정)과 장마다 빈 칸뿐이다 — 시설은 오브젝트(GDD 4.3).</summary>
         public enum ModuleKind { Fixed, Empty, Movable }
 
         [SerializeField, Tooltip("차지하는 칸 수 (x = 가로 열, y = 세로 행). 회전 0° 기준")] Vector2Int size = Vector2Int.one;

@@ -100,7 +100,7 @@ namespace APC.EditorTools
 
         static void WriteLayout(SerializedObject so, List<(string id, string asset, int row, int column, int rotation)> placements)
         {
-            // 처음부터 전부 열린 한 크기. 장 수 = 최대 레벨(LevelProgress.MaxLevel)이라 레벨만큼 같은 장을 둔다 — 비우면 레벨 1에 묶여 갈색 상자만 온다
+            // 처음부터 전부 열린 한 크기. 장 수 = 최대 레벨(LevelProgress.MaxLevel)이라 레벨만큼 같은 장을 둔다 — 비우면 레벨 1에 묶여 빨강 상자만 온다
             var stages = so.FindProperty("stages");
             stages.arraySize = MaxLevel;
             for (var i = 0; i < MaxLevel; i++)
