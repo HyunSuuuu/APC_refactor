@@ -37,10 +37,14 @@ namespace APC.Tests
         }
 
         [Test]
-        public void PreRelease11_MigratesToCurrent() => AssertFinalForm(Fixture("save_final_form.json"), SaveVersionCheck.Migrated, SaveMigrations.PreRelease);
+        public void PreRelease12_MigratesToCurrent() => AssertFinalForm(Fixture("save_final_form.json").Replace("\"version\":11,", "\"version\":12,"), SaveVersionCheck.Migrated, SaveMigrations.PreRelease);
 
         [Test]
-        public void V1_ReadsAsIs() => AssertFinalForm(Fixture("save_v1.json"), SaveVersionCheck.Current, 1);
+        public void V2_ReadsAsIs() => AssertFinalForm(Fixture("save_v2.json"), SaveVersionCheck.Current, 2);
+
+        /// <summary>R14: v1(원본 개발 11 모양)은 하차장 · 팔레트 자리가 달라 새로 시작 (원본 M58 사용자 결정).</summary>
+        [Test]
+        public void V1_IsTooOld() => Assert.That(SaveMigrations.Migrate(Fixture("save_v1.json"), out _, out _), Is.EqualTo(SaveVersionCheck.TooOld));
 
         [Test]
         public void FutureVersion_IsNotRead()
@@ -51,9 +55,10 @@ namespace APC.Tests
             Assert.That(result, Is.SameAs(json)); // 손대지 않음
         }
 
-        /// <summary>개발 버전 4 ~ 10은 옛처럼 새로 시작 (미래 버전으로 보고 저장을 막으면 안 됨).</summary>
+        /// <summary>개발 버전 4 ~ 11은 옛처럼 새로 시작 (미래 버전으로 보고 저장을 막으면 안 됨).</summary>
         [TestCase(4)]
         [TestCase(10)]
+        [TestCase(11)]
         public void OldDevVersion_IsTooOld(int version)
         {
             var json = Fixture("save_final_form.json").Replace("\"version\":11,", $"\"version\":{version},");

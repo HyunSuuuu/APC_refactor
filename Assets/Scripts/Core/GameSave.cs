@@ -42,7 +42,7 @@ namespace APC.Core
         [Inject] APC.Core.Toasts toasts; // R8: 앱보다 새 세이브 알림
         [Inject] APC.Characters.PlayerMover playerMover; // 불러온 뒤 사장실에서 시작 (2026-12-22 사용자)
         [Inject] APC.Cameras.CameraRig cameraRig;
-        // 세이브 버전 = SaveMigrations.Current (R8, 출시 = 1). 옛 개발 버전 11(M56-6)은 변환 사슬이 1로 받고, 4 ~ 10은 새로 시작 (옛 기록은 git `GameSave.cs` 원본)
+        // 세이브 버전 = SaveMigrations.Current (R8 · R14, 2). 옛 개발 버전 12(M58)는 변환 사슬이 2로 받고, 1 · 4 ~ 11은 새로 시작 (옛 기록은 git `GameSave.cs` 원본)
 
         [SerializeField, Tooltip("끄면 시작할 때 불러오지 않는다 (저장은 그대로)")] bool loadOnStart = true;
         [SerializeField, Tooltip("끄면 저장하지 않는다 — 시험 씬(NewGame 캡슐토이, M57)이 Game 세이브를 덮지 않게")] bool writeSave = true;

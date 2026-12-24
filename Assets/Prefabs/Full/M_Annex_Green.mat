@@ -23,13 +23,13 @@ Material:
   m_Name: M_Annex_Green
   m_Shader: {fileID: 4800000, guid: a2247afe1be35634aa8b0d86ecce7852, type: 3}
   m_Parent: {fileID: 2100000, guid: aaac9c715a3995c4bb267614ab30547b, type: 2}
-  m_ModifiedSerializedProperties: 0
+  m_ModifiedSerializedProperties: 4
   m_ValidKeywords: []
   m_InvalidKeywords:
   - _LAMBERT
   - _OUTLINECENTERNORMAL_ON
   m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
+  m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap:
