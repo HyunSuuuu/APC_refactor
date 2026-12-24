@@ -4,7 +4,7 @@ using UnityEngine;
 namespace APC.Debugging
 {
     /// <summary>
-    /// 최적화 2차 측정 (2026-12-05, docs/superpowers/specs/2026-12-04-optimization-design.md 5장). 씬에 두지 않고 `Run`으로 붙인다(MCP · 디버그).
+    /// 최적화 2차 측정 (2026-12-05). 씬에 두지 않고 `Run`으로 붙인다(MCP · 디버그).
     /// `frames` 프레임 동안 Batches · SetPass · 정점 · 메시 메모리 · PlayerLoop 평균/최대 · GC를 재 콘솔에 한 줄 남기고 스스로 지운다.
     /// 조건(세이브 · 렌더 에셋 · 알바 수 · 시점)은 부르는 쪽이 맞춘다 — 같은 조건으로 단계 전 · 후를 비교.
     /// </summary>

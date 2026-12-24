@@ -3,7 +3,7 @@ using UnityEngine;
 namespace APC.Visuals
 {
     /// <summary>
-    /// 팔레트 셰이딩 (2026-12-02, LightBaking.md 11절). 메시는 원본 그대로, 회전(0 · 90 · 180 · 270°)마다 UV0만 담은 버퍼를
+    /// 팔레트 셰이딩 (2026-12-02). 메시는 원본 그대로, 회전(0 · 90 · 180 · 270°)마다 UV0만 담은 버퍼를
     /// `additionalVertexStreams`로 붙여 면마다 팔레트 칸(=밝기)을 바꾼다. 재질은 언릿이라 게임 라이트를 받지 않는다.
     /// 매 프레임 보지 않는다 — 생길 때(Start)와 놓을 때(배치 돌리기 · 되돌리기 · 모듈 옮기기 → `Refresh`)만 고정.
     /// `APC_Test Tool`(메뉴 `APC > APC_Test Tool`)이 프리팹에 붙이고 채운다.

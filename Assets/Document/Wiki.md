@@ -511,7 +511,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 전체 맵 시안(`NewGame`) 값 — 땅 단계(6 × 6 → 8 × 8 → 10 × 10) · 단계별 상하차 최대 수(`DockCap`) · 최대 레벨(`Level`) · 랜드마크 값 · 기차 · 역원 · 알바 운반 수(`StaffCarry`) · 상자 모델(`BoxModel`).
 - **연결**: `FullMap.Config`로 읽는다. `GameLifetimeScope`의 `ObjectInventory` 상한 · `LevelProgress` 최대 레벨, `TrainLandmark` · `LockedLandmark` · `StationCrew` · `StaffWorker`.
-- **주의**: 값은 대부분 `임시`. 설계 문서 `Document/Full_설계.md`.
+- **주의**: 값은 대부분 `임시`. 설계 GDD 13.1.
 
 ### 5.2 세이브 버전
 
@@ -1907,7 +1907,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### PaletteShade
 [Visuals/PaletteShade.cs](../Scripts/Visuals/PaletteShade.cs) · 재질 `Art/Materials/M_PropUnlit`(URP Unlit + `Color_Pallet`) · 버퍼 `Art/PaletteShade/{프리팹}.asset`
 
-- **역할**: 팔레트 셰이딩 (LightBaking.md 11절). 메시는 원본 fbx 그대로, 회전(0 · 90 · 180 · 270°)마다 UV0만 담은 버퍼를 `additionalVertexStreams`로 붙여 면마다 팔레트 칸(밝기)을 바꾼다. 언릿이라 게임 라이트를 안 받는다.
+- **역할**: 팔레트 셰이딩. 메시는 원본 fbx 그대로, 회전(0 · 90 · 180 · 270°)마다 UV0만 담은 버퍼를 `additionalVertexStreams`로 붙여 면마다 팔레트 칸(밝기)을 바꾼다. 언릿이라 게임 라이트를 안 받는다.
 - **동작**: `Start`에서 한 번, 그리고 `Refresh(root)`(아래 전부)를 부를 때만 월드 y 회전(`Rotation`, 90° 단위)의 버퍼를 붙인다. 매 프레임 보지 않는다.
 - **연결**: `Refresh` 호출 = `ObjectPlacer.RotateSelected` · 되돌리기, `SiteGrid` 모듈 옮기기 · 돌리기(`ApplyArrangement` · 기존 모듈 자리 바꿈). `ApcTestTool`이 붙이고 채운다.
 - **주의**: 실행 중 오브젝트를 돌리는 코드를 새로 넣으면 `Refresh`를 부른다. 버퍼를 붙인 렌더러는 정적 · 동적 배칭에서 빠진다(SRP 배처는 유지).
@@ -2219,7 +2219,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### ReceiptTear
 [UI/ReceiptTear.cs](../Scripts/UI/ReceiptTear.cs)
 
-- **역할**: 정산 영수증 절취선 뜯기 (기획서 [ReceiptTear_기획.md](ReceiptTear_기획.md), HTML 샘플을 위아래 뒤집어 적용). 종이 루트(`ReceiptCurl`과 같은 오브젝트).
+- **역할**: 정산 영수증 절취선 뜯기 (HTML 샘플을 위아래 뒤집어 적용). 종이 루트(`ReceiptCurl`과 같은 오브젝트).
 - **동작**: 상태 `Hidden`(출력 중) → `Ready`(절취선 = 배출구 틈 + `stubHeight` 26, 0.15초 나타남) → `Anticipate`(0.12초, 왼쪽 아래 모서리 들림) → `Tear`(0.48초, `tearU` 8단계 계단형, 절취 지점을 축으로 몸통 전체가 시계 방향으로 0 → 12° 회전, 붙은 오른쪽은 절취선 위 `bendHeight` 140 구간에서 묶임) → `Fly`(0.42초, +10° 돌며 위로 1150 InCubic, 58%부터 투명, 주름 펴짐) + 남은 조각은 0.12초 뒤 0.26초 동안 배출구로 내려감. `Deform(p, stub)` = 말림 다음에 거치는 변형.
 - **깨짐 방지**: 각도 상한 `남은 오른쪽 × sinθ ≤ maxBendDrop(0.5) × bendHeight`, 주름은 음영 위주(변위 1.5 이하), 뜯기 · 날아가기는 같은 함수. 가드 = 매 프레임 거친 격자(17×12)로 면적 비율(야코비안) 최솟값을 재서 `minJacobian` 0.3 미만이면 변형 세기를 이분 탐색으로 줄임(`guardAmount`, 인스펙터에서 보임). 기본값 최솟값 0.48.
 - **연결**: `SettlementPopup`이 `ShowPerforation` · `CreateSequence(slotY, onStep, onSnap)` · `ResetTear`를 부름. `ReceiptCurl.LateUpdate`가 `ConsumeDirty`(가드 계산)를 부르고 값이 바뀌면 모든 그래픽을 다시 그림.
@@ -2527,7 +2527,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: 렌더링 원인 가르기. `Scenes/RenderingTest.unity`(Game 씬 복사, Static 실험은 뺌)에만 있다. `mobilePipeline`(= `Mobile_RPAsset`)을 F5 · `startMobile` · 실행 인수 `-rp=mobile`로 바꿔 끼우고(오른쪽 위 IMGUI 한 줄에 지금 에셋) OnDestroy에서 되돌린다. 실행 인수 `-measureView` = 5초 뒤 에디터 측정과 같은 시점(카메라 모드 · 최대 거리 · 초점 (24, 0, −10), `CameraRig` 비공개 값을 리플렉션). 결과 줄은 빌드에선 Player.log, `api=`(그래픽 API)도 남긴다. 결과 줄에 `rp=` · `editorLoop` · `presentSpikesWithEditorLoop>5ms`도 남긴다.
 - **동작**: `[DefaultExecutionOrder(-1000)]` Awake에서 `TruckRig.DebugView = truckMode`, OnDestroy에서 `Normal`로 되돌림. 모드는 트럭이 모델을 처음 만들 때 적용 → 모드를 바꾸면 Play를 다시 한다. `measure`(기본 켬)면 Play `settleSeconds`(30초) 뒤 `frames`(600)프레임을 ProfilerRecorder로 재서 콘솔 한 줄 `[RenderingProbe] mode=… batches setPass verts mainMs gpuMs present · presentGpu · targetFps(평균 · 최대 · 10ms 넘은 수)` + static `LastResult`. 마커 = `GfxDeviceD3D12.WaitForLastPresentation`(.WaitForGPU), `WaitForTargetFPS` — D3D12 아니면 n/a.
-- **연결**: `TruckRig` (모드 뜻은 그 항목). 계획 `docs/superpowers/plans/2026-12-04-rendering-test.md`.
+- **연결**: `TruckRig` (모드 뜻은 그 항목).
 
 #### OptimizationProbe
 [Debugging/OptimizationProbe.cs](../Scripts/Debugging/OptimizationProbe.cs)

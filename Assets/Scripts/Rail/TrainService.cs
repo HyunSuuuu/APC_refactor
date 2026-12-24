@@ -11,7 +11,7 @@ using VContainer;
 namespace APC.Rail
 {
     /// <summary>
-    /// 레일을 도는 기차 전부 (전체 맵, Full_설계 3.3): 기관차 + 짐칸(칸마다 상자 8개), 한 방향. 싣거나 내릴 것이 있는 역에만 서고, 역원(`StationCrew`)이 다 나르거나 `StationWait`초가 지나면 떠난다.
+    /// 레일을 도는 기차 전부 (전체 맵, GDD 13.1): 기관차 + 짐칸(칸마다 상자 8개), 한 방향. 싣거나 내릴 것이 있는 역에만 서고, 역원(`StationCrew`)이 다 나르거나 `StationWait`초가 지나면 떠난다.
     /// 알바는 기차가 지나갈 레일 앞에서 멈춰 기다리고(`KeepClear`), 이미 레일 위에 있으면 기차가 멈춰 준다.
     /// 앞 기차와 차 길이 + 2m를 지킨다. 물리 · Animator 없이 이 Update 하나가 모두 옮기고, 차량은 다시 쓴다.
     /// R14: 원본 정적 Instance → 전체 맵 씬 스코프에 등록(`Scene<TrainService>`), 역 · 레일 · 알바 목록은 주입.

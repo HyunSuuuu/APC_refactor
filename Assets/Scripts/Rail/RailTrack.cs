@@ -8,7 +8,7 @@ using VContainer;
 namespace APC.Rail
 {
     /// <summary>
-    /// 깔린 레일 하나 (Full_설계 3.1): 고리를 따라 직선(1m) · 곡선(반지름 3m) 조각을 놓고 재질마다 메시 하나로 합친다. 길은 막지 않는다(충돌체 없음).
+    /// 깔린 레일 하나 (GDD 13.1): 고리를 따라 직선(1m) · 곡선(반지름 3m) 조각을 놓고 재질마다 메시 하나로 합친다. 길은 막지 않는다(충돌체 없음).
     /// 다른 오브젝트는 레일 위에 못 놓고(`ObjectRules.CanPlaceAt`), 오브젝트 · 사무실 위로는 레일을 못 깐다(`RailGround.Block`).
     /// R14: 원본 정적 Instance → 전체 맵 씬 스코프에 등록. 깔 수 있는지 판정(원본 `ObjectPlacer.RailBlock`)은 게임 층 `RailGround`로 옮겼다.
     /// </summary>

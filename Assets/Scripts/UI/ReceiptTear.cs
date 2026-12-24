@@ -5,7 +5,7 @@ using UnityEngine;
 namespace APC.UI
 {
     /// <summary>
-    /// 일일 정산 영수증 절취선 뜯기 (2026-11-23, 기획서 Document/ReceiptTear_기획.md, HTML 샘플을 위아래 뒤집어 적용).
+    /// 일일 정산 영수증 절취선 뜯기 (2026-11-23, HTML 샘플을 위아래 뒤집어 적용).
     /// 출력이 끝나면 배출구 바로 위(<see cref="stubHeight"/>)에 절취선이 나타나고, <see cref="CreateSequence"/>가
     /// 예비동작 → 왼쪽부터 8단계 '드-드-드-득' 뜯기 → 위로 날아가기 + 남은 조각 배출구로 수납을 재생한다.
     ///

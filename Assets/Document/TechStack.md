@@ -323,4 +323,4 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 | 2D Animation (`com.unity.2d.animation`) | 정산 저금통 깨기 R&D의 2D 스켈레톤 버전용 (뼈 · 메시 · 가중치 = Sprite Skin). 아직 설치 안 함 — DOTween 버전과 비교한 뒤 남길지 정한다 (2026-11-20) |
 | ObservableCollections.R3 | 주문 큐처럼 목록 변화를 UI에 바인딩할 때 |
 | `Assets/Packages/` 커밋 여부 | NuGet 복원 결과물. 오프라인·CI 안정성을 위해 커밋 권장 |
-| 라이트 베이킹 (2026-12-01) | 부지가 실행 중 조립돼 씬 굽기 불가 → 프리팹마다 굽고 실행 중 등록(`Lab/LightBaking`, 실험). 적용하면 Graphics `Lightmap Stripping` Automatic → Custom, 쓰는 fbx `Generate Lightmap UVs` 켜기, Android 라이트맵 인코딩 Normal → Low(dLDR) 검토. 자세히 [LightBaking.md](LightBaking.md) |
+| 라이트 베이킹 (2026-12-01) | 부지가 실행 중 조립돼 씬 굽기 불가 → 프리팹마다 굽고 실행 중 등록(`Lab/LightBaking`, 실험). 적용하면 Graphics `Lightmap Stripping` Automatic → Custom, 쓰는 fbx `Generate Lightmap UVs` 켜기, Android 라이트맵 인코딩 Normal → Low(dLDR) 검토. |

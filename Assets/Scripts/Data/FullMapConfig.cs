@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace APC.Data
 {
-    /// <summary>전체 맵 프로토타입(NewGame) 값: 6 × 6 → 8 × 8 → 10 × 10, 상하차 상한. 설계 = `Document/Full_설계.md`.</summary>
+    /// <summary>전체 맵 프로토타입(NewGame) 값: 6 × 6 → 8 × 8 → 10 × 10, 상하차 상한. GDD 13.1.</summary>
     [CreateAssetMenu(menuName = "APC/Data/Full Map Config", fileName = "FullMapConfig")]
     public sealed class FullMapConfig : ScriptableObject
     {

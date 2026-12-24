@@ -4,7 +4,7 @@ using VContainer;
 namespace APC.Rail
 {
     /// <summary>
-    /// 기차역 랜드마크 (전체 맵, Full_설계 3.3): 발판에 돈을 내면 기본 레일 · 역 3곳 · 기차 1대가 생기고,
+    /// 기차역 랜드마크 (전체 맵, GDD 13.1): 발판에 돈을 내면 기본 레일 · 역 3곳 · 기차 1대가 생기고,
     /// 그 뒤로 짐칸 · 기차 · 속도 발판과 [레일 그리기] 자리가 나온다. 값은 `FullMapConfig` `임시`.
     /// R14: 역 놓기 · 그리기 화면은 UI 층이라 포트(`IObjectPlacing` · `IRailDrawing`)로 부른다 (원본 `ObjectPlacer` · `RailPlacer` 정적 호출).
     /// </summary>

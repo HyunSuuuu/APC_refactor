@@ -8,7 +8,7 @@ using VContainer;
 namespace APC.Rail
 {
     /// <summary>
-    /// 역 (전체 맵, Full_설계 3.2): 레일 옆 1m 안에 놓는 승강장. 싣는 자리(`boarding`)와 내리는 자리(`arrivals`)가 있다.
+    /// 역 (전체 맵, GDD 13.1): 레일 옆 1m 안에 놓는 승강장. 싣는 자리(`boarding`)와 내리는 자리(`arrivals`)가 있다.
     /// 싣고 내리기와 3m 안 분류기로 옮기기는 역에 딸린 역원(`StationCrew`)이 손으로 한다 (2026-12-22, 옛: 자동).
     /// 레일을 바꿔 1m 밖이 되면 쉬는 역 — 남은 상자는 내리는 자리로 옮겨 사람이 나른다.
     /// R14: 원본의 정적 목록 · 목적지 · 오가는 수는 `RailNetwork`(씬 서비스)로, Update는 Ticker로.

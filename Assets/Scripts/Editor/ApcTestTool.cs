@@ -12,7 +12,7 @@ using UnityEngine.Rendering;
 namespace APC.EditorTools
 {
     /// <summary>
-    /// APC_Test Tool (2026-12-02, LightBaking.md 11절) — 팔레트 셰이딩을 한 번에 만들고 비교한다. 메뉴 `APC > APC_Test Tool`.
+    /// APC_Test Tool (2026-12-02) — 팔레트 셰이딩을 한 번에 만들고 비교한다. 메뉴 `APC > APC_Test Tool`.
     /// 라이트맵 · 새 텍스처 없음: 면이 화면에서 윗면 · 왼쪽 면 · 오른쪽 면 중 어디인지로 밝기 3단을 정하고,
     /// 원래 색 × 밝기에 가장 가까운 `Color_Pallet` 칸으로 UV0만 옮긴다. 세 면은 서로 다른 칸을 강제 → 경계가 늘 보인다.
     /// 결과 = 오브젝트마다 UV0 전용 버퍼(회전 4개, `Art/PaletteShade/{프리팹}.asset`). 메시는 원본 fbx 그대로라 꼭짓점을 나눌 수 없다

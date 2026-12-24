@@ -10,7 +10,7 @@ namespace APC.Debugging
     /// <summary>
     /// 렌더링 원인 가르기 (2026-12-04, `RenderingTest` 씬 전용). 트럭 모드를 Play 시작 전에 정한다 — 트럭이 처음 모델을 만들 때 모드가 적용되므로
     /// 모드를 바꾸려면 Play를 다시 한다. `measure`가 켜져 있으면 `settleSeconds` 뒤 `frames` 프레임을 ProfilerRecorder로 재서 콘솔에 한 줄 남긴다
-    /// (Profiler 창 없이 — 창 자체 부하가 안 섞이게). 계획: docs/superpowers/plans/2026-12-04-rendering-test.md
+    /// (Profiler 창 없이 — 창 자체 부하가 안 섞이게).
     /// 빌드(`APC > Build > Windows — RenderingTest`)에서: F5 = 렌더 에셋 PC ↔ Mobile, 오른쪽 위에 지금 에셋. 실행 인수 `-rp=mobile`(처음부터 Mobile) ·
     /// `-measureView`(에디터 측정과 같은 시점: 카메라 모드 · 최대 거리 · 초점 (24, 0, −10)). 결과 줄은 Player.log에.
     /// </summary>

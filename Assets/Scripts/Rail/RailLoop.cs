@@ -4,7 +4,7 @@ using UnityEngine;
 namespace APC.Rail
 {
     /// <summary>
-    /// 이어진 레일 고리 (Full_설계 3.1, 계산만): 1m 격자 모서리 → 직선 + 반지름 3m 90° 곡선. 거리(m)로 자리와 앞 방향을 얻는다.
+    /// 이어진 레일 고리 (GDD 13.1, 계산만): 1m 격자 모서리 → 직선 + 반지름 3m 90° 곡선. 거리(m)로 자리와 앞 방향을 얻는다.
     /// 거리 0 = 첫 모서리의 곡선이 끝난 자리.
     /// </summary>
     public sealed class RailLoop

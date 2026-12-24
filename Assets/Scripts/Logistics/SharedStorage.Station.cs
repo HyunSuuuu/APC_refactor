@@ -6,7 +6,7 @@ using APC.Rail;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 역의 싣는 자리(StationIn) · 내리는 자리(StationOut) · 창고행 자리(Transfer) 규칙 (전체 맵, Full_설계 3.2). 상자는 출처(Origin)를 그대로 지닌 채 지나간다 —
+    /// 역의 싣는 자리(StationIn) · 내리는 자리(StationOut) · 창고행 자리(Transfer) 규칙 (전체 맵, GDD 13.1). 상자는 출처(Origin)를 그대로 지닌 채 지나간다 —
     /// 사람은 내리는 자리에서 자기 일 출처의 상자만 집는다 (하차 = 분류 전, 보관 = 분류됨, 상차 = 적재함에서 꺼냄).
     /// R14: 원본은 정적 목록 · `RailStation` 정적 수를 읽었다 — 주입한 `Storages` · `RailNetwork`(`rail`, 기차 없는 씬 null) · `carried`로.
     /// </summary>

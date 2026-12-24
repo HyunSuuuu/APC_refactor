@@ -76,7 +76,7 @@ namespace APC.Site
 
         /// <summary>지금 레벨의 최대 개수 (M46-10: `maxPerLevel`, 없으면 `maxCount`).</summary>
         public int MaxOf(ObjectDefinition definition)
-            => definition.mount != WallMount.None && dockCap?.Invoke(definition.mount) is { } dock ? dock // 상하차는 땅 단계로 (Full.md)
+            => definition.mount != WallMount.None && dockCap?.Invoke(definition.mount) is { } dock ? dock // 상하차는 땅 단계로 (GDD 13.1)
                 : definition.maxPerLevel != null && definition.maxPerLevel.Length > 0
                 ? definition.maxPerLevel[Mathf.Clamp(level.Level.CurrentValue - 1, 0, definition.maxPerLevel.Length - 1)]
                 : definition.maxCount;

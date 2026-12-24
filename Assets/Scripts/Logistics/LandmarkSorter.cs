@@ -6,7 +6,7 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 메인 랜드마크 자동 분류기 (전체 맵, Full_설계 4장): 입구(`intake`, Scan 더미)에 쌓인 갈색 상자를 사람 없이 초당 `PerSecond`개씩 색별 자리로 보낸다.
+    /// 메인 랜드마크 자동 분류기 (전체 맵, GDD 13.1): 입구(`intake`, Scan 더미)에 쌓인 갈색 상자를 사람 없이 초당 `PerSecond`개씩 색별 자리로 보낸다.
     /// 막힌 색은 건너뛴다 (`SharedStorage.SortOne`). 상자는 이 오브젝트 아래에 있어 랜드마크를 옮기면 함께 간다.
     /// R14: 원본의 정적 목록(`All` · `Of`)은 `Registry&lt;LandmarkSorter&gt;` + 목록을 받는 정적 함수로, Update는 Ticker로.
     /// </summary>

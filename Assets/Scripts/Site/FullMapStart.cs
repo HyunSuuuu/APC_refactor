@@ -5,7 +5,7 @@ using UnityEngine;
 namespace APC.Site
 {
     /// <summary>
-    /// 전체 맵 새 게임 시작 (NewGame, Full_설계): 튜토리얼 · 안내를 건너뛰고 메인 랜드마크 · 하차 1 · 상차 2 · 적재함 4를 놓는다.
+    /// 전체 맵 새 게임 시작 (NewGame, GDD 13.1): 튜토리얼 · 안내를 건너뛰고 메인 랜드마크 · 하차 1 · 상차 2 · 적재함 4를 놓는다.
     /// 레벨은 최대(해금은 땅 단계와 돈으로만), 트럭은 상 · 하차 1대씩, 돈 ₩0 · 알바 0명 `임시`.
     /// </summary>
     public sealed class FullMapStart : MonoBehaviour

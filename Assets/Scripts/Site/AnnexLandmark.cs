@@ -6,7 +6,7 @@ using UnityEngine;
 namespace APC.Site
 {
     /// <summary>
-    /// 냉동 · 온실 창고 (전체 맵, Full_설계 4): 기차 → 냉동 → 온실 차례로 연다. 열리면 자기 분류기가 켜지고, 메인 분류기 옆에 창고행 자리가 생기고,
+    /// 냉동 · 온실 창고 (전체 맵, GDD 13.1): 기차 → 냉동 → 온실 차례로 연다. 열리면 자기 분류기가 켜지고, 메인 분류기 옆에 창고행 자리가 생기고,
     /// 트럭에 그 상자가 섞여 온다. 창고에서 나뉜 상자는 값을 더 받는다.
     /// </summary>
     [RequireComponent(typeof(LandmarkSorter))]
