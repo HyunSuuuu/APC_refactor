@@ -367,7 +367,7 @@ Complete ─ 상태 Departed → 수입(실은 수 × 그 색 단가) 지갑으�
 
 ```
 사장실 오브젝트 앞에 0.5초 멈춤 (ContractPC = GaugeZone)
-   ▼  IDeskScreen.Open(desk) = UI.ContractPopup (시간 멈춤)
+   ▼  IDeskScreen.Open(desk) = UI.ContractPopup (시간은 흐름, 이동 · 상호작용만 막힘)
       Phone(주문 전화기) → ObjectShopPanel: 사기 → ObjectInventory(보관함)에 개수 +1 · 트럭 · 지게차 대수 +1
       Office(센터 모형 탁자) → 설비 · 트럭 강화 / [배치] → ObjectPlacer / [벨트] → BeltPlacer
       Boss(컴퓨터) → UpgradePanel: 사장 힘 · 속도 (PlayerUpgrades)
@@ -387,7 +387,7 @@ SiteExpansion — SiteGrid.Unlock(그 장의 빈 칸들) → 부지 한 줄 넓�
    → LevelUpBanner · 열림 안내(TutorialGuide, TutorialGuide.csv 조건)
 ```
 
-- 부지 모양은 `SiteLayout`(사장실 `BossRoom` + 장마다 빈 칸 `Empty_RxCy`)과 `Level.csv`가 정한다. 칸 한 변 10m, (행 R, 열 C) 중심 = `(C × 10, 0, −(R − 1) × 10)`.
+- 부지 모양은 `SiteLayout`(사장실 `BossRoom` + 장마다 빈 칸 `Empty_RxCy`)과 `Level.csv`가 정한다. 칸 한 변 12m(`cellSize`), (행 R, 열 C) 중심 = `(C × 12, 0, −(R − 1) × 12)`.
 - 잠긴 칸은 보이지 않고 들어갈 수 없다 — `PlayerMover`는 `SiteGrid.IsAreaWalkable`, 알바는 `StaffNav` 격자로 막힌다.
 - `SiteUnlocker`(레벨별 모듈 해금 발판)는 씬에 남아 있지만, 모듈이 사장실 하나뿐이라 Game에서 할 일이 없다.
 
