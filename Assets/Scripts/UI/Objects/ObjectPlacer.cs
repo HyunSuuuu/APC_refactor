@@ -19,7 +19,7 @@ namespace APC.UI
     /// R6-3: partial 4파일 → 클래스. 이 클래스 = 열기 · 닫기 · 확인창 · 카드 줄 · 안내 토스트 · 화살표. 입력 `ObjectPointer`, 편집 동작 `ObjectEditor`,
     /// 원래 자리 기록 · 적용 `ObjectEdits`, 놓기 판정 `ObjectRules`, 동선 `ObjectRoutes`, 벽 `ObjectWallGeometry` · `ObjectWallPusher`, 격자 `ObjectOverlay`, [최종 형태] `ObjectAutoFill`.
     /// </summary>
-    public sealed class ObjectPlacer : MonoBehaviour
+    public sealed class ObjectPlacer : MonoBehaviour, APC.Site.IObjectPlacing
     {
         [Inject] APC.Core.Registry<APC.Staff.StaffWorker> staffWorkers; // R3-1
         [Inject] APC.Core.Toasts toasts; // R5-2: 옛 정적 UI.ToastQueue
@@ -40,6 +40,8 @@ namespace APC.UI
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] Core.GameSave save; // R2-5
         [Inject] SettingsPopup settings; // R2-5
+        [Inject] APC.Rail.RailTrack railTrack; // 전체 맵에만 (R14) — 레일 위 · 역 자리 판정
+        [Inject] APC.Core.Registry<APC.Rail.RailStation> railStations; // R14: 원본 RailStation.All
         [SerializeField, Tooltip("위 버튼 줄 · 아래 카드 줄 묶음 (꺼진 채)")] GameObject ui;
         [SerializeField] Button undoButton;
         [SerializeField] Button closeButton;
@@ -128,7 +130,7 @@ namespace APC.UI
         {
             if (rules != null) return;
             var walls = new ObjectWallGeometry(siteWalls, siteGrid, areas);
-            rules = new ObjectRules(areas, space, placedObjects, interactionZones, gameDatabase, walls);
+            rules = new ObjectRules(areas, space, placedObjects, interactionZones, gameDatabase, walls, railTrack, railStations);
             routes = new ObjectRoutes(areas, siteGrid, placedObjects, conveyorBelts, interactionZones, rules, gameDatabase);
             edits = new ObjectEdits(rules, routes, areas, placedObjects, staffWorkers, inventoryService, staffService, siteExpansion, save, this, Reshadow);
             editor = new ObjectEditor(rules, edits, areas, placedObjects, inventoryService,
@@ -422,6 +424,21 @@ namespace APC.UI
         {
             EnsureParts();
             return autoFill.PlaceAt(id, point, yaw);
+        }
+
+        GameObject APC.Site.IObjectPlacing.PlaceAt(string id, Vector3 point, float yaw, out string why)
+        {
+            EnsureParts();
+            return autoFill.PlaceAt(id, point, yaw, out why);
+        }
+        void APC.Site.IObjectPlacing.MoveTo(Transform placed, Vector3 to) => DebugMoveTo(placed, to);
+
+        /// <summary>디버그 (전체 맵 최종 형태, 원본 R14): 놓인 오브젝트를 검사 없이 그 자리로 옮긴다 (그 구역에 딸리게). 부른 뒤 `SiteGrid.NotifyMoved`.</summary>
+        public void DebugMoveTo(Transform placed, Vector3 to)
+        {
+            var module = areas.At(to);
+            placed.SetParent(module != null ? module.Content : null, true);
+            placed.position = to;
         }
     }
 }

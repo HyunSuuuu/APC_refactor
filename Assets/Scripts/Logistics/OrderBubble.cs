@@ -30,8 +30,8 @@ namespace APC.Logistics
 
         public Canvas Canvas => canvas;
 
-        /// <summary>parent 아래 localPosition 자리에 만든다 (옛 OrderLabel 자리).</summary>
-        public static OrderBubble Create(Transform parent, Vector3 localPosition, TMP_FontAsset font)
+        /// <summary>parent 아래 localPosition 자리에 만든다 (옛 OrderLabel 자리). iconOnly = 글자 없이 아이콘 + 막대 (전체 맵).</summary>
+        public static OrderBubble Create(Transform parent, Vector3 localPosition, TMP_FontAsset font, bool iconOnly = false)
         {
             var go = new GameObject("OrderBubble", typeof(RectTransform));
             var rt = (RectTransform)go.transform;
@@ -40,12 +40,12 @@ namespace APC.Logistics
             rt.localScale = Vector3.one * 0.02f; // 5.2m × 2.6m (`임시`)
             rt.sizeDelta = new Vector2(260f, 130f);
             var bubble = go.AddComponent<OrderBubble>();
-            bubble.Build(font);
+            bubble.Build(font, iconOnly);
             Visuals.Billboard.AddTo(go).PullToCamera = 8f; // 상차 문 벽에 가리지 않게 카메라 쪽으로 당김 (정사영이라 크기 그대로, `임시`)
             return bubble;
         }
 
-        void Build(TMP_FontAsset font)
+        void Build(TMP_FontAsset font, bool iconOnly)
         {
             canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
@@ -76,6 +76,14 @@ namespace APC.Logistics
             label.color = Ink;
             label.raycastTarget = false;
             count = label;
+
+            if (iconOnly) // 전체 맵은 글자 없이 상자 아이콘 + 막대 (2026-12-22 사용자)
+            {
+                label.enabled = false;
+                body.sizeDelta = new Vector2(BarWidth + 40f, 104f);
+                iconRt.anchoredPosition = new Vector2(0f, 14f);
+                iconRt.sizeDelta = new Vector2(62f, 50f);
+            }
 
             var back = NewImage("Bar", body, plain, BarBack, new Vector2(BarWidth, BarHeight), new Vector2(0f, -28f));
             Capsule(back);

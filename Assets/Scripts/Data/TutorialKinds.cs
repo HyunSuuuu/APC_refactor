@@ -25,6 +25,8 @@ namespace APC.Data
         DeskNotPlacing,  // 배치 화면이 없을 때만 그 컴퓨터
         BuyPlace,        // 보관함에 있으면 모형 탁자 [배치], 없으면 사는 탭 (인자 = 오브젝트|사는 탭) — 탭 잠금도 따라 바꿈
         PalletZone,
+        TruckPickupZone, // 하차 트럭 뒷문 앞 (M58: 트럭에서 직접 꺼냄)
+        PalletOrTruck,   // 하차 팔레트에 상자가 있으면 팔레트, 비었으면 트럭 앞 (M58)
         ShelfWithItem,
         TruckLoadZone,
         Pad,
@@ -56,6 +58,10 @@ namespace APC.Data
         LoadTruck,
         HangUp,            // 팝업 · 배치 화면이 닫힘 → 첫 하차 트럭을 연다
         PalletHasBox,
+        TruckDocked,       // 하차 트럭이 닿음 (M58)
+        TakenFromTruck,    // 트럭에서 꺼내 듦 · 이미 팔레트에 있음 (M58)
+        DroppedOnPallet,   // 팔레트에 상자가 있고 빈손 (M58)
+        PickedFromPallet,  // 팔레트에서 미분류 상자를 듦 · 이미 선반에 넣음 (M58)
         Carrying,
         Shelved,
         CollectBoxes,      // 선반 + 상차 트럭 ≥ 튜토리얼 상자 수

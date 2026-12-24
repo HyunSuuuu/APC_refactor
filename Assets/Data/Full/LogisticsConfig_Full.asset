@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95d3e49740cb8794883e4cc77c1a99d3, type: 3}
+  m_Name: LogisticsConfig_Full
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Data.LogisticsConfig
+  sharedStorageCapacity: 60
+  inboundIdleSeconds: 60
+  shelfCapacity: 30
+  shelfStageStepPerModel: 2
+  shelfStageCapacities: 1e0000002d000000410000005a000000
+  overflowWarnRatio: 0.9
+  overflowBurstDelay: 20
+  shelfOverfillRatio: 1
+  shelfBurstRollInterval: 10
+  overflowSmoke: {fileID: 7068648811416796621, guid: 8020156b7ffbf2f449a3633eb7d14575, type: 3}
+  repairCost: 300
+  repairSeconds: 60
+  truckReverseDuration: 2
+  truckLeaveDuration: 3
+  inboundQueueSize: 3
+  inboundTrucksPerDock: 2
+  inboundTruckPrice: 100
+  inboundTruckRate: 1.04
+  inboundReturnSeconds:
+  - 50
+  - 40
+  - 30
+  - 20
+  outboundReverseDuration: 3
+  outboundLeaveDuration: 1.5
+  outboundRespawnDelay: 1
+  officeGaugeDuration: 0.5
+  facilityPopDuration: 0.4
+  beltCellSize: 2
+  beltCellsPerSecond: 1
+  beltHeight: 0.4
+  beltWidth: 1
+  beltMaterial: {fileID: 2100000, guid: a4a361acea61acc4f922bc0ed2a5ad0e, type: 2}
+  beltLine:
+    model: {fileID: 919132149155446097, guid: cb485160e27fdbc4ab54eaeafa100326, type: 3}
+    yaw: 0
+  beltLineStart:
+    model: {fileID: 919132149155446097, guid: a97f614b0de5e2a4fb039afa7702f3c6, type: 3}
+    yaw: 0
+  beltLineEnd:
+    model: {fileID: 919132149155446097, guid: c8281095005dc344cbef0a66a8637ed0, type: 3}
+    yaw: 180
+  beltCurveRight:
+    model: {fileID: 919132149155446097, guid: 225d6809d4826e74cab55ebcb2e21721, type: 3}
+    yaw: 90
+  beltCurveLeft:
+    model: {fileID: 919132149155446097, guid: 563ce351dc365d540878afabbaa3ed09, type: 3}
+    yaw: 180
+  beltJunction:
+    model: {fileID: 919132149155446097, guid: 0d4809e1208eb5d408653a60ea61b4fc, type: 3}
+    yaw: 0
+  beltArrowMaterial: {fileID: 2100000, guid: f589485aa9c631043b876dde1cc761bb, type: 2}
+  beltCostPerMeter: 15
+  beltSnap: 1
+  beltUnlockLevel: 3
+  beltBlockHeight: 1
+  beltWalkerRadius: 0.4
+  beltGateCost: 30
+  beltJunctionCost: 30
+  beltRefundRate: 0.5
+  beltPickupDelay: 0.3
+  beltOverlayMaterial: {fileID: 2100000, guid: dd04889c7e3026e4d93ffa9210d9c68c, type: 2}
+  scanPalletCapacity: 120
+  scanTableVisibleMax: 30
+  sortPalletCapacity: 60
+  normalTruckCapacity: 1e000000200000002400000028000000
+  outboundLoadSeconds:
+  - 1
+  - 0.7
+  - 0.5
+  - 0.35
+  normalTruckModels:
+  - {fileID: 1478469337245871469, guid: 81a803a576feb3b4689d1c4f2d92ac25, type: 3}
+  largeTruckChance: 0.1
+  scanStartDelay: 0.25
+  scanSecondsPerBox: 1
+  maxScanners: 3
+  scanRevealInterval: 0.05
+  unsortedBoxModel: {fileID: 5352223157800867904, guid: 643056610bb8fc84bb4f09895854bade, type: 3}
+  unsortedBoxScale: 1
+  scanFont: {fileID: 11400000, guid: 3424636d70da88e499df43646bf3ac75, type: 2}
+  scanRingSprite: {fileID: 10913, guid: 0000000000000000f000000000000000, type: 0}
+  scanBubbleSprite: {fileID: 5977680567927273324, guid: c8c55f01f5a95054483fdff4769fabbf, type: 3}
+  scanBubbleText: "\uC2A4\uCE94 \uC911"
+  scanIndicatorHeight: 3.2
+  legacyPropMaterial: {fileID: 2100000, guid: 2ac7f5c151b81d14baf51e5544ee48b9, type: 2}

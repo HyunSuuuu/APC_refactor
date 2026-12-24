@@ -176,7 +176,8 @@ namespace APC.EditorTools
                                         combine.Add(new CombineInstance { mesh = filter.sharedMesh, subMeshIndex = sub, transform = root.worldToLocalMatrix * filter.transform.localToWorldMatrix });
                             }
                         }
-                    meshes[(sx + 1) + (sz + 1) * 3] = SaveMesh($"{meshName}_RoomFloor_{"W0E"[sx + 1]}{"S0N"[sz + 1]}", combine);
+                    var mesh = meshes[(sx + 1) + (sz + 1) * 3] = SaveMesh($"{meshName}_RoomFloor_{"W0E"[sx + 1]}{"S0N"[sz + 1]}", combine);
+                    mesh.uv2 = null; // 벽 그라데이션 값(uv1)이 빈 uv2 자리로 읽혀 바닥 전체가 내부 구분선 색이 된다 (2026-12-21)
                     for (var i = temp.childCount - 1; i >= 0; i--) Object.DestroyImmediate(temp.GetChild(i).gameObject);
                 }
             Object.DestroyImmediate(temp.gameObject);

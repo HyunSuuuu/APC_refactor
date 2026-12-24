@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.GameDatabase
   companies:
   - {fileID: 11400000, guid: ae61e0246f9cd114ca74e2ad611dbd33, type: 2}
-  - {fileID: 11400000, guid: da80bd5f1993a934b80589a33b5313d6, type: 2}
   - {fileID: 11400000, guid: 3c0e5a1b7d2f4e6a9b8c1d2e3f4a5b6c, type: 2}
   - {fileID: 11400000, guid: 4d1f6b2c8e3a4f7b0c9d2e3f4a5b6c7d, type: 2}
+  - {fileID: 11400000, guid: da80bd5f1993a934b80589a33b5313d6, type: 2}
   levels: {fileID: 11400000, guid: a7064a13fa1c2774abbea80b44157843, type: 2}
   economy: {fileID: 11400000, guid: 3e7fcfcce35642b469dd77d5f236d335, type: 2}
   orders: {fileID: 11400000, guid: d468689ac6fa02344a74aeaaae8c4e8f, type: 2}

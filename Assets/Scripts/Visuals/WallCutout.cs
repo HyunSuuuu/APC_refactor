@@ -24,6 +24,9 @@ namespace APC.Visuals
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         const string CutoutKeyword = "_WALL_CUTOUT";
         const string MatCapToonShader = "APC/MatCapToon"; // _WALL_CUTOUT이 multi_compile이라 빌드 변형은 재질 참조 없이도 들어간다
+        const string MatteShader = "APC/Matte"; // 품목 상자 M_BoxMatte (셰이더 그래프, 2026-12-18)
+        const string ToyToneShader = "APC/ToyTone"; // 전체 맵 장난감 재질
+        const string PropToneShader = "APC/PropTone"; // 소품 언릿 3톤
         const int MaxTargets = 8; // WallCutout.hlsl WALL_CUTOUT_MAX와 같아야 한다
         // 기둥 표시 (WallCutout.hlsl WALL_CUTOUT_WHOLE_BIT). 재질을 나누지 않아 SRP Batcher 그대로, 이름 있는 레이어(0~3)와 안 겹침 (2026-12-01)
         const uint WholeLayerBit = 1u << 7;
@@ -93,6 +96,7 @@ namespace APC.Visuals
         {
             LastScanMs = MaxScanMs = ScanCount = SwappedCount = 0;
             TotalScanMs = 0;
+            axesFrame = -1;
         }
 
         /// <summary>지금 켜진 컷아웃 (플레이어). 없으면 null.</summary>
@@ -141,9 +145,16 @@ namespace APC.Visuals
         public static bool Covers(Bounds bounds)
         {
             var active = Active;
-            var cam = Camera.main;
-            if (active == null || cam == null) return false;
-            Vector3 right = cam.transform.right, up = cam.transform.up, away = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
+            if (active == null) return false;
+            if (axesFrame != Time.frameCount) // 선반마다 카메라를 다시 읽지 않게
+            {
+                var cam = Camera.main;
+                if (cam == null) return false;
+                axesFrame = Time.frameCount;
+                right = cam.transform.right;
+                up = cam.transform.up;
+                away = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up);
+            }
             if (away.sqrMagnitude < 0.05f) return false; // 배치 화면처럼 위에서 내려다봄 — 선반이 서 있는 사람을 안 가린다
             for (var i = 0; i < active.targets; i++)
             {
@@ -155,6 +166,9 @@ namespace APC.Visuals
             }
             return false;
         }
+
+        static int axesFrame = -1;
+        static Vector3 right, up, away;
 
         static float Reach(Bounds b, Vector3 axis) => b.extents.x * Mathf.Abs(axis.x) + b.extents.y * Mathf.Abs(axis.y) + b.extents.z * Mathf.Abs(axis.z);
 
@@ -282,11 +296,12 @@ namespace APC.Visuals
         Material CutoutCopy(Material original)
         {
             if (original == null || original.IsKeywordEnabled(CutoutKeyword)) return original;
-            if (original.shader != cutoutMaterial.shader && original.shader.name != MatCapToonShader) return original;
+            var boxShader = original.shader.name is MatCapToonShader or MatteShader or ToyToneShader or PropToneShader;
+            if (original.shader != cutoutMaterial.shader && !boxShader) return original;
             if (copies.TryGetValue(original, out var copy)) return copy;
             copy = new Material(original) { name = original.name + " (Cutout)" };
             copy.EnableKeyword(CutoutKeyword);
-            if (original.shader.name == MatCapToonShader && copy.HasProperty(CullId)) copy.SetFloat(CullId, 0f); // 양면: 셰이더가 뒷면을 밑동 안에서만 그려 잘린 단면을 채운다 (2026-12-15)
+            if (boxShader && copy.HasProperty(CullId)) copy.SetFloat(CullId, 0f); // 양면: 셰이더가 뒷면을 밑동 안에서만 그려 잘린 단면을 채운다 (2026-12-15)
             copies[original] = copy;
             return copy;
         }

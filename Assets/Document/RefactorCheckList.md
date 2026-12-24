@@ -8,9 +8,9 @@
 
 ### 0. 현재 위치 (작업마다 고침)
 - **끝난 마일스톤**: R1 · R2 · R3 · R4 · R5 · R6(항목 4/4 — 완료 확인 '600줄 넘는 클래스 없음'은 7개 남아 미룸) · R7(항목 3/3 · 완료 확인 통과 — G1 2026-12-22 사용자) · R8 · R10(항목 2/2 — 완료 확인 G7 기기 아직) · R9(항목 5/5 — 완료 확인 G1 통과 · G7 기기 아직). R0은 3/4(G3 사람 손 · G7 나중)
-- **진행 중**: 없음 — 여기서 마무리(2026-12-22 사용자). R11은 서버 담당이 아니라 보류. 최종 보고서 `Reports/RefactorReport_2026-12-22.html`(원본 대비 최종 비교 = 2절)
+- **진행 중**: **R14 원본 따라잡기** (2026-12-24 사용자) — worktree `D:\Git\APC_sync` · 브랜치 `sync/proto-73b9edee`. **R14-1 ~ R14-5 끝** (merge `625e6c3a` → 주입 `f613214f` → 세이브 v2 · 재질 `6c6b36da` → 씬 `9bd4a6be` → 문서): 컴파일 0 오류 · EditMode 41/41 · 씬 연기 테스트 5/5 · 자가 점검 5개 통과, 정적 Instance 0개. R14-6 자동 A/B 통과(최종 형태 Game · NewGame 원본과 같음, Game 세이브 왕복 같음) → main 합침. 남은 것 = 사람 손 테스트(새 게임 튜토리얼 · 전체 맵 씬). main 합치기는 R14-6 뒤(사용자 허용: 컴파일 · 테스트 통과 후). R11은 서버 담당이 아니라 보류. 최종 보고서 `Reports/RefactorReport_2026-12-22.html`
 - **다음** (이어서 할 때): R11 보류(서버 담당 · 6절 3번). 사람 손: G1 통과(2026-12-22) · G3 첫 상차 금액 아직. R6 완료 확인용 600줄 넘는 7개 나누기(점검에서 `TutorialGuide` partial 합계 1,052줄 추가) · ① 잔재(숨은 정적 싱글턴 5 · 정적 통로 6, 보고서 6.3)는 따로. 원본 `f887c089` 뒤 커밋 23개(스크립트 75개)는 사본에 없음
-- **마지막 커밋**: 기기에서 쌓인 상자 안 보임 수정 (아래 (49) 줄). push는 R10-2 `9b1120cc`까지 (2026-12-22)
+- **마지막 커밋**: R14-6 A/B (아래 R14-6 메모) (브랜치 `sync/proto-73b9edee`, push함)
 - 전체 이력은 아래 1절(오래된 것부터)
 
 ### 1. 지금 상태
@@ -145,7 +145,8 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R11 원격 콘텐츠 ⑪ | 2 | 0 |
 | R12 정리 | 5 | 0 |
 | R13 출시 점검 | 3 | 0 |
-| **합계** | **49** | **38** |
+| R14 원본 따라잡기 | 6 | 5 |
+| **합계** | **55** | **43** |
 
 ---
 
@@ -391,3 +392,34 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 - [ ] **R13-3 사람 손 테스트** — 사용자 · 팀원이 처음부터 Lv.15까지. 원본과 다른 점 목록
 
 **완료 확인**: R13 세 항목 통과 = 리팩터링 끝, 원본 저장소는 보관(archive).
+
+## R14. 원본 따라잡기 (2026-12-24 사용자)
+
+원본(APC_proto) `origin/main`을 사본에 **git merge**로 들인다 — 두 저장소는 `f887c089`에서 갈라진 같은 이력이라 merge 커밋이 동기화 지점이 되고, 다음 따라잡기는 다시 `git merge`(새 것만). 범위 = 전부(발표용 시안 · 전체 맵 프로토타입 · TA 시안 포함, 사용자). 원본 쪽 코드는 사본 규칙(VContainer 주입 · asmdef · 싱글턴 없음)으로 옮겨 심는다. 검증은 끝에 한 번(사용자).
+
+| 따라잡은 원본 | 원본 날짜 | 사본 merge 커밋 | 비고 |
+|---|---|---|---|
+| `73b9edee` (기준점 `f887c089` 뒤 55커밋) | 2026-12-23 | `625e6c3a` (R14-1) | `_Recovery/0.unity`(Unity 복구 파일)는 안 들임 |
+
+- [x] **R14-1 충돌 풀기** — 양쪽이 바꾼 46개(스크립트 36 · 문서 4 · 에셋 6). 사본에서 옮긴 · 나눈 파일(StaffWorker · BeltPlacer · ModulePanel · ObjectPlacer.*)은 원본 변경을 새 위치에 다시 넣음
+  - 복사가 아니라 구조에 맞게: M58 직무(분류 알바 = 팔레트 → 작업대)는 `StaffTargeting.IsRoleZone`(종류) + `Wants`(작업대 유무)로, 하차 튜토리얼은 `TutorialStep.csv` T10~T13 + `TutorialDone` 4개로, 북 · 남 벽 · 레일 · 역 규칙은 `ObjectRules`로, 명찰 카드는 `Duty` · `Stress` API로. **바뀜**: `VfxPool` = 정적 MonoBehaviour → 씬 범위 주입 서비스(`ITickable`), `LandmarkSorter` = `Registry` + Ticker
+  - 안 옮김: `ModulePanel`용 `ZoneSwapBlock` · `ZoneLabel`(R6-4에서 칸 지도 삭제) · `_Recovery/0.unity` · `GameVertical`(원본에서 삭제 → 빌드 메뉴도 뺌). Wiki는 R14-5에서 새로 씀
+- [x] **R14-2 새 시스템 주입** — 원본 새 스크립트 63개(ClawMachine · Rail · Site/FullMap · TeamShow · CannonShow · VfxPool 등)의 싱글턴(`FullMap` · `TrainService` · `RailTrack` · `CapsuleMap` …)과 없어진 싱글턴 사용(`SiteGrid.Instance` · `GameManager.Instance` 등 약 250곳)을 주입으로. 새 폴더 asmref
+  - 씬별 스코프 `FullMapLifetimeScope`(NewGame) · `TeamShowLifetimeScope`(NewGame_Teams) · `CapsuleLifetimeScope`(ToyLook_Test), Game은 `Prototypes.RegisterNone`(null) — 게임 코드는 `[Inject] FullMap`이 null인지로 가름. **바뀜**: 정적 `X.Instance` 분기 → 주입 null 검사 · 만들 때 값(LevelProgress 최대 레벨, ObjectInventory 상하차 수)
+  - 게임 층 → UI 포트 `Site.IObjectPlacing` · `Rail.IRailDrawing` · `TutorialProgress.SkipAll`. `Rail.RailNetwork`(옛 RailStation 정적 목적지 · 운송 중 수), `RailTrack.Obstacles/Block`(옛 ObjectPlacer.RailBlock). 층 정리: `CargoBranch` → Data, `StorageGauge` · `UIShape` → Visuals, `VfxPool` 인스턴스(APC.Vfx)
+- [x] **R14-3 컴파일 · 테스트** — 0 에러 · EditMode 전부 통과
+  - batchmode 컴파일 0 오류 · EditMode 41/41 · 자가 점검 5개(VFX 풀 · 전체 맵 · 레일 · 글자 밀어내기 · 세이브 컬럼) 통과
+  - 세이브 `SaveMigrations.Current` 2(원본 M58 개발 12 → 2, v1 · 개발 4 ~ 11 새로 시작 — 원본 결정 그대로). 상자 변형 재질 · 캡슐 재질 8개 GPU 인스턴싱, G4 기준값 = 원본 73b9edee 선반 값
+- [x] **R14-4 씬** — `Game.unity` 자동 병합 확인. 원본 Game 씬 사본인 `NewGame` · `NewGame_Teams` · `Lab/ToyLook/ToyLook_Test`는 사본 Game 씬에서 다시 만들고 원본 차이를 옮김
+  - **바뀜**: 다시 만들지 않고 원본 씬을 고침 — `moduleTab` → `placeTab`, 지운 ModulePage · 구역 버튼 삭제, 씬 뿌리에 `FullMapLifetimeScope` / `TeamShowLifetimeScope` / `CapsuleLifetimeScope`. 씬 GameManager의 DB(`GameDatabase_Full` 등)를 스코프가 등록(`GameLifetimeScope`), 시험 DB 3개에 튜토리얼 표 연결
+  - `ObjectCatalog_Full` 옛 `size`(0.5m 칸) → `body`(m) · `snap` · `walk`(R4-2 규칙). `IObjectPlacing.PlaceAt(.., out why)` — 시작 세트 실패 이유를 로그에. TycoonTest: 원본에서 지운 RestTrashToast 프리팹 인스턴스 삭제 · 선택 패널에 [확인] 버튼 추가(원본도 없어 NRE)
+  - 새 테스트 `SceneSmokeTests`(Explicit, Category `SceneSmoke`) — 씬 5개를 10초씩 Play, 에러 로그 0. 주의: Game 씬은 사용자 세이브를 덮으므로 백업 뒤 돌릴 것
+- [x] **R14-5 문서** — CheckList · GDD · TechStack · Wiki 병합(원본 내용 + 사본 구조)
+  - **바뀜**: Wiki를 어셈블리 층 기준으로 새로 씀(2026-12-24 사용자) — 1장 층 · 폴더 · 씬, **2장 주입**(컨테이너 2층 · 등록 종류 · 받는 법 · Registry/Ticker · 포트 · 프로토타입 씬 · 남은 정적), 3장 흐름(+ 3.0 씬 켜지는 순서 · 3.8 전체 맵), 4 ~ 12장 층별 항목(스크립트 422개 전부 · 빠졌던 107개 새로), 13장 테스트, 14장 자주 하는 작업(+ 씬 서비스 · 프로토타입 기능). 항목은 지금 코드만 — 변경 이력 · 날짜는 뺌. 4,125 → 2,902줄
+  - TechStack 5.2b: 씬별 스코프 · 씬 DB 덮기, 2절 테스트 줄에 `SceneSmokeTests`. CheckList · GDD는 R14-1 병합 그대로(원본 쪽이 최신)
+- [ ] **R14-6 검증** — 원본 `73b9edee` worktree와 A/B(최종 형태 · 세이브 왕복 · 새 씬), 사람 손 테스트. 끝나면 `main`에 합침
+  - 자동 A/B 통과 (2026-12-24): 원본 worktree `D:\Git\APC_ab`(73b9edee)에서 임시 구동기로, 사본은 `FinalFormTests`(Explicit)로 — 둘 다 세이브 · PlayerPrefs를 비우고. Game = `328개 놓음(엑셀 자리 324) · 작업대 9(벨트 9) · 선반 265 4단계 · 지게차 4 · 알바 52` 글자까지 같음, NewGame = `하차 5 · 상차 5 · 적재함 8 · 알바 70 · 못 놓음 0` 같음. Game 저장 → 다시 열기 = 오브젝트 333(20종 수) · Lv.15 같음. 씬 연기 5/5 · EditMode 41/41
+  - 찾아 고친 것: `RailNetwork` 생성자 주입이 `Warehouse.rail`과 순환(앞서 Game 씬을 돈 뒤에만 스코프 빌드 예외) → 함수 등록. `ObjectCatalog_Full` 하차 `snap` 1 → 0.5(전체 맵 하차는 팔레트가 없어 원본도 0.5m 정렬 — 하차 1개 못 놓던 차이)
+  - 사람 손 테스트 아직. main 합침(사용자 허용: 컴파일 · 테스트 통과 뒤)
+
+**완료 확인**: R14-6 통과, 표에 merge 커밋 기록.

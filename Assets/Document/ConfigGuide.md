@@ -161,10 +161,12 @@
 
 ### 3.6 StaffRules — 알바
 
+> 스탯 범위 · 이동 속도 · 스트레스 최대치 · 정확도 · 지게차 배수는 `Balance/Economy.csv`의 `staff…` · `forkliftCarryMultiplier` 줄, 사장 기본값은 `playerCarry` · `playerMoveSpeed` 줄에서도 고친다. 알바 힘 1 ~ 5의 적재 수는 `Carry By Strength`(이 에셋에서만, M56-10 — 사장 힘과 따로).
+
 | 묶음 | 주요 항목 |
 |---|---|
 | 스탯 생성 | Stat Min / Max, Accuracy Min, Stress Max Min / Max |
-| 스탯 효과 | Base Move Speed · Move Speed Per Point, Pick Interval, Forklift Carry Multiplier |
+| 스탯 효과 | Base Move Speed(1단계) · Max Move Speed(최대 단계), Pick Interval, Forklift Carry Multiplier |
 | 작업 | Interaction Delay, Work Idle Timeout, Think Interval (판단 간격) |
 | 서는 위치 · 대기 | **Work Crowd Penalty**(일감 몰림 벌점 24m — 클수록 알바가 먼 일감까지 퍼지고 더 많이 걷는다, 2026-12-14) · Crowd Penalty(내려놓을 곳), Stand Spacing 등 — 알바가 몰리거나 겹쳐 설 때 |
 | 스트레스 · 휴게실 | Stress Tick Seconds · Stress Per Tick, Rest Wait Seconds, Unpaid Stress Ratio, Quit Chance Per Day · Quit Streak Days |

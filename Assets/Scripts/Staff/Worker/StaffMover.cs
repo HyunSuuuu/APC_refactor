@@ -89,7 +89,7 @@ namespace APC.Staff
             if (!OnNav) return false;
             var grid = StaffNav.Shared.Site.World.Grid;
             var cell = grid.WorldToCell(point);
-            return grid.IsWalkable(cell.x, cell.y);
+            return grid.IsWalkable(cell.x, cell.y) && !owner.OnTrack(point);
         }
     }
 }

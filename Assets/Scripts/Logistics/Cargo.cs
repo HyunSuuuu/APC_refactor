@@ -37,6 +37,10 @@ namespace APC.Logistics
 
         /// <summary>옛 상차 구역 중간 공간에서 꺼냄 (M24-3) — 2026-12-11 삭제, 번호만 남김.</summary>
         Loading = 7,
+
+        /// <summary>메인 분류기를 거친 냉동 · 온실 상자 (전체 맵, 아직 분류 전) → 그 창고 분류기 입구와 역만 받는다.</summary>
+        Cold = 8,
+        Green = 9,
     }
 
     /// <summary>
@@ -46,15 +50,13 @@ namespace APC.Logistics
     public sealed class Cargo : MonoBehaviour
     {
         [Inject] APC.Data.GameDatabase database; // R2-5
-        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-
+        [Inject] APC.Site.FullMap fullMap; // 전체 맵 프로토타입 씬에만 — 창고 갈래 캡슐 모델 (R14)
         [SerializeField, Tooltip("상자 + 테이프. 흔들림·펀치는 여기에만 적용")] Transform visual;
         [SerializeField] Renderer tapeRenderer;
         [SerializeField, Tooltip("상자 몸통 (모델이 없을 때)")] Renderer boxRenderer;
         [SerializeField, Tooltip("금덩이 모델 (Prop/Gold, 꺼진 채). 금이면 상자 · 테이프 대신 켠다 (GDD 6.4)")] GameObject goldModel;
         [SerializeField, Tooltip("갈아 끼운 모델에 입힐 재질 (M_Prop)")] Material modelMaterial;
 
-        MaterialPropertyBlock block;
         readonly Dictionary<GameObject, (GameObject instance, float height)> models = new(); // 모델 프리팹 → 이 화물에 만든 것 (풀에서 다시 씀)
         GameObject activeModel;
         Tween revealTween;
@@ -76,6 +78,15 @@ namespace APC.Logistics
         /// <summary>트럭에서 꺼낸 화물이 가야 할 하차 칸 공간 (하차 칸마다 따로, GDD 7.2). 그 밖에는 null.</summary>
         public SharedStorage Home { get => info.Home; set => info.Home = value; }
 
+        /// <summary>어느 분류기에서 나뉘나 (전체 맵).</summary>
+        public CargoBranch Branch => info.Branch;
+
+        /// <summary>냉동 · 온실 창고를 거쳤다 — 상차 때 값을 더 받는다 (`FullMapConfig.AnnexBonus`).</summary>
+        public bool Premium { get => info.Premium; set => info.Premium = value; }
+
+        /// <summary>방금 기차에서 내린 상자 — 다음 자리에 놓일 때까지 역의 싣는 자리가 받지 않는다 (전체 맵).</summary>
+        public bool RodeTrain { get => info.RodeTrain; set => info.RodeTrain = value; }
+
         /// <summary>더미 · 선반에 착지하는 게임 시각 (CargoPile.Add). 벨트는 착지 후 잠깐 지난 상자만 가져간다 (GDD 7.10).</summary>
         public float LandedAt { get => info.LandedAt; set => info.LandedAt = value; }
 
@@ -90,9 +101,19 @@ namespace APC.Logistics
         /// </summary>
         public void Punch(float amount, float duration)
         {
-            visual.DOKill();
-            visual.localScale = activeModel != null || State == CargoState.Gold ? Vector3.one : new Vector3(1f, HeightScale, 1f); // ApplyLook과 같은 기본 크기
+            ResetVisualScale();
             visual.DOPunchScale(Vector3.one * amount, duration, 6, 0.5f);
+        }
+
+        /// <summary>상자 크기 배율 (CarryConfig.BoxScale). 에디터 기즈모처럼 설정이 없으면 1 (R14: 옛 GameManager.Instance — 설정을 인자로).</summary>
+        internal static float ScaleOf(APC.Data.GameDatabase db) => db != null ? db.Carry.BoxScale : 1f;
+        internal float SizeScale => ScaleOf(database);
+
+        /// <summary>겉모습을 기본 크기로 (펀치 중이면 멈춤). 금덩이는 상자 배율을 안 받는다.</summary>
+        internal void ResetVisualScale()
+        {
+            visual.DOKill();
+            visual.localScale = Vector3.one * (State == CargoState.Gold ? 1f : SizeScale);
         }
 
         /// <summary>
@@ -103,7 +124,7 @@ namespace APC.Logistics
         {
             get
             {
-                if (activeModel != null) return activeHeight / Mathf.Max(0.01f, database.Carry.BoxHeight);
+                if (activeModel != null) return activeHeight * SizeScale / Mathf.Max(0.01f, database.Carry.BoxHeight);
                 return 1f;
             }
         }
@@ -131,8 +152,9 @@ namespace APC.Logistics
         }
 
         /// <summary>분류 전 상자로 만든다 (일반 트럭에서 꺼낼 때, GDD 7.2a). 색은 하차 때 정한다 (M45-2).</summary>
-        public void MarkUnsorted(ItemDefinition item)
+        public void MarkUnsorted(ItemDefinition item, CargoBranch branch = CargoBranch.Main)
         {
+            info.Branch = branch;
             if (item != null) info.Item = item;
             info.Unsorted = true;
             ApplyLook();
@@ -169,7 +191,7 @@ namespace APC.Logistics
             visual.localRotation = Quaternion.identity;
             visual.localScale = Vector3.one;
             visual.gameObject.SetActive(true); // CargoPile.VisibleMax로 숨긴 채 풀로 온 상자
-            info = default;
+            info = default; // Branch = Main · Premium · RodeTrain = false 포함
             revealTween?.Kill();
             revealTween = null;
             ApplyLook();
@@ -181,31 +203,37 @@ namespace APC.Logistics
         /// </summary>
         void ApplyLook()
         {
-            block ??= new MaterialPropertyBlock();
             var isGold = State == CargoState.Gold;
             if (goldModel != null) goldModel.SetActive(isGold);
 
-            var prefab = isGold || Item == null ? null : Item.BoxModel;
-            ShowModel(prefab, Item != null ? Item.ModelScale : 1f);
+            var config = database.Logistics;
+            var capsule = Unsorted && !isGold ? Branch != CargoBranch.Main ? fullMap.Config.BoxModel(Branch) : config.UnsortedBoxModel : null; // 분류 전 = 캡슐 (M57-8, 까면 품목 상자)
+            var prefab = isGold || Item == null ? null : capsule != null ? capsule : Item.BoxModel;
+            ShowModel(prefab, capsule != null ? config.UnsortedBoxScale : Item != null ? Item.ModelScale : 1f, capsule != null);
+            if (capsule != null && activeModel != null) TintCapsule();
             if (activeModel != null || isGold)
             {
                 if (boxRenderer != null) boxRenderer.enabled = false;
                 tapeRenderer.enabled = false;
-                visual.localScale = Vector3.one;
+                ResetVisualScale();
                 return;
             }
 
             if (boxRenderer != null) boxRenderer.enabled = true;
             tapeRenderer.enabled = true;
-            tapeRenderer.GetPropertyBlock(block);
-            block.SetColor(BaseColorId, Item != null ? Item.TapeColor : Color.white);
-            tapeRenderer.SetPropertyBlock(block);
-            visual.localScale = new Vector3(1f, HeightScale, 1f);
-            if (boxRenderer != null) boxRenderer.SetPropertyBlock(null);
+            Visuals.TintedMaterials.Apply(tapeRenderer, Item != null ? Item.TapeColor : Color.white);
+            ResetVisualScale();
+        }
+
+        /// <summary>캡슐 아래쪽(이름에 "bottom")을 안의 상자 색으로 — 윗 뚜껑은 투명이라 색을 안 넣는다 (2026-12-18, 옛: "top" M57-8).</summary>
+        void TintCapsule()
+        {
+            foreach (var r in activeModel.GetComponentsInChildren<Renderer>())
+                if (r.name.IndexOf("bottom", System.StringComparison.OrdinalIgnoreCase) >= 0) Visuals.TintedMaterials.Apply(r, Item.TapeColor);
         }
 
         /// <summary>그 모델만 켠다 (처음이면 Visual 아래에 만들고 크기 × scale, 바닥 중앙을 원점에 맞춤). null이면 모두 끔.</summary>
-        void ShowModel(GameObject prefab, float scale)
+        void ShowModel(GameObject prefab, float scale, bool asIs)
         {
             if (activeModel != null) activeModel.SetActive(false);
             activeModel = null;
@@ -220,7 +248,10 @@ namespace APC.Logistics
                 foreach (var c in model.GetComponentsInChildren<Collider>()) Destroy(c);
                 foreach (var r in model.GetComponentsInChildren<Renderer>())
                 {
+                    if (asIs) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; continue; } // 캡슐은 에셋 재질 그대로 (M57-8)
                     Visuals.PropPalette.Apply(r, modelMaterial, database.Logistics.LegacyPropMaterial); // 옛 모델(반품 · 미분류 상자)은 옛 팔레트 (M22)
+                    // shortcut: 모델 캐시가 프리팹 키라, 한 프리팹을 두 품목이 다른 재질로 쓰면 먼저 만든 재질로 보임 — 그런 품목이 생기면 키에 재질도 넣기
+                    if (Item != null && Item.BoxMaterial != null) r.sharedMaterials = System.Array.ConvertAll(r.sharedMaterials, _ => Item.BoxMaterial); // 노랑 = 보라 모델 + 노랑 팔레트 (M50-1)
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // 상자가 많다
                 }
                 // Visual 기준 경계 — 메시 꼭짓점 8개를 Visual 로컬로 (화물이 날아가는 중 · 회전된 곳이어도 같음)

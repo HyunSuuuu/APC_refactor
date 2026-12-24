@@ -15,6 +15,7 @@ namespace APC.Interaction
     public abstract class CargoZone : InteractionZone
     {
         [Inject] protected APC.Data.GameDatabase database; // R2-5 (하위 Zone도 씀 — 같은 이름 주입 필드가 둘이면 VContainer 오류)
+        [Inject] protected APC.Site.FullMap fullMap; // 전체 맵 프로토타입 씬에만 (R14, 옛 FullMap.Instance) — 하위 Zone도 이것을 씀
         const float NoticeInterval = 1.5f;
 
         float lastNotice = -99f;
@@ -55,7 +56,7 @@ namespace APC.Interaction
                 if (stack.Count.CurrentValue > 0) OnNothingDropped(who);
             }
 
-            if (who.ReturnedHere || (stack.IsFull && !IgnoresCarryCapacity) || !who.CanTransfer(drop: false) || !who.CanPickOrigin(GiveOrigin)) return false;
+            if (who.ReturnedHere || (stack.IsFull && !IgnoresCarryCapacity) || !who.CanTransfer(drop: false) || !CanPick(who)) return false;
             if (!TryGive(who, out var given)) return false;
             stack.TryAdd(given, IgnoresCarryCapacity);
             who.PickedHere = true;
@@ -86,6 +87,9 @@ namespace APC.Interaction
         /// <summary>이 존이 주는 화물의 출처 (작업 고정 확인용). 주지 않는 존은 그대로 둔다.</summary>
         protected virtual CargoOrigin GiveOrigin => CargoOrigin.None;
 
+        /// <summary>작업 고정: 들고 있는 일과 같은 출처를 주는 존인가.</summary>
+        protected virtual bool CanPick(Interactor who) => who.CanPickOrigin(GiveOrigin);
+
         /// <summary>이 화물을 받을 수 있는가 (빈자리 포함).</summary>
         protected virtual bool CanReceive(Cargo cargo, Interactor who) => false;
 
@@ -100,7 +104,8 @@ namespace APC.Interaction
         {
             if (who.RestrictToTarget || Time.time - lastNotice < NoticeInterval) return; // RestrictToTarget = 알바
             lastNotice = Time.time;
-            FloatingNotice.Show(template, position, text, database.Carry.NoticeMaterial);
+            if (fullMap != null) FloatingNotice.ShowIcon(StorageGauge.Sprite(StorageGauge.Icon.Warn), position, 1.4f); // 전체 맵은 글자 대신 느낌표
+            else FloatingNotice.Show(template, position, text, database.Carry.NoticeMaterial);
         }
 
         /// <summary>'넣을 수 없음' 그림 (candoit). 플레이어만, 존마다 1.5초에 한 번.</summary>

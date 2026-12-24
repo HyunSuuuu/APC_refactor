@@ -25,8 +25,11 @@ namespace APC.Site
 
         readonly Core.Registry<PlacedObject> placed; // 놓인 것 (R3-1, 옛 정적 목록) — 없으면 0개
 
-        public ObjectInventory(ObjectCatalog catalog, Wallet wallet, LevelProgress level, Core.Registry<PlacedObject> placed = null)
+        readonly Func<WallMount, int?> dockCap; // 상하차 최대 수를 땅 단계로 (전체 맵만, R14: 옛 FullMap.Instance 분기) — null이면 레벨 표
+
+        public ObjectInventory(ObjectCatalog catalog, Wallet wallet, LevelProgress level, Core.Registry<PlacedObject> placed = null, Func<WallMount, int?> dockCap = null)
         {
+            this.dockCap = dockCap;
             this.placed = placed;
             this.catalog = catalog;
             this.wallet = wallet;
@@ -73,7 +76,8 @@ namespace APC.Site
 
         /// <summary>지금 레벨의 최대 개수 (M46-10: `maxPerLevel`, 없으면 `maxCount`).</summary>
         public int MaxOf(ObjectDefinition definition)
-            => definition.maxPerLevel != null && definition.maxPerLevel.Length > 0
+            => definition.mount != WallMount.None && dockCap?.Invoke(definition.mount) is { } dock ? dock // 상하차는 땅 단계로 (Full.md)
+                : definition.maxPerLevel != null && definition.maxPerLevel.Length > 0
                 ? definition.maxPerLevel[Mathf.Clamp(level.Level.CurrentValue - 1, 0, definition.maxPerLevel.Length - 1)]
                 : definition.maxCount;
 

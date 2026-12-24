@@ -17,7 +17,8 @@
     "overrideReferences": true,
     "precompiledReferences": [
         "nunit.framework.dll",
-        "Newtonsoft.Json.dll"
+        "Newtonsoft.Json.dll",
+        "R3.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

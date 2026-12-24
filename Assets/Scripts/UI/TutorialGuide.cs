@@ -39,6 +39,11 @@ namespace APC.UI
         {
             progress = tutorialProgress;
             progress.BindGuide(() => Guiding);
+            progress.BindSkip(() =>
+            {
+                Stop();
+                SkipGuides();
+            });
         }
         [Inject] APC.Core.Registry<APC.Interaction.Interactor> interactors; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
@@ -48,6 +53,7 @@ namespace APC.UI
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
         [Inject] APC.Core.GameManager gameMgr; // R2-5
         [Inject] APC.Site.ObjectInventory objectInventory; // R2-5
+        [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 열림 안내 없음
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
@@ -326,6 +332,16 @@ namespace APC.UI
         bool BeltPlacing() => beltPlacer != null && beltPlacer.IsActive;
 
         bool Carrying() => player != null && player.Stack != null && player.Stack.Items.Count > 0;
+
+        bool Carrying(CargoOrigin origin) => Carrying() && player.Stack.Items[0].Origin == origin;
+
+        /// <summary>하차 팔레트에 쌓인 상자 수 (M58 튜토리얼).</summary>
+        int PalletCount()
+        {
+            var n = 0;
+            foreach (var storage in sharedStorages) if (storage.Kind == StorageKind.Pallet) n += storage.Count.CurrentValue;
+            return n;
+        }
 
         Vector2Int PlayerCell() => player == null || siteGrid == null ? new Vector2Int(-99, -99) : siteGrid.WorldToCell(player.transform.position);
 

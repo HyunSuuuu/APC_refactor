@@ -32,6 +32,7 @@ namespace APC.Cameras
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
+        [Inject] Vfx.VfxPool vfx; // R14: 이펙트 보이기 조건을 넣어 줌
         [SerializeField] Transform target;
         Transform watched; // 알바를 탭하면 그 알바를 따라감, 다시 탭하면 플레이어로 (2026-12-16 사용자)
 
@@ -40,6 +41,7 @@ namespace APC.Cameras
         public Transform Watching => watched;
 
         const float LabelShowMargin = 2f; // 숨김 거리 근처에서 깜빡이지 않게: 이만큼 더 가까워져야 다시 보임
+        const float VfxScreenMargin = 0.1f; // `임시` 화면 밖이라도 이만큼(뷰포트 비율) 안이면 이펙트를 터뜨린다 — 큰 연기는 가장자리에서 퍼져 들어옴
 
         readonly ReactiveProperty<CameraMode> mode = new(CameraMode.Follow);
         readonly ReactiveProperty<bool> zoomedOut = new(false);
@@ -51,6 +53,7 @@ namespace APC.Cameras
         Vector3 focus;
         Vector3 focusVelocity;
         float distance;
+        float shownDefault; // 지난 프레임의 기본 거리 — 자유 모드에서도 인스펙터로 고친 값이 바로 보이게
         Tween returnTween;
         bool spotlight; // 튜토리얼 강조 중: 플레이어를 따라가지 않는다
         bool topDown;   // 벨트 설치 상태 (GDD 7.10): 따라가지 않고 바깥(BeltPlacer)이 이동 · 줌
@@ -65,6 +68,13 @@ namespace APC.Cameras
         Quaternion sunBase;
         static readonly int ShadeDirId = Shader.PropertyToID("_APC_ShadeDir");
         static readonly int LightColorId = Shader.PropertyToID("_APC_LightColor");
+
+        const float RideZoom = 1.9f;    // 대포를 타면 이만큼 물러난다 `임시`
+        const float RideDamping = 0.08f; // 빠르게 나는 플레이어를 놓치지 않게 `임시`
+        float rideZoom = 1f;
+
+        /// <summary>플레이어가 대포를 타는 중 (`CannonRide`).</summary>
+        public bool Riding { get; set; }
 
         const float RotateDuration = 0.3f; // `임시` (GDD 3.2)
 
@@ -94,7 +104,16 @@ namespace APC.Cameras
         void Awake()
         {
             cam = GetComponent<Camera>();
-            if (Application.isPlaying) zoomedOut.Subscribe(far => Visuals.OutlinePasses.GameZoomedOut = far).AddTo(this); // 렌더 콜백(static)에 값만 넘김 (R2-5)
+            if (!Application.isPlaying) return;
+            zoomedOut.Subscribe(far => Visuals.OutlinePasses.GameZoomedOut = far).AddTo(this); // 렌더 콜백(static)에 값만 넘김 (R2-5)
+        }
+
+        /// <summary>이펙트를 터뜨릴 자리인가: 화면 밖(가장자리 여유 `VfxScreenMargin`)이면 아니고, 줌아웃(발자국 · 외곽선 · 용량 글자와 같은 기준)이면 큰 것만.</summary>
+        bool ShowsVfx(Vector3 position, bool showZoomedOut)
+        {
+            if (zoomedOut.Value && !showZoomedOut) return false;
+            var v = cam.WorldToViewportPoint(position);
+            return v.z > 0f && v.x > -VfxScreenMargin && v.x < 1f + VfxScreenMargin && v.y > -VfxScreenMargin && v.y < 1f + VfxScreenMargin;
         }
 
         /// <summary>줌아웃하면 끄고 다시 다가가면 켠다 (선반 · 보관함 용량 글자). 꺼진 동안은 글자가 바뀌어도 메시를 다시 만들지 않는다.</summary>
@@ -117,8 +136,9 @@ namespace APC.Cameras
             }
             if (!Application.isPlaying) return;
             if (light != null) light.enabled = false; // 어떤 셰이더도 안 읽는다 — 켜 두면 URP 메인 빛 설정 · 컬링만 남음 (씬 파일은 그대로, BakedShadows는 방향만 읽음)
+            if (vfx != null) vfx.CanShow = ShowsVfx; // 보일 자리만 터뜨림 (R14: 원본 정적 VfxPool.CanShow → 주입 풀, 주입이 끝난 Start에서)
             config = database.Controls;
-            distance = config.DefaultDistance;
+            distance = shownDefault = config.DefaultDistance;
             focus = target != null ? target.position : Vector3.zero;
             Quarter.Value = 0; // 세이브에 안 남김 `임시` — 씬을 다시 열면 처음 방향
             ApplyCamera();
@@ -153,6 +173,7 @@ namespace APC.Cameras
         void OnDestroy()
         {
             if (Application.isPlaying) Visuals.OutlinePasses.GameZoomedOut = false;
+            if (vfx != null && vfx.CanShow == (System.Func<Vector3, bool, bool>)ShowsVfx) vfx.CanShow = null;
             mode.Dispose();
             zoomedOut.Dispose();
         }
@@ -178,16 +199,21 @@ namespace APC.Cameras
                 return;
             }
             if (config == null) return;
+            if (shownDefault != config.DefaultDistance && mode.Value == CameraMode.Free) distance = config.ClampDistance(config.DefaultDistance);
+            shownDefault = config.DefaultDistance;
 
             if (mode.Value == CameraMode.Free)
             {
                 HandleFreeInput();
+                if (watched != null && watched.gameObject.activeInHierarchy && returnTween == null && !dragPan)
+                    focus = Vector3.SmoothDamp(focus, watched.position, ref focusVelocity, config.FollowDamping);
                 ClampFocusToSite();
             }
             else if (returnTween == null && !spotlight && !topDown && !dragPan)
             {
-                distance = config.DefaultDistance;
-                if (Followed != null) focus = Vector3.SmoothDamp(focus, Followed.position, ref focusVelocity, config.FollowDamping);
+                rideZoom = Mathf.MoveTowards(rideZoom, Riding ? RideZoom : 1f, Time.unscaledDeltaTime * 2f);
+                distance = config.DefaultDistance * rideZoom;
+                if (Followed != null) focus = Vector3.SmoothDamp(focus, Followed.position, ref focusVelocity, Riding ? RideDamping : config.FollowDamping);
             }
 
             ApplyCamera();
@@ -220,8 +246,12 @@ namespace APC.Cameras
         /// <summary>HUD 카메라 버튼. 추적 ↔ 자유 전환.</summary>
         public void ToggleMode()
         {
-            if (mode.Value == CameraMode.Follow) EnterFree();
-            else ReturnToFollow();
+            if (mode.Value == CameraMode.Follow)
+            {
+                EnterFree();
+                return;
+            }
+            FollowPlayer(); // 버튼 = '내 캐릭터로'
         }
 
         void EnterFree()
@@ -233,21 +263,36 @@ namespace APC.Cameras
             mode.Value = CameraMode.Free;
         }
 
-        /// <summary>알바 지켜보기 (null = 그만, 플레이어로): 추적 모드로 그 알바에게 부드럽게 옮겨 간다.</summary>
+        /// <summary>알바 지켜보기 (null = 그만, 플레이어로): 그 알바에게 부드럽게 옮겨 간다. 자유(카메라) 모드면 모드 · 줌은 그대로 위치만 따라가고, 그만두면 그 자리에 남는다 (2026-12-16 사용자).</summary>
         public void Watch(Transform who)
         {
+            if (who == null) watched = null; // 강조 · 설치 중에 시트가 닫혀도 풀린다
             if (spotlight || topDown) return;
             watched = who;
-            ReturnToFollow();
+            if (mode.Value == CameraMode.Follow)
+            {
+                ReturnToFollow();
+                return;
+            }
+            if (who == null) return;
+            returnTween?.Kill(); // LookAt 이동 중이면 멈춤
+            returnTween = null;
+            focusVelocity = Vector3.zero;
         }
 
-        /// <summary>Toast를 누르면 그곳으로 (M50-15): 자유 모드로 바꿔 초점만 옮긴다 — HUD 버튼이 '내 캐릭터로'가 된다.</summary>
-        public void LookAt(Vector3 point)
+        /// <summary>Toast를 누르면 그곳으로 (M50-15): 자유 모드로 바꿔 초점만 옮긴다 — HUD 버튼이 '내 캐릭터로'가 된다. zoomTo가 있으면 그 거리까지 당기거나 물러난다.</summary>
+        public void LookAt(Vector3 point, float zoomTo = 0f)
         {
             if (spotlight || topDown) return;
             EnterFree();
             var startFocus = focus;
-            returnTween = DOVirtual.Float(0f, 1f, config.ReturnDuration, t => focus = Vector3.Lerp(startFocus, point, t))
+            var startDistance = distance;
+            var goal = zoomTo > 0f ? config.ClampDistance(zoomTo) : startDistance;
+            returnTween = DOVirtual.Float(0f, 1f, config.ReturnDuration, t =>
+                {
+                    focus = Vector3.Lerp(startFocus, point, t);
+                    if (zoomTo > 0f) distance = Mathf.Lerp(startDistance, goal, t);
+                })
                 .SetEase(Ease.OutCubic)
                 .SetUpdate(true)
                 .SetLink(gameObject)
@@ -255,6 +300,12 @@ namespace APC.Cameras
         }
 
         /// <summary>플레이어 위치 · 기본 거리로 부드럽게 돌아온다 (0.4초).</summary>
+        public void FollowPlayer()
+        {
+            watched = null;
+            ReturnToFollow();
+        }
+
         void ReturnToFollow()
         {
             returnTween?.Kill(); // LookAt 이동 중이면 멈춤

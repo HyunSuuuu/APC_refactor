@@ -15,6 +15,7 @@ namespace APC.Data
         [Header("상자 모델 (M15-2)")]
         [SerializeField, Min(0.1f), Tooltip("모델 크기 배율. 색 상자 0.3m × 1.667 = 옛 상자 0.5m (2026-11-19 사용자 요청 '크게')")] float modelScale = 1.667f;
         [SerializeField, Tooltip("일반 상자 (예: Brown_Box)")] GameObject boxModel;
+        [SerializeField, Tooltip("상자 모델 재질 바꾸기 (비우면 폴더 팔레트). 노랑 = 보라 모델 + 노랑 팔레트 `M_Prop2_Yellow` (M50-1 임시 — 노랑 모델이 오면 비움)")] Material boxMaterial;
 
         public string Id => id;
         public string DisplayName => displayName;
@@ -23,5 +24,6 @@ namespace APC.Data
         public int UnitPrice => unitPrice;
         public float ModelScale => modelScale;
         public GameObject BoxModel => boxModel;
+        public Material BoxMaterial => boxMaterial;
     }
 }

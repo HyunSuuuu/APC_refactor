@@ -39,6 +39,12 @@ namespace APC.Characters
         /// <summary>지게차를 탄 알바 (M11-8): 늘 riding.</summary>
         public bool UseRiding { get; set; }
 
+        /// <summary>의자에 앉음 (`CannonCrew`): riding 자세만 — 지게차 지붕 자르기는 없다.</summary>
+        public bool UseSitting { get; set; }
+
+        /// <summary>상자를 든 모습만 (`TeamCrew`): `CarryStack`이 비어 있어도 carry 자세.</summary>
+        public bool UseCarrying { get; set; }
+
         /// <summary>플레이어가 잡아 끄는 알바 (StaffDragger, 2026-12-04): 늘 handling. 다른 상태보다 먼저.</summary>
         public bool UseHandling { get; set; }
 
@@ -104,10 +110,10 @@ namespace APC.Characters
             lastPosition = transform.position;
             var moving = delta.magnitude / deltaTime > moveThreshold;
 
-            var holding = stack != null && stack.Count.CurrentValue > 0;
+            var holding = UseCarrying || stack != null && stack.Count.CurrentValue > 0;
             var state = UseHandling ? Handling
                 : UsePacking ? Packing
-                : UseRiding ? Riding
+                : UseRiding || UseSitting ? Riding
                 : PushTool == 1 ? (moving ? Wagon : WagonIdle)
                 : PushTool >= 2 ? (moving ? Rolltainer : RolltainerIdle)
                 : holding ? (moving ? CarryMove : CarryIdle)

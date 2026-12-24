@@ -19,7 +19,9 @@ namespace APC.Logistics
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] Warehouse warehouse; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
+        [Inject] APC.Site.FullMap fullMap; // 전체 맵 프로토타입 씬에만 (R14)
         [Inject] CargoPool cargoPool; // R2-5
+        [Inject] APC.Core.Registry<LandmarkSorter> sorters; // R14: 전체 맵 분류기 (냉동 · 온실 상자 섞기)
         [SerializeField, Tooltip("화물이 튀어나오는 위치 (픽업 존 쪽 옆면)")] Transform cargoExit;
         [SerializeField] TMP_Text countLabel;
 
@@ -57,7 +59,12 @@ namespace APC.Logistics
 
         void Awake() => remaining.Subscribe(n => countLabel.SetText("{0}", n)).AddTo(this);
 
-        void Start() { if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); } // 줌아웃하면 남은 개수 글자 숨김 (2026-11-30, Start = 풀이 먼저 만들어도 카메라 Awake 뒤)
+        // 전체 맵은 글자를 안 쓴다 — 남은 상자는 짐칸에 보인다 (2026-12-22 사용자)
+        void Start()
+        {
+            if (fullMap != null) countLabel.enabled = false;
+            else if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 남은 개수 글자 숨김 (2026-11-30, Start = 풀이 먼저 만들어도 카메라 Awake 뒤)
+        }
 
         void OnEnable() => tick.Start(this);
         void OnDisable() => tick.Stop(this);
@@ -203,7 +210,7 @@ namespace APC.Logistics
             // 일반 트럭 = 분류 전 상자 — 색은 하차 때 정한다 (M45-2 — 옛: 스캔할 때, GDD 7.2a)
             var cargo = cargoPool.Spawn(item, Golden ? CargoState.Gold : CargoState.Normal, null, cargoExit.position);
             cargo.Origin = CargoOrigin.Truck;
-            if (Company == null && !Golden) cargo.MarkUnsorted(SharedStorage.PickInboundItem(sharedStorages, outboundBays, warehouse, database, levelProgress.Level.CurrentValue));
+            if (Company == null && !Golden) cargo.MarkUnsorted(SharedStorage.PickInboundItem(sharedStorages, outboundBays, warehouse, database, levelProgress.Level.CurrentValue), LandmarkSorter.PickBranch(fullMap, sorters));
             return cargo;
         }
     }

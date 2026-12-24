@@ -206,7 +206,7 @@ namespace APC.UI
                 targets.RemoveAll(p => Vector3.Distance(p, first) < 2f || Vector3.Distance(p, last) < 2f);
             }
             if (targets.Count == 0) targets.Add(to.transform.position);
-            var home = from.transform.position;
+            var home = from.Center; // 몸체 가운데 (원본 R14: 피트 · 공 더미는 transform이 가장자리)
             targets.Sort((a, b) => (a - home).sqrMagnitude.CompareTo((b - home).sqrMagnitude));
             var aim = targets[0];
             candidates.Sort((a, b) => (a.Edge - aim).sqrMagnitude.CompareTo((b.Edge - aim).sqrMagnitude));

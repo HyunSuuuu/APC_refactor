@@ -46,6 +46,10 @@ namespace APC.Staff
         [Inject] internal Site.SiteGrid siteGrid; // R2-5
         [Inject] internal Site.IPlacementSpace space; // R4-3
         [Inject] internal BrokenStorages brokenStorages; // 옛 StorageRepair 정적 목록
+        [Inject] internal Site.FullMap fullMap; // 전체 맵에만 (R14) — 스트레스 없음 · 창고 알바 작업 범위
+        [Inject] internal Site.CapsuleMap capsuleMap; // 캡슐 맵에만 (R14) — 구 캡슐은 2개씩
+        [Inject] internal Rail.RailTrack railTrack; // 전체 맵에만 (R14) — 레일 위에 서지 않음
+        [Inject] internal Registry<LandmarkSorter> sorters; // R14: 원본 LandmarkSorter.Of
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Registry<StaffWorker> None = new(); // 컨테이너 없는 씬 = 빈 목록
         internal Registry<StaffWorker> Workers => registration.Registry ?? None; // 켜진 알바 전부 (R3-1, 옛 정적 Workers)
@@ -93,6 +97,9 @@ namespace APC.Staff
 
         public StaffRole Role { get; private set; }
         public bool Costume { get; private set; }
+
+        /// <summary>켜진 외형 모델 (유니폼 · 코스튬) — 명찰 사진용 (원본 R14). 없으면 null.</summary>
+        public GameObject Model => models == null ? null : System.Array.Find(models, m => m != null && m.activeSelf);
         public StaffStats Stats { get; private set; }
         public Phase State => state.Phase;
         public CarryStack Stack => stack;
@@ -188,6 +195,19 @@ namespace APC.Staff
             if (mover.Warp(position) && State == Phase.Moving) mover.SetPath(mover.Destination);
         }
 
+        bool waitingForTrain;
+
+        /// <summary>전체 맵: 기차가 지나갈 때까지 레일 앞에서 멈춘다 (`TrainService.KeepClear`, 원본 R14).</summary>
+        internal void WaitForTrain(bool wait)
+        {
+            if (waitingForTrain == wait) return;
+            waitingForTrain = wait;
+            mover.Pause(wait);
+        }
+
+        /// <summary>그 점이 레일 위인가 (전체 맵만, 알바가 서지 않는다).</summary>
+        internal bool OnTrack(Vector3 point) => railTrack != null && railTrack.OnTrack(point);
+
         /// <summary>재배치로 갇혀 밖으로 꺼냄 (StaffNav.RescueTrapped): 옮긴 뒤 지금 할 일(작업 · 대기 · 주차)로 다시 길을 찾는다.</summary>
         internal void Rescue(Vector3 position)
         {
@@ -273,6 +293,13 @@ namespace APC.Staff
         void SetRole(StaffRole role)
         {
             Role = role;
+            interactor.WorkOrigin = role switch // 역 내리는 자리에서 직무마다 자기 상자만 (원본 M58)
+            {
+                StaffRole.Unload => CargoOrigin.Unscanned,
+                StaffRole.Sort => CargoOrigin.Storage,
+                StaffRole.Pick => CargoOrigin.Shelf,
+                _ => CargoOrigin.None,
+            };
             SetColor(rules.GetRoleColor(role));
             ApplyRide();
         }
@@ -291,7 +318,10 @@ namespace APC.Staff
         /// <summary>탄 모습 · 적재량 · 상자 자리 · 그림자를 riding에 맞춘다.</summary>
         internal void ApplyRide()
         {
-            stack.SetCapacity(rules.GetCarry(riding ? StaffRole.Forklift : StaffRole.Idle, Stats.carry)); // 지게차 = 힘 적재량 × 4 (2026-12-09 `임시`) — 열쇠만 있고 안 탔으면 맨손
+            var carry = rules.GetCarry(riding ? StaffRole.Forklift : StaffRole.Idle, Stats.carry); // 지게차 = 힘 적재량 × 4 (2026-12-09 `임시`) — 열쇠만 있고 안 탔으면 맨손
+            if (!riding && fullMap != null) carry = Mathf.Min(carry, fullMap.Config.StaffCarry); // 전체 맵은 최대 5개 (2026-12-22 사용자)
+            if (!riding && Role is StaffRole.Unload or StaffRole.Scan && capsuleMap != null) carry = Mathf.Min(carry, capsuleMap.StaffCapsuleCarry); // 캡슐 맵: 구 모양 캡슐은 2개씩
+            stack.SetCapacity(carry);
             interactor.Forklift = riding;
             if (forklift != null) forklift.SetActive(riding);
             if (riding && forkliftAnchor != null) stack.UseAnchor(forkliftAnchor, forkliftGrid, forkliftSpacing);
@@ -494,7 +524,7 @@ namespace APC.Staff
             }
 
             if (WorkTripState.TryRepair(this)) return; // 고장 난 보관함은 아무 직무나 한 명이 고친다 (2026-12-10)
-            if (Role == StaffRole.Scan && WorkTripState.TryScan(this)) return; // 분류는 분류 알바 (M24-4, 엑셀 — 옛: 하차 알바)
+            if (Role == StaffRole.Scan && WorkTripState.TryScan(this)) return; // 분류할 것이 있으면 분류부터, 없으면 아래에서 하차 팔레트 → 작업대로 나른다 (M58)
 
             if (targeting.Find(drop: false, out var pickTarget))
             {

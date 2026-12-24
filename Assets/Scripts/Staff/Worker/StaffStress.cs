@@ -30,7 +30,7 @@ namespace APC.Staff
         /// <summary>스트레스를 올린다 (M50-7: 옮기기 · 분류 · 지게차 일에서만 — 기다리기 · 걷기 0). 휴게실이 없으면 오르지 않는다.</summary>
         internal void Add(float amount)
         {
-            if (owner.Fired || owner.rules == null || amount <= 0f || !RestArea.AnyOpen(owner.restAreas, owner.restSeats)) return;
+            if (owner.Fired || owner.rules == null || amount <= 0f || !RestArea.AnyOpen(owner.restAreas, owner.restSeats) || owner.fullMap != null) return; // 전체 맵은 스트레스 없음 (원본 R14)
             value = Mathf.Min(Max, value + amount);
         }
 

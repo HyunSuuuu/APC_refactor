@@ -27,21 +27,21 @@ namespace APC.Data
     /// </summary>
     public static class SaveMigrations
     {
-        /// <summary>지금 세이브 버전 (출시 = 1).</summary>
-        public const int Current = 1;
+        /// <summary>지금 세이브 버전. 1 = 원본 개발 11 모양 (M56-6), 2 = 하차장 12 × 6m · 팔레트 8m (원본 M58 · 개발 12, R14) — 1은 새로 시작 (원본 사용자 결정).</summary>
+        public const int Current = 2;
 
-        /// <summary>출시 전 마지막 개발 버전 (원본 `GameSave.Version` 11, M56-6). 출시 버전 1과 같은 모양이라 숫자만 바꾼다.</summary>
-        public const int PreRelease = 11;
+        /// <summary>출시 전 마지막 개발 버전 (원본 `GameSave.Version` 12, M58). 출시 버전 2와 같은 모양이라 숫자만 바꾼다. 개발 11(= 출시 1 모양)은 새로 시작.</summary>
+        public const int PreRelease = 12;
 
         /// <summary>
-        /// 개발 버전 4 ~ 10 (원본은 버전이 다르면 새로 시작) — 앱보다 새 버전이 아니라 너무 옛것으로 친다.
+        /// 개발 버전 4 ~ 11 (원본은 버전이 다르면 새로 시작) — 앱보다 새 버전이 아니라 너무 옛것으로 친다.
         /// shortcut: 출시 버전이 4에 닿으면 개발 번호와 겹친다 — 그 전에 개발 버전 처리(`DevFirst` · `PreRelease` 변환)를 지운다 (테스트 `Current_IsBelowDevVersions`가 막음).
         /// </summary>
         public const int DevFirst = 4;
 
         static readonly ISaveMigration[] Chain =
         {
-            new Renumber(PreRelease, 1),
+            new Renumber(PreRelease, Current), // 개발 12 → 2 (같은 모양). 1 → 2 변환은 없음 = 새로 시작
         };
 
         public static IReadOnlyList<ISaveMigration> Steps => Chain;

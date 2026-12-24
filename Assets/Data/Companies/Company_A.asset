@@ -23,10 +23,10 @@ MonoBehaviour:
   inboundTruckCapacityStage2: 30
   inboundTruckCapacityStage3: 30
   truckModels:
-  - {fileID: 919132149155446097, guid: c2c7e55b6708f734684c1977e300e70e, type: 3}
-  - {fileID: 919132149155446097, guid: df351f30cec2b3945aafb7df88eedb74, type: 3}
-  - {fileID: 919132149155446097, guid: df351f30cec2b3945aafb7df88eedb74, type: 3}
-  - {fileID: 919132149155446097, guid: df351f30cec2b3945aafb7df88eedb74, type: 3}
+  - {fileID: 6745805986555475065, guid: 086d7f292c2cd2945a6e58016bc440d0, type: 3}
+  - {fileID: 6745805986555475065, guid: 086d7f292c2cd2945a6e58016bc440d0, type: 3}
+  - {fileID: 6745805986555475065, guid: 086d7f292c2cd2945a6e58016bc440d0, type: 3}
+  - {fileID: 6745805986555475065, guid: 086d7f292c2cd2945a6e58016bc440d0, type: 3}
   contractUnitPrice: 10
   outboundCapacity: 140000001e0000002d0000003c000000
   outboundReturnSeconds:

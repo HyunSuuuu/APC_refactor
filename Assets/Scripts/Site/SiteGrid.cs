@@ -360,6 +360,18 @@ namespace APC.Site
         /// <summary>열린 칸 전부 (x = 열, y = 행). 벽(SiteWalls)이 바깥 테두리를 찾을 때 쓴다.</summary>
         public IReadOnlyCollection<Vector2Int> OpenedCells => openCells;
 
+        /// <summary>디버그 [최종 형태]로 잘라 낸 부지 (x = 열, y = 행). 자르지 않았으면 null.</summary>
+        public RectInt? Crop { get; private set; }
+
+        /// <summary>디버그: cells 밖의 칸을 닫고 그 구역을 끈다. 부른 뒤 `NotifyMoved`.</summary>
+        public void DebugCrop(RectInt cells)
+        {
+            Crop = cells;
+            openCells.RemoveWhere(cell => !cells.Contains(cell));
+            foreach (var entry in entries)
+                if (entry.instance != null && !cells.Contains(WorldToCell(entry.instance.transform.position))) entry.instance.gameObject.SetActive(false);
+        }
+
         void OpenCells(SiteLayout.ModulePlacement placement)
         {
             foreach (var cell in SiteLayout.GetCells(placement)) openCells.Add(cell);

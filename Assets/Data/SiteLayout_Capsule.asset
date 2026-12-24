@@ -1,0 +1,1444 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29cb43ccdcdfbbe4cb1bdf19293c63e5, type: 3}
+  m_Name: SiteLayout_Capsule
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Data.SiteLayout
+  cellSize: 12
+  modules:
+  - id: BossRoom
+    module: {fileID: 6676918541067930893, guid: 99664802fbe8a1f4c82819c7b6089327, type: 3}
+    row: 2
+    column: 1
+    rotation: 0
+    isStartArea: 1
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 1
+  - id: Empty_R1C1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 1
+    column: 1
+    rotation: 0
+    isStartArea: 1
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 1
+  - id: Empty_R0C1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 0
+    column: 1
+    rotation: 0
+    isStartArea: 1
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 1
+  - id: Empty_R0C2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 0
+    column: 2
+    rotation: 0
+    isStartArea: 1
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 1
+  - id: Empty_R0C3
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 0
+    column: 3
+    rotation: 0
+    isStartArea: 1
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 1
+  - id: Empty_R1C2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 1
+    column: 2
+    rotation: 0
+    isStartArea: 1
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 1
+  - id: Empty_R1C3
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 1
+    column: 3
+    rotation: 0
+    isStartArea: 1
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 1
+  - id: Empty_R2C2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 2
+    column: 2
+    rotation: 0
+    isStartArea: 1
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 1
+  - id: Empty_R2C3
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 2
+    column: 3
+    rotation: 0
+    isStartArea: 1
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 1
+  - id: Empty_R3C1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 3
+    column: 1
+    rotation: 0
+    isStartArea: 1
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 1
+  - id: Empty_R3C2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 3
+    column: 2
+    rotation: 0
+    isStartArea: 1
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 1
+  - id: Empty_R3C3
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 3
+    column: 3
+    rotation: 0
+    isStartArea: 1
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 1
+  - id: Empty_R1C4
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 1
+    column: 4
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 2
+  - id: Empty_R2C4
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 2
+    column: 4
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 2
+  - id: Empty_R3C4
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 3
+    column: 4
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 2
+  - id: Empty_R4C1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 4
+    column: 1
+    rotation: 0
+    isStartArea: 1
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 1
+  - id: Empty_R4C2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 4
+    column: 2
+    rotation: 0
+    isStartArea: 1
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 1
+  - id: Empty_R4C3
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 4
+    column: 3
+    rotation: 0
+    isStartArea: 1
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 1
+  - id: Empty_R4C4
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 4
+    column: 4
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 3
+  - id: Empty_R1C0
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 1
+    column: 0
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 4
+  - id: Empty_R2C0
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 2
+    column: 0
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 4
+  - id: Empty_R3C0
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 3
+    column: 0
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 4
+  - id: Empty_R4C0
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 4
+    column: 0
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 4
+  - id: Empty_R5C0
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 5
+    column: 0
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 5
+  - id: Empty_R5C1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 5
+    column: 1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 5
+  - id: Empty_R5C2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 5
+    column: 2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 5
+  - id: Empty_R5C3
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 5
+    column: 3
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 5
+  - id: Empty_R5C4
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 5
+    column: 4
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 5
+  - id: Empty_R1C5
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 1
+    column: 5
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 6
+  - id: Empty_R2C5
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 2
+    column: 5
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 6
+  - id: Empty_R3C5
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 3
+    column: 5
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 6
+  - id: Empty_R4C5
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 4
+    column: 5
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 6
+  - id: Empty_R5C5
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 5
+    column: 5
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 6
+  - id: Empty_R6C0
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 6
+    column: 0
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 7
+  - id: Empty_R6C1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 6
+    column: 1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 7
+  - id: Empty_R6C2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 6
+    column: 2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 7
+  - id: Empty_R6C3
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 6
+    column: 3
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 7
+  - id: Empty_R6C4
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 6
+    column: 4
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 7
+  - id: Empty_R6C5
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 6
+    column: 5
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 7
+  - id: Empty_R1Cm1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 1
+    column: -1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 8
+  - id: Empty_R2Cm1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 2
+    column: -1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 8
+  - id: Empty_R3Cm1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 3
+    column: -1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 8
+  - id: Empty_R4Cm1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 4
+    column: -1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 8
+  - id: Empty_R5Cm1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 5
+    column: -1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 8
+  - id: Empty_R6Cm1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 6
+    column: -1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 8
+  - id: Empty_R7Cm1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 7
+    column: -1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 9
+  - id: Empty_R7C0
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 7
+    column: 0
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 9
+  - id: Empty_R7C1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 7
+    column: 1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 9
+  - id: Empty_R7C2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 7
+    column: 2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 9
+  - id: Empty_R7C3
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 7
+    column: 3
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 9
+  - id: Empty_R7C4
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 7
+    column: 4
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 9
+  - id: Empty_R7C5
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 7
+    column: 5
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 9
+  - id: Empty_R1C6
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 1
+    column: 6
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 10
+  - id: Empty_R2C6
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 2
+    column: 6
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 10
+  - id: Empty_R3C6
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 3
+    column: 6
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 10
+  - id: Empty_R4C6
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 4
+    column: 6
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 10
+  - id: Empty_R5C6
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 5
+    column: 6
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 10
+  - id: Empty_R6C6
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 6
+    column: 6
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 10
+  - id: Empty_R7C6
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 7
+    column: 6
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 10
+  - id: Empty_R8Cm1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 8
+    column: -1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 11
+  - id: Empty_R8C0
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 8
+    column: 0
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 11
+  - id: Empty_R8C1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 8
+    column: 1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 11
+  - id: Empty_R8C2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 8
+    column: 2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 11
+  - id: Empty_R8C3
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 8
+    column: 3
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 11
+  - id: Empty_R8C4
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 8
+    column: 4
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 11
+  - id: Empty_R8C5
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 8
+    column: 5
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 11
+  - id: Empty_R8C6
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 8
+    column: 6
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 11
+  - id: Empty_R1Cm2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 1
+    column: -2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 12
+  - id: Empty_R2Cm2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 2
+    column: -2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 12
+  - id: Empty_R3Cm2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 3
+    column: -2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 12
+  - id: Empty_R4Cm2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 4
+    column: -2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 12
+  - id: Empty_R5Cm2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 5
+    column: -2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 12
+  - id: Empty_R6Cm2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 6
+    column: -2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 12
+  - id: Empty_R7Cm2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 7
+    column: -2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 12
+  - id: Empty_R8Cm2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 8
+    column: -2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 12
+  - id: Empty_R9Cm2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 9
+    column: -2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 13
+  - id: Empty_R9Cm1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 9
+    column: -1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 13
+  - id: Empty_R9C0
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 9
+    column: 0
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 13
+  - id: Empty_R9C1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 9
+    column: 1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 13
+  - id: Empty_R9C2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 9
+    column: 2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 13
+  - id: Empty_R9C3
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 9
+    column: 3
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 13
+  - id: Empty_R9C4
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 9
+    column: 4
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 13
+  - id: Empty_R9C5
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 9
+    column: 5
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 13
+  - id: Empty_R9C6
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 9
+    column: 6
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 13
+  - id: Empty_R1C7
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 1
+    column: 7
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 14
+  - id: Empty_R2C7
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 2
+    column: 7
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 14
+  - id: Empty_R3C7
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 3
+    column: 7
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 14
+  - id: Empty_R4C7
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 4
+    column: 7
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 14
+  - id: Empty_R5C7
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 5
+    column: 7
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 14
+  - id: Empty_R6C7
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 6
+    column: 7
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 14
+  - id: Empty_R7C7
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 7
+    column: 7
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 14
+  - id: Empty_R8C7
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 8
+    column: 7
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 14
+  - id: Empty_R9C7
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 9
+    column: 7
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 14
+  - id: Empty_R10Cm2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 10
+    column: -2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 15
+  - id: Empty_R10Cm1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 10
+    column: -1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 15
+  - id: Empty_R10C0
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 10
+    column: 0
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 15
+  - id: Empty_R10C1
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 10
+    column: 1
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 15
+  - id: Empty_R10C2
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 10
+    column: 2
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 15
+  - id: Empty_R10C3
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 10
+    column: 3
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 15
+  - id: Empty_R10C4
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 10
+    column: 4
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 15
+  - id: Empty_R10C5
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 10
+    column: 5
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 15
+  - id: Empty_R10C6
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 10
+    column: 6
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 15
+  - id: Empty_R10C7
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
+    row: 10
+    column: 7
+    rotation: 0
+    isStartArea: 0
+    unlockLevel: 1
+    cost: 0
+    unlockWith: 
+    content: 
+    stage: 15
+  background:
+  - prefab: {fileID: 3098004022579536603, guid: acb1080ffa5433544950063f96fe91aa, type: 3}
+    row: 4
+    column: 1
+    rotation: 0
+  - prefab: {fileID: 3098004022579536603, guid: acb1080ffa5433544950063f96fe91aa, type: 3}
+    row: 2
+    column: 5
+    rotation: 180
+  - prefab: {fileID: 3098004022579536603, guid: acb1080ffa5433544950063f96fe91aa, type: 3}
+    row: 2
+    column: 6
+    rotation: 90
+  - prefab: {fileID: 891655034233498616, guid: 92d9261b5f138da408b33ce75b436005, type: 3}
+    row: 4
+    column: 0
+    rotation: 0
+  - prefab: {fileID: 891655034233498616, guid: ad5e35fe56a48064b9bd2b1dc1781aa8, type: 3}
+    row: 4
+    column: 1
+    rotation: 270
+  - prefab: {fileID: 891655034233498616, guid: ad5e35fe56a48064b9bd2b1dc1781aa8, type: 3}
+    row: 4
+    column: 2
+    rotation: 270
+  - prefab: {fileID: 891655034233498616, guid: ad5e35fe56a48064b9bd2b1dc1781aa8, type: 3}
+    row: 4
+    column: 3
+    rotation: 270
+  - prefab: {fileID: 891655034233498616, guid: ad5e35fe56a48064b9bd2b1dc1781aa8, type: 3}
+    row: 4
+    column: 4
+    rotation: 270
+  - prefab: {fileID: 891655034233498616, guid: f856342b1e7e1dc4aaeae7a0a22242bf, type: 3}
+    row: 4
+    column: 5
+    rotation: 0
+  - prefab: {fileID: 891655034233498616, guid: f856342b1e7e1dc4aaeae7a0a22242bf, type: 3}
+    row: 4
+    column: 6
+    rotation: 180
+  - prefab: {fileID: 891655034233498616, guid: c228bb5d8a507d74b88f3927b625c986, type: 3}
+    row: 4
+    column: 7
+    rotation: 180
+  - prefab: {fileID: 891655034233498616, guid: ad5e35fe56a48064b9bd2b1dc1781aa8, type: 3}
+    row: 1
+    column: 0
+    rotation: 180
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 1
+    column: 4
+    rotation: 270
+  - prefab: {fileID: 891655034233498616, guid: ad5e35fe56a48064b9bd2b1dc1781aa8, type: 3}
+    row: 1
+    column: 5
+    rotation: 0
+  - prefab: {fileID: 891655034233498616, guid: ad5e35fe56a48064b9bd2b1dc1781aa8, type: 3}
+    row: 1
+    column: 6
+    rotation: 0
+  - prefab: {fileID: 891655034233498616, guid: 92d9261b5f138da408b33ce75b436005, type: 3}
+    row: 1
+    column: 7
+    rotation: 180
+  - prefab: {fileID: 891655034233498616, guid: ad5e35fe56a48064b9bd2b1dc1781aa8, type: 3}
+    row: 2
+    column: 0
+    rotation: 180
+  - prefab: {fileID: 891655034233498616, guid: 92d9261b5f138da408b33ce75b436005, type: 3}
+    row: 2
+    column: 7
+    rotation: 180
+  - prefab: {fileID: 891655034233498616, guid: ad5e35fe56a48064b9bd2b1dc1781aa8, type: 3}
+    row: 3
+    column: 0
+    rotation: 180
+  - prefab: {fileID: 891655034233498616, guid: ad5e35fe56a48064b9bd2b1dc1781aa8, type: 3}
+    row: 3
+    column: 7
+    rotation: 0
+  - prefab: {fileID: 891655034233498616, guid: c228bb5d8a507d74b88f3927b625c986, type: 3}
+    row: 4
+    column: 0
+    rotation: 0
+  - prefab: {fileID: 891655034233498616, guid: ad5e35fe56a48064b9bd2b1dc1781aa8, type: 3}
+    row: 4
+    column: 7
+    rotation: 0
+  - prefab: {fileID: 891655034233498616, guid: c228bb5d8a507d74b88f3927b625c986, type: 3}
+    row: 5
+    column: 0
+    rotation: 0
+  - prefab: {fileID: 891655034233498616, guid: f856342b1e7e1dc4aaeae7a0a22242bf, type: 3}
+    row: 5
+    column: 1
+    rotation: 0
+  - prefab: {fileID: 891655034233498616, guid: f856342b1e7e1dc4aaeae7a0a22242bf, type: 3}
+    row: 5
+    column: 2
+    rotation: 180
+  - prefab: {fileID: 891655034233498616, guid: c228bb5d8a507d74b88f3927b625c986, type: 3}
+    row: 5
+    column: 3
+    rotation: 270
+  - prefab: {fileID: 891655034233498616, guid: c228bb5d8a507d74b88f3927b625c986, type: 3}
+    row: 5
+    column: 4
+    rotation: 270
+  - prefab: {fileID: 891655034233498616, guid: c228bb5d8a507d74b88f3927b625c986, type: 3}
+    row: 5
+    column: 5
+    rotation: 270
+  - prefab: {fileID: 891655034233498616, guid: c228bb5d8a507d74b88f3927b625c986, type: 3}
+    row: 5
+    column: 6
+    rotation: 270
+  - prefab: {fileID: 891655034233498616, guid: c228bb5d8a507d74b88f3927b625c986, type: 3}
+    row: 5
+    column: 7
+    rotation: 180
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 5
+    column: -1
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 4
+    column: -1
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 1
+    column: -1
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 2
+    column: -1
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 3
+    column: -1
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 4
+    column: -1
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 5
+    column: -1
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 6
+    column: -1
+    rotation: 90
+  - prefab: {fileID: 891655034233498616, guid: c228bb5d8a507d74b88f3927b625c986, type: 3}
+    row: 6
+    column: 0
+    rotation: 0
+  - prefab: {fileID: 891655034233498616, guid: f856342b1e7e1dc4aaeae7a0a22242bf, type: 3}
+    row: 6
+    column: 1
+    rotation: 0
+  - prefab: {fileID: 891655034233498616, guid: c228bb5d8a507d74b88f3927b625c986, type: 3}
+    row: 6
+    column: 2
+    rotation: 180
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 6
+    column: 3
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 6
+    column: 4
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 6
+    column: 5
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 6
+    column: 6
+    rotation: 90
+  - prefab: {fileID: 891655034233498616, guid: ad5e35fe56a48064b9bd2b1dc1781aa8, type: 3}
+    row: 6
+    column: 7
+    rotation: 0
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 6
+    column: 8
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 5
+    column: 8
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 4
+    column: 8
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 3
+    column: 8
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 2
+    column: 8
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 1
+    column: 8
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 4
+    column: 8
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 5
+    column: 8
+    rotation: 90
+  - prefab: {fileID: 891655034233498616, guid: c228bb5d8a507d74b88f3927b625c986, type: 3}
+    row: 5
+    column: 7
+    rotation: 180
+  - prefab: {fileID: 891655034233498616, guid: f856342b1e7e1dc4aaeae7a0a22242bf, type: 3}
+    row: 5
+    column: 6
+    rotation: 0
+  - prefab: {fileID: 891655034233498616, guid: c228bb5d8a507d74b88f3927b625c986, type: 3}
+    row: 5
+    column: 5
+    rotation: 0
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 5
+    column: 4
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 5
+    column: 3
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 5
+    column: 2
+    rotation: 90
+  - prefab: {fileID: 4478490149136716647, guid: 32d0a6dd50126d1449b75142a377f001, type: 3}
+    row: 5
+    column: 1
+    rotation: 90
+  - prefab: {fileID: 891655034233498616, guid: ad5e35fe56a48064b9bd2b1dc1781aa8, type: 3}
+    row: 5
+    column: 0
+    rotation: 180
+  stages:
+  - size: {x: 3, y: 5}
+    earnedRequired: 0
+    cost: 0
+  - size: {x: 4, y: 3}
+    earnedRequired: 4000
+    cost: 1600
+  - size: {x: 4, y: 4}
+    earnedRequired: 8000
+    cost: 1600
+  - size: {x: 5, y: 4}
+    earnedRequired: 17000
+    cost: 3600
+  - size: {x: 5, y: 5}
+    earnedRequired: 27000
+    cost: 4000
+  - size: {x: 6, y: 5}
+    earnedRequired: 40500
+    cost: 5400
+  - size: {x: 6, y: 6}
+    earnedRequired: 57500
+    cost: 6800
+  - size: {x: 7, y: 6}
+    earnedRequired: 81500
+    cost: 9600
+  - size: {x: 7, y: 7}
+    earnedRequired: 108500
+    cost: 10800
+  - size: {x: 8, y: 7}
+    earnedRequired: 145000
+    cost: 14600
+  - size: {x: 8, y: 8}
+    earnedRequired: 187500
+    cost: 17000
+  - size: {x: 9, y: 8}
+    earnedRequired: 242500
+    cost: 22000
+  - size: {x: 9, y: 9}
+    earnedRequired: 306500
+    cost: 25600
+  - size: {x: 10, y: 9}
+    earnedRequired: 387000
+    cost: 32200
+  - size: {x: 10, y: 10}
+    earnedRequired: 474500
+    cost: 35000

@@ -19,8 +19,11 @@ namespace APC.Core
         readonly Func<int> dayOf; // 지표 `level_up`의 day (R2-5: 옛 PartService.Instance)
         readonly APC.Rules.IMetrics metrics; // R5-2: 옛 정적 Server.Metrics
 
-        public LevelProgress(SiteLayout site, APC.Rules.IMetrics metrics = null, Func<int> dayOf = null)
+        readonly int maxLevel; // 0 = 장 수 (R14: 옛 FullMap.Instance 분기 → 만들 때 받음)
+
+        public LevelProgress(SiteLayout site, APC.Rules.IMetrics metrics = null, Func<int> dayOf = null, int maxLevel = 0)
         {
+            this.maxLevel = maxLevel;
             this.site = site ? site : throw new ArgumentNullException(nameof(site));
             this.metrics = metrics;
             this.dayOf = dayOf;
@@ -34,8 +37,8 @@ namespace APC.Core
         /// <summary>새 레벨 값을 보낸다. 여러 레벨을 한 번에 올리면 레벨마다 한 번씩 보낸다.</summary>
         public Observable<int> LeveledUp => leveledUp;
 
-        /// <summary>최대 레벨 = 마지막 장.</summary>
-        public int MaxLevel => Math.Max(1, site.Stages.Count);
+        /// <summary>최대 레벨 = 마지막 장. 전체 맵은 땅 단계(3)와 따로 — 시작부터 최대라 색 · 강화가 모두 열린다 (FullMapStart).</summary>
+        public int MaxLevel => maxLevel > 0 ? maxLevel : Math.Max(1, site.Stages.Count);
         public bool IsMax => level.Value >= MaxLevel;
 
         /// <summary>그 레벨(장)이 되는 누적 번 돈 조건.</summary>

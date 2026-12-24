@@ -10,8 +10,11 @@ namespace APC.Visuals
     /// 렌더러 에셋에 같은 LightMode의 Render Objects 피처를 따로 넣으면 두 번 그려지니 넣지 않는다.
     /// Play 중에만 동작한다 (편집 화면에는 외곽선 없음). 게임 카메라가 줌아웃이면 Mask · Hull을 넣지 않는다 (최적화 3차).
     /// </summary>
-    static class OutlinePasses
+    public static class OutlinePasses
     {
+        /// <summary>외곽선 전체 켜기 (2026-12-18 사용자: 파스텔 톤으로 가며 기본 끔). 관찰 테두리는 남는다. 디버그 메뉴 Site에서 바꾼다.</summary>
+        public static bool Enabled { get; set; }
+
         static readonly RenderObjectsPass Mask = Pass("OutlineMask", RenderPassEvent.AfterRenderingOpaques);
         static readonly RenderObjectsPass Hull = Pass("OutlineHull", RenderPassEvent.BeforeRenderingSkybox);
         static readonly RenderObjectsPass Outer = Pass("OutlineOuter", RenderPassEvent.BeforeRenderingSkybox); // Hull 다음 (같은 이벤트는 넣은 순서)
@@ -37,7 +40,7 @@ namespace APC.Visuals
             if (renderer == null) return;
             // 줌아웃(CameraRig.ZoomedOut, 40m 넘음)이면 일반 외곽선을 그리지 않는다 — 같은 프레임 Batches 388 → 214 · 정점 59만 → 28만 (최적화 3차, 2026-12-11).
             // 관찰 테두리(Outer, 관찰 사본 재질만 켜짐)는 남긴다.
-            if (camera.cameraType != CameraType.Game || !GameZoomedOut)
+            if (Enabled && (camera.cameraType != CameraType.Game || !GameZoomedOut))
             {
                 if (!GraphicsTier.Low) renderer.EnqueuePass(Mask); // 저사양 등급은 안쪽 선 없이 테두리만 (2026-12-15)
                 renderer.EnqueuePass(Hull);

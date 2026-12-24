@@ -64,15 +64,15 @@ namespace APC.Data
         };
 
         [Header("스탯 생성 (M24-6: 힘 · 이동 1~10, 낮은 값이 더 자주)")]
-        [SerializeField, Min(1), Tooltip("스탯(힘 · 이동 등) 최솟값 — 이력서 생성 범위")] int statMin = 1;
-        [SerializeField, Min(1), Tooltip("스탯 최댓값 — 고용 카드 n/최대 표시")] int statMax = 10;
+        [SerializeField, Range(1, 5), Tooltip("스탯(힘 · 이동 등) 최솟값 — 이력서 생성 범위")] int statMin = 1;
+        [SerializeField, Range(1, 5), Tooltip("스탯 최댓값 — 고용 카드 n/최대 표시. 이 단계에서 이동 속도 · 정확도 · 스트레스가 최대값")] int statMax = 5;
         [SerializeField, Range(0, 100), Tooltip("정확도 1단계 (%) — 5단계 = 100, 사이는 고르게 (M46-9)")] int accuracyMin = 80;
         [SerializeField, Range(1, 200), Tooltip("스트레스 최대치 1단계 · 5단계 값 (M46-9: 60 ~ 100, 사이는 고르게)")] int stressMaxMin = 50;
         [SerializeField, Range(1, 200), Tooltip("스트레스 최대치 5단계 값")] int stressMaxMax = 100;
 
         [Header("스탯 효과")]
-        [SerializeField, Min(0.1f), Tooltip("이동 스탯이 최솟값일 때 알바 이동 속도 (m/s)")] float baseMoveSpeed = 2.5f;
-        [SerializeField, Min(0f), Tooltip("이동 속도 1포인트당 이동 속도 증가율 (0.1 = 1 ~ 5에서 배율 1.0 ~ 1.4, M50-6)")] float moveSpeedPerPoint = 0.1f;
+        [SerializeField, Min(0.1f), Tooltip("이동 스탯 1단계의 알바 이동 속도 (m/s)")] float baseMoveSpeed = 2.5f;
+        [SerializeField, Min(0.1f), Tooltip("이동 스탯 최댓값(statMax)의 알바 이동 속도 (m/s). 사이 단계는 고르게")] float maxMoveSpeed = 3.5f;
         [SerializeField, Min(0.01f), Tooltip("집기/내려놓기 간격 (초)")] float pickInterval = 0.25f;
         [SerializeField, Min(1), Tooltip("지게차 알바 적재 수 = 힘 적재량 × 이 배수 (2026-12-09 `임시`, 옛 4개 고정)")] int forkliftCarryMultiplier = 4;
         [SerializeField, Min(1), Tooltip("알바 힘 1 ~ 5 → 한 번에 드는 상자 (M56-10 레벨디자인 v2 `용량`, 옛 M46-9 = 사장 힘 단계를 따라감)")] int[] carryByStrength = { 4, 6, 8, 10, 12 };
@@ -163,11 +163,12 @@ namespace APC.Data
         /// <summary>스트레스 최대치 단계 1 ~ 5 → 값 (M46-9): 60 · 70 · 80 · 90 · 100.</summary>
         public float GetStressMax(int level) => level <= 0 ? 100f : stressMaxMin + (stressMaxMax - stressMaxMin) * (Mathf.Clamp(level, 1, statMax) - 1) / (float)Mathf.Max(1, statMax - 1);
 
-        /// <summary>이동 속도 = 기본 × (1 + 증가율 × (이동 속도 − 1))</summary>
-        public float GetMoveSpeed(int moveSpeed) => baseMoveSpeed * (1f + moveSpeedPerPoint * (moveSpeed - statMin));
+        /// <summary>이동 속도 단계 1 ~ 5 → m/s: 2.5 · 2.75 · 3 · 3.25 · 3.5.</summary>
+        public float GetMoveSpeed(int moveSpeed) => Mathf.Lerp(baseMoveSpeed, maxMoveSpeed, (moveSpeed - 1) / (float)Mathf.Max(1, statMax - 1));
 
-        /// <summary>그 직무의 최대 적재 수: 지게차는 고정, 나머지는 적재량 스탯 (GDD 11.2 · 11.3).</summary>
-        public int GetCarry(StaffRole role, int carry) => GetCarryCapacity(carry) * (role == StaffRole.Forklift ? forkliftCarryMultiplier : 1);
+        /// <summary>그 직무의 최대 적재 수: 지게차는 고정, 나머지는 적재량 스탯 (GDD 11.2 · 11.3).
+        /// 맵마다 상한(전체 맵 5개 · 캡슐 2개)은 알바가 자기 맵 설정으로 깎는다 (StaffWorker.ApplyRide).</summary>
+        public int GetCarry(StaffRole role, int carry) => role == StaffRole.Forklift ? GetCarryCapacity(carry) * forkliftCarryMultiplier : GetCarryCapacity(carry);
 
         /// <summary>고용금 = 능력치 합 × 계수 (M46-9 엑셀: 일급 × 3 = 합 × 9). 옛 지게차 추가금 +300은 삭제 (2026-12-11 사용자 — 지게차는 열쇠, 직무 고용 없음).</summary>
         public int GetHireCost(int statTotal) => statTotal * hireCostPerStat;
@@ -186,6 +187,6 @@ namespace APC.Data
         /// <summary>스탯 생성 (M46-9): 능력치 4개 모두 1 ~ 5 고르게 (평균 합 12, 옛 M24-6 '낮은 값 자주' 삭제).</summary>
         public StaffStats RollStats() => new(Roll(), Roll(), Roll(), Roll());
 
-        int Roll() => Random.Range(statMin, statMax + 1);
+        int Roll() => Random.Range(Mathf.Min(statMin, statMax), statMax + 1);
     }
 }

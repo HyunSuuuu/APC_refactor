@@ -20,8 +20,8 @@ namespace APC.Data
         All = ~0,
     }
 
-    /// <summary>외곽 벽에 붙여 놓는 쪽 (M53-7 하차 = 왼쪽 · M53-8 상차 = 오른쪽, GDD 7.1 · 7.6). 붙는 것은 회전 없음 — 왼쪽 = 회전 0, 오른쪽 = 180 (로컬 −x = 바깥).</summary>
-    public enum WallMount { None, Left, Right }
+    /// <summary>외곽 벽에 붙여 놓는 쪽 (M53-7 하차 = 왼쪽 · M53-8 상차 = 오른쪽, GDD 7.1 · 7.6). 붙는 것은 회전 없음 — 왼쪽 = 회전 0, 오른쪽 = 180, 북 = 90, 남 = 270 (로컬 −x = 바깥). 북 · 남은 전체 맵(FullMap)용.</summary>
+    public enum WallMount { None, Left, Right, North, South }
 
     /// <summary>기능 = 업무에 쓰임, 일반 = 꾸미기 (GDD 19b 오브젝트 배치).</summary>
     public enum ObjectKind { Function, Decor }

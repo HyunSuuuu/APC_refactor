@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: Item_D
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.ItemDefinition
   id: D
-  displayName: "D \uBCF4\uB77C"
-  tapeColor: {r: 0.6, g: 0.36, b: 0.8, a: 1}
+  displayName: "D \uB178\uB791"
+  tapeColor: {r: 0.96, g: 0.76, b: 0.15, a: 1}
   icon: {fileID: 0}
   unitPrice: 10
   modelScale: 1
   boxModel: {fileID: 919132149155446097, guid: 2003770f322df4a4daeeb1ff093df339, type: 3}
+  boxMaterial: {fileID: 2100000, guid: e27476c57a0fb574d9dacf4074e101f3, type: 2}

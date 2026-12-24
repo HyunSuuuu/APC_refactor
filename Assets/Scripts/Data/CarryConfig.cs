@@ -7,7 +7,8 @@ namespace APC.Data
     public sealed class CarryConfig : ScriptableObject
     {
         [Header("상자")]
-        [SerializeField, Min(0.05f), Tooltip("상자 한 칸 높이 = 색 상자 모델 높이 0.3 × 배율 1.667 = 0.5 (M15-2). 화물 HeightScale = 모델 높이 / 이 값")] float boxHeight = 0.5f;
+        [SerializeField, Range(0.3f, 2f), Tooltip("모든 상자 · 캡슐 크기 배율 (1 = 모델 크기). 쌓는 층 높이 · 옆 간격 · 구덩이 자리도 같이 바뀐다. Play 중에 바꾸면 바로 보임. 금덩이는 그대로. 선반 위 상자는 판 간격이 고정이라 1보다 커지지 않는다")] float boxScale = 1f;
+        [SerializeField, Min(0.05f), Tooltip("상자 한 칸 높이 = 색 상자 모델 높이 0.3 × 배율 1.667 = 0.5 (M15-2). 화물 HeightScale = 모델 높이 / 이 값. boxScale = 1일 때 값")] float boxHeight = 0.5f;
 
         [Header("집기 / 내려놓기 비행 (DOJump)")]
         [SerializeField, Min(0.01f), Tooltip("상자가 손 ↔ 보관함으로 날아가는 시간 (초)")] float flyDuration = 0.25f;
@@ -42,7 +43,10 @@ namespace APC.Data
         [SerializeField, Tooltip("떠오르는 알림 글자('공간 가득' 등) 재질 — TMP Overlay라 건물에 가리지 않는다. 글자 원본과 같은 폰트 아틀라스여야 쓰고, 비우면 원본 재질")]
         Material noticeMaterial;
 
-        public float BoxHeight => boxHeight;
+        public float BoxScale => boxScale;
+
+        /// <summary>상자 한 칸 높이 (크기 배율을 곱한 값).</summary>
+        public float BoxHeight => boxHeight * boxScale;
         public float FlyDuration => flyDuration;
         public float JumpPower => jumpPower;
         public float LandPunch => landPunch;

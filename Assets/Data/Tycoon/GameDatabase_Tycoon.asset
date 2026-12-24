@@ -22,6 +22,8 @@ MonoBehaviour:
   orders: {fileID: 11400000, guid: d468689ac6fa02344a74aeaaae8c4e8f, type: 2}
   site: {fileID: 11400000, guid: 6854b1a6aa49db04bb24a87f0c60c74d, type: 2}
   staff: {fileID: 11400000, guid: d18fd03cfc0131e4c85f68e984701c73, type: 2}
+  tutorialSteps: {fileID: 11400000, guid: 49de79995d3fa3d4eadd59898ab04a19, type: 2}
+  tutorialGuides: {fileID: 11400000, guid: 5eb9f8265138ecf49b4fdf7ad6042379, type: 2}
   player: {fileID: 11400000, guid: 29bac84885b04c74fbf8a2988186dd97, type: 2}
   controls: {fileID: 11400000, guid: 1a00f7fd358e1d249a62384a38602007, type: 2}
   carry: {fileID: 11400000, guid: 5d8fe38d6b0479740b99acd42612a597, type: 2}

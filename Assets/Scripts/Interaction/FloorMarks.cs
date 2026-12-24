@@ -17,7 +17,7 @@ namespace APC.Interaction
         readonly List<int> tris = new();
         Mesh mesh;
 
-        public static FloorMarks Create(Transform parent, Material overlay) // R2-5: 재질(LogisticsConfig.BeltOverlayMaterial)을 인자로
+        public static FloorMarks Create(Transform parent, Material overlay, bool bottom = false) // R2-5: 재질(LogisticsConfig.BeltOverlayMaterial)을 인자로 · R14: bottom = 전체 맵 (옛 FullMap.Instance)
         {
             var go = new GameObject(nameof(FloorMarks));
             go.transform.SetParent(parent, false);
@@ -29,6 +29,7 @@ namespace APC.Interaction
             renderer.sharedMaterial = overlay;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+            if (bottom) renderer.sortingOrder = -1; // 바닥에 붙어 늘 맨 아래 — 알바 먼지와 거리순으로 번갈아 그려져 SetPass가 두 배가 되던 것
             return marks;
         }
 

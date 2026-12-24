@@ -116,6 +116,7 @@ namespace APC.Visuals
         // Billboards가 프레임마다 (카메라 방향은 거기서 한 번). 같은 값이면 쓰지 않는다 — transform을 쓰면 렌더러 · 자식이 매번 다시 계산된다
         internal void Face(Billboards view, float unscaledStep)
         {
+            if (label != null && !label.enabled) return; // 줌아웃 때 숨긴 용량 글자 (원본)
             var t = transform;
             if (pull <= 0f)
             {

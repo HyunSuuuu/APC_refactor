@@ -15,6 +15,16 @@ goldenTruckChance,0.0005,황금 트럭 확률 (0.0005 = 0.05%)
 goldenValueMultiplier,2,금 1덩이 = 지폐 다발 × 이 값
 offlineMaxHours,5,오프라인 수익 최대 시간
 offlineMinSeconds,600,이보다 짧게 꺼 두면 오프라인 수익 없음 (초)
+playerCarry,4,사장 힘 기본값 = 강화 전 드는 상자 수
+playerMoveSpeed,4,사장 이동속도 기본값 = 강화 전 (m/s)
+staffStatMin,1,알바 능력치 최소 (1 ~ 5)
+staffStatMax,5,알바 능력치 최대 (1 ~ 5)
+staffMoveSpeedMin,2.5,알바 이동속도 최소 (m/s)
+staffMoveSpeedMax,3.5,알바 이동속도 최대 (m/s)
+staffStressMin,60,알바 스트레스 게이지 최소
+staffStressMax,100,알바 스트레스 게이지 최대
+staffAccuracyMin,80,알바 정확도 최소
+forkliftCarryMultiplier,4,지게차 적재 수 = 알바 힘 적재 수 × 이 값
 wagePerStat,3,일급 = 능력치 합 × 이 값 (₩)
 hireCostPerStat,9,고용금 = 능력치 합 × 이 값 (₩)
 postCostFirst,20,"하루 두 번째 공고 비용 (₩, 첫 공고 무료)"

@@ -42,9 +42,10 @@ namespace APC.Core
         [Inject] APC.Core.Toasts toasts; // R8: 앱보다 새 세이브 알림
         [Inject] APC.Characters.PlayerMover playerMover; // 불러온 뒤 사장실에서 시작 (2026-12-22 사용자)
         [Inject] APC.Cameras.CameraRig cameraRig;
-        // 세이브 버전 = SaveMigrations.Current (R8, 출시 = 1). 옛 개발 버전 11(M56-6)은 변환 사슬이 1로 받고, 4 ~ 10은 새로 시작 (옛 기록은 git `GameSave.cs` 원본)
+        // 세이브 버전 = SaveMigrations.Current (R8 · R14, 2). 옛 개발 버전 12(M58)는 변환 사슬이 2로 받고, 1 · 4 ~ 11은 새로 시작 (옛 기록은 git `GameSave.cs` 원본)
 
         [SerializeField, Tooltip("끄면 시작할 때 불러오지 않는다 (저장은 그대로)")] bool loadOnStart = true;
+        [SerializeField, Tooltip("끄면 저장하지 않는다 — 시험 씬(NewGame 캡슐토이, M57)이 Game 세이브를 덮지 않게")] bool writeSave = true;
 
 
         /// <summary>이번 실행에서 세이브를 불러왔나.</summary>
@@ -134,7 +135,7 @@ namespace APC.Core
         public System.Threading.Tasks.Task Save(bool reconnect = false, bool sync = false)
         {
             var gm = gameManager;
-            if (!ready || blocked || futureSave || DebugBlockSave || gm == null || partService == null || partService.Part.CurrentValue <= 0) return System.Threading.Tasks.Task.CompletedTask; // 파트 시작 전(튜토리얼 · 시작 연출)은 저장 안 함
+            if (!ready || blocked || futureSave || DebugBlockSave || !writeSave || gm == null || partService == null || partService.Part.CurrentValue <= 0) return System.Threading.Tasks.Task.CompletedTask; // 파트 시작 전(튜토리얼 · 시작 연출)은 저장 안 함
             uid = saveStore.UserId ?? uid;
             var data = new SaveDto { user = CaptureUser(gm), staff = CaptureStaff(), modules = CaptureModules() };
             data.region = CaptureRegion(gm, data);
@@ -244,7 +245,7 @@ namespace APC.Core
                 if (belt.Start is not Component start || belt.End is not Component end) continue;
                 belts.Add(new BeltDto
                 {
-                    points = belt.Points.ToArray(), start = start.transform.position, end = end.transform.position, cost = belt.Cost,
+                    points = belt.Points.ToArray(), start = start is Logistics.SharedStorage pallet ? pallet.Center : start.transform.position, end = end.transform.position, cost = belt.Cost,
                     gates = belt.Gates.Select(g => g.Distance).ToArray(),
                     startNode = junctions.IndexOf(start as Logistics.BeltJunction) + 1,
                     endNode = junctions.IndexOf(end as Logistics.BeltJunction) + 1,
@@ -323,7 +324,7 @@ namespace APC.Core
             foreach (var storage in sharedStorages)
             {
                 if (storage == null || !storage.isActiveAndEnabled || storage.Kind != kind) continue;
-                var d = (storage.transform.position - at).sqrMagnitude;
+                var d = (storage.Center - at).sqrMagnitude;
                 if (d > bestDistance) continue;
                 best = storage;
                 bestDistance = d;

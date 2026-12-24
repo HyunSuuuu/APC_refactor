@@ -18,6 +18,7 @@ namespace APC.Logistics
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
+        [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 별관 보너스 · 아이콘 말풍선
         [SerializeField, Tooltip("상자가 들어가는 위치 (뒷문)")] Transform cargoEntry;
         [SerializeField] TMP_Text orderLabel;
         [SerializeField, Tooltip("모델 갈아 끼우기 · 문 · 바퀴 (M36-2). 상차 트럭 = 무작위 색 × 트럭 단계")] TruckRig rig;
@@ -60,7 +61,7 @@ namespace APC.Logistics
             get
             {
                 if (bubble != null) return bubble;
-                bubble = OrderBubble.Create(orderLabel.transform.parent, orderLabel.transform.localPosition, orderLabel.font);
+                bubble = OrderBubble.Create(orderLabel.transform.parent, orderLabel.transform.localPosition, orderLabel.font, fullMap != null);
                 orderLabel.gameObject.SetActive(false);
                 return bubble;
             }
@@ -75,7 +76,7 @@ namespace APC.Logistics
         {
             var gm = gameManager;
             nextLoadAt = Time.time + gm.Database.Logistics.GetOutboundLoadSeconds(stage);
-            if (!Order.TryLoad(cargo.Item))
+            if (!Order.TryLoad(cargo.Item, cargo.Premium && fullMap != null ? fullMap.Config.AnnexBonus : 0f))
             {
                 GameLog.Warn($"[OutboundTruck] 주문 #{Order.Number}에 필요 없는 {cargo.Item.Id}가 들어왔습니다.", this);
             }

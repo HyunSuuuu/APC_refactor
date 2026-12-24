@@ -29,6 +29,7 @@ namespace APC.Site
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] Core.GameSave save; // R2-5
+        [Inject] FullMap fullMap; // 전체 맵에만 (R14) — 상하차가 오브젝트라 가장자리 맞바꿈 없음
         [SerializeField, Tooltip("저금통 발판 위치: 사무실 저금통(PiggyBankView) 로컬 (m, −z = 앞)")] Vector3 padOffset = new(0f, 0f, -2.2f);
         [Header("새 칸 보여 주기")]
         [SerializeField, Tooltip("새 칸 빛 색 (알파 = 가장 밝을 때) `임시`")] Color revealColor = new(1f, 0.9f, 0.35f, 0.55f);
@@ -285,7 +286,7 @@ namespace APC.Site
         void ShiftEdgeLots(Vector2Int before, Vector2Int after)
         {
             var arrangement = new Dictionary<SiteModule, (Vector2Int cell, int yaw)>();
-            if (after.x <= before.x) return;
+            if (after.x <= before.x || fullMap != null) return; // 전체 맵의 상하차는 오브젝트 — ObjectPlacer.FollowWalls가 옮긴다
             const int facing = 180;
             foreach (var entry in grid.Entries)
             {

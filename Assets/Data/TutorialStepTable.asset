@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: TutorialStepTable
   m_EditorClassIdentifier: APC.Data::APC.Data.TutorialStepTable
   importErrors: []
-  importedAt: 2026-12-22 10:58:51
-  sourceHash: 121969b7652a5fd79c270a7486beed5f
+  importedAt: 2026-12-24 03:07:40
+  sourceHash: 8019efb5eb6645c94cc8b7ec2de36ce9
   source: {fileID: 4900000, guid: c62f4078747c5cc4cb82d7b85d1f47bb, type: 3}
   rows:
   - id: T01
@@ -71,7 +71,7 @@ MonoBehaviour:
     spot:
     - 0
     - 15
-    - 4
+    - 12
     - 6
     noSpotlight: 1
   - id: T05
@@ -147,9 +147,9 @@ MonoBehaviour:
     brief: 0
     message: "\uD2B8\uB7ED\uC774 \uC0C1\uC790\uB97C \uC2E3\uACE0 \uC654\uC5B4\uC694"
     tab: 
-    target: 7
+    target: 8
     targetArg: 
-    done: 8
+    done: 9
     doneArg: 
     place: 
     spot: []
@@ -157,20 +157,8 @@ MonoBehaviour:
   - id: T11
     guide: T
     brief: 0
-    message: "\uBC1C\uD310\uC744 \uBC1F\uC73C\uBA74 \uC0C1\uC790\uB97C {capacity}\uAC1C
-      \uB4E4\uC5B4\uC694"
-    tab: 
-    target: 7
-    targetArg: 
-    done: 9
-    doneArg: 
-    place: 
-    spot: []
-    noSpotlight: 0
-  - id: T12
-    guide: T
-    brief: 0
-    message: "\uC120\uBC18 \uBC1C\uD310\uC744 \uBC1F\uC544 \uB123\uC5B4\uC694"
+    message: "\uD2B8\uB7ED \uC55E \uBC1C\uD310\uC744 \uBC1F\uC73C\uBA74 \uC0C1\uC790\uB97C
+      {capacity}\uAC1C \uAEBC\uB0B4\uC694"
     tab: 
     target: 8
     targetArg: 
@@ -179,10 +167,10 @@ MonoBehaviour:
     place: 
     spot: []
     noSpotlight: 0
-  - id: T13
+  - id: T12
     guide: T
     brief: 0
-    message: "\uC120\uBC18\uC5D0 {boxes}\uAC1C\uB97C \uBAA8\uC544\uC694"
+    message: "\uD558\uCC28 \uD314\uB808\uD2B8\uC5D0 \uB0B4\uB824\uB193\uC544\uC694"
     tab: 
     target: 7
     targetArg: 
@@ -191,14 +179,27 @@ MonoBehaviour:
     place: 
     spot: []
     noSpotlight: 0
+  - id: T13
+    guide: T
+    brief: 0
+    message: "\uD314\uB808\uD2B8\uB97C \uB098\uAC14\uB2E4 \uB2E4\uC2DC \uBC1F\uC73C\uBA74
+      \uC0C1\uC790\uB97C \uB4E4\uC5B4\uC694"
+    tab: 
+    target: 7
+    targetArg: 
+    done: 12
+    doneArg: 
+    place: 
+    spot: []
+    noSpotlight: 0
   - id: T14
     guide: T
     brief: 0
-    message: "\uBE48\uC190\uC73C\uB85C \uBC1F\uC73C\uBA74 \uAEBC\uB0B4\uC694"
+    message: "\uC120\uBC18 \uBC1C\uD310\uC744 \uBC1F\uC544 \uB123\uC5B4\uC694"
     tab: 
-    target: 8
+    target: 10
     targetArg: 
-    done: 12
+    done: 14
     doneArg: 
     place: 
     spot: []
@@ -206,11 +207,11 @@ MonoBehaviour:
   - id: T15
     guide: T
     brief: 0
-    message: "\uD2B8\uB7ED\uC5D0 \uBC14\uB85C \uC2E4\uC5B4\uC694"
+    message: "\uC120\uBC18\uC5D0 {boxes}\uAC1C\uB97C \uBAA8\uC544\uC694"
     tab: 
     target: 9
     targetArg: 
-    done: 13
+    done: 15
     doneArg: 
     place: 
     spot: []
@@ -218,16 +219,40 @@ MonoBehaviour:
   - id: T16
     guide: T
     brief: 0
+    message: "\uBE48\uC190\uC73C\uB85C \uBC1F\uC73C\uBA74 \uAEBC\uB0B4\uC694"
+    tab: 
+    target: 10
+    targetArg: 
+    done: 16
+    doneArg: 
+    place: 
+    spot: []
+    noSpotlight: 0
+  - id: T17
+    guide: T
+    brief: 0
+    message: "\uD2B8\uB7ED\uC5D0 \uBC14\uB85C \uC2E4\uC5B4\uC694"
+    tab: 
+    target: 11
+    targetArg: 
+    done: 17
+    doneArg: 
+    place: 
+    spot: []
+    noSpotlight: 0
+  - id: T18
+    guide: T
+    brief: 0
     message: "\uC0C1\uC790 {boxes}\uAC1C\uB97C \uCC44\uC6B0\uBA74 \uB5A0\uB098\uC694"
     tab: 
-    target: 8
+    target: 10
     targetArg: 
-    done: 14
+    done: 18
     doneArg: 
     place: 
     spot: []
     noSpotlight: 1
-  - id: T17
+  - id: T19
     guide: T
     brief: 0
     message: "\uD2B8\uB7ED\uC774 \uB5A0\uB098\uBA74 \uB3C8\uC774 \uB4E4\uC5B4\uC640\uC694!
@@ -240,7 +265,7 @@ MonoBehaviour:
     place: 
     spot: []
     noSpotlight: 0
-  - id: T18
+  - id: T20
     guide: T
     brief: 0
     message: "\uC798\uD588\uC5B4\uC694! \uC774\uC81C \uD63C\uC790 \uD574 \uBD10\uC694
@@ -259,7 +284,7 @@ MonoBehaviour:
     message: "\uC800\uAE08\uD1B5\uC774 \uCF1C\uC84C\uC5B4\uC694! (\uD654\uBA74\uC744
       \uB204\uB974\uC138\uC694)"
     tab: None
-    target: 10
+    target: 12
     targetArg: 
     done: 0
     doneArg: 
@@ -272,9 +297,9 @@ MonoBehaviour:
     message: "\uC11C \uC788\uC73C\uBA74 \uB3C8\uC774 \uB4E4\uC5B4\uAC00\uC694 \u2014
       \uC800\uAE08\uD1B5 \uC55E\uC5D0 \uC11C\uC138\uC694"
     tab: 
-    target: 10
+    target: 12
     targetArg: 
-    done: 15
+    done: 19
     doneArg: 
     place: 
     spot: []
@@ -285,7 +310,7 @@ MonoBehaviour:
     message: "\uB2E4 \uCC44\uC6B0\uBA74 \uB545\uC774 \uB113\uC5B4\uC838\uC694 (\uD654\uBA74\uC744
       \uB204\uB974\uC138\uC694)"
     tab: None
-    target: 10
+    target: 12
     targetArg: 
     done: 0
     doneArg: 
@@ -298,7 +323,7 @@ MonoBehaviour:
     message: "\uC800\uAE08\uD1B5\uC774 \uCF1C\uC84C\uC5B4\uC694! \uB2E4 \uCC44\uC6B0\uBA74
       \uB545\uC774 \uB113\uC5B4\uC838\uC694 (\uD654\uBA74\uC744 \uB204\uB974\uC138\uC694)"
     tab: None
-    target: 10
+    target: 12
     targetArg: 
     done: 0
     doneArg: 
@@ -349,7 +374,7 @@ MonoBehaviour:
     message: "\uC18C\uD30C \uC55E \uC4F0\uB808\uAE30\uAC00 \uC313\uC774\uBA74 \uADF8
       \uC18C\uD30C\uC5D0\uC11C \uB35C \uC26C\uC5B4\uC694 (\uD654\uBA74\uC744 \uB204\uB974\uC138\uC694)"
     tab: None
-    target: 11
+    target: 13
     targetArg: 
     done: 0
     doneArg: 
@@ -362,9 +387,9 @@ MonoBehaviour:
     message: "\uC9C0\uB098\uAC00\uBA74 \uC8FC\uC6CC\uC694 \u2014 \uC4F0\uB808\uAE30
       \uC606\uC744 \uAC78\uC5B4\uC694"
     tab: 
-    target: 12
+    target: 14
     targetArg: 
-    done: 17
+    done: 21
     doneArg: 
     place: 
     spot: []
@@ -374,9 +399,9 @@ MonoBehaviour:
     brief: 0
     message: "\uC4F0\uB808\uAE30\uD1B5 \uC55E\uC5D0 \uC11C \uC788\uC73C\uBA74 \uBC84\uB824\uC694"
     tab: 
-    target: 13
+    target: 15
     targetArg: 
-    done: 18
+    done: 22
     doneArg: 
     place: 
     spot: []
@@ -389,7 +414,7 @@ MonoBehaviour:
     tab: None
     target: 3
     targetArg: Office
-    done: 16
+    done: 20
     doneArg: Office
     place: 
     spot: []
@@ -402,7 +427,7 @@ MonoBehaviour:
     tab: Facility
     target: 3
     targetArg: Office
-    done: 16
+    done: 20
     doneArg: Office
     place: 
     spot: []
@@ -415,7 +440,7 @@ MonoBehaviour:
     tab: 
     target: 0
     targetArg: 
-    done: 19
+    done: 23
     doneArg: 
     place: 
     spot: []
@@ -426,7 +451,7 @@ MonoBehaviour:
     message: "\uC0C1\uC790\uAC00 \uB354 \uB9CE\uC774 \uB4E4\uC5B4\uAC00\uC694 (\uD654\uBA74\uC744
       \uB204\uB974\uC138\uC694)"
     tab: None
-    target: 14
+    target: 16
     targetArg: 
     done: 0
     doneArg: 
@@ -441,7 +466,7 @@ MonoBehaviour:
     tab: Upgrade
     target: 3
     targetArg: Boss
-    done: 16
+    done: 20
     doneArg: Boss
     place: 
     spot: []
@@ -454,7 +479,7 @@ MonoBehaviour:
     tab: 
     target: 0
     targetArg: 
-    done: 20
+    done: 24
     doneArg: 
     place: 
     spot: []
@@ -480,7 +505,7 @@ MonoBehaviour:
     tab: Hire
     target: 3
     targetArg: Hr
-    done: 16
+    done: 20
     doneArg: Hr
     place: 
     spot: []
@@ -493,7 +518,7 @@ MonoBehaviour:
     tab: 
     target: 0
     targetArg: 
-    done: 21
+    done: 25
     doneArg: 
     place: 
     spot: []
@@ -506,7 +531,7 @@ MonoBehaviour:
     tab: Roster
     target: 0
     targetArg: 
-    done: 22
+    done: 26
     doneArg: 
     place: 
     spot: []
@@ -517,7 +542,7 @@ MonoBehaviour:
     message: "\uC77C\uAE09\uC740 \uD558\uB8E8\uB9C8\uB2E4 \uB098\uAC00\uC694 (\uD654\uBA74\uC744
       \uB204\uB974\uC138\uC694)"
     tab: None
-    target: 15
+    target: 17
     targetArg: 
     done: 0
     doneArg: 
@@ -543,7 +568,7 @@ MonoBehaviour:
     message: "\uC77C\uD558\uBA74 \uC2A4\uD2B8\uB808\uC2A4\uAC00 \uC313\uC5EC\uC694
       (\uD654\uBA74\uC744 \uB204\uB974\uC138\uC694)"
     tab: None
-    target: 15
+    target: 17
     targetArg: 
     done: 0
     doneArg: 
@@ -555,7 +580,7 @@ MonoBehaviour:
     brief: 0
     message: "\uC26C\uBA74 \uB2E4\uC2DC \uC904\uC5B4\uC694 (\uD654\uBA74\uC744 \uB204\uB974\uC138\uC694)"
     tab: None
-    target: 16
+    target: 18
     targetArg: 
     done: 0
     doneArg: 
@@ -570,7 +595,7 @@ MonoBehaviour:
     tab: Facility
     target: 3
     targetArg: Office
-    done: 16
+    done: 20
     doneArg: Office
     place: 
     spot: []
@@ -583,7 +608,7 @@ MonoBehaviour:
     tab: 
     target: 0
     targetArg: 
-    done: 31
+    done: 35
     doneArg: 
     place: 
     spot: []
@@ -596,7 +621,7 @@ MonoBehaviour:
     tab: Place
     target: 3
     targetArg: Office
-    done: 16
+    done: 20
     doneArg: Office
     place: 
     spot: []
@@ -609,7 +634,7 @@ MonoBehaviour:
     tab: None
     target: 0
     targetArg: 
-    done: 23
+    done: 27
     doneArg: 
     place: 
     spot: []
@@ -633,7 +658,7 @@ MonoBehaviour:
     message: "\uC774\uC81C \uC0C9\uC774 \uC11E\uC5EC \uC640\uC694 (\uD654\uBA74\uC744
       \uB204\uB974\uC138\uC694)"
     tab: None
-    target: 17
+    target: 19
     targetArg: 
     done: 0
     doneArg: 
@@ -672,9 +697,9 @@ MonoBehaviour:
     message: "\uD558\uCC28 \uC0C1\uC790\uB97C \uC784\uC2DC \uBCF4\uAD00\uD568\uC5D0
       \uB193\uC544\uC694"
     tab: None
-    target: 18
+    target: 20
     targetArg: 
-    done: 24
+    done: 28
     doneArg: 
     place: 
     spot: []
@@ -685,9 +710,9 @@ MonoBehaviour:
     message: "\uBD84\uB958 \uC790\uB9AC\uC5D0 \uC11C \uC788\uC73C\uBA74 1\uAC1C\uC529
       \uBD84\uB958\uB3FC\uC694"
     tab: 
-    target: 18
+    target: 20
     targetArg: 
-    done: 25
+    done: 29
     doneArg: 
     place: 
     spot: []
@@ -698,7 +723,7 @@ MonoBehaviour:
     message: "\uC0C9\uB9C8\uB2E4 \uB098\uB258\uC5B4 \uBAA8\uC5EC\uC694 (\uD654\uBA74\uC744
       \uB204\uB974\uC138\uC694)"
     tab: None
-    target: 19
+    target: 21
     targetArg: 
     done: 0
     doneArg: 
@@ -737,9 +762,9 @@ MonoBehaviour:
     message: "\uAC19\uC740 \uC0C9\uB9CC \uAC19\uC774 \uB4E4\uC5B4\uC694 \u2014 \uC0C9
       \uCE78\uC758 \uC0C1\uC790\uB97C \uADF8 \uC0C9 \uC120\uBC18\uC5D0"
     tab: None
-    target: 20
+    target: 22
     targetArg: 
-    done: 26
+    done: 30
     doneArg: 
     place: 
     spot: []
@@ -752,7 +777,7 @@ MonoBehaviour:
     tab: Belt
     target: 3
     targetArg: Office
-    done: 16
+    done: 20
     doneArg: Office
     place: 
     spot: []
@@ -765,7 +790,7 @@ MonoBehaviour:
     tab: 
     target: 5
     targetArg: Office
-    done: 27
+    done: 31
     doneArg: 
     place: 
     spot: []
@@ -776,9 +801,9 @@ MonoBehaviour:
     message: "\uC62C\uB9AC\uBA74 \uC800\uC808\uB85C \uAC00\uC694 \u2014 \uBCA8\uD2B8
       \uC2DC\uC791\uC810\uC5D0 \uC0C1\uC790\uB97C \uC62C\uB824\uC694"
     tab: None
-    target: 21
+    target: 23
     targetArg: 
-    done: 28
+    done: 32
     doneArg: 
     place: 
     spot: []
@@ -791,7 +816,7 @@ MonoBehaviour:
     tab: Truck
     target: 3
     targetArg: Office
-    done: 16
+    done: 20
     doneArg: Office
     place: 
     spot: []
@@ -804,7 +829,7 @@ MonoBehaviour:
     tab: 
     target: 0
     targetArg: 
-    done: 29
+    done: 33
     doneArg: 2
     place: 
     spot: []
@@ -815,7 +840,7 @@ MonoBehaviour:
     message: "\uB354 \uB9CE\uC774 \uC2E3\uACE0 \uB354 \uBE68\uB9AC \uC640\uC694 (\uD654\uBA74\uC744
       \uB204\uB974\uC138\uC694)"
     tab: None
-    target: 22
+    target: 24
     targetArg: 
     done: 0
     doneArg: 
@@ -830,7 +855,7 @@ MonoBehaviour:
     tab: Decor
     target: 3
     targetArg: Phone
-    done: 16
+    done: 20
     doneArg: Phone
     place: 
     spot: []
@@ -843,7 +868,7 @@ MonoBehaviour:
     tab: None
     target: 0
     targetArg: 
-    done: 23
+    done: 27
     doneArg: 
     place: 
     spot: []
@@ -932,7 +957,7 @@ MonoBehaviour:
     message: "\uD2B8\uB7ED \uC904\uC774 \uD558\uB098 \uB354 \uC0DD\uACA8\uC694 (\uD654\uBA74\uC744
       \uB204\uB974\uC138\uC694)"
     tab: None
-    target: 24
+    target: 26
     targetArg: 
     done: 0
     doneArg: 
@@ -961,7 +986,7 @@ MonoBehaviour:
     tab: 
     target: 0
     targetArg: 
-    done: 30
+    done: 34
     doneArg: 
     place: 
     spot: []
@@ -972,7 +997,7 @@ MonoBehaviour:
     message: "\uAC19\uC740 \uC0C9\uC744 \uD55C\uAEBC\uBC88\uC5D0 \uC62E\uACA8\uC694
       (\uD654\uBA74\uC744 \uB204\uB974\uC138\uC694)"
     tab: None
-    target: 23
+    target: 25
     targetArg: 
     done: 0
     doneArg: 

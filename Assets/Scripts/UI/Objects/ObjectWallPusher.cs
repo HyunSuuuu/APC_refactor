@@ -101,8 +101,9 @@ namespace APC.UI
                 if (rules.SnapToWall(definition, before, out var onWall) && rules.CanPlaceAt(definition, placed, onWall, yaw, out _))
                 {
                     onWall.y = before.y;
-                    t.SetPositionAndRotation(onWall, Quaternion.Euler(0f, yaw, 0f));
                     var module = areas.At(onWall);
+                    if (module != null) module.Root.DOComplete(); // 새 칸이 커지는 중(FacilityPop)에 붙이면 크기 · 자리가 어긋난 채 굳는다 (원본)
+                    t.SetPositionAndRotation(onWall, Quaternion.Euler(0f, yaw, 0f));
                     if (module != null) t.SetParent(module.Content, true);
                     GameLog.Info($"[ObjectPlacer] 벽을 따라 {placed.Id} 옮김: {before} → {onWall}");
                 }

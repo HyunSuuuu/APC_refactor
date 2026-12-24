@@ -52,8 +52,8 @@ namespace APC.Debugging
 
         string label;
         int frames, count;
-        ProfilerRecorder batches, setPass, verts, meshMemory, playerLoop, gcAlloc;
-        double sumBatches, sumSetPass, sumVerts, sumLoop, sumGc;
+        ProfilerRecorder batches, setPass, verts, meshMemory, playerLoop, gcAlloc, gpu;
+        double sumGpu, sumBatches, sumSetPass, sumVerts, sumLoop, sumGc;
         long maxLoop, maxMesh;
 
         void OnEnable()
@@ -64,11 +64,12 @@ namespace APC.Debugging
             meshMemory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Mesh Memory");
             playerLoop = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "PlayerLoop");
             gcAlloc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
+            gpu = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "GPU Frame Time");
         }
 
         void OnDisable()
         {
-            batches.Dispose(); setPass.Dispose(); verts.Dispose(); meshMemory.Dispose(); playerLoop.Dispose(); gcAlloc.Dispose();
+            batches.Dispose(); setPass.Dispose(); verts.Dispose(); meshMemory.Dispose(); playerLoop.Dispose(); gcAlloc.Dispose(); gpu.Dispose();
         }
 
         void Update()
@@ -79,12 +80,13 @@ namespace APC.Debugging
             sumVerts += verts.LastValue;
             sumLoop += playerLoop.LastValue;
             sumGc += gcAlloc.LastValue;
+            sumGpu += gpu.LastValue;
             maxLoop = System.Math.Max(maxLoop, playerLoop.LastValue);
             maxMesh = System.Math.Max(maxMesh, meshMemory.LastValue);
             if (count <= frames) return;
             var n = (double)frames;
             LastResult = $"[OptimizationProbe] {label} frames={frames} batches={sumBatches / n:F0} setPass={sumSetPass / n:F0} verts={sumVerts / n:F0} " +
-                         $"meshMB={maxMesh / 1048576.0:F1} loopMs={sumLoop / n / 1e6:F2} loopMaxMs={maxLoop / 1e6:F1} gcKB={sumGc / n / 1024.0:F2}";
+                         $"meshMB={maxMesh / 1048576.0:F1} loopMs={sumLoop / n / 1e6:F2} loopMaxMs={maxLoop / 1e6:F1} gcKB={sumGc / n / 1024.0:F2} gpuMs={sumGpu / n / 1e6:F2}";
             GameLog.Info(LastResult);
             Destroy(gameObject);
         }

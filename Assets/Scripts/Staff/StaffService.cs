@@ -50,6 +50,8 @@ namespace APC.Staff
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
+        [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 교대 없음 · 창고별 알바 수
+        [Inject] APC.Core.Registry<Logistics.LandmarkSorter> sorters; // R14: 원본 LandmarkSorter.Of
         [SerializeField] StaffWorker workerPrefab;
 
         readonly List<StaffWorker> workers = new(); // 고용 순서
@@ -135,12 +137,26 @@ namespace APC.Staff
         public int SlotCount(StaffRole role)
         {
             if (siteGrid == null || gameManager == null) return int.MaxValue;
+            if (fullMap != null) return fullMap.Config.StaffCap(role, Logistics.LandmarkSorter.Of(sorters, APC.Data.CargoBranch.Cold) != null, Logistics.LandmarkSorter.Of(sorters, APC.Data.CargoBranch.Green) != null); // 전체 맵: 열린 창고마다 정해진 수 (원본 R14)
             var n = 0;
-            foreach (var seat in staffSeats)
+            foreach (var seat in staffSeats) // 씬에 고정된 분류 구역도 StaffSeat(분류)를 달면 센다 (원본 M58 CountSortBenches)
             {
                 if (seat.Role == role) n += seat.Count;
             }
             return n;
+        }
+
+        /// <summary>전체 맵: 이 알바가 맡는 곳 — 같은 직무로 먼저 뽑힌 순서대로 메인 → 냉동 → 온실.</summary>
+        public APC.Data.CargoBranch BranchOf(StaffWorker worker)
+        {
+            if (fullMap == null) return APC.Data.CargoBranch.Main;
+            var rank = 0;
+            foreach (var other in workers)
+            {
+                if (other == worker) break;
+                if (other.Role == worker.Role) rank++;
+            }
+            return fullMap.Config.StaffBranch(worker.Role, rank);
         }
 
         /// <summary>뽑을 수 있는 수 = 알바 자리 수 × 3파트 (대기 명단 포함, M50-4). 부지가 없는 씬은 제한 없음.</summary>
@@ -150,7 +166,7 @@ namespace APC.Staff
             {
                 var n = 0L;
                 foreach (var role in SlotRoles) n += SlotCount(role);
-                return (int)System.Math.Min(int.MaxValue, n * PartService.PartsPerDay);
+                return (int)System.Math.Min(int.MaxValue, n * (fullMap != null ? 1 : PartService.PartsPerDay));
             }
         }
 
@@ -356,7 +372,7 @@ namespace APC.Staff
         }
 
         /// <summary>직무가 열렸는가. 지게차 직무는 없어져(M50-1) 늘 false, 나머지는 늘 true.</summary>
-        public bool IsRoleOpen(StaffRole role) => role != StaffRole.Forklift;
+        public bool IsRoleOpen(StaffRole role) => role != StaffRole.Forklift && (role != StaffRole.Scan || fullMap == null); // 전체 맵 분류는 랜드마크가 한다
 
         /// <summary>열쇠를 줄 수 있는가: 지게차 구역이 있고(치우는 중 아님) 지게차를 한 대라도 샀다.</summary>
         public bool KeysOpen => forkliftYards.Open && (siteExpansion == null || siteExpansion.Forklifts > 0);
@@ -443,7 +459,7 @@ namespace APC.Staff
                 Assigned++;
                 // 알바 1명 = 칸 1개 = 파트 1개 (M50-3): 다른 파트 칸에서 뺀다
                 var workingNow = part == CurrentPart && worker.Duty.GetRoleForPart(part) != null && !worker.OffDuty && worker.gameObject.activeSelf;
-                for (var p = 1; p <= PartService.PartsPerDay; p++) if (p != part) worker.Duty.SetRoleForPart(p, null);
+                for (var p = 1; p <= PartService.PartsPerDay; p++) if (p != part) worker.Duty.SetRoleForPart(p, fullMap != null ? role : null); // 전체 맵은 교대 없음 — 세 파트 모두 같은 직무
                 // 오늘 이미 일한 알바를 오늘 남은 파트 칸에 놓으면 내일부터 (지금 그 파트에서 일하는 중이면 직무만 바뀜)
                 if (part >= CurrentPart && CurrentPart >= 1 && worker.Duty.WorkedToday && !workingNow) worker.Duty.StartsTomorrow = true;
             }
@@ -551,7 +567,7 @@ namespace APC.Staff
             worker.Setup(role, stats, costume);
             worker.Duty.PartShare = CurrentPartShare();
             var parts = partService;
-            if (parts != null && parts.Part.CurrentValue > 0 && !parts.Tutorial) // 고용한 파트만 그 직무 (M26-2 → M37 파트별 직무). 대기(Idle)면 원래 보관함
+            if (parts != null && parts.Part.CurrentValue > 0 && !parts.Tutorial && fullMap == null) // 고용한 파트만 그 직무 (M26-2 → M37 파트별 직무). 대기(Idle)면 원래 보관함
             {
                 for (var p = 1; p <= PartService.PartsPerDay; p++)
                     if (p != parts.Part.CurrentValue) worker.Duty.SetRoleForPart(p, null);

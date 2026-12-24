@@ -217,7 +217,7 @@ namespace APC.UI
             if (!rules.FindSpot(definition, center, view.SpotSearch, out var position))
             {
                 hint(definition.mount != WallMount.None
-                    ? $"{(definition.mount == WallMount.Left ? "왼쪽" : "오른쪽")} 바깥 벽에 {definition.displayName}을(를) 놓을 자리가 없어요 — 벽 근처 바닥으로 화면을 옮기세요"
+                    ? $"{ObjectRules.MountName(definition)} 바깥 벽에 {definition.displayName}을(를) 놓을 자리가 없어요 — 벽 근처 바닥으로 화면을 옮기세요"
                     : $"화면 가운데 근처에 {definition.displayName}을(를) 놓을 자리가 없어요 — 놓을 구역으로 화면을 옮기세요", true);
                 return;
             }
@@ -287,6 +287,12 @@ namespace APC.UI
             if (Selected == null) return;
             var definition = Catalog.Get(Selected.Id);
             if (definition == null || definition.required) return;
+            if (!rules.CanRemove(Selected, out var why))
+            {
+                hint(why, true);
+                return;
+            }
+            if (Selected.TryGetComponent<Rail.RailStation>(out var station)) station.HandOver(); // 실린 상자를 다른 역으로 (원본 R14)
             edits.Remember(Selected);
             var boxes = (Selected.TryGetComponent<Shelf>(out var shelf) ? shelf.Count.CurrentValue : 0)
                 + (Selected.TryGetComponent<SharedStorage>(out var storage) ? storage.Count.CurrentValue : 0);

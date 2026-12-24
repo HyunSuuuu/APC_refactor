@@ -17,6 +17,7 @@ namespace APC.Debugging
     /// </summary>
     public sealed class PerformanceHUD : MonoBehaviour
     {
+        [VContainer.Inject] Vfx.VfxPool vfx; // R14: 풀 감시 (원본 정적 VfxPool)
         [Header("UI")]
         [SerializeField] TMP_Text performanceText;
         [SerializeField, Tooltip("열고 닫는 패널 (글자 · 배경)")] GameObject panel;
@@ -217,6 +218,7 @@ namespace APC.Debugging
             sb.AppendLine();
             // ── 게임 쪽 부하
             sb.AppendLine($"Cutout scan {Visuals.WallCutout.LastScanMs:F1}ms (max {Visuals.WallCutout.MaxScanMs:F1}) x{Visuals.WallCutout.ScanCount}");
+            sb.AppendLine((vfx != null ? $"VFX live {vfx.Active}  made {vfx.Created}  capped {vfx.Capped}" : "VFX pool none"));
             sb.Append(Visuals.BlobShadow.Hidden ? "Shadow bake off" : $"Shadow bake {Visuals.BakedShadows.LastBakeMs:F1}ms");
 
             if (performanceText != null) performanceText.text = sb.ToString();

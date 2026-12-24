@@ -42,6 +42,7 @@ namespace APC.Staff
             var bestScore = float.MaxValue;
             var from = w.transform.position;
 
+            var area = drop ? null : WorkArea();
             RefreshZoneLists(w.interactionZones);
             var candidates = drop ? DropZones : RoleZones[(int)w.Role];
             for (var i = 0; i < candidates.Count; i++)
@@ -49,8 +50,9 @@ namespace APC.Staff
                 var cargoZone = candidates[i];
                 if (!IsSettled(cargoZone)) continue;
                 var ok = drop ? cargoZone.CanReceiveAny(w.interactor)
-                    : IsRoleZone(w.Role, cargoZone) && cargoZone.HasCargoFor(w.interactor); // 하차 칸 빈자리 · 선반 빈자리 · 수요는 존 규칙에 이미 들어 있다
+                    : Wants(cargoZone) && cargoZone.HasCargoFor(w.interactor); // 하차 칸 빈자리 · 선반 빈자리 · 수요는 존 규칙에 이미 들어 있다
                 if (!ok) continue;
+                if (area != null && FlatDistance(cargoZone.transform.position, area.transform.position) > w.fullMap.Config.AnnexWorkRange) continue;
 
                 var score = NearestSlotDistance(cargoZone, from) + CountSameRoleAt(cargoZone, drop) * (drop ? w.rules.CrowdPenalty : w.rules.WorkCrowdPenalty);
                 if (score >= bestScore) continue;
@@ -58,6 +60,25 @@ namespace APC.Staff
                 bestScore = score;
             }
             return bestZone != null;
+        }
+
+        /// <summary>전체 맵: 창고 알바는 그 창고 둘레에서만 집는다 (놓는 곳은 어디든 — 든 채 멈추지 않게). 메인 · 다른 씬은 null (원본 R14).</summary>
+        LandmarkSorter WorkArea()
+        {
+            if (w.fullMap == null || w.staffService == null) return null;
+            var branch = w.staffService.BranchOf(w);
+            return branch == CargoBranch.Main ? null : LandmarkSorter.Of(w.sorters, branch);
+        }
+
+        /// <summary>
+        /// 직무 존 목록(종류만) 안에서 지금 상태로도 집으러 갈 곳인가 (M58): 분류 작업대가 있으면 분류 알바가 하차 팔레트 → 작업대,
+        /// 하나도 없으면 운반 알바가 하차 팔레트 → 선반.
+        /// </summary>
+        bool Wants(CargoZone zone)
+        {
+            if (zone is not StorageZone { Storage: { Kind: StorageKind.Pallet } }) return true;
+            var hasTable = SharedStorage.HasSortTable(w.sharedStorages);
+            return w.Role == StaffRole.Scan ? hasTable : !hasTable;
         }
 
         /// <summary>그 존에 가고 있거나 일하는 같은 직무 알바 수 (나 빼고). 집을 존이면 거기서 집어 나르는 중인 알바도 센다.</summary>
@@ -148,7 +169,7 @@ namespace APC.Staff
                 if (!slot.isActiveAndEnabled) continue;
                 var p = ClampInside(target, slot.transform.position);
                 // 사방 작업 지점(2026-12-01) 중 부지 밖 · 닫힌 칸 쪽은 건너뜀. A* 칸은 안 봄 — 몸체 둘레 장애물 부풀림에 앞 지점도 걸려 있고 길찾기가 가까운 칸으로 붙인다
-                if (!w.space.IsWalkable(p)) continue;
+                if (!w.space.IsWalkable(p) || w.OnTrack(p)) continue; // 레일 위(전체 맵)에는 서지 않음
                 var crowd = CountNear(p, spacing);
                 var distance = FlatDistance(p, from);
                 if (crowd > bestCrowd || (crowd == bestCrowd && distance >= bestDistance)) continue;
@@ -234,15 +255,18 @@ namespace APC.Staff
             }
         }
 
-        /// <summary>그 직무가 집으러 가는 존 (종류만 봄, 상태와 무관).</summary>
+        /// <summary>그 직무가 집으러 가는 존 (종류만 봄, 상태와 무관 — 분류 작업대 유무는 `Wants`).</summary>
         public static bool IsRoleZone(StaffRole role, CargoZone zone) => role switch
         {
-            // 하차 알바 = 하차 칸 미분류 → 분류 테이블, 분류 테이블이 없으면(Lv.1) 하차 칸 → 선반 (2026-12-11, 옛 M45-3 운반 몫)
-            StaffRole.Unload => zone is TruckPickupZone || (zone is StorageZone unload && unload.Storage.Kind == StorageKind.Pallet),
-            StaffRole.Sort => zone is StorageZone storage && storage.Storage.Kind == StorageKind.Sorted, // 운반 = 분류대 → 선반만 (2026-12-11)
-            StaffRole.Pick => zone is ShelfZone, // 상차 = 선반 → 트럭 바로 (2026-12-11, 옛 M24-3 중간 공간 삭제)
+            StaffRole.Unload => zone is TruckPickupZone || IsArrivals(zone), // 하차 = 트럭 → 하차 팔레트만 (M58)
+            StaffRole.Scan => zone is StorageZone pallet && pallet.Storage.Kind == StorageKind.Pallet, // 분류 = 하차 팔레트 → 분류 작업대 (+ TryScan, M58)
+            StaffRole.Sort => zone is StorageZone storage && storage.Storage.Kind is StorageKind.Sorted or StorageKind.Pallet or StorageKind.StationOut or StorageKind.Transfer, // 운반 = 분류대 → 선반, 작업대가 없으면 하차 팔레트 → 선반도 (M58)
+            StaffRole.Pick => zone is ShelfZone || IsArrivals(zone), // 상차 = 선반 → 트럭 바로 (2026-12-11, 옛 M24-3 중간 공간 삭제)
             _ => false,
         };
+
+        /// <summary>역의 내리는 자리 (전체 맵) — 직무마다 자기 상자만 집는다 (`Interactor.WorkOrigin`).</summary>
+        static bool IsArrivals(CargoZone zone) => zone is StorageZone { Storage: { Kind: StorageKind.StationOut } };
 
         static float NearestSlotDistance(InteractionZone target, Vector3 from)
         {

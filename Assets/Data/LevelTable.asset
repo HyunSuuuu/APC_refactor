@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.LevelTable
   rows:
   - level: 1
-    unlockNote: "3\xD73 \xB7 \uAC08\uC0C9: \uD558\uCC28\uC7A5 \xB7 \uC0C1\uCC28\uC7A5
-      \xB7 \uAC08\uC0C9 \uC120\uBC18 \xB7 \uC18C\uD30C \xB7 \uC790\uD310\uAE30 \xB7
-      \uC4F0\uB808\uAE30\uD1B5"
+    unlockNote: "3\xD73 \xB7 \uBE68\uAC15 \xB7 \uD30C\uB791: \uD558\uCC28\uC7A5 \xB7
+      \uC0C1\uCC28\uC7A5 \xB7 \uBE68\uAC15 \xB7 \uD30C\uB791 \uC120\uBC18 \xB7 \uC18C\uD30C
+      \xB7 \uC790\uD310\uAE30 \xB7 \uC4F0\uB808\uAE30\uD1B5"
   - level: 2
-    unlockNote: "4\xD73: \uC0C1\uCC28\uC7A5 \xB7 \uAC08\uC0C9 \uC120\uBC18 \uB354"
+    unlockNote: "4\xD73: \uC0C1\uCC28\uC7A5 \xB7 \uC120\uBC18 \uB354"
   - level: 3
-    unlockNote: "4\xD74 \xB7 \uCD08\uB85D: \uCD08\uB85D \uC120\uBC18 \xB7 \uBD84\uB958
-      \uC791\uC5C5\uB300 \xB7 \uCEE8\uBCA0\uC774\uC5B4 \uBCA8\uD2B8"
+    unlockNote: "4\xD74 \xB7 \uB178\uB791: \uB178\uB791 \uC120\uBC18 \xB7 \uCEE8\uBCA0\uC774\uC5B4
+      \uBCA8\uD2B8"
   - level: 4
     unlockNote: "5\xD74: \uD14C\uC774\uBE14 \xB7 \uC9C0\uAC8C\uCC28 \xB7 \uD2B8\uB7ED
       \uAC15\uD654 2\uB2E8\uACC4"
@@ -29,7 +29,7 @@ MonoBehaviour:
     unlockNote: "5\xD75: \uD558\uCC28\uC7A5 \xB7 \uC0C1\uCC28\uC7A5 \xB7 \uC120\uBC18
       \uB354"
   - level: 6
-    unlockNote: "6\xD75 \xB7 \uD30C\uB791: \uD30C\uB791 \uC120\uBC18"
+    unlockNote: "6\xD75 \xB7 \uCD08\uB85D: \uCD08\uB85D \uC120\uBC18"
   - level: 7
     unlockNote: "6\xD76: \uD558\uCC28\uC7A5 \xB7 \uC0C1\uCC28\uC7A5 \xB7 \uC120\uBC18
       \uB354"
@@ -39,7 +39,7 @@ MonoBehaviour:
     unlockNote: "7\xD77: \uD558\uCC28\uC7A5 \xB7 \uC0C1\uCC28\uC7A5 \xB7 \uC120\uBC18
       \uB354"
   - level: 10
-    unlockNote: "8\xD77 \xB7 \uBCF4\uB77C: \uBCF4\uB77C \uC120\uBC18"
+    unlockNote: "8\xD77: \uC120\uBC18 \uB354"
   - level: 11
     unlockNote: "8\xD78: \uD558\uCC28\uC7A5 \xB7 \uC0C1\uCC28\uC7A5 \xB7 \uC120\uBC18
       \uB354"

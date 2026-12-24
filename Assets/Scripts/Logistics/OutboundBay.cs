@@ -33,6 +33,7 @@ namespace APC.Logistics
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] Visuals.CashFlyEffect cashFly; // R2-5
         [Inject] APC.Site.Areas areas; // R4-1
+        [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 대기 트럭을 아이콘 줄로
         const float AppearDuration = 0.25f;
 
         [SerializeField] OutboundTruck truckPrefab;
@@ -108,6 +109,7 @@ namespace APC.Logistics
             }
         }
         TMPro.TextMeshPro queueLabel; // 대기 n대
+        GameObject queueIcons; // 전체 맵: 글자 대신 트럭 아이콘 n개
 
         /// <summary>돌아와서 칸이 비기를 기다리는 트럭 수.</summary>
         public int Waiting
@@ -140,7 +142,7 @@ namespace APC.Logistics
         // 정차 · 출발 중에도 대수가 늘거나 트럭이 돌아오면 글자를 맞춘다 (10프레임마다)
         void APC.Core.IUpdate.OnUpdate()
         {
-            if (Company == null && queueLabel == null) return; // Start 전
+            if (Company == null && queueLabel == null && queueIcons == null) return; // Start 전
             if (Time.frameCount % 10 != 0) return;
             SyncFleet();
             ShowQueue();
@@ -148,6 +150,12 @@ namespace APC.Logistics
 
         void ShowQueue()
         {
+            if (fullMap != null)
+            {
+                if (queueIcons == null) queueIcons = Visuals.StorageGauge.Row(transform, spawnPoint.localPosition + Vector3.up * 4f, Visuals.StorageGauge.Icon.Truck, 5);
+                Visuals.StorageGauge.SetRow(queueIcons, Waiting);
+                return;
+            }
             if (queueLabel == null) queueLabel = BuildQueueLabel();
             var waiting = Waiting;
             queueLabel.gameObject.SetActive(waiting > 0);

@@ -81,7 +81,7 @@ namespace APC.Visuals
             copy.SetFloat(StencilGroupId, observedMaterial.GetFloat(StencilGroupId));
             copy.SetColor("_OutlineColor", observedMaterial.GetColor("_OutlineColor"));
             copy.SetFloat("_OutlineWidth", observedMaterial.GetFloat("_OutlineWidth"));
-            copy.SetColor("_OuterColor", observedMaterial.GetColor("_OuterColor"));
+            copy.SetColor("_OuterColor", observedMaterial.GetColor(OutlinePasses.Enabled ? "_OuterColor" : "_OutlineColor")); // 외곽선을 끄면 Outer 하나만 그려지므로 흰색으로
             copy.SetFloat("_OuterWidth", observedMaterial.GetFloat("_OuterWidth"));
             copy.SetShaderPassEnabled("OutlineOuter", true);
             observedCopies[toon] = copy;

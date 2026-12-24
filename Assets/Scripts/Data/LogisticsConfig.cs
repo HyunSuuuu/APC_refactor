@@ -8,7 +8,7 @@ namespace APC.Data
     {
         [Header("보관")]
         [SerializeField, Min(1), Tooltip("하차 칸 상자 두는 공간(하차 팔레트) 용량 (하차 칸마다 따로, 엑셀 10)")] int sharedStorageCapacity = 10;
-        [SerializeField, Min(0.02f), Tooltip("정차한 하차 트럭이 하차 팔레트에 상자를 쏟는 간격 (초, M24-1 임시). 팔레트가 차면 기다렸다 마저 쏟는다")] float truckDumpInterval = 0.15f;
+        [SerializeField, Min(1f), Tooltip("하차 트럭에서 마지막으로 상자를 꺼낸 뒤(안 꺼냈으면 문이 열린 뒤) 이만큼(초) 지나면 남은 상자를 싣고 떠남 (M58)")] float inboundIdleSeconds = 60f;
         [SerializeField, Min(1), Tooltip("보관 구역 하나 용량 (선반 4개 통합, GDD 7.3 M20-2, 1단계 24). 팔레트 랙은 ShelfSlot.capacity")] int shelfCapacity = 24;
         [SerializeField, Min(0), Tooltip("선반 단계마다 모델 1개당 늘어나는 칸 (GDD 7.3) → 구역 24 · 32 · 40, 랙 16 · 24 · 32")] int shelfStageStepPerModel = 2;
         [SerializeField, Min(1), Tooltip("선반 1개 단계별 용량 [0] 1단계 ~ [3] 4단계 (M56-10 레벨디자인 v2 30 · 45 · 65 · 90, 옛 M46-8 60). 칸 수가 정해진 랙(ShelfSlot.capacity)은 옛 공식")] int[] shelfStageCapacities = { 30, 45, 65, 90 };
@@ -136,14 +136,14 @@ namespace APC.Data
         public Material BeltOverlayMaterial => beltOverlayMaterial;
 
         public int SharedStorageCapacity => sharedStorageCapacity;
-        public float TruckDumpInterval => truckDumpInterval;
+        public float InboundIdleSeconds => inboundIdleSeconds;
         public int ShelfCapacity => shelfCapacity;
         public int ShelfStageStepPerModel => shelfStageStepPerModel;
         public float OverflowWarnRatio => overflowWarnRatio;
         public float OverflowBurstDelay => overflowBurstDelay;
         public float ShelfOverfillRatio => shelfOverfillRatio;
         public float ShelfBurstRollInterval => shelfBurstRollInterval;
-        public GameObject OverflowSmoke => overflowSmoke;
+        public ParticleSystem OverflowSmoke => overflowSmoke != null ? overflowSmoke.GetComponent<ParticleSystem>() : null; // 필드는 GameObject 그대로 — 타입을 바꾸면 연결이 끊긴다
         public int RepairCost => repairCost;
         public float RepairSeconds => repairSeconds;
         public float TruckReverseDuration => truckReverseDuration;

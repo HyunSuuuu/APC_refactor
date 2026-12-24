@@ -20,12 +20,8 @@ namespace APC.EditorTools
         [MenuItem("APC/Build/Android — Game + Tycoon (APK 2개)")]
         static void BuildBoth() => EditorApplication.delayCall += Run; // 메뉴를 바로 끝내고 다음 에디터 틱에 빌드 (MCP 호출이 빌드 시간 동안 막히지 않게)
 
-        [MenuItem("APC/Build/Android — GameVertical")]
-        static void BuildVertical() => EditorApplication.delayCall += () => Run(vertical: true);
-
-        static void Run() => Run(vertical: false);
-
-        static void Run(bool vertical)
+        // R14: GameVertical 씬은 원본에서 지워져 그 빌드 메뉴도 뺐다
+        static void Run()
         {
             var target = NamedBuildTarget.Android;
             var originalId = PlayerSettings.GetApplicationIdentifier(target);
@@ -33,12 +29,8 @@ namespace APC.EditorTools
             Directory.CreateDirectory(OutputFolder);
             try
             {
-                if (vertical) Build("Vertical", new[] { "Assets/Scenes/GameVertical.unity" }, originalId + ".vertical", originalName + " Vertical");
-                else
-                {
-                    Build("Game", new[] { "Assets/Scenes/Game.unity" }, originalId, originalName);
-                    Build("Tycoon", new[] { "Assets/Scenes/TycoonTest.unity" }, originalId + ".tycoon", originalName + " Tycoon");
-                }
+                Build("Game", new[] { "Assets/Scenes/Game.unity" }, originalId, originalName);
+                Build("Tycoon", new[] { "Assets/Scenes/TycoonTest.unity" }, originalId + ".tycoon", originalName + " Tycoon");
             }
             finally
             {
@@ -98,6 +90,48 @@ namespace APC.EditorTools
             var line = $"[AndroidBuilds] RenderingTest: {summary.result} · {path} · {summary.totalSize / (1024f * 1024f):F1}MB · {summary.totalTime.TotalSeconds:F0}초 · 에러 {summary.totalErrors}";
             if (summary.result == BuildResult.Succeeded) Debug.Log(line);
             else Debug.LogError(line);
+        };
+
+        /// <summary>발표용 (2026-12-23): NewGame · NewGame_Teams를 세로 창(540×960)으로. 이름이 달라 세이브 · 창 크기도 서로 섞이지 않는다. 결과 Builds/Windows/<씬 이름>/.</summary>
+        [MenuItem("APC/Build/Windows — NewGame + NewGame_Teams (세로 창)")]
+        static void BuildNewGames() => EditorApplication.delayCall += () =>
+        {
+            var name = PlayerSettings.productName;
+            var width = PlayerSettings.defaultScreenWidth;
+            var height = PlayerSettings.defaultScreenHeight;
+            var native = PlayerSettings.defaultIsNativeResolution;
+            var mode = PlayerSettings.fullScreenMode;
+            try
+            {
+                PlayerSettings.defaultScreenWidth = 540;
+                PlayerSettings.defaultScreenHeight = 960;
+                PlayerSettings.defaultIsNativeResolution = false;
+                PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+                foreach (var scene in new[] { "NewGame", "NewGame_Teams" })
+                {
+                    PlayerSettings.productName = "APC " + scene;
+                    var summary = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                    {
+                        scenes = new[] { $"Assets/Scenes/{scene}.unity" },
+                        locationPathName = $"Builds/Windows/{scene}/{scene}.exe",
+                        target = BuildTarget.StandaloneWindows64,
+                        targetGroup = BuildTargetGroup.Standalone,
+                    }).summary;
+                    var line = $"[AndroidBuilds] {scene}: {summary.result} · {summary.totalSize / (1024f * 1024f):F1}MB · {summary.totalTime.TotalSeconds:F0}초 · 에러 {summary.totalErrors}";
+                    if (summary.result == BuildResult.Succeeded) Debug.Log(line);
+                    else Debug.LogError(line);
+                }
+            }
+            finally
+            {
+                PlayerSettings.productName = name;
+                PlayerSettings.defaultScreenWidth = width;
+                PlayerSettings.defaultScreenHeight = height;
+                PlayerSettings.defaultIsNativeResolution = native;
+                PlayerSettings.fullScreenMode = mode;
+                AssetDatabase.SaveAssets();
+            }
+            Debug.Log("[AndroidBuilds] Windows 끝");
         };
 
         static void Build(string label, string[] scenes, string id, string productName)

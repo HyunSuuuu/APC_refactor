@@ -26,8 +26,8 @@ namespace APC.Logistics
 
     internal interface IDrawVisitor
     {
-        /// <summary>Root 로컬 위치 · 크기 (회전 없음 — 더미).</summary>
-        void Visit(in CargoInfo info, Vector3 local, float scale);
+        /// <summary>Root 로컬 위치 · 크기 · 칸 회전 (더미 — 하차장 구덩이만 회전, 나머지는 identity).</summary>
+        void Visit(in CargoInfo info, Vector3 local, float scale, Quaternion rotation);
         /// <summary>월드 위치 · 방향 (크기 1 — 벨트).</summary>
         void VisitWorld(in CargoInfo info, Vector3 position, Quaternion rotation);
     }
@@ -86,7 +86,7 @@ namespace APC.Logistics
             public float BaseScale = float.NaN;
         }
 
-        readonly Dictionary<(ItemDefinition, CargoState), Part[]> looks = new();
+        readonly Dictionary<(ItemDefinition, CargoState, bool unsorted, CargoBranch branch), Part[]> looks = new();
         readonly List<Batch> batches = new();
         readonly Dictionary<Material, Material> instanced = new();
 
@@ -181,13 +181,21 @@ namespace APC.Logistics
 
             ItemDefinition lastItem;
             CargoState lastState;
+            bool lastUnsorted;
+            CargoBranch lastBranch;
             Part[] lastLook; // 같은 품목이 이어지면 모양 · 묶음을 다시 찾지 않는다 (선반 · 라인은 한 색)
             Group[] lastGroups;
 
             // 상자는 회전 없이 위치 · 크기만 → 행렬 곱 대신 받침 행렬(Root × 크기 × 조각)에 Root 방향으로 돌린 위치만 더한다
-            public void Visit(in CargoInfo info, Vector3 local, float scale)
+            public void Visit(in CargoInfo info, Vector3 local, float scale, Quaternion rotation)
             {
                 Look(in info);
+                if (rotation.x != 0f || rotation.y != 0f || rotation.z != 0f) // 돌아간 칸 (하차장 구덩이 캡슐, R14) — 상자마다 행렬을 곱한다
+                {
+                    var pose = Root * Matrix4x4.TRS(local, rotation, new Vector3(scale, scale, scale));
+                    for (var i = 0; i < lastLook.Length; i++) lastGroups[i].Matrices.Add(pose * lastLook[i].Local);
+                    return;
+                }
                 var offset = Root.MultiplyVector(local);
                 for (var i = 0; i < lastLook.Length; i++)
                 {
@@ -215,10 +223,12 @@ namespace APC.Logistics
 
             void Look(in CargoInfo info)
             {
-                if (lastLook != null && ReferenceEquals(info.Item, lastItem) && info.State == lastState) return; // UnityEngine.Object != 는 네이티브 검사라 느림
+                if (lastLook != null && ReferenceEquals(info.Item, lastItem) && info.State == lastState && info.Unsorted == lastUnsorted && info.Branch == lastBranch) return; // UnityEngine.Object != 는 네이티브 검사라 느림
                 lastItem = info.Item;
                 lastState = info.State;
-                lastLook = Renderer.LookOf(info.Item, info.State);
+                lastUnsorted = info.Unsorted;
+                lastBranch = info.Branch;
+                lastLook = Renderer.LookOf(in info);
                 if (Cache.LookGroups.TryGetValue(lastLook, out lastGroups)) return;
                 lastGroups = new Group[lastLook.Length];
                 for (var i = 0; i < lastLook.Length; i++) lastGroups[i] = GroupOf(Renderer.BatchOf(lastLook[i], Cut));
@@ -247,11 +257,13 @@ namespace APC.Logistics
             return batch;
         }
 
-        // 분류 전 상자도 품목 모델 그대로 (M45-2) — 모양은 품목 · 상태로만 갈린다
-        Part[] LookOf(ItemDefinition item, CargoState state)
+        // 모양 = 품목 · 상태 · 분류 전(캡슐, M57-8 — 옛 M45-2는 품목 모델 그대로) · 갈래(전체 맵 창고 캡슐)
+        Part[] LookOf(in CargoInfo info)
         {
-            if (looks.TryGetValue((item, state), out var parts)) return parts;
-            var cargo = pool.Spawn(item, state, null, new Vector3(0f, -1000f, 0f));
+            var key = (info.Item, info.State, info.Unsorted && info.State != CargoState.Gold, info.Branch);
+            if (looks.TryGetValue(key, out var parts)) return parts;
+            var cargo = pool.Spawn(info.Item, info.State, null, new Vector3(0f, -1000f, 0f));
+            if (key.Item3) cargo.MarkUnsorted(info.Item, info.Branch);
             var toCargo = cargo.transform.worldToLocalMatrix;
             var list = new List<Part>();
             foreach (var r in cargo.GetComponentsInChildren<MeshRenderer>())
@@ -277,7 +289,7 @@ namespace APC.Logistics
             }
             cargo.Release();
             parts = list.ToArray();
-            looks[(item, state)] = parts;
+            looks[key] = parts;
             return parts;
         }
 

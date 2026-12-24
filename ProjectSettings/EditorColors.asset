@@ -28,6 +28,11 @@ MonoBehaviour:
     color: {r: 0.34117648, g: 0.67058825, b: 0.3529412, a: 1}
     area: 0
     memo: 
+  - guid: e75f4b7f476e14341aa6783b4cb9bedd
+    hasColor: 1
+    color: {r: 0.59607846, g: 0.43137255, b: 0.8862745, a: 1}
+    area: 1
+    memo: 
   icons:
   - objectId: GlobalObjectId_V1-2-4c1b1af0eb2cf8b49aa218d0bc400245-1729456470-0
     icon: type:UnityEngine.GameObject, UnityEngine.CoreModule

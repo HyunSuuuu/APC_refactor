@@ -87,20 +87,34 @@ namespace APC.UI
         }
 
         /// <summary>정해진 자리에 하나 (M54 분류 작업대): 못 놓으면 null. 동선 검사는 뒤에 오는 Fill이 한다.</summary>
-        public GameObject PlaceAt(string id, Vector3 point, float yaw)
+        public GameObject PlaceAt(string id, Vector3 point, float yaw) => PlaceAt(id, point, yaw, out _);
+
+        /// <summary>why = 못 놓은 까닭 (놓으면 null).</summary>
+        public GameObject PlaceAt(string id, Vector3 point, float yaw, out string why)
         {
             var definition = rules.Catalog.Get(id);
-            if (definition == null || definition.prefab == null) return null;
+            if (definition == null || definition.prefab == null)
+            {
+                why = "목록에 없음";
+                return null;
+            }
             var center = ObjectRules.Snap(definition, point, ObjectRules.RotatedSize(definition, yaw));
             var module = areas.At(center);
-            if (module == null || !rules.CanPlaceAt(definition, null, center, yaw, out _)) return null;
+            if (module == null)
+            {
+                why = "열린 구역 밖";
+                return null;
+            }
+            if (!rules.CanPlaceAt(definition, null, center, yaw, out why)) return null;
             var go = Core.Spawn.Instantiate(definition.prefab, center, Quaternion.Euler(0f, yaw, 0f), module.Content);
             if (ZonesOverlap(go.transform))
             {
                 go.SetActive(false); // Destroy는 프레임 끝 — 바로 목록에서 빠지게
                 Object.Destroy(go);
+                why = "작업 자리가 다른 존과 겹침";
                 return null;
             }
+            why = null;
             inventory?.Take(id);
             return go;
         }
