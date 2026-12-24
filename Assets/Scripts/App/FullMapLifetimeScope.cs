@@ -18,7 +18,9 @@ namespace APC.App
             ConfigureShow(builder);
             Scene<Rail.RailTrack>(builder);
             Scene<Rail.TrainService>(builder);
-            builder.Register<Rail.RailNetwork>(Lifetime.Scoped);
+            // 함수 등록: 생성자로 받으면 VContainer 순환 검사가 Warehouse.rail(→ RailNetwork)과 고리로 본다 (앞서 Game 씬을 돌아 형 분석이 캐시된 뒤에만 드러남)
+            builder.Register(r => new Rail.RailNetwork(r.Resolve<Core.Registry<Rail.RailStation>>(), r.Resolve<Core.Registry<Logistics.LandmarkSorter>>(),
+                r.Resolve<Core.Registry<Logistics.OutboundBay>>(), r.Resolve<Logistics.Warehouse>(), r.Resolve<Rail.TrainService>()), Lifetime.Scoped);
             Scene<UI.RailPlacer>(builder);
             builder.Register<Rail.IRailDrawing>(r => r.Resolve<UI.RailPlacer>(), Lifetime.Scoped);
             builder.RegisterBuildCallback(resolver => UI.MiniMap.Create(resolver));
