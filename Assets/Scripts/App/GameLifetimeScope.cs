@@ -21,6 +21,8 @@ namespace APC.App
         protected override void Configure(IContainerBuilder builder)
         {
             ConfigurePrototypes(builder);
+            // 씬 설정: 이 씬 GameManager의 GameDatabase가 루트 기본값을 덮는다 (R14: 전체 맵 · 캡슐 · 타이쿤 씬은 자기 설정 — 원본은 늘 GameManager.Database를 읽음)
+            if (Find<GameManager>() is { Database: { } sceneDatabase }) builder.RegisterInstance(sceneDatabase);
             // 상태 서비스 (R2-2): 컨테이너가 만들고 씬이 닫힐 때 Dispose한다. 설정은 루트의 GameDatabase에서
             builder.Register(r => new Wallet(r.Resolve<GameDatabase>().Economy.StartingCash), Lifetime.Scoped);
             builder.Register(r => new LevelProgress(r.Resolve<GameDatabase>().Site, r.Resolve<APC.Rules.IMetrics>(), () =>
@@ -93,7 +95,6 @@ namespace APC.App
             });
         }
 
-        /// <summary>이 씬에서 T를 찾아 등록, 없으면 null로 등록 (VContainer에는 선택 주입이 없어서).</summary>
         /// <summary>전체 맵: 상하차 최대 수 = 땅 단계 표 (부지 확장이 없는 씬은 레벨 표). 다른 씬은 null.</summary>
         static System.Func<WallMount, int?> DockCap(IObjectResolver r)
         {
@@ -102,22 +103,20 @@ namespace APC.App
             return mount => r.Resolve<Site.SiteExpansion>() is { } expansion ? fullMap.Config.DockCap(mount, expansion.Stage.CurrentValue) : null;
         }
 
+        /// <summary>이 씬에서 T를 찾아 등록, 없으면 null로 등록 (VContainer에는 선택 주입이 없어서).</summary>
         protected void Scene<T>(IContainerBuilder builder) where T : UnityEngine.Component
         {
-            foreach (var found in FindObjectsByType<T>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None))
-            {
-                if (found.gameObject.scene != gameObject.scene) continue;
-                builder.Register<T>(_ => found, Lifetime.Scoped); // 함수 등록: 서로 [Inject] 필드로 가리켜도 순환 검사에 안 걸림 (주입은 빌드 콜백이 따로)
-                return;
-            }
-            builder.Register<T>(_ => null, Lifetime.Scoped);
+            var found = Find<T>();
+            builder.Register<T>(_ => found, Lifetime.Scoped); // 함수 등록: 서로 [Inject] 필드로 가리켜도 순환 검사에 안 걸림 (주입은 빌드 콜백이 따로)
         }
 
-        protected bool Has<T>() where T : UnityEngine.Component
+        protected bool Has<T>() where T : UnityEngine.Component => Find<T>() != null;
+
+        T Find<T>() where T : UnityEngine.Component
         {
             foreach (var found in FindObjectsByType<T>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None))
-                if (found.gameObject.scene == gameObject.scene) return true;
-            return false;
+                if (found.gameObject.scene == gameObject.scene) return found;
+            return null;
         }
 
         protected override void OnDestroy()

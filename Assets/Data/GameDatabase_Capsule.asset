@@ -23,6 +23,8 @@ MonoBehaviour:
   site: {fileID: 11400000, guid: 7b440d6eb813cce44ab8819457984541, type: 2}
   staff: {fileID: 11400000, guid: d18fd03cfc0131e4c85f68e984701c73, type: 2}
   albaMessages: {fileID: 11400000, guid: 37fa7b57454a00e4a9cffe9ec8e178ba, type: 2}
+  tutorialSteps: {fileID: 11400000, guid: 49de79995d3fa3d4eadd59898ab04a19, type: 2}
+  tutorialGuides: {fileID: 11400000, guid: 5eb9f8265138ecf49b4fdf7ad6042379, type: 2}
   player: {fileID: 11400000, guid: 29bac84885b04c74fbf8a2988186dd97, type: 2}
   controls: {fileID: 11400000, guid: d33173b5cdd09164c8d776a7ae1ee5f0, type: 2}
   carry: {fileID: 11400000, guid: 5d8fe38d6b0479740b99acd42612a597, type: 2}

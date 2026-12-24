@@ -42,7 +42,7 @@ namespace APC.Site
 
             foreach (var p in placements)
             {
-                if (placing.PlaceAt(p.id, p.at, p.yaw) == null) Debug.LogError($"[전체 맵] 시작 세트를 못 놓음: {p.id} {p.at}");
+                if (placing.PlaceAt(p.id, p.at, p.yaw, out var why) == null) Debug.LogError($"[전체 맵] 시작 세트를 못 놓음: {p.id} {p.at} — {why}");
             }
             siteGrid.NotifyMoved(); // 벽 · 길찾기 다시
 

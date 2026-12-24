@@ -26,7 +26,7 @@ namespace APC.Rail
             var laid = track.Set(Config.DefaultRail, out _);
             foreach (var spot in Config.DefaultStations)
             {
-                if (!laid || placing == null || placing.PlaceAt(RailStation.Id, spot.at, spot.yaw) == null) inventory?.Add(RailStation.Id);
+                if (!laid || placing == null || placing.PlaceAt(RailStation.Id, spot.at, spot.yaw, out _) == null) inventory?.Add(RailStation.Id);
             }
             siteGrid.NotifyMoved(); // 길찾기 다시
             if (!laid) drawing?.Begin();

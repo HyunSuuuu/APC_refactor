@@ -8,8 +8,8 @@ namespace APC.Site
     /// </summary>
     public interface IObjectPlacing
     {
-        /// <summary>그 자리 · 방향에 놓는다. 못 놓으면 null.</summary>
-        GameObject PlaceAt(string id, Vector3 point, float yaw);
+        /// <summary>그 자리 · 방향에 놓는다. 못 놓으면 null, why = 까닭.</summary>
+        GameObject PlaceAt(string id, Vector3 point, float yaw, out string why);
 
         void MoveTo(Transform placed, Vector3 to);
     }

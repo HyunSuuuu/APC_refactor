@@ -426,7 +426,11 @@ namespace APC.UI
             return autoFill.PlaceAt(id, point, yaw);
         }
 
-        GameObject APC.Site.IObjectPlacing.PlaceAt(string id, Vector3 point, float yaw) => DebugPlaceAt(id, point, yaw);
+        GameObject APC.Site.IObjectPlacing.PlaceAt(string id, Vector3 point, float yaw, out string why)
+        {
+            EnsureParts();
+            return autoFill.PlaceAt(id, point, yaw, out why);
+        }
         void APC.Site.IObjectPlacing.MoveTo(Transform placed, Vector3 to) => DebugMoveTo(placed, to);
 
         /// <summary>디버그 (전체 맵 최종 형태, 원본 R14): 놓인 오브젝트를 검사 없이 그 자리로 옮긴다 (그 구역에 딸리게). 부른 뒤 `SiteGrid.NotifyMoved`.</summary>
