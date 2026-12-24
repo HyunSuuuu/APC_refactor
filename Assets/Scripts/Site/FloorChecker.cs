@@ -83,24 +83,22 @@ namespace APC.Site
             if (lines.Count > 0) BuildLines(art, lines);
         }
 
-        /// <summary>1m 타일을 끄고 구역 크기 퍼즐 바닥 하나를 놓는다 — 구역들이 메시 16개를 나눠 쓴다. 방은 꺼 둔 FloorArt를 다시 쓰고 RoomFloor를 숨긴다. 구역이 `Floor_store`로 꽉 차 있지 않으면 그대로(false).</summary>
+        /// <summary>1m 타일을 끄고 구역 크기 퍼즐 바닥 하나를 놓는다 — 구역들이 메시 16개를 나눠 쓴다. 방은 꺼 둔 FloorArt를 다시 쓰고 RoomFloor를 숨긴다. 방이 아닌데 `Floor_store`로 꽉 차 있지 않으면 그대로(false).</summary>
         bool LayPuzzle(Transform art)
         {
             var tiles = new System.Collections.Generic.List<MeshRenderer>();
             foreach (var filter in art.GetComponentsInChildren<MeshFilter>(true))
                 if (filter.sharedMesh == store && filter.TryGetComponent<MeshRenderer>(out var renderer)) tiles.Add(renderer);
             var size = puzzle[0].bounds.size;
-            if (tiles.Count != Mathf.RoundToInt(size.x) * Mathf.RoundToInt(size.z)) return false;
-
             var room = art.parent.GetComponentInChildren<RoomFloor>(true);
+            var full = tiles.Count == Mathf.RoundToInt(size.x) * Mathf.RoundToInt(size.z);
+            if (!full && room == null) return false;
+
             if (room != null) room.GetComponent<Renderer>().enabled = false;
             art.gameObject.SetActive(true);
-            var bounds = tiles[0].bounds;
-            foreach (var tile in tiles)
-            {
-                bounds.Encapsulate(tile.bounds);
-                tile.gameObject.SetActive(false);
-            }
+            var bounds = full ? tiles[0].bounds : new Bounds(art.position, Vector3.zero); // 타일이 이미 합쳐진 방(사무실 · 인사 담당실)은 칸 가운데 · 높이 0
+            foreach (var tile in tiles) if (full) bounds.Encapsulate(tile.bounds);
+            foreach (Transform child in art) child.gameObject.SetActive(false);
             var go = new GameObject("PuzzleFloor", typeof(MeshFilter), typeof(MeshRenderer)) { layer = art.gameObject.layer };
             go.transform.SetParent(art, false);
             go.transform.position = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);

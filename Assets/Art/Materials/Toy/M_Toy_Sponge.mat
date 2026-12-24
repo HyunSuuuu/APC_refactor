@@ -120,6 +120,6 @@ Material:
     - _ShadeColor: {r: 0.88, g: 0.83, b: 0.93, a: 1}
     - _ShadeDir: {r: -0.3, g: 0.8, b: 0.5, a: 0}
     - _SideTint: {r: 0.92, g: 0.88, b: 0.87, a: 1}
-    - _TopTint: {r: 1, g: 1, b: 1, a: 1}
+    - _TopTint: {r: 1, g: 0.995, b: 0.975, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

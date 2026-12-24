@@ -13,6 +13,7 @@ namespace APC.UI
     public sealed class GuideArrow : MonoBehaviour
     {
         [Inject] APC.Logistics.Warehouse siteWarehouse; // R2-5
+        [Inject] APC.Site.CastleWorks works; // 성 맵에만 (R15) — 기계 부품 · 끼울 자리
         [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // 옛 Find (남김 다시 고치기)
         [SerializeField] RectTransform arrow;
         [SerializeField] Image image;
@@ -86,7 +87,11 @@ namespace APC.UI
         /// <summary>들고 있는 화물의 목적지 (작업 고정이라 출처는 하나). 손이 비었거나 갈 곳이 없으면 null.</summary>
         Vector3? FindTarget()
         {
-            if (stack == null || stack.Items.Count == 0) return TutorialTarget != null ? TutorialTarget.position : null;
+            if (stack == null || stack.Items.Count == 0)
+            {
+                var point = works != null && works.Pointing != null ? works.Pointing : TutorialTarget;
+                return point != null ? point.position : null;
+            }
             var from = stack.transform.position;
             var cargo = stack.Items[stack.Items.Count - 1];
 

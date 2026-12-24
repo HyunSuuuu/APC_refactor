@@ -664,7 +664,18 @@ MonoBehaviour:
     rowSpacing: 0
   countLabel: {fileID: 7880890754691196317}
   bench: {fileID: 0}
+  ballPit: 0
   visibleMax: 12
+  pit: 0
+  pitSize: {x: 3.5, y: 3.5}
+  pitDepth: 2.4
+  pitLift: 2.4
+  pitMaterial: {fileID: 0}
+  pitWallMaterial: {fileID: 0}
+  pitPacking: 0.95
+  pitSpread: 0.6
+  pitTries: 6
+  branch: 0
 --- !u!1 &1783781512082835803
 GameObject:
   m_ObjectHideFlags: 0
@@ -2276,7 +2287,18 @@ MonoBehaviour:
     rowSpacing: 0
   countLabel: {fileID: 2547147813675315951}
   bench: {fileID: 0}
+  ballPit: 0
   visibleMax: 12
+  pit: 0
+  pitSize: {x: 3.5, y: 3.5}
+  pitDepth: 2.4
+  pitLift: 2.4
+  pitMaterial: {fileID: 0}
+  pitWallMaterial: {fileID: 0}
+  pitPacking: 0.95
+  pitSpread: 0.6
+  pitTries: 6
+  branch: 0
 --- !u!1 &6769556412109076067
 GameObject:
   m_ObjectHideFlags: 0
@@ -2380,7 +2402,18 @@ MonoBehaviour:
     rowSpacing: 0
   countLabel: {fileID: 5576226230798635109}
   bench: {fileID: 4522032376273729495}
+  ballPit: 0
   visibleMax: 16
+  pit: 0
+  pitSize: {x: 3.5, y: 3.5}
+  pitDepth: 2.4
+  pitLift: 2.4
+  pitMaterial: {fileID: 0}
+  pitWallMaterial: {fileID: 0}
+  pitPacking: 0.95
+  pitSpread: 0.6
+  pitTries: 6
+  branch: 0
 --- !u!1 &7227589309925571141
 GameObject:
   m_ObjectHideFlags: 0
@@ -3179,7 +3212,18 @@ MonoBehaviour:
     rowSpacing: 0
   countLabel: {fileID: 920703458084547942}
   bench: {fileID: 0}
+  ballPit: 0
   visibleMax: 12
+  pit: 0
+  pitSize: {x: 3.5, y: 3.5}
+  pitDepth: 2.4
+  pitLift: 2.4
+  pitMaterial: {fileID: 0}
+  pitWallMaterial: {fileID: 0}
+  pitPacking: 0.95
+  pitSpread: 0.6
+  pitTries: 6
+  branch: 0
 --- !u!1 &9051992971596092138
 GameObject:
   m_ObjectHideFlags: 0
@@ -3269,7 +3313,18 @@ MonoBehaviour:
     rowSpacing: 0
   countLabel: {fileID: 5411916234307634938}
   bench: {fileID: 0}
+  ballPit: 0
   visibleMax: 12
+  pit: 0
+  pitSize: {x: 3.5, y: 3.5}
+  pitDepth: 2.4
+  pitLift: 2.4
+  pitMaterial: {fileID: 0}
+  pitWallMaterial: {fileID: 0}
+  pitPacking: 0.95
+  pitSpread: 0.6
+  pitTries: 6
+  branch: 0
 --- !u!1001 &3913702252912513244
 PrefabInstance:
   m_ObjectHideFlags: 0

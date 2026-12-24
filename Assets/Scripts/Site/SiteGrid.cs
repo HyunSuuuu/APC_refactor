@@ -46,7 +46,7 @@ namespace APC.Site
         void Awake()
         {
             layout = database.Site;
-            Spawn.Resolver?.Inject(gameObject.AddComponent<Visuals.BakedShadows>()); // R2-5 주입 (Awake는 주입값을 안 씀). 메인 라이트 그림자 대신 부지가 바뀔 때만 굽는 그림자 (2026-11-27)
+            Spawn.Resolver?.Inject(gameObject.AddComponent<Visuals.SunShadows>()); // 실시간 바닥 그림자 (원본 2026-12-24, 옛: 구운 그림자 BakedShadows)
 
             foreach (var entry in entries)
             {

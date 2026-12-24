@@ -30,11 +30,10 @@ namespace APC.UI
         readonly GameDatabase database;
         readonly GameObject host;
         readonly System.Func<bool> placing;
-        readonly System.Action reshadow;
         Tween wallPush;
 
         public ObjectWallPusher(ObjectRules rules, ObjectWallGeometry walls, Areas areas, Registry<PlacedObject> placedObjects, Registry<StaffWorker> staffWorkers,
-            ObjectInventory inventory, Toasts toasts, GameDatabase database, GameObject host, System.Func<bool> placing, System.Action reshadow)
+            ObjectInventory inventory, Toasts toasts, GameDatabase database, GameObject host, System.Func<bool> placing)
         {
             this.rules = rules;
             this.walls = walls;
@@ -46,7 +45,6 @@ namespace APC.UI
             this.database = database;
             this.host = host;
             this.placing = placing;
-            this.reshadow = reshadow;
         }
 
         /// <summary>팝 연출(크기 0 → 1)이 끝난 뒤 한 번 벽 겹침을 본다 — 연출 중엔 렌더러 범위가 작아 판정이 틀린다.</summary>
@@ -79,7 +77,6 @@ namespace APC.UI
             if (points.Count == 0) return;
             StaffNav.NotifyObstacleChanged(points, 3f);
             foreach (var worker in staffWorkers) worker.Replan();
-            reshadow();
         }
 
         /// <summary>
@@ -123,7 +120,6 @@ namespace APC.UI
             if (points.Count == 0) return;
             StaffNav.NotifyObstacleChanged(points, 3f);
             foreach (var worker in staffWorkers) worker.Replan();
-            reshadow();
         }
 
         /// <summary>벽과 겹치면 안쪽 격자로 옮긴다. 옮겼으면 true. 모듈 밖으로 나가게 되면 그 자리에서 멈춘다.</summary>

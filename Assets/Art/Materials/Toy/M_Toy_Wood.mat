@@ -8,10 +8,11 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_Toy_Wood
-  m_Shader: {fileID: 4800000, guid: a2247afe1be35634aa8b0d86ecce7852, type: 3}
+  m_Shader: {fileID: 4800000, guid: fab3f34b931f0e147a278e7a861c7fe7, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _TOY_SURFACE
   m_InvalidKeywords:
   - _LAMBERT
   m_LightmapFlags: 4
@@ -49,18 +50,26 @@ Material:
     - _AOStrength: 0
     - _AlphaClip: 0
     - _AlphaToMask: 0
+    - _AoStrength: 0.9
     - _Blend: 0
     - _CastShadows: 1
     - _CreaseWidth: 1.2
     - _Cull: 2
     - _DstBlend: 0
     - _DstBlendAlpha: 0
+    - _EdgeStrength: 0.5
+    - _EdgeWidth: 0.03
+    - _Gloss: 0.3
     - _GradientStrength: 0
+    - _GroundHeight: 1.2
     - _HighlightWidth: 0.7
     - _InnerShade: 0.86
     - _PastelStrength: 0.38
     - _QueueControl: 0
     - _QueueOffset: 0
+    - _RampEnd: 0.9
+    - _RampStart: 0.54
+    - _RimIntensity: 0
     - _RimPower: 3
     - _RimStrength: 0.25
     - _Saturation: 1.05
@@ -71,26 +80,38 @@ Material:
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _Surface: 0
+    - _SurfaceKind: 0
+    - _SurfaceScale: 0.17
+    - _SurfaceStrength: 0.85
     - _TopGlow: 0.15
     - _ToyKind: 1
     - _ToyScale: 0.28
     - _ToyStrength: 1
+    - _ToySurface: 1
     - _XRMotionVectorsPass: 1
     - _ZTest: 4
     - _ZWrite: 1
     - _ZWriteControl: 0
     m_Colors:
     - _AOColor: {r: 0.66, g: 0.6, b: 0.7, a: 1}
+    - _AoColor: {r: 0.45, g: 0.37999994, b: 0.62, a: 1}
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _CreaseColor: {r: 0.62, g: 0.55, b: 0.62, a: 1}
+    - _EdgeColor: {r: 1, g: 0.96999997, b: 0.9, a: 1}
     - _GradientColor: {r: 0.92, g: 0.89, b: 1, a: 1}
+    - _GroundColor: {r: 0.72, g: 0.68, b: 0.82, a: 1}
     - _HeightRange: {r: 0, g: 1.6, b: 0, a: 0}
     - _HighlightColor: {r: 1, g: 1, b: 1, a: 1}
+    - _LightDir: {r: 0.32, g: 0.77, b: -0.56, a: 0}
+    - _LitColor: {r: 1, g: 0.99499995, b: 0.97499996, a: 1}
     - _PastelColor: {r: 1, g: 0.92, b: 0.9, a: 1}
     - _RimColor: {r: 1, g: 1, b: 1, a: 1}
     - _ScatterColor: {r: 1, g: 0.86, b: 0.87, a: 1}
     - _ShadeColor: {r: 0.88, g: 0.83, b: 0.93, a: 1}
     - _ShadeDir: {r: -0.3, g: 0.8, b: 0.5, a: 0}
+    - _ShadowColor: {r: 0.72, g: 0.6, b: 0.66, a: 1}
+    - _SurfaceDark: {r: 0.45, g: 0.27999997, b: 0.17999998, a: 1}
+    - _SurfaceLight: {r: 0.96, g: 0.78, b: 0.54999995, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &8111194852088372595

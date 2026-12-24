@@ -28,7 +28,6 @@ namespace APC.Controls
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Core.Registry<SharedStorage> sharedStorages; // 분류 테이블이 있으면 팔레트 = 스캔 (M58)
-        [Inject] APC.Site.CannonShow cannonShow; // 발표용 시안에만 (R14) — 딴짓 알바를 누른 손가락은 건너뜀
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 바닥 표시를 맨 아래로
         const int NoPointer = int.MinValue;
         const float PickRadiusPx = 60f; // 알바 화면 위치(가슴 높이)에서 이 반경 안을 누르면 잡는다 `임시`
@@ -55,9 +54,7 @@ namespace APC.Controls
         TMPro.TextMeshProUGUI roleLabel; // 끄는 동안 작업 존 위면 머리 위에 바뀔 직무 이름 (2026-12-05)
 
         /// <summary>그 손가락을 알바 끌기가 쓰고 있는가 (조이스틱이 건너뛴다).</summary>
-        public static bool ClaimsPointer(int id) => instance != null && (instance.pointerId == id || instance.ShowClaims(id));
-
-        bool ShowClaims(int id) => cannonShow != null && cannonShow.Claims(id);
+        public static bool ClaimsPointer(int id) => instance != null && instance.pointerId == id;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => instance = null;
@@ -293,12 +290,12 @@ namespace APC.Controls
             var camera = Camera.main;
             foreach (var pointer in PointerInput.Active)
             {
-                if (pointer.Phase != TouchPhase.Began || UiHitTest.IsOverUi(pointer.Position) || ShowClaims(pointer.Id)) continue;
+                if (pointer.Phase != TouchPhase.Began || UiHitTest.IsOverUi(pointer.Position)) continue;
                 StaffWorker best = null;
                 var bestDistance = PickRadiusPx;
                 foreach (var worker in staff.Workers)
                 {
-                    if (worker == null || worker.Fired || worker.OffDuty) continue; // 퇴근한 알바는 못 잡음 (M26-2)
+                    if (worker == null || worker.Fired || worker.OffDuty || worker.Commute.Flying) continue; // 퇴근한 알바는 못 잡음 (M26-2)
                     var screen = camera.WorldToScreenPoint(worker.transform.position + Vector3.up);
                     if (screen.z <= 0f) continue;
                     var distance = Vector2.Distance(screen, pointer.Position);

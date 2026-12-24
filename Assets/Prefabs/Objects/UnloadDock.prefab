@@ -876,6 +876,7 @@ MonoBehaviour:
   pitPacking: 0.95
   pitSpread: 0.6
   pitTries: 6
+  branch: 0
 --- !u!114 &2888096748513963926
 MonoBehaviour:
   m_ObjectHideFlags: 0

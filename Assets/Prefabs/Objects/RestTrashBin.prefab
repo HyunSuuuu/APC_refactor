@@ -96,7 +96,6 @@ MonoBehaviour:
   activeColor: {r: 1, g: 1, b: 1, a: 1}
   duration: 1
   secondsPerTrash: 0.3
-  countLabel: {fileID: 0}
   model: {fileID: 1382353268886276740}
 --- !u!1 &5811209436675552443
 GameObject:

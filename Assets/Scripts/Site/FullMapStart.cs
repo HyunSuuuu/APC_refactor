@@ -28,6 +28,10 @@ namespace APC.Site
         [VContainer.Inject] Economy.PartService parts;
         [VContainer.Inject] IObjectPlacing placing;
         [VContainer.Inject] Characters.PlayerMover player;
+        [VContainer.Inject] FullMap fullMap;
+        [VContainer.Inject] CannonShow cannonShow; // 대포 출퇴근이 있는 씬에만
+        [VContainer.Inject] CastleArranger castle; // 성 맵에만 (R15, 원본 정적 CastleStages.Arrange)
+        [VContainer.Inject] CastleWorks works; // 성 맵에만 (R15, 원본 정적 ZoneBuilding)
 
         // R14: 튜토리얼 · 배치 화면은 UI 층 — 포트(TutorialProgress.SkipAll · IObjectPlacing)로 부른다 (원본 정적 Instance)
         IEnumerator Start()
@@ -40,15 +44,18 @@ namespace APC.Site
             tutorial.SkipAll(); // 열림 안내는 최대 레벨 기준으로 끝낸 것으로
             StartSequence.ReleaseTutorial(parts); // 트럭 · 파트 시계 시작
 
-            foreach (var p in placements)
+            if (fullMap.Config.Castle) castle.Arrange(1); // 씬에 이미 놓인 것은 자리만 맞춘다
+            else foreach (var p in placements)
             {
                 if (placing.PlaceAt(p.id, p.at, p.yaw, out var why) == null) Debug.LogError($"[전체 맵] 시작 세트를 못 놓음: {p.id} {p.at} — {why}");
             }
+            if (cannonShow != null) cannonShow.Begin();
             siteGrid.NotifyMoved(); // 벽 · 길찾기 다시
+            if (fullMap.Config.Castle) works.DropSorterPart(new Vector3(60f, 0f, -44f)); // 첫 톱니바퀴는 공짜
 
             var controller = player.GetComponent<CharacterController>();
             controller.enabled = false; // 켜 두면 위치를 직접 못 바꾼다
-            player.transform.position = playerStart;
+            player.transform.position = fullMap.Config.Castle ? CastleStages.PlayerStart : playerStart;
             controller.enabled = true;
         }
     }

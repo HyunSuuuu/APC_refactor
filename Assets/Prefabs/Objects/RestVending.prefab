@@ -80,6 +80,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::APC.Staff.RestSeat
   points:
   - {fileID: 3034671715858823426}
+  snackRelief: 10
   vending: 1
   stockMax: 10
 --- !u!114 &2761722952805900399

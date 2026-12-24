@@ -23,6 +23,7 @@ namespace APC.Site
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] APC.Site.Areas areas; // R4-1
+        [Inject] APC.Site.FullMap fullMap; // 성 맵에만 (R15, 원본 FullMap.Instance) — 방을 칸에 맞게 늘림
         static readonly Vector2Int[] Directions = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
 
         [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("highWall"), Tooltip("직선 벽 조각 (P4 Wall, 길이 1m — 구간 길이만큼 늘림)")] GameObject wall;
@@ -54,7 +55,7 @@ namespace APC.Site
 
         Transform root;
 
-        /// <summary>벽 조각을 담는 `Walls` (BakedShadows가 벽 그림자를 따로 찍는다). 다시 지으면 바뀐다.</summary>
+        /// <summary>벽 조각을 담는 `Walls` . 다시 지으면 바뀐다.</summary>
         public Transform Root => root;
 
         /// <summary>벽 조각 하나하나의 경계 상자 (배치 화면 벽 판정, ObjectPlacer). 조각은 합쳐져 없어질 수 있어 세울 때 재 둔다.</summary>
@@ -188,12 +189,19 @@ namespace APC.Site
                     if (!keep) Visuals.WallCutout.Adopt(r); // 처음 스캔 때 제외였으면 컷아웃 재질이 아직 없다 — 회전으로 풀릴 때 바꿔 줌 (2026-12-07 사용자)
                 }
             }
+            NoShadow(root);
             MarkOfficeWalls(grid);
 
             pieceBounds.Clear();
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>()) pieceBounds.Add(r.bounds);
             var fadeConfig = database.WallFade;
             if (fadeConfig == null || !fadeConfig.Enabled) Merge();
+        }
+
+        /// <summary>벽은 그림자를 드리우지 않는다 — 벽 그림자가 건물 안에 지지 않게 (GDD 3.2, 빛 하나로는 안쪽만 골라 뺄 수 없다, 2026-12-24).</summary>
+        static void NoShadow(Transform walls)
+        {
+            foreach (var r in walls.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         void OnDestroy()
@@ -285,6 +293,7 @@ namespace APC.Site
                 var module = grid.ModuleAt(cell);
                 var walls = IsRoom(module) ? module.transform.Find("Walls") : null;
                 if (walls == null || officeRooms.FindIndex(r => r.module == module) >= 0) continue;
+                NoShadow(walls);
                 var pieces = new List<(Renderer, Collider, int)>();
                 foreach (Transform child in walls)
                 {
@@ -443,6 +452,11 @@ namespace APC.Site
             var shift = Vector3.zero; // 방이 옮겨 가는 쪽 (walls 로컬). 마주 보는 두 변이 다 바깥 벽이면 그 축은 그대로 — 1칸 폭 부지는 없음
             foreach (var (side, local) in OfficeSides)
                 if (outer.Contains(side) && !outer.Contains(OppositeSide(side))) shift += local * OfficeShift;
+            if (FitsCell) // 옮기는 대신 방을 칸에 꼭 맞게 늘린다 — 나란한 방 사이에 틈이 없게
+            {
+                shift = Vector3.zero;
+                walls.localScale = new Vector3(CellFit, 1f, CellFit);
+            }
             // 방 안 오브젝트도 같이 옮겨 8 × 8 배치 그대로 (2026-12-09 사용자) — 세이브는 Content 기준이라 옮기기 전 자리로 남는다
             var content = module.transform.Find("Content");
             // 회전만으로 옮긴다 — 배치 팝(FacilityPop) 동안 모듈 크기가 0이라 TransformVector로 바꾸면 0 · NaN이 돼 바닥 · 오브젝트가 화면 회전(다시 세우기) 전까지 틀렸다 (2026-12-11 사용자)
@@ -491,6 +505,9 @@ namespace APC.Site
         Vector2Int SideNeighbor(SiteGrid grid, Vector2Int cell, Vector3 direction)
             => grid.WorldToCell(grid.CellCenter(cell) + direction * database.Site.CellSize);
 
+        const float CellFit = 1.28f; // 방 벽 바깥 면 4.65m → 칸 경계 6m
+        const float CapEnd = 5.8f;   // 늘림 조각이 닿는 바깥 벽 자리 (m)
+        bool FitsCell => fullMap != null && fullMap.Config.Castle;
         const float OfficeShift = 1f; // 바닥 타일 한 줄 (m) — 방이 바깥 벽까지 늘어나며 더 보이는 줄 수 (벽 안쪽 면 4.3 → 바깥 벽 안쪽 면 5.65m)
         readonly Dictionary<Transform, (Vector3 position, Vector3 scale)> officeBase = new(); // 옮기기 전 자리 — ShowOfficeWalls가 컷이 바뀔 때마다 불려 누적되지 않게
 
@@ -510,7 +527,7 @@ namespace APC.Site
             {
                 var toward = OfficeSides[System.Array.FindIndex(OfficeSides, s => s.side == t.name[i + 6])].local; // 바깥 벽 쪽
                 var axis = Mathf.Abs(toward.x) > 0.5f ? 0 : 2;
-                var move = shift[axis] * toward[axis]; // 바깥 벽 쪽으로 옮긴 길이 (0이면 그대로)
+                var move = FitsCell ? CapEnd * (1f - 1f / CellFit) : shift[axis] * toward[axis]; // 줄일 길이 = 바깥 벽 쪽으로 옮긴 길이 (0이면 그대로)
                 if (move > 0.001f && TryExtent(t, start, axis, out var min, out var max) && max - min > move)
                 {
                     var near = (toward[axis] > 0f ? min : max) + shift[axis]; // 방 쪽 끝 (옮긴 뒤)

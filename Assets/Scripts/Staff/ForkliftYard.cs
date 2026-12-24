@@ -41,11 +41,8 @@ namespace APC.Staff
             if (on && parked == null)
             {
                 parked = Core.Spawn.Instantiate(forkliftModel, Spot, false);
-                foreach (var r in parked.GetComponentsInChildren<Renderer>())
-                {
-                    if (material != null) r.sharedMaterial = material;
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // 타고 나가면 구운 그림자가 남는다 → 블롭으로 (2026-12-14 사용자)
-                }
+                if (material != null)
+                    foreach (var r in parked.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
                 Visuals.BlobShadow.Attach(parked, ShadowSize);
                 Core.FacilityPop.Play(parked.transform, database.Logistics.FacilityPopDuration);
             }

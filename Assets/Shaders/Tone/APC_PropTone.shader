@@ -1,7 +1,7 @@
 // 소품 · 건물 · 바닥용 언릿 3톤 셰이더. Light를 읽지 않는다.
 // 색 = _BaseMap(팔레트) × _BaseColor × 톤(밝은 면 / 옆면 / 그늘면 중 하나) → 시간대 색(APC_DayTint.hlsl).
 // 톤은 메시 노멀로 고르고 경계를 딱 자른다: 상자처럼 각진 면은 면마다 한 색, 나무처럼 부드러운 노멀을 가진 모델은 둥근 2~3톤.
-// 그라데이션 · 하이라이트 · 림 · 그림자 패스 없음. 그림자는 BakedShadows · BlobShadow가 그대로 맡는다.
+// 그라데이션 · 하이라이트 · 림 · 그림자 패스 없음. 지금 쓰는 재질 없음(APC/SoftTone으로 바뀜).
 // 빛 방향: Play 중엔 CameraRig가 넣는 _APC_ShadeDir(시점 회전을 따라 돎), 전역이 없는 편집 화면은 _LightDir.
 // _WALL_CUTOUT은 WallCutout.CutoutCopy가 켠다 — 그쪽 셰이더 이름 목록에 "APC/PropTone"이 있어야 한다.
 Shader "APC/PropTone"

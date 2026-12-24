@@ -42,13 +42,12 @@ namespace APC.UI
         readonly ObjectInventory inventory;
         readonly ObjectEditorView view;
         readonly System.Action<string, bool> hint;
-        readonly System.Action reshadow;
 
         Vector3 dragOffset;
         Vector3 lastValid; // 끄는 중 마지막으로 놓을 수 있던 자리 — 못 놓는 곳에서 떼면 여기로 (3단계: 못 놓는 배치는 미리 막음)
 
         public ObjectEditor(ObjectRules rules, ObjectEdits edits, Areas areas, Registry<PlacedObject> placedObjects, ObjectInventory inventory, ObjectEditorView view,
-            System.Action<string, bool> hint, System.Action reshadow)
+            System.Action<string, bool> hint)
         {
             this.rules = rules;
             this.edits = edits;
@@ -57,7 +56,6 @@ namespace APC.UI
             this.inventory = inventory;
             this.view = view;
             this.hint = hint;
-            this.reshadow = reshadow;
         }
 
         public CameraRig Rig { get; set; }
@@ -160,12 +158,6 @@ namespace APC.UI
 
         public void Select(PlacedObject obj)
         {
-            // 고른(옮기는) 오브젝트는 그림자를 빼고 굽는다 — 바닥에 남은 그림자를 바로 지우고, 놓고 고르기를 풀면 다시 그린다 (2026-12-01)
-            if (obj != Selected)
-            {
-                Visuals.BakedShadows.Excluded = obj != null ? obj.transform : null;
-                reshadow();
-            }
             Selected = obj;
             if (view.SelectPanel == null) return;
             view.SelectPanel.SetActive(obj != null);
@@ -292,7 +284,6 @@ namespace APC.UI
                 hint(why, true);
                 return;
             }
-            if (Selected.TryGetComponent<Rail.RailStation>(out var station)) station.HandOver(); // 실린 상자를 다른 역으로 (원본 R14)
             edits.Remember(Selected);
             var boxes = (Selected.TryGetComponent<Shelf>(out var shelf) ? shelf.Count.CurrentValue : 0)
                 + (Selected.TryGetComponent<SharedStorage>(out var storage) ? storage.Count.CurrentValue : 0);

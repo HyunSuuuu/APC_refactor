@@ -195,6 +195,12 @@ namespace APC.Logistics
 
         void SetModel(GameObject prefab) => rig.SetModel(prefab);
 
+        /// <summary>내린 상자 수 (누적, 상자 총수 점검용 `CastleFlowProbe`). 골든 트럭은 뺀다.</summary>
+        public static int TakenCount { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => TakenCount = 0;
+
         /// <summary>화물 1개를 꺼내 옆면에 만든다. 받는 쪽(운반 스택)이 날려 보낸다.</summary>
         public Cargo TakeCargo()
         {
@@ -210,6 +216,7 @@ namespace APC.Logistics
             // 일반 트럭 = 분류 전 상자 — 색은 하차 때 정한다 (M45-2 — 옛: 스캔할 때, GDD 7.3)
             var cargo = cargoPool.Spawn(item, Golden ? CargoState.Gold : CargoState.Normal, null, cargoExit.position);
             cargo.Origin = CargoOrigin.Truck;
+            if (!Golden) TakenCount++;
             if (Company == null && !Golden) cargo.MarkUnsorted(SharedStorage.PickInboundItem(sharedStorages, outboundBays, warehouse, database, levelProgress.Level.CurrentValue), LandmarkSorter.PickBranch(fullMap, sorters));
             return cargo;
         }

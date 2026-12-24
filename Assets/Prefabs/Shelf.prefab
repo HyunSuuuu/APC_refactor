@@ -268,6 +268,8 @@ MonoBehaviour:
   boxSpacing: 0.66
   firstLevelHeight: 0.288
   levelHeight: 0.5880001
+  levels: 2
+  levelHeights: []
 --- !u!1001 &2964454735531630703
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -331,7 +333,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: abb06e4db23537b44a2c7a269696c8e5, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 2ac7f5c151b81d14baf51e5544ee48b9, type: 2}
+      objectReference: {fileID: 2100000, guid: fd094907694cfa14699bc231a34c8fbb, type: 2}
     - target: {fileID: 919132149155446097, guid: abb06e4db23537b44a2c7a269696c8e5, type: 3}
       propertyPath: m_Name
       value: Shelf
@@ -409,7 +411,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: abb06e4db23537b44a2c7a269696c8e5, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 2ac7f5c151b81d14baf51e5544ee48b9, type: 2}
+      objectReference: {fileID: 2100000, guid: fd094907694cfa14699bc231a34c8fbb, type: 2}
     - target: {fileID: 919132149155446097, guid: abb06e4db23537b44a2c7a269696c8e5, type: 3}
       propertyPath: m_Name
       value: Shelf

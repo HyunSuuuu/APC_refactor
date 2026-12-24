@@ -20,7 +20,7 @@ namespace APC.Characters
         public Renderer[] ToolRenderers { get; private set; } = new Renderer[0];
 
         /// <summary>
-        /// 도구(구루마 · 롤테이너) 발밑 타원 그림자 (2026-11-27). 도구는 플레이어와 같이 움직이므로 구운 그림자(BakedShadows) 대신 블롭.
+        /// 도구(구루마 · 롤테이너) 발밑 타원 그림자 (2026-11-27). 저사양 등급에서만 보인다 (BlobShadow).
         /// 플레이어 자식으로 둔다 — 도구 아래에 두면 ToolRenderers(벽 거리 계산)에 섞인다.
         /// </summary>
         void ToolShadow()

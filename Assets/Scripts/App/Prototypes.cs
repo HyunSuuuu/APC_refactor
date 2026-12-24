@@ -24,6 +24,15 @@ namespace APC.App
             builder.Register<Rail.TrainService>(_ => null, Lifetime.Scoped);
             builder.Register<Rail.RailNetwork>(_ => null, Lifetime.Scoped);
             builder.Register<Rail.IRailDrawing>(_ => null, Lifetime.Scoped);
+            RegisterNoCastle(builder);
+        }
+
+        /// <summary>성 맵 서비스 (R15): 레일이 없는 씬엔 성 맵도 없다.</summary>
+        static void RegisterNoCastle(IContainerBuilder builder)
+        {
+            builder.Register<Site.CastleWorks>(_ => null, Lifetime.Scoped);
+            builder.Register<Site.CastleArranger>(_ => null, Lifetime.Scoped);
+            builder.Register<Staff.StaffZones>(_ => null, Lifetime.Scoped);
         }
     }
 }

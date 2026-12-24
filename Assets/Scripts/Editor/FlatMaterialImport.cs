@@ -9,7 +9,7 @@ namespace APC.EditorTools
     /// 소품 fbx는 내장 재질을 만들지 않고(Material Creation Mode = None) 모든 렌더러 슬롯에 폴더의 팔레트 재질 하나를 입힌다:
     /// `Art/Model/Prop_1` → `M_Prop`, `Art/Model/Prop_2` → `M_Prop2`, `Art/Model/Prop_old` → `M_Prop_Old`. 팔레트 텍스처가 폴더마다 하나라 재질 하나여야 GPU 인스턴싱 · SRP Batcher로 묶인다
     /// (M41-5, 2026-12-07 — 옛: Prop 내장 재질을 `APC/Flat` + `_LAMBERT`로 바꿈, 최적화 2차 4.1). 실행 중 `PropPalette`는 `M_Prop_Old`를 보고 옛 모델을 가린다.
-    /// 정점 색 = `APC/MatCapToon` · `APC/MatCap` 마스크(R 광택 · G 털). 3ds Max가 딸려 보낸 (0,0,0,0) · 흰색뿐인 정점 색은 버리고
+    /// 정점 색 = `APC/MatCapToon` · `APC/MatCap` 마스크(R 광택 · G 털) + A = AO(`AoBake`, `APC/SoftTone`). 3ds Max가 딸려 보낸 (0,0,0,0) · 흰색뿐인 정점 색은 버리고
     /// **바뀜** (2026-12-11 사용자): 기본 R1 G0(광택 = MatCap 그대로, 털 없음)으로 칠한 뒤 `MaskRules`(메시 이름 + 팔레트 칸)를 덮는다.
     /// 옛: 흰색(R1 G1)이라 림 색을 켜면 모든 소품에 털 림이 떴다. 의미 있는 정점 색(Max에서 칠함)은 그대로 둔다.
     /// 외곽선 헐용 부드러운 노멀을 uv3에 굽는다 (`Outline/APC_Outline.hlsl`) — 각진 모서리에서 헐이 벌어지지 않게.
@@ -32,6 +32,9 @@ namespace APC.EditorTools
         // P4 벽 · 바닥 fbx (2026-12-11 사용자 '외곽선이 띄엄띄엄'): 재질 · 정점 색은 그대로, uv3 부드러운 노멀만
         const string OutlineOnlyFolder = "Assets/Prefabs/P4/";
 
+        // 랜드마크 fbx (M_Prop5): 재질은 그대로, 모서리 선 · AO만 (2026-12-23)
+        const string DetailOnlyFolder = "Assets/Art/Model/Prop_5/";
+
         const int PaletteCells = 32; // Color_Pallet.png 1024px = 32 × 32칸, 칸 좌표는 왼쪽 위가 (0, 0)
 
         /// <summary>메시 이름이 같고 UV0가 칸 안이면 그 채널을 덮는다 (null = 기본값 그대로). 규칙을 바꾸면 GetVersion을 올린다.</summary>
@@ -40,7 +43,7 @@ namespace APC.EditorTools
             ("Sofa", new[] { new Vector2Int(9, 5), new Vector2Int(13, 5) }, null, 255), // 소파 천(보라 · 분홍 칸) → 털 림. 다리(17,19 · 13,20)는 그대로 (2026-12-11)
         };
 
-        public override uint GetVersion() => 12; // 12: 내부 구분선 uv2 (2026-12-18). 10: v9가 Prop_2 줄 있는 것 · 없는 것 두 가지라 Prop_2가 기본 Lit로 남은 PC가 있었음
+        public override uint GetVersion() => 13; // 13: 정점 색 A = AO (2026-12-23). 12: 내부 구분선 uv2 (2026-12-18). 10: v9가 Prop_2 줄 있는 것 · 없는 것 두 가지라 Prop_2가 기본 Lit로 남은 PC가 있었음
 
         string MaterialPath()
         {
@@ -65,6 +68,16 @@ namespace APC.EditorTools
                     if (filter.sharedMesh != null) Visuals.SmoothNormals.Bake(filter.sharedMesh);
                 return;
             }
+            if (assetPath.StartsWith(DetailOnlyFolder))
+            {
+                foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (filter.sharedMesh == null) continue;
+                    Visuals.CreaseEdges.Bake(filter.sharedMesh);
+                    AoBake.Bake(filter.sharedMesh);
+                }
+                return;
+            }
             var path = MaterialPath();
             if (path == null) return;
             foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
@@ -72,7 +85,11 @@ namespace APC.EditorTools
                 var mesh = filter.sharedMesh;
                 if (mesh == null) continue;
                 if (mesh.colors32.Length == 0 || IsLeftoverColor(mesh)) PaintMask(mesh);
-                if (path != NoOutlineMaterial) Visuals.CreaseEdges.Bake(mesh); // 바닥 타일은 이음매마다 선이 생기므로 뺀다
+                if (path != NoOutlineMaterial) // 바닥 타일은 이음매마다 선이 생기므로 뺀다
+                {
+                    Visuals.CreaseEdges.Bake(mesh);
+                    AoBake.Bake(mesh);
+                }
                 Visuals.SmoothNormals.Bake(mesh);
             }
             var palette = AssetDatabase.LoadAssetAtPath<Material>(path);

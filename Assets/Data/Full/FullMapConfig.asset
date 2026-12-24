@@ -24,12 +24,9 @@ MonoBehaviour:
   trainUnlockPrice: 2000
   trainCars: 4
   trainSpeed: 8
-  stationWait: 12
+  stationWait: 20
   stationCrew: {fileID: 3900006928470608752, guid: 15cfdb93b69cda448b285f075296189f, type: 3}
-  crewPerStation: 3
-  crewAtSorter: 8
   staffCarry: 5
-  stationCapacity: 60
   carPrices: f401000084030000
   trainPrices: dc050000b80b000088130000
   speedPrices: 58020000e803000040060000
@@ -53,6 +50,5 @@ MonoBehaviour:
   greenPrice: 12000
   annexShare: 0.2
   annexBonus: 0.5
-  annexWorkRange: 24
   coldBox: {fileID: 3724412990121253789, guid: 63c3a42b37982fc4e8d8bfa4afdaff78, type: 3}
   greenBox: {fileID: 7564816704046618752, guid: 80cab5a8c2d7afc438701c6629cc779a, type: 3}

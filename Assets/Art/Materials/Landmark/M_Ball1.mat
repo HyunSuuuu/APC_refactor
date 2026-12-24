@@ -21,7 +21,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_Ball1
-  m_Shader: {fileID: 4800000, guid: c6bb492e817c1e5439118ac06d8e55cb, type: 3}
+  m_Shader: {fileID: 4800000, guid: fab3f34b931f0e147a278e7a861c7fe7, type: 3}
   m_Parent: {fileID: 2100000, guid: 2632c007816d5264e9f4d6490fe4cb48, type: 2}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -45,7 +45,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _RimIntensity: 0.25
     m_Colors:
     - _BaseColor: {r: 0.11999989, g: 0.53, b: 0.9, a: 1}
   m_BuildTextureStacks: []

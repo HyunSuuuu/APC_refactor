@@ -111,6 +111,17 @@ namespace APC.Orders
             return order;
         }
 
+        /// <summary>큰 주문 수량 = 그 색 · 단계 트럭의 2배.</summary>
+        internal int BigQuantity(CompanyDefinition company) => company.GetOutboundCapacity(playerUpgrades.LoadStage) * 2;
+
+        internal Order CreateBig(CompanyDefinition company, int quantity)
+        {
+            var order = new Order(nextNumber++, new List<OrderLine> { new(company, quantity) }) { Big = true };
+            order.SetState(OrderState.Arriving);
+            orders.Add(order);
+            return order;
+        }
+
         public void MarkDocked(Order order) => order.SetState(OrderState.Docked);
 
         /// <summary>트럭이 떠나는 순간 주문을 끝내고 돈(실린 상자 수 × 색 단가)을 돌려준다 (돈 더미는 베이가 쌓음). 출고 XP 없음.</summary>

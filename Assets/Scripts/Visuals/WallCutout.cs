@@ -26,7 +26,8 @@ namespace APC.Visuals
         const string MatCapToonShader = "APC/MatCapToon"; // _WALL_CUTOUT이 multi_compile이라 빌드 변형은 재질 참조 없이도 들어간다
         const string MatteShader = "APC/Matte"; // 품목 상자 M_BoxMatte (셰이더 그래프, 2026-12-18)
         const string ToyToneShader = "APC/ToyTone"; // 전체 맵 장난감 재질
-        const string PropToneShader = "APC/PropTone"; // 소품 언릿 3톤
+        const string PropToneShader = "APC/PropTone"; // 옛 소품 언릿 3톤
+        const string SoftToneShader = "APC/SoftTone"; // 소품 언릿 부드러운 톤 (2026-12-23)
         const int MaxTargets = 8; // WallCutout.hlsl WALL_CUTOUT_MAX와 같아야 한다
         // 기둥 표시 (WallCutout.hlsl WALL_CUTOUT_WHOLE_BIT). 재질을 나누지 않아 SRP Batcher 그대로, 이름 있는 레이어(0~3)와 안 겹침 (2026-12-01)
         const uint WholeLayerBit = 1u << 7;
@@ -296,7 +297,7 @@ namespace APC.Visuals
         Material CutoutCopy(Material original)
         {
             if (original == null || original.IsKeywordEnabled(CutoutKeyword)) return original;
-            var boxShader = original.shader.name is MatCapToonShader or MatteShader or ToyToneShader or PropToneShader;
+            var boxShader = original.shader.name is MatCapToonShader or MatteShader or ToyToneShader or PropToneShader or SoftToneShader;
             if (original.shader != cutoutMaterial.shader && !boxShader) return original;
             if (copies.TryGetValue(original, out var copy)) return copy;
             copy = new Material(original) { name = original.name + " (Cutout)" };

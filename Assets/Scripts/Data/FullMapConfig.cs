@@ -11,11 +11,15 @@ namespace APC.Data
         /// <summary>전체 맵의 레벨 (해금은 땅 단계와 돈으로만 — 옛 15레벨 것이 모두 열린 상태).</summary>
         public const int Level = 15;
 
+        [SerializeField, Tooltip("성이 땅을 키우는 맵 (NewGame, 2026-12-23): 3 × 4 → 6 × 6 → 10 × 10, 단계마다 정해진 배치(`CastleStages`). 끄면 옛 6 × 6 시작 (NewGame_Teams)")] bool castle;
+        public bool Castle => castle;
+
         [SerializeField, Tooltip("하차 최대 개수 (땅 단계마다)")] int[] unloadCaps = { 2, 4, 6 };
         [SerializeField, Tooltip("상차 최대 개수 — 4색 합 (땅 단계마다)")] int[] loadCaps = { 4, 6, 8 };
 
         [SerializeField, Tooltip("메인 직무(하차 · 보관 · 상차)마다 최대 알바")] int mainStaff = 10;
         [SerializeField, Tooltip("냉동 · 온실이 열리면 창고마다 보관 · 상차에 더해지는 알바")] int annexStaff = 10;
+        [SerializeField, Tooltip("온실이 열리면 하차에 더해지는 알바 (성 맵 하차 20명, Full_설계 2.1)")] int lateUnloadStaff;
 
         [Header("레일 · 기차 모델 (나중에 이 칸만 바꿔 끼운다)")]
         [SerializeField, Tooltip("직선 1m: 원점 = 시작, +z로 뻗음")] GameObject railStraight;
@@ -34,6 +38,9 @@ namespace APC.Data
 
         public GameObject ShelfLandmark => shelfLandmark;
 
+        [SerializeField, Tooltip("성 팔레트 재질 (구역 테두리 띠도 이 색을 쓴다)")] Material paletteMaterial;
+        public Material PaletteMaterial => paletteMaterial;
+
         /// <summary>기차가 열릴 때 놓이는 역 자리.</summary>
         [System.Serializable]
         public struct StationSpot
@@ -46,12 +53,9 @@ namespace APC.Data
         [SerializeField] int trainUnlockPrice = 2000;
         [SerializeField, Tooltip("처음 짐칸 수 (칸마다 상자 8개)")] int trainCars = 4;
         [SerializeField, Tooltip("처음 속도 (m/s)")] float trainSpeed = 8f;
-        [SerializeField, Min(1f), Tooltip("역원이 나르는 동안 기차가 기다려 주는 최대 시간 (초)")] float stationWait = 12f;
-        [SerializeField, Tooltip("역원 · 감시원 프리팹")] GameObject stationCrew;
-        [SerializeField, Min(1), Tooltip("역마다 역원 수 (감시원 1명은 따로)")] int crewPerStation = 3;
-        [SerializeField, Min(1), Tooltip("분류기 옆 역의 역원 수 — 분류기까지 나르는 몫")] int crewAtSorter = 8;
-        [SerializeField, Min(1), Tooltip("알바 · 역원이 한 번에 드는 최대 상자 수 (지게차 제외)")] int staffCarry = 5;
-        [SerializeField, Tooltip("역의 싣는 자리 · 내리는 자리 각각")] int stationCapacity = 60;
+        [SerializeField, Min(1f), Tooltip("사람이 싣고 내리는 동안 기차가 기다려 주는 최대 시간 (초)")] float stationWait = 20f;
+        [SerializeField, Tooltip("역원 프리팹 (깃발)")] GameObject stationCrew;
+        [SerializeField, Min(1), Tooltip("알바가 한 번에 드는 최대 상자 수 (지게차 제외)")] int staffCarry = 5;
         [SerializeField, Tooltip("짐칸 +1 값 (최대 6칸)")] int[] carPrices = { 500, 900 };
         [SerializeField, Tooltip("기차 +1 값 (최대 4대)")] int[] trainPrices = { 1500, 3000, 5000 };
         [SerializeField, Tooltip("속도 +1m/s 값 (최대 11)")] int[] speedPrices = { 600, 1000, 1600 };
@@ -63,11 +67,23 @@ namespace APC.Data
         public float TrainSpeed => trainSpeed;
         public float StationWait => stationWait;
         public GameObject StationCrew => stationCrew;
-        public int CrewPerStation => crewPerStation;
-        public int CrewAtSorter => crewAtSorter;
-        public int StaffCarry => staffCarry;
-        public int StationCapacity => stationCapacity;
+        /// <summary>알바가 한 번에 드는 수. 성 맵은 교육장 단계(trained)만큼 는다 — 단계는 `Site.CastleWorks`가 지닌다 (R15: 데이터 층이 게임 층을 읽지 않게, 원본 ZoneBuilding 정적 단계).</summary>
+        public int StaffCarryAt(int trained) => castle ? Mathf.Min(staffCarry, untrainedCarry + trained) : staffCarry;
         public int[] CarPrices => carPrices;
+
+        [Header("휴식 공간 · 알바 교육장 · 설비 수리소 `임시`")]
+        [SerializeField, Tooltip("건물 강화 값 (단계마다)")] int[] zonePrices = { 400, 900, 1800 };
+        [SerializeField, Min(1), Tooltip("교육 전 알바가 한 번에 드는 수 (교육 1단계마다 +1)")] int untrainedCarry = 2;
+        [SerializeField, Tooltip("휴식 1단계마다 알바 이동 속도")] float restSpeed = 0.15f;
+        [SerializeField, Tooltip("수리 1단계마다 분류 속도")] float workshopSpeed = 0.25f;
+        public int[] ZonePrices => zonePrices;
+        public int UntrainedCarry => untrainedCarry;
+        public float RestSpeed => restSpeed;
+        public float WorkshopSpeed => workshopSpeed;
+        [SerializeField, Tooltip("성 맵: 분류기 속도 배율 — 부품 0 · 1 · 2 · 3개 (`LandmarkSorter.perSecond`에 곱함)")] float[] sorterSteps = { 0.15f, 0.35f, 0.85f, 2f };
+        [SerializeField, Tooltip("기차 부품 1개마다 속도 (m/s)")] float trainSpeedStep = 1f;
+        public float[] SorterSteps => sorterSteps;
+        public float TrainSpeedStep => trainSpeedStep;
         public int[] TrainPrices => trainPrices;
         public int[] SpeedPrices => speedPrices;
         public Vector2Int[] DefaultRail => defaultRail;
@@ -78,22 +94,26 @@ namespace APC.Data
         [SerializeField] int greenPrice = 12000;
         [SerializeField, Range(0f, 0.5f), Tooltip("열린 창고마다 그 상자가 나오는 비율")] float annexShare = 0.2f;
         [SerializeField, Tooltip("창고를 거친 상자에 더 받는 비율")] float annexBonus = 0.5f;
-        [SerializeField, Tooltip("창고 알바가 일감을 찾는 거리 (m, 창고 가운데에서)")] float annexWorkRange = 24f;
         [SerializeField, Tooltip("냉동 상자 (분류 전, 파란 띠)")] GameObject coldBox;
         [SerializeField, Tooltip("온실 상자 (분류 전, 초록 띠)")] GameObject greenBox;
 
+        [SerializeField, Tooltip("성 맵: 냉동 창고에서 나오는 상자 (비우면 4색 그대로)")] ItemDefinition coldItem;
+        [SerializeField, Tooltip("성 맵: 온실에서 나오는 상자")] ItemDefinition warmItem;
+
+        /// <summary>그 창고에서 나오는 한 가지 상자. 메인 분류기거나 4색 그대로인 맵은 null.</summary>
+        public ItemDefinition AnnexItem(CargoBranch branch)
+        {
+            var item = branch switch { CargoBranch.Cold => coldItem, CargoBranch.Green => warmItem, _ => null };
+            return item != null ? item : null; // 비운 직렬화 필드는 C# null이 아니다
+        }
+
         public float AnnexBonus => annexBonus;
-        public float AnnexWorkRange => annexWorkRange;
         public int AnnexPrice(CargoBranch branch) => branch == CargoBranch.Cold ? coldPrice : greenPrice;
         public GameObject BoxModel(CargoBranch branch) => branch == CargoBranch.Cold ? coldBox : greenBox;
 
         /// <summary>분류 전 상자가 갈 분류기 (roll 0 ~ 1). 안 열린 창고 몫은 메인.</summary>
         public CargoBranch BranchFor(float roll, bool cold, bool green)
             => cold && roll < annexShare ? CargoBranch.Cold : green && roll >= annexShare && roll < annexShare * 2f ? CargoBranch.Green : CargoBranch.Main;
-
-        /// <summary>같은 직무 중 rank번째(0부터) 알바가 맡는 곳: 메인 자리를 채우고 냉동 → 온실. 하차는 늘 메인.</summary>
-        public CargoBranch StaffBranch(StaffRole role, int rank)
-            => role is not (StaffRole.Sort or StaffRole.Pick) || rank < mainStaff ? CargoBranch.Main : rank < mainStaff + annexStaff ? CargoBranch.Cold : CargoBranch.Green;
 
         /// <summary>칸(1 ~ 10)이 열리는 땅 단계: 3 ~ 8 = 1, 2 · 9 = 2, 1 · 10 = 3.</summary>
         public static int StageOfCell(int row, int column)
@@ -107,17 +127,17 @@ namespace APC.Data
             => body.xMin < zone.xMax - 0.01f && body.xMax > zone.xMin + 0.01f && body.yMin < zone.yMax - 0.01f && body.yMax > zone.yMin + 0.01f
                && (body.xMin < zone.xMin - 0.01f || body.xMax > zone.xMax + 0.01f || body.yMin < zone.yMin - 0.01f || body.yMax > zone.yMax + 0.01f);
 
-        /// <summary>그 벽에 붙는 것의 최대 개수 (북 = 하차, 남 = 상차).</summary>
+        /// <summary>그 벽에 붙는 것의 최대 개수 (북 · 서 = 하차, 남 · 동 = 상차).</summary>
         public int DockCap(WallMount mount, int stage)
         {
-            var caps = mount == WallMount.North ? unloadCaps : loadCaps;
+            var caps = mount is WallMount.North or WallMount.Left ? unloadCaps : loadCaps;
             return caps[Mathf.Clamp(stage - 1, 0, caps.Length - 1)];
         }
 
         /// <summary>그 직무의 최대 알바. 냉동 · 온실이 열리면 보관 · 상차가 늘어난다. 분류는 랜드마크가 하므로 0.</summary>
         public int StaffCap(StaffRole role, bool cold, bool green) => role switch
         {
-            StaffRole.Unload => mainStaff,
+            StaffRole.Unload => mainStaff + (green ? lateUnloadStaff : 0),
             StaffRole.Sort or StaffRole.Pick => mainStaff + (cold ? annexStaff : 0) + (green ? annexStaff : 0),
             _ => 0,
         };

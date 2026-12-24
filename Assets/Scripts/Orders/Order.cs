@@ -60,6 +60,9 @@ namespace APC.Orders
         /// <summary>상차될 때마다 알린다 (카드 · 트럭 표시 갱신).</summary>
         public Observable<Unit> Changed => changed;
 
+        /// <summary>큰 주문 (`BigOrder`): 다 채우면 1.5배.</summary>
+        public bool Big { get; internal set; }
+
         public bool IsFulfilled
         {
             get
@@ -118,7 +121,7 @@ namespace APC.Orders
         {
             var reward = bonusReward;
             foreach (var line in lines) reward += line.Loaded * line.Company.ContractUnitPrice;
-            return reward;
+            return Big && IsFulfilled ? Mathf.RoundToInt(reward * 1.5f) : reward;
         }
 
         internal void SetState(OrderState value) => state.Value = value;

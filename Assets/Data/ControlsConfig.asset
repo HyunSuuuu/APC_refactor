@@ -16,11 +16,11 @@ MonoBehaviour:
   viewSource: {fileID: 0}
   pitch: 39.2
   yaw: -45
-  focusHeight: 2
-  followDamping: 0.4
+  focusHeight: 3.58
+  followDamping: 0.43
   orthographic: 1
   fieldOfView: 60
-  defaultDistance: 20
+  defaultDistance: 16
   minDistance: 5
   maxDistance: 60
   scrollZoomStep: 2

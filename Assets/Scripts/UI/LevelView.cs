@@ -12,6 +12,8 @@ namespace APC.UI
     public sealed class LevelView : MonoBehaviour
     {
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
+        [Inject] Site.FullMap fullMap; // 성 맵에만 (R15, 원본 FullMap.Instance)
+        [Inject] Site.SiteExpansion siteExpansion; // R15: 원본 SiteExpansion.Instance
         [SerializeField] TMP_Text levelLabel;
         [SerializeField, Tooltip("Filled · Horizontal Image")] Image xpFill;
         [SerializeField] TMP_Text xpLabel;
@@ -28,6 +30,8 @@ namespace APC.UI
         {
             progress = levelProgress;
             xpFill.fillAmount = 0f;
+            castle = fullMap != null && fullMap.Config.Castle;
+            if (castle) return; // 성 맵은 레벨 대신 성 단계를 보인다 (Update)
 
             progress.Level
                 .Subscribe(level =>
@@ -40,6 +44,23 @@ namespace APC.UI
                 .AddTo(this);
             progress.Xp.Subscribe(_ => RefreshXp()).AddTo(this);
             progress.Level.Subscribe(_ => RefreshXp()).AddTo(this);
+        }
+
+        bool castle;
+        int shownStage, shownPaid = -1;
+
+        /// <summary>성 맵: 성 단계 · 다음 성까지 넣은 돈.</summary>
+        void Update()
+        {
+            if (!castle || siteExpansion == null) return;
+            var expansion = siteExpansion;
+            var paid = expansion.Pad != null ? expansion.Pad.Paid : 0;
+            if (shownStage == expansion.Stage.CurrentValue && shownPaid == paid) return;
+            (shownStage, shownPaid) = (expansion.Stage.CurrentValue, paid);
+            var cost = expansion.NextStage.cost;
+            levelLabel.text = $"성 {shownStage}단계";
+            xpLabel.text = expansion.IsMaxStage ? "다 컸어요!" : $"₩{paid:N0}/₩{cost:N0}";
+            xpFill.fillAmount = expansion.IsMaxStage ? 1f : (float)paid / cost;
         }
 
         /// <summary>글자는 누적 번 돈 (`₩1,240/₩2,000`), 바는 이번 레벨 안에서 찬 비율.</summary>

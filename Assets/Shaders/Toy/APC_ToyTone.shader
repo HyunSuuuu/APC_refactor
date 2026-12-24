@@ -134,7 +134,7 @@ Shader "APC/ToyTone"
                 tone = lerp(tone, _TopTint.rgb, (half)saturate((facing - _TopThreshold) / pixel + 0.5));
 
                 half3 color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
-                float2 puzzleUV = (input.positionWS.xz + 6) / _ToyScale; // 1 = 퍼즐 하나. 구역(12m) 모서리에서 시작한다 (PuzzleFloorBuilder와 같게)
+                float2 puzzleUV = (input.positionWS.xz + 18) / _ToyScale; // 1 = 퍼즐 하나. 경계 = 6m + 8m × n, 가장 큰 땅 모서리에서 시작한다 (PuzzleFloorBuilder와 같게)
                 float2 mapDx = ddx(puzzleUV) * 0.5, mapDy = ddy(puzzleUV) * 0.5;
                 half3 puzzle = 0;
                 if (_ToyKind < 0.5)

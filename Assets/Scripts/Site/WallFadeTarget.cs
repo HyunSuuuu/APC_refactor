@@ -19,7 +19,11 @@ namespace APC.Site
         public Renderer[] Renderers => renderers ??= GetComponentsInChildren<Renderer>(true);
 
 
-        void OnEnable() => registration.Enable(this);
+        void OnEnable()
+        {
+            registration.Enable(this);
+            foreach (var r in Renderers) if (r != null) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // 벽처럼 그림자 없음 (SiteWalls.NoShadow)
+        }
 
         void OnDisable() => registration.Disable(this);
     }

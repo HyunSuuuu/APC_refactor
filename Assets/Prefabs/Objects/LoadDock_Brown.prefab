@@ -480,6 +480,7 @@ MonoBehaviour:
   truckPrefab: {fileID: 3863250031001945943, guid: 990cb0756f5b54f48a620dae3b49d9b0, type: 3}
   parkPoint: {fileID: 8612953173154561510}
   spawnPoint: {fileID: 6101759605509621046}
+  bigOffset: 2.4
 --- !u!114 &1464764392184863200
 MonoBehaviour:
   m_ObjectHideFlags: 0

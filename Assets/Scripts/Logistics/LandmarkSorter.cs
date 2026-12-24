@@ -21,6 +21,8 @@ namespace APC.Logistics
         TickSlot tick;
         [Inject] void BindTicker(Ticker ticker) => tick.Bind(ticker, this);
         [Inject] PlayerUpgrades upgrades;
+        [Inject] Site.FullMap fullMap; // 성 맵에만 (R15, 원본 FullMap.Instance.Config.Castle)
+        [Inject] Site.CastleWorks works; // 성 맵에만 (R15) — 분류기 부품 단계만큼 빠르게
 
         /// <summary>몸체 한 변의 절반 (m).</summary>
         public const float HalfSize = 6f;
@@ -58,9 +60,28 @@ namespace APC.Logistics
         /// <summary>색별 자리 · 창고행 자리 (역이 자동으로 싣는다). 창고행 자리는 창고가 열릴 때 켜진다.</summary>
         public SharedStorage[] Lines => lines ??= System.Array.FindAll(GetComponentsInChildren<SharedStorage>(true), s => s.Kind is StorageKind.Sorted or StorageKind.Transfer);
 
-        public float PerSecond => perSecond[Mathf.Min(upgrades != null ? upgrades.UnloadStage : 1, perSecond.Length) - 1];
+        public float PerSecond => perSecond[Mathf.Min(upgrades != null ? upgrades.UnloadStage : 1, perSecond.Length) - 1] * (works != null ? works.SorterScale : 1f);
 
         float timer;
+
+        void Start()
+        {
+            if (fullMap == null || !fullMap.Config.Castle) return;
+            var main = branch == CargoBranch.Main; // 뽑기 기계 유리통 · 앞문 / 창고 지붕 · 앞벽
+            intake.FeedMachine(new Vector3(0f, main ? 7.6f : 3.2f, 0f), main ? Slide : _ => (new Vector3(0f, 0.2f, -2.1f), null));
+            Spawn.Resolver?.Inject(gameObject.AddComponent<SorterMotion>()); // 붙인 뒤 주입 — 값은 다음 Update부터
+            if (fullMap.Config.AnnexItem(branch) is not { } made) return;
+            for (var i = 1; i < Lines.Length; i++) lines[i].transform.parent.gameObject.SetActive(false); // 한 가지만 나온다 (프리팹은 NewGame_Teams와 같이 씀)
+            lines = new[] { lines[0] };
+            lines[0].Repurpose(made, 4);
+        }
+
+        /// <summary>모델 앞면의 색 미끄럼틀: 왼쪽부터 빨강 · 노랑 · 파랑 · 보라 (보라에는 남은 초록).</summary>
+        static (Vector3 from, Vector3? to) Slide(Data.ItemDefinition item)
+        {
+            var x = item.Id switch { "A" => -1.05f, "D" => -0.35f, "C" => 0.35f, _ => 1.05f };
+            return (new Vector3(x, 1.5f, -1.4f), new Vector3(x, 0.2f, -1.9f));
+        }
 
         void OnEnable()
         {

@@ -21,7 +21,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_Monitor
-  m_Shader: {fileID: 4800000, guid: c6bb492e817c1e5439118ac06d8e55cb, type: 3}
+  m_Shader: {fileID: 4800000, guid: fab3f34b931f0e147a278e7a861c7fe7, type: 3}
   m_Parent: {fileID: 2100000, guid: 26cdbc74540bec14b8eab39473350dce, type: 2}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []

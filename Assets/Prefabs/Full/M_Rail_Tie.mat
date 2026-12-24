@@ -21,10 +21,11 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_Rail_Tie
-  m_Shader: {fileID: 4800000, guid: a2247afe1be35634aa8b0d86ecce7852, type: 3}
-  m_Parent: {fileID: 0}
+  m_Shader: {fileID: 4800000, guid: fab3f34b931f0e147a278e7a861c7fe7, type: 3}
+  m_Parent: {fileID: 2100000, guid: fd094907694cfa14699bc231a34c8fbb, type: 2}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _TOY_SURFACE
   m_InvalidKeywords:
   - _LAMBERT
   - _OUTLINECENTERNORMAL_ON
@@ -32,8 +33,7 @@ Material:
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
-  stringTagMap:
-    RenderType: Opaque
+  stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
   - OutlineOuter
@@ -45,65 +45,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - unity_Lightmaps:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - unity_LightmapsInd:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - unity_ShadowMasks:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _AOHeight: 0.5
-    - _AOStrength: 0
-    - _AlphaClip: 0
-    - _AlphaToMask: 0
-    - _Blend: 0
-    - _CastShadows: 1
-    - _CreaseWidth: 1.2
-    - _Cull: 2
-    - _DstBlend: 0
-    - _DstBlendAlpha: 0
-    - _GradientStrength: 0
-    - _HighlightWidth: 0.7
-    - _InnerShade: 0.86
-    - _PastelStrength: 0.38
-    - _QueueControl: 0
-    - _QueueOffset: 0
-    - _RimPower: 3
-    - _RimStrength: 0.25
-    - _Saturation: 1.05
-    - _ScatterStrength: 0.28
-    - _ShadeSoftness: 0.5
-    - _ShadeStart: 0.47
-    - _ShadeTint: 0.3
-    - _SrcBlend: 1
-    - _SrcBlendAlpha: 1
-    - _Surface: 0
-    - _TopGlow: 0.15
-    - _ToyKind: 1
     - _ToyScale: 0.16
-    - _ToyStrength: 1
-    - _XRMotionVectorsPass: 1
-    - _ZTest: 4
-    - _ZWrite: 1
-    - _ZWriteControl: 0
     m_Colors:
-    - _AOColor: {r: 0.66, g: 0.6, b: 0.7, a: 1}
-    - _BaseColor: {r: 0.78, g: 0.54999995, b: 0.35999998, a: 1}
-    - _CreaseColor: {r: 0.62, g: 0.55, b: 0.62, a: 1}
-    - _GradientColor: {r: 0.92, g: 0.89, b: 1, a: 1}
-    - _HeightRange: {r: 0, g: 1.6, b: 0, a: 0}
-    - _HighlightColor: {r: 1, g: 1, b: 1, a: 1}
-    - _PastelColor: {r: 1, g: 0.92, b: 0.9, a: 1}
-    - _RimColor: {r: 1, g: 1, b: 1, a: 1}
-    - _ScatterColor: {r: 1, g: 0.86, b: 0.87, a: 1}
-    - _ShadeColor: {r: 0.88, g: 0.83, b: 0.93, a: 1}
-    - _ShadeDir: {r: -0.3, g: 0.8, b: 0.5, a: 0}
+    - _BaseColor: {r: 0.78, g: 0.5499999, b: 0.35999995, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

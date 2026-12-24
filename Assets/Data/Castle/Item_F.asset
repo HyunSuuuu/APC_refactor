@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: caf9bbad21c3ced40901b209de151391, type: 3}
+  m_Name: Item_F
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Data.ItemDefinition
+  id: F
+  displayName: "F \uC628\uC2E4"
+  tapeColor: {r: 1, g: 0.55, b: 0.2, a: 1}
+  icon: {fileID: 0}
+  unitPrice: 10
+  modelScale: 1
+  boxModel: {fileID: 8517898547237770445, guid: 40f45743dba88764c97516b61444703b, type: 3}
+  boxMaterial: {fileID: 2100000, guid: 3a42d2768470ad4449c92a6a382c3696, type: 2}

@@ -20,7 +20,13 @@ namespace APC.App
             Scene<Rail.TrainService>(builder);
             // 함수 등록: 생성자로 받으면 VContainer 순환 검사가 Warehouse.rail(→ RailNetwork)과 고리로 본다 (앞서 Game 씬을 돌아 형 분석이 캐시된 뒤에만 드러남)
             builder.Register(r => new Rail.RailNetwork(r.Resolve<Core.Registry<Rail.RailStation>>(), r.Resolve<Core.Registry<Logistics.LandmarkSorter>>(),
-                r.Resolve<Core.Registry<Logistics.OutboundBay>>(), r.Resolve<Logistics.Warehouse>(), r.Resolve<Rail.TrainService>()), Lifetime.Scoped);
+                r.Resolve<Core.Registry<Interaction.Interactor>>(), r.Resolve<Logistics.Warehouse>(), r.Resolve<Rail.TrainService>(), r.Resolve<Site.FullMap>()), Lifetime.Scoped);
+            // 성 맵 (R15, 원본 정적 ZoneBuilding · StaffZones · CastleStages.Arrange) — 같은 까닭으로 함수 등록. 성이 아닌 전체 맵에서는 상태만 있고 쓰이지 않는다
+            builder.Register(r => new Site.CastleWorks(r.Resolve<Site.FullMap>(), r.Resolve<Core.Registry<Logistics.LandmarkSorter>>(), r.Resolve<Core.Registry<Staff.StaffWorker>>()), Lifetime.Scoped);
+            builder.Register(r => new Staff.StaffZones(r.Resolve<Site.FullMap>(), r.Resolve<Rail.RailTrack>(), r.Resolve<Rail.RailNetwork>(), r.Resolve<Rail.TrainService>(),
+                r.Resolve<Core.Registry<Logistics.LandmarkSorter>>(), r.Resolve<Core.Registry<Rail.RailStation>>()), Lifetime.Scoped);
+            builder.Register(r => new Site.CastleArranger(r.Resolve<Site.SiteGrid>(), r.Resolve<Data.GameDatabase>(), r.Resolve<Site.ObjectInventory>(), r.Resolve<Site.FullMap>(),
+                r.Resolve<Core.Registry<Site.PlacedObject>>(), r.Resolve<Site.IObjectPlacing>(), r.Resolve<Rail.RailTrack>(), r.Resolve<Site.CannonShow>()), Lifetime.Scoped);
             Scene<UI.RailPlacer>(builder);
             builder.Register<Rail.IRailDrawing>(r => r.Resolve<UI.RailPlacer>(), Lifetime.Scoped);
             builder.RegisterBuildCallback(resolver => UI.MiniMap.Create(resolver));

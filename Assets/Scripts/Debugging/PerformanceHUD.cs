@@ -219,7 +219,7 @@ namespace APC.Debugging
             // ── 게임 쪽 부하
             sb.AppendLine($"Cutout scan {Visuals.WallCutout.LastScanMs:F1}ms (max {Visuals.WallCutout.MaxScanMs:F1}) x{Visuals.WallCutout.ScanCount}");
             sb.AppendLine((vfx != null ? $"VFX live {vfx.Active}  made {vfx.Created}  capped {vfx.Capped}" : "VFX pool none"));
-            sb.Append(Visuals.BlobShadow.Hidden ? "Shadow bake off" : $"Shadow bake {Visuals.BakedShadows.LastBakeMs:F1}ms");
+            sb.Append(Visuals.BlobShadow.Hidden ? "Shadows off" : Visuals.GraphicsTier.Low ? "Shadows blob" : "Shadows realtime");
 
             if (performanceText != null) performanceText.text = sb.ToString();
             ResetInterval();

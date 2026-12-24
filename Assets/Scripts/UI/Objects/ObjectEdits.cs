@@ -40,13 +40,12 @@ namespace APC.UI
         readonly SiteExpansion siteExpansion;
         readonly GameSave save;
         readonly MonoBehaviour host;
-        readonly System.Action reshadow;
 
         /// <summary>[적용]이 막혔을 때 알바가 못 가게 된 작업 자리 (빨갛게 깜빡, 2026-12-02).</summary>
         public readonly List<Rect> BlockedRects = new();
 
         public ObjectEdits(ObjectRules rules, ObjectRoutes routes, Areas areas, Registry<PlacedObject> placedObjects, Registry<StaffWorker> staffWorkers,
-            ObjectInventory inventory, StaffService staffService, SiteExpansion siteExpansion, GameSave save, MonoBehaviour host, System.Action reshadow)
+            ObjectInventory inventory, StaffService staffService, SiteExpansion siteExpansion, GameSave save, MonoBehaviour host)
         {
             this.rules = rules;
             this.routes = routes;
@@ -58,7 +57,6 @@ namespace APC.UI
             this.siteExpansion = siteExpansion;
             this.save = save;
             this.host = host;
-            this.reshadow = reshadow;
         }
 
         public bool HasChanges => edits.Count > 0;
@@ -153,7 +151,6 @@ namespace APC.UI
             if (staffService != null) staffService.MarkSlotsDirty(); // 선반 수 = 보관 자리 수 (M53-5)
             if (siteExpansion != null) siteExpansion.MovePadToPiggy();
             routes.MarkBefore();
-            reshadow();
             save?.PlacementSaved("object");
             message = "적용했어요";
             return true;
@@ -183,7 +180,6 @@ namespace APC.UI
             edits.Clear();
             BlockedRects.Clear();
             WallDoor.MarkDirty(); // 되돌린 벽 문 자리 (M53-7)
-            reshadow();
         }
     }
 }

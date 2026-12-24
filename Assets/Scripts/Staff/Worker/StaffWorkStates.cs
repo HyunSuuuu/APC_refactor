@@ -44,8 +44,11 @@ namespace APC.Staff
             job.SetStand(target, w.targeting.ChooseStand(target));
             job.Dropping = drop;
             if (!drop && target is StorageZone sortZone && w.Role == StaffRole.Sort) // M58: 하차 팔레트 → 선반도 운반 알바
+            {
                 job.PickBudget = PickBudget(w.stack, sortZone.Storage); // 출발할 때 선반에 갈 상자만 (GDD 7.3)
-            if (!drop) job.Reservation.Reserve(target, w.stack, w.siteWarehouse, w.orderService, w.Role == StaffRole.Sort);
+                if (sortZone.Storage.Stored >= sortZone.Storage.Capacity * StaffWorker.OnFootFill) w.onFoot = true; // 많이 밀렸으면 기차를 기다리지 않고 직접 나른다 (원본 R15)
+            }
+            if (!drop) job.Reservation.Reserve(target, w.stack, w.siteWarehouse, w.orderService);
             Depart(w);
         }
 
@@ -100,6 +103,8 @@ namespace APC.Staff
     /// <summary>존 안에서 일하는 중. 다 집었거나 · 다 내려놓았거나 · 할 일이 끊기거나 · 존에 못 들어가면 다음 일.</summary>
     sealed class WorkState : StaffState
     {
+        const float RideWait = 30f; // 기차를 기다리는 시간 (초). 지나면 걸어서 나른다 `임시`
+
         public override StaffWorker.Phase Phase => StaffWorker.Phase.Working;
 
         internal static void Begin(StaffWorker w)
@@ -142,7 +147,12 @@ namespace APC.Staff
             if (count != job.LastCount)
             {
                 if (!job.Dropping) job.Reservation.Consume(w.stack, job.LastCount, count, w.siteWarehouse, w.orderService);
-                else if (count == 0) w.Stress.Add(w.riding ? rules.StressPerForkliftTrip : rules.StressPerTrip); // 한 번 옮기기 = 다 내려놓음 (M50-7)
+                else w.Commute.CountDropped(Mathf.Max(0, job.LastCount - count));
+                if (job.Dropping && count == 0 && !w.interactor.PutsBack) // 한 번 옮기기 = 다 내려놓음 (M50-7). 되돌려 놓기는 빼고
+                {
+                    w.Stress.Add(w.riding ? rules.StressPerForkliftTrip : rules.StressPerTrip);
+                    if (w.Commutes && w.Commute.TripDone()) w.SetOffDuty(true); // 체력이 다했다 → 대포로
+                }
                 job.LastCount = count;
                 job.IdleTime = 0f;
             }
@@ -151,6 +161,13 @@ namespace APC.Staff
                 job.IdleTime += deltaTime;
             }
 
+            if (job.Dropping && count > 0 && job.Zone is Rail.PlatformZone platform && w.interactor.CurrentZone == job.Zone) // 기차를 기다린다 (원본 R15)
+            {
+                if (w.targeting.MustUnload(platform)) w.interactor.PutsBack = true;
+                if (job.IdleTime >= RideWait) w.onFoot = true; // 기차가 꽉 차 도는데 모두 여기서 기다리면 내려 줄 손이 없다
+                if (w.onFoot || w.interactor.PutsBack || !platform.isActiveAndEnabled || !platform.CanReceiveAny(w.interactor)) Finish(w);
+                return;
+            }
             var done = job.Dropping ? count == 0 : w.stack.IsFull || (job.PickBudget >= 0 && count >= job.PickBudget);
             var stuck = late && w.interactor.CurrentZone != job.Zone;
             if (stuck) StaffWorker.EditorWarning($"[StaffWorker] {w.name}: 작업 지점 {w.OccupiedPosition}이 존 '{job.Zone.name}' 밖에 있습니다.", job.Zone);

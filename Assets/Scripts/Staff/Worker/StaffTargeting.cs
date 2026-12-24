@@ -42,32 +42,75 @@ namespace APC.Staff
             var bestScore = float.MaxValue;
             var from = w.transform.position;
 
-            var area = drop ? null : WorkArea();
+            var zones = w.zones != null && w.zones.Active ? w.zones : null; // 성 맵 보관 알바 구역 담당 (원본 R15)
+            var zoned = !drop && w.Role == StaffRole.Sort && zones != null;
+            var leaveToUnload = zoned && EnoughCarry(w.trains.CountFor((int)w.WorkZone));
+            var ride = drop ? RideFrom(from) : null;
             RefreshZoneLists(w.interactionZones);
             var candidates = drop ? DropZones : RoleZones[(int)w.Role];
             for (var i = 0; i < candidates.Count; i++)
             {
                 var cargoZone = candidates[i];
                 if (!IsSettled(cargoZone)) continue;
+                if (drop && cargoZone is Rail.PlatformZone != (ride != null) || ride != null && cargoZone != ride) continue; // 기차를 탈 상자면 그 승강장만, 아니면 승강장은 빼고
                 var ok = drop ? cargoZone.CanReceiveAny(w.interactor)
                     : Wants(cargoZone) && cargoZone.HasCargoFor(w.interactor); // 하차 칸 빈자리 · 선반 빈자리 · 수요는 존 규칙에 이미 들어 있다
                 if (!ok) continue;
-                if (area != null && FlatDistance(cargoZone.transform.position, area.transform.position) > w.fullMap.Config.AnnexWorkRange) continue;
+                if (zoned && !zones.Covers(w, zones.Of(cargoZone))) continue;
+                if (leaveToUnload && cargoZone is StorageZone line && line.Storage.Stored < line.Storage.Capacity * StaffWorker.OnFootFill) continue;
 
                 var score = NearestSlotDistance(cargoZone, from) + CountSameRoleAt(cargoZone, drop) * (drop ? w.rules.CrowdPenalty : w.rules.WorkCrowdPenalty);
+                if (drop && zones != null && cargoZone is TruckLoadZone truck) score += truck.RemainingFor(w.stack.Items[^1].Item) * 2f; // 같은 색 트럭을 반반 채우면 둘 다 늦게 떠난다. 남은 1개 = 2m `임시`
                 if (score >= bestScore) continue;
                 bestZone = cargoZone;
                 bestScore = score;
             }
+            if (drop && bestZone == null) FreeDistrict();
             return bestZone != null;
         }
 
-        /// <summary>전체 맵: 창고 알바는 그 창고 둘레에서만 집는다 (놓는 곳은 어디든 — 든 채 멈추지 않게). 메인 · 다른 씬은 null (원본 R14).</summary>
-        LandmarkSorter WorkArea()
+        /// <summary>든 상자를 기차에 태울 승강장 (전체 맵). 걸어갈 상자면 null. 하차 알바는 분류기보다 충분히 가까울 때만 (`TrainRules.Rides`).</summary>
+        Rail.PlatformZone RideFrom(Vector3 from)
         {
-            if (w.fullMap == null || w.staffService == null) return null;
-            var branch = w.staffService.BranchOf(w);
-            return branch == CargoBranch.Main ? null : LandmarkSorter.Of(w.sorters, branch);
+            if (w.network == null || w.onFoot || w.interactor.PutsBack) return null;
+            foreach (var cargo in w.stack.Items)
+            {
+                if (w.network.NearestFor(cargo, from) is not { } station) continue;
+                if (cargo.Origin == CargoOrigin.Unscanned && LandmarkSorter.Of(w.sorters, CargoBranch.Main) is { } main
+                    && !Rail.TrainRules.Rides(FlatDistance(from, main.transform.position), FlatDistance(from, station.transform.position))) continue;
+                return station.Platform;
+            }
+            return null;
+        }
+
+        /// <summary>실을 상자를 맡은 알바가 충분한가 — 모두 들고 기다리면 기차에서 내려 줄 손이 없다. 내릴 상자를 한 번에 들 만큼(많아야 절반)은 빈손으로 둔다.</summary>
+        bool EnoughCarry(int unload)
+        {
+            if (unload == 0) return false;
+            var (people, carry) = (0, 0);
+            foreach (var other in w.Workers)
+            {
+                if (other.WorkZone != w.WorkZone || other.OffDuty || other.Fired) continue;
+                people++;
+                if (other != w && (other.Carrying ? !other.stack.Items[^1].RodeTrain : other.State != StaffWorker.Phase.Idle && !other.job.Dropping && other.job.Zone is StorageZone)) carry++;
+            }
+            return carry >= people - Mathf.Min(people / 2, Mathf.CeilToInt((float)unload / w.stack.Capacity.CurrentValue));
+        }
+
+        /// <summary>기차에 내릴 상자만 차 있어 못 싣는데, 내려 줄 빈손도 이 구역에 없다 → 든 상자를 되돌려 놓고 내린다.</summary>
+        internal bool MustUnload(Rail.PlatformZone platform)
+        {
+            var trains = w.trains;
+            if (w.Role != StaffRole.Sort || trains == null || !trains.HasFor(platform.Station)) return false;
+            foreach (var cargo in w.stack.Items) if (trains.CanLoad(platform.Station, cargo)) return false;
+            foreach (var other in w.Workers) if (other.Role == w.Role && other.WorkZone == w.WorkZone && !other.OffDuty && !other.Fired && !other.Carrying) return false;
+            return true;
+        }
+
+        /// <summary>기차에서 내린 상자를 놓을 자리가 그 구역에 없다 — 다음 판단부터 어느 구역이든 걸어서.</summary>
+        void FreeDistrict()
+        {
+            foreach (var cargo in w.stack.Items) cargo.District = 0;
         }
 
         /// <summary>
@@ -258,15 +301,12 @@ namespace APC.Staff
         /// <summary>그 직무가 집으러 가는 존 (종류만 봄, 상태와 무관 — 분류 작업대 유무는 `Wants`).</summary>
         public static bool IsRoleZone(StaffRole role, CargoZone zone) => role switch
         {
-            StaffRole.Unload => zone is TruckPickupZone || IsArrivals(zone), // 하차 = 트럭 → 하차 팔레트만 (M58)
+            StaffRole.Unload => zone is TruckPickupZone, // 하차 = 트럭 → 하차 팔레트만 (M58)
             StaffRole.Scan => zone is StorageZone pallet && pallet.Storage.Kind == StorageKind.Pallet, // 분류 = 하차 팔레트 → 분류 작업대 (+ TryScan, M58)
-            StaffRole.Sort => zone is StorageZone storage && storage.Storage.Kind is StorageKind.Sorted or StorageKind.Pallet or StorageKind.StationOut or StorageKind.Transfer, // 운반 = 색 라인 → 선반, 작업대가 없으면 하차 팔레트 → 선반도 (M58)
-            StaffRole.Pick => zone is ShelfZone || IsArrivals(zone), // 상차 = 선반 → 트럭 바로 (2026-12-11, 옛 M24-3 중간 공간 삭제)
+            StaffRole.Sort => zone is Rail.PlatformZone or StorageZone { Storage: { Kind: StorageKind.Sorted or StorageKind.Pallet or StorageKind.Transfer } }, // 운반 = 색 라인 · 승강장 → 선반, 작업대가 없으면 하차 팔레트 → 선반도 (M58)
+            StaffRole.Pick => zone is ShelfZone, // 상차 = 선반 → 트럭 바로 (2026-12-11, 옛 M24-3 중간 공간 삭제)
             _ => false,
         };
-
-        /// <summary>역의 내리는 자리 (전체 맵) — 직무마다 자기 상자만 집는다 (`Interactor.WorkOrigin`).</summary>
-        static bool IsArrivals(CargoZone zone) => zone is StorageZone { Storage: { Kind: StorageKind.StationOut } };
 
         static float NearestSlotDistance(InteractionZone target, Vector3 from)
         {

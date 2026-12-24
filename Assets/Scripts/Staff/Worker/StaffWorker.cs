@@ -50,6 +50,11 @@ namespace APC.Staff
         [Inject] internal Site.CapsuleMap capsuleMap; // 캡슐 맵에만 (R14) — 구 캡슐은 2개씩
         [Inject] internal Rail.RailTrack railTrack; // 전체 맵에만 (R14) — 레일 위에 서지 않음
         [Inject] internal Registry<LandmarkSorter> sorters; // R14: 원본 LandmarkSorter.Of
+        [Inject] internal Site.CannonShow cannonShow; // 성 맵에만 (R15) — 대포 출퇴근
+        [Inject] internal Site.CastleWorks works; // 성 맵에만 (R15) — 휴식 공간 · 교육장 강화
+        [Inject] internal Rail.RailNetwork network; // 전체 맵에만 (R15) — 기차에 태울 승강장
+        [Inject] internal Rail.TrainService trains; // 전체 맵에만 (R15)
+        [Inject] internal StaffZones zones; // 성 맵에만 (R15) — 보관 알바 구역 담당
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Registry<StaffWorker> None = new(); // 컨테이너 없는 씬 = 빈 목록
         internal Registry<StaffWorker> Workers => registration.Registry ?? None; // 켜진 알바 전부 (R3-1, 옛 정적 Workers)
@@ -57,6 +62,7 @@ namespace APC.Staff
         internal const float ArriveDistance = 0.2f;
         // 도착했는데 이만큼(초) 동안 상호작용이 시작되지 않으면 포기한다 (서는 위치가 존 밖에 있는 등 배치 오류 대비)
         internal const float StuckTimeout = 3f;
+        internal const float OnFootFill = 0.8f; // 나오는 자리가 이만큼 차면 기차를 기다리지 않고 걸어서 나른다 `임시` (원본 R15)
 
         public enum Phase { Idle, Moving, Working, Parked, Waiting, Resting }
 
@@ -109,6 +115,20 @@ namespace APC.Staff
 
         /// <summary>스트레스 · 못 쉰 시간 (M50-7 · M50-10, R6-1 나눔).</summary>
         public StaffStress Stress { get; private set; }
+
+        /// <summary>대포 출퇴근 (성 맵, R15 나눔).</summary>
+        public StaffCommute Commute { get; private set; }
+
+        /// <summary>지금 대포로 출퇴근한다 (성 맵 연출 중).</summary>
+        internal bool Commutes => cannonShow != null && cannonShow.Running;
+
+        /// <summary>성 맵 보관 알바의 담당 구역 (`StaffZones`). 다른 직무 · 다른 맵은 None.</summary>
+        public Site.WorkZone WorkZone { get; internal set; }
+
+        internal bool Carrying => stack.Count.CurrentValue > 0;
+
+        /// <summary>기차를 기다리다 말았다 — 손에 든 것을 다 내려놓을 때까지 걸어서 나른다 (원본 R15).</summary>
+        internal bool onFoot;
 
         /// <summary>지금 가고 있거나 일하는 존 (재포장 테이블 포함). 없으면 null.</summary>
         public InteractionZone TargetZone => job.Target;
@@ -189,6 +209,17 @@ namespace APC.Staff
 
         internal int CrowdId => mover.CrowdId;
 
+        /// <summary>목적지로 가는 중 (기차가 막으면 돌아갈 곳). 없으면 null.</summary>
+        internal Vector3? Heading => State == Phase.Moving && state != StaffState.YardTrip && !mover.PathFailed && mover.OnNav ? mover.Destination : null;
+
+        internal bool GoingAround => mover.GoingAround;
+
+        /// <summary>아직 레일을 건너기 전이다 — 기차 옆을 따라 걷는 중.</summary>
+        internal bool BesideTrain => mover.BesideTrain;
+
+        /// <summary>전체 맵: 서 있는 기차를 기다리지 않고 끝으로 돌아간다. near = 이쪽 길목, far = 건너편 길목.</summary>
+        internal void GoAround(Vector3 near, Vector3 far) => mover.GoAround(near, far);
+
         /// <summary>순간 이동 (벨트 설치에 밀려남, BeltPlacer). 가던 중이면 새 자리에서 같은 목적지로 다시 길을 찾는다.</summary>
         public void Warp(Vector3 position)
         {
@@ -229,6 +260,7 @@ namespace APC.Staff
             targeting = new StaffTargeting(this);
             wait = new StaffWaitSpot(this);
             Stress = new StaffStress(this);
+            Commute = new StaffCommute(this);
             interactor.RestrictToTarget = true; // 목표 존에서만 상호작용
             interactor.OwnReservation = (at, item) => at != null && at == job.Zone ? job.Reservation.Own(item) : 0; // 존이 내줄 때 더해 볼 자기 예약
             interactor.AllowScan = false; // 하차 알바가 스캔하러 갔을 때만 켠다 (GDD 7.3)
@@ -243,6 +275,7 @@ namespace APC.Staff
         {
             registration.Enable(this);
             tick.Start(this);
+            if (Commute.Flying) return; // 내릴 때 등록 (`StaffCommute.Land`)
             mover.Register(); // 첫 알바가 부지 A* 격자를 굽는다
         }
 
@@ -272,34 +305,58 @@ namespace APC.Staff
         /// <param name="costume">true면 models[1..] 중 무작위 코스튬, 아니면 models[0] 물류 유니폼 (GDD 10.1).</param>
         public void Setup(StaffRole role, StaffStats stats, bool costume)
         {
-            if (models != null && models.Length > 0)
-            {
-                var pick = costume && models.Length > 1 ? Random.Range(1, models.Length) : 0;
-                for (var i = 0; i < models.Length; i++) models[i].SetActive(i == pick);
-                Costume = pick > 0;
-                Visuals.SkinnedCombine.Combine(models[pick]); // 스킨 메시 6개 → 재질별 하나 (드로 절반, 2026-11-27)
-            }
+            if (models != null && models.Length > 0) Wear(costume && models.Length > 1 ? Random.Range(1, models.Length) : 0);
             rules = database.Staff;
             Stats = stats;
             interactor.Accuracy = rules.GetAccuracy(stats.accuracy); // 스캔 오분류 (M25-1). 단계 1 ~ 5 → 80 ~ 100% (M46-9)
-            mover.Speed = rules.GetMoveSpeed(stats.moveSpeed);
+            mover.Speed = WalkSpeed;
             interactor.Configure(rules.PickInterval, rules.InteractionDelay);
             thinkTimer = Random.value * ThinkInterval; // 같은 프레임에 고용한 알바가 매번 같은 프레임에 판단하지 않게 (100명 = 90ms 끊김, 2026-11-25)
             for (var p = 1; p <= StaffDuty.Parts; p++) Duty.SetRoleForPart(p, role); // 대기(Idle)면 셋 다 비어 보관함 (M37)
             SetRole(role);
         }
 
+        void Wear(int pick)
+        {
+            for (var i = 0; i < models.Length; i++) models[i].SetActive(i == pick);
+            Costume = pick > 0;
+            Visuals.SkinnedCombine.Combine(models[pick]); // 스킨 메시 6개 → 재질별 하나 (드로 절반, 2026-11-27)
+        }
+
+        /// <summary>지금과 다른 모습으로 (대포 출근마다, 원본 R15).</summary>
+        internal void WearAnother()
+        {
+            if (models == null || models.Length < 2) return;
+            Wear((System.Array.FindIndex(models, m => m.activeSelf) + Random.Range(1, models.Length)) % models.Length);
+        }
+
+        float WalkSpeed => rules.GetMoveSpeed(Stats.moveSpeed) * (works != null ? works.WalkScale : 1f) * Commute.SpeedScale;
+
+        /// <summary>휴식 공간 · 교육장을 강화했다 (성 맵 `CastleWorks`): 이동 속도와 드는 수를 다시.</summary>
+        internal void ApplyZoneBoost()
+        {
+            mover.Speed = WalkSpeed;
+            ApplyRide();
+        }
+
+        /// <summary>맵에서 사라진다: 해고면 지우고, 퇴근이면 다음 근무까지 꺼 둔다 (M26-2). 대포 퇴근이면 다음 교대 시각도.</summary>
+        internal void Vanish()
+        {
+            leaving = false;
+            Enter(StaffState.Idle);
+            Commute.Vanished(Commutes);
+            if (Fired)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            gameObject.SetActive(false);
+        }
+
         /// <summary>직무를 정한다 (고용 때 · 끌어다 놓기로 다시 배치 — M24-5, 엑셀 '배치').</summary>
         void SetRole(StaffRole role)
         {
             Role = role;
-            interactor.WorkOrigin = role switch // 역 내리는 자리에서 직무마다 자기 상자만 (원본 M58)
-            {
-                StaffRole.Unload => CargoOrigin.Unscanned,
-                StaffRole.Sort => CargoOrigin.Storage,
-                StaffRole.Pick => CargoOrigin.Shelf,
-                _ => CargoOrigin.None,
-            };
             SetColor(rules.GetRoleColor(role));
             ApplyRide();
         }
@@ -319,7 +376,7 @@ namespace APC.Staff
         internal void ApplyRide()
         {
             var carry = rules.GetCarry(riding ? StaffRole.Forklift : StaffRole.Idle, Stats.carry); // 지게차 = 힘 적재량 × 4 (2026-12-09 `임시`) — 열쇠만 있고 안 탔으면 맨손
-            if (!riding && fullMap != null) carry = Mathf.Min(carry, fullMap.Config.StaffCarry); // 전체 맵은 최대 5개 (2026-12-22 사용자)
+            if (!riding && fullMap != null) carry = Mathf.Min(carry, works != null ? works.StaffCarry : fullMap.Config.StaffCarryAt(0)); // 전체 맵은 최대 5개 (2026-12-22 사용자), 성 맵은 교육장 단계만큼
             if (!riding && Role is StaffRole.Unload or StaffRole.Scan && capsuleMap != null) carry = Mathf.Min(carry, capsuleMap.StaffCapsuleCarry); // 캡슐 맵: 구 모양 캡슐은 2개씩
             stack.SetCapacity(carry);
             interactor.Forklift = riding;
@@ -440,7 +497,7 @@ namespace APC.Staff
         /// <summary>끌기 시작: 하던 일을 멈춘다 (예약 풀기). 손에 든 화물은 그대로.</summary>
         public void BeginDrag()
         {
-            if (leaving) return;
+            if (leaving || Commute.Flying) return;
             Abort();
             interactor.AllowDrop = interactor.AllowPick = false;
             Dragged = true;
@@ -464,7 +521,7 @@ namespace APC.Staff
             if (!riding && forklift != null && forklift.activeSelf && rules != null) ApplyRide(); // 탄 채 꺼졌다 켜짐 → 내린 모습으로
             YardTripState.UpdateWaitBubble(this);
             var deltaTime = Time.deltaTime;
-            if (rules == null || deltaTime <= 0f || Dragged) return;
+            if (rules == null || deltaTime <= 0f || Dragged || Commute.Flying) return;
 
             thinkTimer -= deltaTime;
             var think = thinkTimer <= 0f && !leaving; // 퇴근 중엔 길만 따라간다 — 판단 예산을 일하는 알바 몫으로 (최적화 2차 4.5)
@@ -500,6 +557,7 @@ namespace APC.Staff
                 RestTripState.Begin(this);
                 return;
             }
+            if (carrying == 0) onFoot = interactor.PutsBack = false;
             if (carrying > 0)
             {
                 // 배달할 곳이 없으면 그 자리에서 기다린다
@@ -508,7 +566,7 @@ namespace APC.Staff
                     strandedSince = -1f;
                     WorkTripState.Go(this, dropZone, drop: true);
                 }
-                else if ((Fired || OffDuty) && Stranded())
+                else if ((Fired || OffDuty) && !Commutes && Stranded()) // 성 맵은 상자를 버리지 않는다 — 자리가 날 때까지 기다린다
                 {
                     // 퇴근 · 해고인데 받아 줄 곳이 없으면 버리고 간다 — 기다리기만 해서 퇴근을 못 했다 (2026-12-02)
                     Cargo cargo;
@@ -569,7 +627,7 @@ namespace APC.Staff
                 Hold();
                 return false;
             }
-            return mover.Remaining <= ArriveDistance;
+            return mover.Reached(ArriveDistance);
         }
 
         /// <summary>그 자리에서 멈춰 기다린다 (배달할 곳 없음 / 대기 위치 없음). 아무 존도 막지 않는다.</summary>

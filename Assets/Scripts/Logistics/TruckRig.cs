@@ -177,11 +177,10 @@ namespace APC.Logistics
             if (DebugView == DebugMode.NoRig) foreach (var a in created.GetComponentsInChildren<Animator>(true)) Destroy(a);
             if (DebugView == DebugMode.Hidden) foreach (var r in created.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = true;
             t.localPosition = new Vector3(0f, 0f, backZ - minZ);
-            // 움직이는 트럭은 구운 그림자에 찍히면 떠난 자리에 그림자가 남는다 → 굽기에서 빼고 블롭 그림자 (2026-12-05)
+            // 블롭 그림자(저사양) 크기
             Vector2 min = new(float.MaxValue, float.MaxValue), max = new(float.MinValue, float.MinValue);
             foreach (var r in created.GetComponentsInChildren<Renderer>())
             {
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 var b = r.bounds;
                 foreach (var x in new[] { b.min.x, b.max.x })
                 foreach (var z in new[] { b.min.z, b.max.z })

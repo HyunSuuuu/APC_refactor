@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d51e98bdfb837a4596fa41d5cf3973f, type: 3}
+  m_Name: Company_F
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Data.CompanyDefinition
+  id: F
+  displayName: "\uC628\uC2E4"
+  unlockLevel: 1
+  weight: 0
+  isLarge: 0
+  items:
+  - {fileID: 11400000, guid: 6648f41fa51ae76438a12ada081264b8, type: 2}
+  inboundTruckCapacity: 30
+  inboundTruckCapacityStage2: 30
+  inboundTruckCapacityStage3: 30
+  truckModels:
+  - {fileID: 6745805986555475065, guid: 086d7f292c2cd2945a6e58016bc440d0, type: 3}
+  - {fileID: 6745805986555475065, guid: 086d7f292c2cd2945a6e58016bc440d0, type: 3}
+  - {fileID: 6745805986555475065, guid: 086d7f292c2cd2945a6e58016bc440d0, type: 3}
+  - {fileID: 6745805986555475065, guid: 086d7f292c2cd2945a6e58016bc440d0, type: 3}
+  contractUnitPrice: 26
+  outboundCapacity: 1900000028000000370000004b000000
+  outboundReturnSeconds:
+  - 45
+  - 33
+  - 24
+  - 16
+  shelfAreaId: StoreF

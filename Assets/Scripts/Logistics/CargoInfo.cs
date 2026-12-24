@@ -32,7 +32,10 @@ namespace APC.Logistics
         /// <summary>냉동 · 온실 창고를 거쳤다 — 상차 때 값을 더 받는다 (`FullMapConfig.AnnexBonus`).</summary>
         public bool Premium;
 
-        /// <summary>방금 기차에서 내린 상자 — 다음 자리에 놓일 때까지 역의 싣는 자리가 받지 않는다 (전체 맵).</summary>
+        /// <summary>방금 기차에서 내린 상자 — 다음 자리에 놓일 때까지 다시 태우지 않는다 (전체 맵).</summary>
         public bool RodeTrain;
+
+        /// <summary>기차에 실을 때 정한 내릴 구역 (`RailStation.District`, 0 = 없음). 놓이면 지운다.</summary>
+        public int District;
     }
 }

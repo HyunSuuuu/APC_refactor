@@ -49,7 +49,6 @@ namespace APC.Rail
             if (why != null) return false;
             Changing?.Invoke();
             Loop = loop;
-            network.ForgetRoutes();
             samples = Points(loop);
             MarkNear();
             BuildView();

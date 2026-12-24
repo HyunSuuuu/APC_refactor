@@ -102,14 +102,14 @@ namespace APC.Visuals
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // BakedShadows 후보에서도 빠진다
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             return new Layer { mesh = mesh, renderer = renderer };
         }
 
         void LateUpdate()
         {
-            Fill(blobs, !BlobShadow.Hidden);
+            Fill(blobs, !BlobShadow.Hidden && GraphicsTier.Low); // 보통 등급은 실시간 그림자 (SunShadows)
             Fill(rings, true);
         }
 

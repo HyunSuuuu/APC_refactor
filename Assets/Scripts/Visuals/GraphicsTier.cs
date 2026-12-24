@@ -6,7 +6,7 @@ using UnityEngine.Rendering.Universal;
 namespace APC.Visuals
 {
     /// <summary>
-    /// 저사양 등급 (2026-12-15 사용자): 기기 RAM이 4GB 이하면 렌더 배율 0.65 · 외곽선 안쪽 선(Mask 패스) 끔. 기준 RAM은 `임시` (fuffi = 2.8GB → 저사양, 8GB 테스트 기기 → 보통).
+    /// 저사양 등급 (2026-12-15 사용자): 기기 RAM이 4GB 이하면 렌더 배율 0.65 · 외곽선 안쪽 선(Mask 패스) · 실시간 그림자 끔(발밑 블롭만, 2026-12-24). 기준 RAM은 `임시` (fuffi = 2.8GB → 저사양, 8GB 테스트 기기 → 보통).
     /// RAM이 넉넉해도 느린 기기(8GB 테스트 기기 22fps)는 실제 프레임으로 잡는다 (2026-12-18): `SlowFps` 아래가 `SampleSeconds`초씩 두 번 이어지면 그때 저사양으로 내린다. 다시 올리지 않고 저장도 안 한다.
     /// 에디터는 렌더 에셋 자산을 고치게 되므로 건너뛴다. GameManager.Awake에서 한 번.
     /// </summary>

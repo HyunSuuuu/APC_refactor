@@ -517,6 +517,11 @@ MonoBehaviour:
   jar: {fileID: 2477162109459799520}
   amountLabel: {fileID: 89157250283094690}
   fullHeight: 1.6999999
+  hintText: "\uBC1C\uD310\uC5D0 \uB3C8\uC744 \uB123\uC5B4 \uAC00\uB4DD \uCC44\uC6B0\uBA74\n\uACF5\uC7A5\uC774
+    \uB113\uC5B4\uC838\uC694"
+  hintRadius: 3
+  hintHeight: 5.5
+  levelReadyColor: {r: 0.1, g: 0.6, b: 0.25, a: 1}
 --- !u!1 &5655363324873259034
 GameObject:
   m_ObjectHideFlags: 0

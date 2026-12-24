@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace APC.Staff
 {
-    /// <summary>발표용 알바(`CannonCrew` · `TeamCrew`)의 걷기: 길찾기로 걷고, 기차가 오면 레일 앞에서 기다린다.
+    /// <summary>발표용 알바(`TeamCrew`)의 걷기: 길찾기로 걷고, 기차가 오면 레일 앞에서 기다린다.
     /// R14: 부지 · 레일 · 기차는 주인이 주입받아 넘긴다 (원본 정적 Instance). 레일이 없는 씬이면 track · trains = null.</summary>
     sealed class ShowWalker
     {

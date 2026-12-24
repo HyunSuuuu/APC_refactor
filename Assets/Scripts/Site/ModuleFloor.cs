@@ -132,7 +132,7 @@ namespace APC.Site
                 var parts = pair.Value.ToArray();
                 combined.CombineMeshes(parts, true, true);
                 if (prefix == ArtName) FloorTops.CullHidden(combined, parts); // 바닥 타일: 묻힌 옆면 · 밑면 · 탄젠트 · uv3 버림 (최적화 3차 M6)
-                combined.UploadMeshData(true); // CPU 사본 버림 — 합친 메시를 다시 읽는 코드 없음 (BakedShadows는 DrawRenderer, 최적화 2차 M1 2026-12-05)
+                combined.UploadMeshData(true); // CPU 사본 버림 — 합친 메시를 다시 읽는 코드 없음 (최적화 2차 M1 2026-12-05)
                 made?.Add(combined);
                 var go = new GameObject(combined.name);
                 go.layer = first.gameObject.layer;

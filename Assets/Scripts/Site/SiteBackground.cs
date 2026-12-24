@@ -91,7 +91,8 @@ namespace APC.Site
                 lots[grid.WorldToCell(module.transform.position) + Outward(yaw)] = yaw;
             }
 
-            var full = fullMap != null; // 전체 맵: 북쪽 · 남쪽 첫 줄 = 상하차 주차장
+            var castle = fullMap != null && fullMap.Config.Castle; // 성 맵: 서쪽 · 동쪽 첫 줄 = 상하차 주차장, 도로는 세로
+            var full = fullMap != null && !castle; // 전체 맵: 북쪽 · 남쪽 첫 줄 = 상하차 주차장
             for (var row = bounds.yMin - ringDepth; row < bounds.yMax + ringDepth; row++)
             for (var column = bounds.xMin - ringDepth; column < bounds.xMax + ringDepth; column++)
             {
@@ -100,6 +101,11 @@ namespace APC.Site
                 GameObject prefab;
                 int yaw;
                 if (lots.TryGetValue(cell, out var lotYaw)) (prefab, yaw) = (parking, lotYaw);
+                else if (castle && column == bounds.xMin - 1 && row >= bounds.yMin && row < bounds.yMax) (prefab, yaw) = (parking, 0);
+                else if (castle && column == bounds.xMax && row >= bounds.yMin && row < bounds.yMax) (prefab, yaw) = (parking, 180);
+                else if (castle && column == bounds.xMin - 2) (prefab, yaw) = (road, roadTopYaw - 90);
+                else if (castle && column == bounds.xMax + 1) (prefab, yaw) = (road, roadBottomYaw - 90);
+                else if (castle) (prefab, yaw) = (grass, grassYaw);
                 else if (full && row == bounds.yMin - 1 && column >= bounds.xMin && column < bounds.xMax) (prefab, yaw) = (parking, 90);
                 else if (full && row == bounds.yMax && column >= bounds.xMin && column < bounds.xMax) (prefab, yaw) = (parking, 270);
                 else if (row == bounds.yMin - 2) (prefab, yaw) = (road, roadTopYaw);

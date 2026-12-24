@@ -84,7 +84,7 @@ namespace APC.Staff
         bool WaitsAt(CargoZone candidate) => w.Role switch
         {
             StaffRole.Scan => candidate is StorageZone storage && storage.Storage.Kind == StorageKind.Scan,
-            _ => StaffTargeting.IsRoleZone(w.Role, candidate),
+            _ => StaffTargeting.IsRoleZone(w.Role, candidate) && (w.Role != StaffRole.Sort || w.zones == null || !w.zones.Active || w.zones.Covers(w, w.zones.Of(candidate))), // 성 맵: 맡은 구역 옆에서 (원본 R15)
         };
 
         /// <summary>그 구역 옆에서 기다리거나 기다리러 가는 다른 알바 수 (직무 상관없음).</summary>

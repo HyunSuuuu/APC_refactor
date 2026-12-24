@@ -71,9 +71,16 @@ namespace APC.Logistics
 
         void OnDestroy() => orderSubscription?.Dispose();
 
+        /// <summary>실은 상자 수 (누적, 상자 총수 점검용 `CastleFlowProbe`).</summary>
+        public static int LoadedCount { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => LoadedCount = 0;
+
         /// <summary>상자 1개를 싣는다: 주문에 기록하고, 상자는 뒷문으로 날아 들어가 풀로 돌아간다.</summary>
         public void Receive(Cargo cargo)
         {
+            LoadedCount++;
             var gm = gameManager;
             nextLoadAt = Time.time + gm.Database.Logistics.GetOutboundLoadSeconds(stage);
             if (!Order.TryLoad(cargo.Item, cargo.Premium && fullMap != null ? fullMap.Config.AnnexBonus : 0f))

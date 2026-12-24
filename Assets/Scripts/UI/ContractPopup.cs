@@ -28,6 +28,7 @@ namespace APC.UI
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [Inject] BeltPlacer beltPlacer; // R2-5
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R6-4 — [배치] 탭 손짓
+        [Inject] APC.Site.FullMap fullMap; // 성 맵(R15): 배치가 정해져 있어 탭이 적다
         [SerializeField, Tooltip("가로 화면 한 벌 (판 · 탭 · 페이지, 2026-11-27). 화면 참조는 모두 여기에")] ContractPopupView landscapeView;
         [SerializeField, Tooltip("세로 화면 한 벌 (모양은 씬에서 따로). 비우면 세로에서도 가로 화면을 그대로 쓴다")] ContractPopupView portraitView;
         [SerializeField, Min(0.5f), Tooltip("닫기(X) 버튼 배율 (씬 크기 × 이 값, 2026-11-26 1.5배 → 다시 × 1.25)")] float closeButtonScale = 1.875f;
@@ -261,7 +262,17 @@ namespace APC.UI
             group.alpha = 1f;
             panel.localScale = Vector3.one;
             var beltOpen = levelProgress.Level.CurrentValue >= database.Logistics.BeltUnlockLevel; // 벨트는 Lv.3부터 (M56-1, 옛 M45-4 Lv.2)
-            shownTabs = openDesk switch
+            if (fullMap != null && fullMap.Config.Castle) // 성 맵: 배치가 정해져 있다 — 구역 · 벨트 · 물건 배치 탭 없음, 인사는 알바 수 하나
+            {
+                shownTabs = openDesk switch { Desk.Office => new[] { facilityTab, truckTab }, Desk.Boss => new[] { upgradeTab }, Desk.Phone => new[] { truckTab }, _ => new[] { rosterTab } };
+                if (openDesk == Desk.Hr)
+                {
+                    HeadcountPanel.Replace(rosterPage);
+                    tab = (int)Tab.Roster;
+                    foreach (var label in rosterTab.GetComponentsInChildren<TMP_Text>(true)) label.text = "알바 수";
+                }
+            }
+            else shownTabs = openDesk switch
             {
                 Desk.Office => beltOpen ? new[] { facilityTab, truckTab, placeTab, beltTab } : new[] { facilityTab, truckTab, placeTab },
                 Desk.Boss => new[] { upgradeTab },
@@ -327,7 +338,7 @@ namespace APC.UI
             if (pages[index].TryGetComponent<RosterPanel>(out var roster)) roster.SetListMode(tab == Tab.List);
             if (pages[index].TryGetComponent<ObjectShopPanel>(out var shop)) shop.SetCategory(tab == Tab.Rest ? ObjectShopPanel.Category.Rest : tab == Tab.Decor ? ObjectShopPanel.Category.Decor : ObjectShopPanel.Category.Logistics);
             stampArea.SetActive(tab == Tab.Hire);
-            sheetTitle.text = index == (int)Tab.Truck && openDesk == Desk.Phone ? "트럭 · 지게차 주문" : Titles[index]; // 전화기 = 사기만 (M56-7 · 8)
+            sheetTitle.text = index == (int)Tab.Truck && openDesk == Desk.Phone ? "트럭 · 지게차 주문" : index == (int)Tab.Roster && shownTabs.Length == 1 ? "알바 수 조절" : Titles[index]; // 전화기 = 사기만 (M56-7 · 8)
             if (sheetDesc != null) sheetDesc.gameObject.SetActive(false);
 
             // 새 페이지: 아래 16에서 떠오르며 나타남

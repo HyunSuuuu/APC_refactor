@@ -132,6 +132,23 @@ Shader "APC/MatCap"
             ENDHLSL
         }
 
+        // 실시간 그림자 (SunShadows, 2026-12-24)
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ColorMask 0
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma vertex CasterVert
+            #pragma fragment CasterFrag
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+            #include "ShadowCaster.hlsl"
+            ENDHLSL
+        }
+
         // 깊이 텍스처를 쓰는 렌더러(PC)용. 컷아웃 구멍도 같이 뚫는다 (APC/Flat과 같음)
         Pass
         {

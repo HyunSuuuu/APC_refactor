@@ -11,7 +11,7 @@ namespace APC.Visuals
     /// </summary>
     public sealed class StorageGauge : MonoBehaviour
     {
-        public enum Icon { Box, Up, Down, Cold, Green, Truck, Rail, Warn }
+        public enum Icon { Box, Cold, Green, Truck, Rail, Warn }
 
         static readonly Color Ink = new(0.239f, 0.165f, 0.098f);
         static readonly Color Paper = new(1f, 0.98f, 0.93f);
@@ -184,11 +184,6 @@ namespace APC.Visuals
             var a = Mathf.Abs(p.x);
             switch (kind)
             {
-                case Icon.Up:
-                case Icon.Down:
-                    var y = kind == Icon.Up ? p.y : -p.y;
-                    var arrow = a < 0.15f && y > -0.5f && y < 0.2f || y > 0f && y < 0.55f && a < (0.55f - y) * 0.85f;
-                    return arrow ? Paper : kind == Icon.Up ? new Color(0.95f, 0.55f, 0.15f) : new Color(0.25f, 0.5f, 0.85f);
                 case Icon.Rail: // 레일 두 줄 + 침목
                     var rail = Mathf.Abs(a - 0.27f) < 0.07f && Mathf.Abs(p.y) < 0.6f;
                     var tie = a < 0.45f && Mathf.Abs(p.y) < 0.55f && Mathf.Abs(Mathf.Repeat(p.y + 0.15f, 0.3f) - 0.15f) < 0.06f;

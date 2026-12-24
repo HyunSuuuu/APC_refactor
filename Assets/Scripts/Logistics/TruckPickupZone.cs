@@ -111,7 +111,7 @@ namespace APC.Logistics
         // 어디 서야 꺼내는지 바닥에 늘 보인다 (M58)
         void Start()
         {
-            var mark = FloorMarks.Create(transform, database.Logistics.BeltOverlayMaterial, FullMap);
+            var mark = FloorMarks.Create(transform, database.Logistics.BeltOverlayMaterial, FullMap, MarksNear);
             mark.Add(new Rect(-Size * 0.5f, Size), MarkColor, 0.2f);
             mark.Apply();
         }

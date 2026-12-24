@@ -34,6 +34,8 @@ namespace APC.Logistics
         [Inject] Visuals.CashFlyEffect cashFly; // R2-5
         [Inject] APC.Site.Areas areas; // R4-1
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 대기 트럭을 아이콘 줄로
+        [Inject] APC.Site.CannonShow cannonShow; // 성 맵에만 (R15) — 출하를 대방출 게이지에 · 큰 주문
+        APC.Orders.BigOrder BigOrder => cannonShow != null ? cannonShow.BigOrder : null; // 대포를 세울 때 생긴다 (원본 정적 BigOrder.Instance)
         const float AppearDuration = 0.25f;
 
         [SerializeField] OutboundTruck truckPrefab;
@@ -50,6 +52,10 @@ namespace APC.Logistics
 
         /// <summary>주차 위치 · 방향 (앞 = 바깥쪽). 밤 문 빛(DayLighting)이 문 자리를 잰다.</summary>
         public Transform ParkPoint => parkPoint;
+
+        /// <summary>큰 트럭은 뒷문이 제자리에 오게 이만큼 바깥에 선다 (m).</summary>
+        internal float BigOffset => bigOffset;
+        [SerializeField] float bigOffset = 2.4f;
 
         /// <summary>
         /// 이 상차 칸의 색 (2026-12-11 사용자, 레벨디자인 `상차는 지역마다 1개`): 오브젝트 카탈로그 색(`LoadBrown` 빨강 · `LoadGreen` 초록 · `LoadBlue` 파랑 · `LoadPurple` 노랑).
@@ -196,10 +202,19 @@ namespace APC.Logistics
                 {
                     SyncFleet();
                     ShowQueue();
-                    return Economy.PartService.OutboundOpen(partService) && orderService != null && (slot = FirstReady()) >= 0
+                    if (!Economy.PartService.OutboundOpen(partService) || orderService == null) return false;
+                    if (BigOrder is { } bigOrder && bigOrder.Holds(this)) // 성 맵 큰 주문이 맡은 칸
+                    {
+                        slot = -1;
+                        return (order = bigOrder.Take()) != null;
+                    }
+                    return (slot = FirstReady()) >= 0
                         && (order = orderService.CreateForTruck(Company)) != null;
                 });
-                readyAt[slot] = float.MaxValue; // 나감
+                var big = order.Big;
+                var size = big ? APC.Orders.BigOrder.TruckScale : 1f;
+                var outward = big ? parkPoint.localRotation * Vector3.forward * bigOffset : Vector3.zero;
+                if (!big) readyAt[slot] = float.MaxValue; // 나감
                 ShowQueue();
                 var orders = orderService;
 
@@ -209,11 +224,11 @@ namespace APC.Logistics
                 current = order;
 
                 var t = truck.transform;
-                t.SetLocalPositionAndRotation(spawnPoint.localPosition, parkPoint.localRotation);
+                t.SetLocalPositionAndRotation(spawnPoint.localPosition + outward, parkPoint.localRotation);
                 t.localScale = Vector3.zero;
                 yield return DOTween.Sequence()
-                    .Append(t.DOScale(1f, AppearDuration).SetEase(Ease.OutBack))
-                    .Append(t.DOLocalMove(parkPoint.localPosition, config.OutboundReverseDuration).SetEase(Ease.OutCubic))
+                    .Append(t.DOScale(size, AppearDuration).SetEase(Ease.OutBack))
+                    .Append(t.DOLocalMove(parkPoint.localPosition + outward, config.OutboundReverseDuration).SetEase(Ease.OutCubic))
                     .SetLink(truck.gameObject)
                     .WaitForCompletion();
                 // 주차 → 뒷문이 다 열린 뒤에 싣기 시작 (M36-2)
@@ -225,8 +240,9 @@ namespace APC.Logistics
                 }
                 DockedTruck = truck;
                 orders.MarkDocked(order);
+                if (big) BigOrder.Docked();
 
-                yield return new WaitUntil(() => order.IsFulfilled);
+                yield return new WaitUntil(() => order.IsFulfilled || big && BigOrder.Expired); // 큰 주문은 못 채워도 떠난다
                 DockedTruck = null;
 
                 // 마지막 상자가 뒷문에 들어갈 때까지 기다렸다가 출발한다. 출발하는 순간 출고 현금 (GDD 7.5).
@@ -234,19 +250,21 @@ namespace APC.Logistics
                 var reward = orders.Complete(order);
                 partService?.CountShipment(order.LoadedCount, reward); // 영수증 집계
                 Pay(wallet, reward, t.position);
+                if (cannonShow != null && cannonShow.Running) cannonShow.Shipped(order);
+                if (big) BigOrder.Finish();
                 if (rig != null) // 문을 닫고 나서 출발
                 {
                     rig.SetDoorsOpen(false);
                     yield return new WaitUntil(() => rig.DoorsClosed);
                 }
                 DOTween.Sequence()
-                    .Append(t.DOLocalMove(spawnPoint.localPosition, config.OutboundLeaveDuration).SetEase(Ease.InCubic))
+                    .Append(t.DOLocalMove(spawnPoint.localPosition + outward, config.OutboundLeaveDuration).SetEase(Ease.InCubic))
                     .Append(t.DOScale(0f, AppearDuration).SetEase(Ease.InBack))
                     .SetLink(truck.gameObject)
                     .OnComplete(() => TruckPool.Release(truck));
                 // 이 트럭은 돌아오는 시간 뒤 다시 대기열 (M46-5 그 색 단계, 2026-12-12 트럭마다 따로). 다음 트럭은 나간 트럭이 빠진 뒤 바로
                 SyncFleet();
-                if (slot < readyAt.Count) readyAt[slot] = Time.time + order.Lines[0].Company.GetOutboundReturn(playerUpgrades.LoadStage);
+                if (!big && slot < readyAt.Count) readyAt[slot] = Time.time + order.Lines[0].Company.GetOutboundReturn(playerUpgrades.LoadStage);
                 yield return new WaitForSeconds(config.OutboundLeaveDuration + AppearDuration);
             }
         }

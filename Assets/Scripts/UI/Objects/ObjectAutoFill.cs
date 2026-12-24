@@ -22,10 +22,9 @@ namespace APC.UI
         readonly Registry<PlacedObject> placedObjects;
         readonly Registry<InteractionZone> interactionZones;
         readonly ObjectInventory inventory;
-        readonly System.Action reshadow;
 
         public ObjectAutoFill(ObjectRules rules, ObjectRoutes routes, Areas areas, SiteGrid siteGrid, Registry<PlacedObject> placedObjects,
-            Registry<InteractionZone> interactionZones, ObjectInventory inventory, System.Action reshadow)
+            Registry<InteractionZone> interactionZones, ObjectInventory inventory)
         {
             this.rules = rules;
             this.routes = routes;
@@ -34,7 +33,6 @@ namespace APC.UI
             this.placedObjects = placedObjects;
             this.interactionZones = interactionZones;
             this.inventory = inventory;
-            this.reshadow = reshadow;
         }
 
         /// <summary>
@@ -82,7 +80,6 @@ namespace APC.UI
                     }
                 }
             }
-            reshadow();
             return placed;
         }
 

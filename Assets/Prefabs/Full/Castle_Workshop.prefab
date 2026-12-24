@@ -1,0 +1,135 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &1191447671396828139
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 275324023360357409, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_Size.x
+      value: 8.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 275324023360357409, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_Size.y
+      value: 3.7500002
+      objectReference: {fileID: 0}
+    - target: {fileID: 275324023360357409, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_Size.z
+      value: 7.5000005
+      objectReference: {fileID: 0}
+    - target: {fileID: 275324023360357409, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_Center.y
+      value: 1.8750001
+      objectReference: {fileID: 0}
+    - target: {fileID: 275324023360357409, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_Center.z
+      value: 0.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 7730410556110911614, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7730410556110911614, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7730410556110911614, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7730410556110911614, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7730410556110911614, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7730410556110911614, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7730410556110911614, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7730410556110911614, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7730410556110911614, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7730410556110911614, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7737892840606364802, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_Name
+      value: Castle_Workshop
+      objectReference: {fileID: 0}
+    - target: {fileID: 8433723677900254732, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 8433723677900254732, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 8433723677900254732, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.25
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7737892840606364802, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2330010637364912992}
+    - targetCorrespondingSourceObject: {fileID: 7737892840606364802, guid: 7c9c575539c252947872608224a790f5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2627358769270257959}
+  m_SourcePrefab: {fileID: 100100000, guid: 7c9c575539c252947872608224a790f5, type: 3}
+--- !u!4 &7314483891247033831 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8433723677900254732, guid: 7c9c575539c252947872608224a790f5, type: 3}
+  m_PrefabInstance: {fileID: 1191447671396828139}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &8929050171609872233 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7737892840606364802, guid: 7c9c575539c252947872608224a790f5, type: 3}
+  m_PrefabInstance: {fileID: 1191447671396828139}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2330010637364912992
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8929050171609872233}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a2fd0fe94699ab4da30c676e5638f0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Site.PlacedObject
+  id: LandmarkWorkshop
+--- !u!114 &2627358769270257959
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8929050171609872233}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fad4873b85bacaa47abd615a6fe73647, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Site.ZoneBuilding
+  kind: 2
+  art: {fileID: 7314483891247033831}
+  padSpot: {x: 0, y: 0, z: -4.8}

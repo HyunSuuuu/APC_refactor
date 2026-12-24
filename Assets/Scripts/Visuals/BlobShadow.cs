@@ -3,7 +3,7 @@ using UnityEngine;
 namespace APC.Visuals
 {
     /// <summary>
-    /// 캐릭터 발밑 원형 그림자 (2026-11-26). 메인 라이트 그림자를 끈 대신 플레이어 · 알바 · 트럭에 자식 표시(눕힌 1 × 1 쿼드 자리)를 붙인다.
+    /// 캐릭터 발밑 원형 그림자 (2026-11-26). **바뀜** (2026-12-24): 저사양 등급에서만 보인다 — 보통 등급은 실시간 그림자(SunShadows). 플레이어 · 알바 · 트럭에 자식 표시(눕힌 1 × 1 쿼드 자리)를 붙인다.
     /// 그리기는 DecalBatch가 모든 그림자를 메시 하나로 (재질 `Resources/M_BlobShadow`, 셰이더 `APC/BlobShadow`). **바뀜** (최적화 2차 D3, 2026-12-05): 예전엔 그림자마다 쿼드 렌더러 = 드로 하나.
     /// </summary>
     public static class BlobShadow
@@ -11,19 +11,10 @@ namespace APC.Visuals
         const string ChildName = "BlobShadow";
         const float Lift = 0.14f; // 발 위치(y 0)보다 바닥 타일 윗면(0.117)이 높다 — 그 위로
 
-        static Material material;
+        /// <summary>그림자를 모두 끈다 — 설정 창 · 디버그 토글 (2026-11-30). 실시간 그림자(SunShadows)와 블롭이 매 프레임 읽는다. 기본 켬 (2026-12-23).</summary>
+        public static bool Hidden { get; private set; }
 
-        /// <summary>디버그: 블롭 · 구운 그림자를 모두 숨긴다 (2026-11-30). 새로 붙는 그림자도 따른다. 기본 숨김 (2026-12-01 — 라이트 베이킹 전까지, 숨긴 동안 구운 그림자도 안 굽는다).</summary>
-        public static bool Hidden { get; private set; } = true;
-
-        public static void SetHidden(bool hidden)
-        {
-            Hidden = hidden;
-            var baked = Resources.Load<Material>("M_BakedShadow");
-            if (material == null) material = Resources.Load<Material>("M_BlobShadow");
-            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                if (r.sharedMaterial != null && (r.sharedMaterial == material || r.sharedMaterial == baked)) r.enabled = !hidden;
-        }
+        public static void SetHidden(bool hidden) => Hidden = hidden;
 
         /// <summary>그림자를 붙이거나(이미 있으면) 지름(m)만 바꾼다.</summary>
         public static void Attach(GameObject target, float diameter) => Attach(target, ChildName, new Vector2(diameter, diameter), Vector3.zero);

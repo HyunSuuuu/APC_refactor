@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace APC.Staff
@@ -50,6 +51,7 @@ namespace APC.Staff
         internal bool SetPath(Vector3 point)
         {
             PathRequests++;
+            around.Clear();
             Destination = point;
             if (!OnNav && StaffNav.Ensure(owner.siteGrid) is { } nav) crowdId = nav.Register(owner.transform, Speed); // 켜질 때 격자가 아직 없었으면 (열린 칸 없음) 지금 등록
             if (!OnNav) return PathFailed = false; // 격자가 아직 없음 — 다음 판단 때 다시
@@ -59,7 +61,37 @@ namespace APC.Staff
 
         internal void Stop()
         {
+            around.Clear();
             if (OnNav) StaffNav.Shared.Stop(crowdId);
+        }
+
+        readonly Queue<Vector3> around = new(); // 서 있는 기차 끝을 돌아가는 길목 — 다 지나면 원래 목적지로 (원본 R15)
+
+        internal bool GoingAround => around.Count > 0;
+
+        /// <summary>아직 레일을 건너기 전이다 — 기차 옆을 따라 걷는 중.</summary>
+        internal bool BesideTrain => around.Count == 2;
+
+        /// <summary>near(이쪽 길목) → far(건너편 길목) → 원래 목적지. 이쪽 길목까지 길이 없으면 원래 목적지로 다시.</summary>
+        internal void GoAround(Vector3 near, Vector3 far)
+        {
+            if (!OnNav || !StaffNav.Shared.SetPath(crowdId, near, Speed))
+            {
+                SetPath(Destination);
+                return;
+            }
+            around.Enqueue(near);
+            around.Enqueue(far);
+        }
+
+        /// <summary>목적지에 닿았나. 돌아가는 중이면 길목을 하나씩 지나 원래 목적지로 다시 길을 잡는다.</summary>
+        internal bool Reached(float distance)
+        {
+            if (Remaining > distance) return false;
+            if (around.Count == 0) return true;
+            around.Dequeue();
+            if (around.Count == 0 || !StaffNav.Shared.SetPath(crowdId, around.Peek(), Speed)) SetPath(Destination);
+            return false;
         }
 
         internal void Pause(bool paused)

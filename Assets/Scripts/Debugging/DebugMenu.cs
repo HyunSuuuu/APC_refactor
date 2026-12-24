@@ -35,7 +35,6 @@ namespace APC.Debugging
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 최종 형태가 따로
-        [Inject] APC.Site.CannonShow cannonShow; // 대포 시안에만 (R14)
         const float ReferenceHeight = 1080f;
         const float PanelWidth = 460f;
         static readonly float[] Speeds = { 1f, 2f, 4f };
@@ -232,13 +231,6 @@ namespace APC.Debugging
             DrawUnlock(gm);
             Header("Final");
             if (GUILayout.Button("Final form (all max)", buttonStyle)) StartCoroutine(FinalForm(gm));
-            if (cannonShow == null || !GUILayout.Button(cannonShow.Running ? "Cannon show: ON" : "Cannon show: OFF", buttonStyle)) return; // 대포 시안 씬에만 (R14)
-            if (cannonShow.Running) cannonShow.End();
-            else
-            {
-                cannonShow.Begin();
-                siteGrid.NotifyMoved();
-            }
         }
 
         /// <summary>넘침 · 수리 (2026-12-10): 플레이어에게 가장 가까운 팔레트 · 선반을 채우거나(경고 → 5초 뒤) 바로 무너뜨림, 고장 전부 고침.</summary>

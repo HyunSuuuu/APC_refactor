@@ -30,6 +30,7 @@ namespace APC.Site
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] Core.GameSave save; // R2-5
         [Inject] FullMap fullMap; // 전체 맵에만 (R14) — 상하차가 오브젝트라 가장자리 맞바꿈 없음
+        [Inject] CastleArranger castle; // 성 맵에만 (R15, 원본 정적 CastleStages.Arrange)
         [SerializeField, Tooltip("저금통 발판 위치: 사무실 저금통(PiggyBankView) 로컬 (m, −z = 앞)")] Vector3 padOffset = new(0f, 0f, -2.2f);
         [Header("새 칸 보여 주기")]
         [SerializeField, Tooltip("새 칸 빛 색 (알파 = 가장 밝을 때) `임시`")] Color revealColor = new(1f, 0.9f, 0.35f, 0.55f);
@@ -133,7 +134,8 @@ namespace APC.Site
             titleStage = stage.Value;
             titleReady = ready;
             var next = NextStage;
-            pad.Retitle(ready ? $"{stage.Value + 1}장 확장" : $"{stage.Value + 1}장 확장\n<size=70%>누적 ₩{earned:N0} / ₩{next.earnedRequired:N0}</size>");
+            if (fullMap != null && fullMap.Config.Castle) pad.Retitle($"성 키우기\n<size=70%>땅 {next.size.x} × {next.size.y}</size>");
+            else pad.Retitle(ready ? $"{stage.Value + 1}장 확장" : $"{stage.Value + 1}장 확장\n<size=70%>누적 ₩{earned:N0} / ₩{next.earnedRequired:N0}</size>");
         }
 
         int titleEarned = -1, titleStage = -1;
@@ -190,6 +192,7 @@ namespace APC.Site
                 if (placement.stage == stage.Value) grid.Unlock(placement.id);
             }
             ShiftEdgeLots(before, after);
+            if (fullMap != null && fullMap.Config.Castle) castle.Arrange(stage.Value);
             var background = GetComponent<SiteBackground>();
             if (background != null) background.RequestRebuild(); // 프레임 끝에 한 번 (불러오기는 Expand를 여러 번 연달아 부른다)
             SpawnPad();

@@ -18,6 +18,7 @@ namespace APC.EditorTools
         const string Folder = "Assets/Art/Model/Floor/";
         const float Scale = 8f, Tile = 2f * Scale, Module = 12f;
         const int Phases = 4; // 구역 몇 칸마다 무늬가 되풀이되나: Module × Phases가 Tile의 배수여야 한다 (FloorChecker가 메시 수로 안다)
+        const float Shift = 12f;  // 무늬 시작을 옮겨 퍼즐 경계가 10 × 10 · 6 × 6 땅 끝(x · z = 6m + 8m × n)에 딱 맞게 (2026-12-23 사용자). 셰이더 `puzzleUV`의 18 = 6 + 이 값
         const int Pixels = 512;
         const float Groove = 0.8f; // 홈 밝기 `임시`
         const float Thickness = 0.12f; // 바닥 두께 m (모델 원래 두께)
@@ -57,7 +58,7 @@ namespace APC.EditorTools
 
             for (var i = 0; i < Phases * Phases; i++)
             {
-                var start = new Vector3(-(i % Phases) * Module % Tile, 0f, -(i / Phases) * Module % Tile) - new Vector3(Module / 2f, 0f, Module / 2f); // 첫 퍼즐 한 벌의 왼쪽 아래 (구역 가운데 기준)
+                var start = new Vector3(-(i % Phases * Module + Shift) % Tile, 0f, -(i / Phases * Module + Shift) % Tile) - new Vector3(Module / 2f, 0f, Module / 2f); // 첫 퍼즐 한 벌의 왼쪽 아래 (구역 가운데 기준)
                 SaveNear(i, start, points, normals, piece);
             }
             SaveFar();
