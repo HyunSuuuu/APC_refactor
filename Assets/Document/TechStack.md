@@ -1,4 +1,4 @@
-# 앙팡물류센터 — 기술 스택
+﻿# 앙팡물류센터 — 기술 스택
 
 > 프로토타입 구현 기준. 게임 규칙은 [GDD.md](GDD.md) 참고.
 
@@ -28,7 +28,7 @@
 | AI Navigation | 2.0.14 | Unity 레지스트리 | `NavMeshSurface` 런타임 재굽기, 알바 경로 탐색 |
 | Visual Studio Editor | 2.0.26 | Unity 레지스트리 | VS Code 연동 |
 | 2D Sprite | 1.0.0 | Unity 레지스트리 | Sprite Editor — `Art/Temp` UI 그림 자르기(Multiple, 2026-11-18). 에디터 전용 |
-| Test Framework (`com.unity.test-framework`, 2026-12-18 R1-1) | 1.6.0 | Unity 레지스트리 (직접 의존으로 올림 — 전에는 다른 패키지 의존) | EditMode 테스트 `APC.Tests` (`Assets/Tests/EditMode`), 에디터 Test Runner · MCP `run_tests`로 실행. 에디터 전용 |
+| Test Framework (`com.unity.test-framework`, 2026-12-18 R1-1) | 1.6.0 | Unity 레지스트리 (직접 의존으로 올림 — 전에는 다른 패키지 의존) | EditMode 테스트 `APC.Tests` (`Assets/Tests/EditMode`), 에디터 Test Runner · MCP `run_tests` · 배치 모드(`-runTests -testPlatform EditMode`)로 실행. 에디터 전용. `SceneSmokeTests`(R14)는 `[Explicit]` · Category `SceneSmoke` — 씬 5개를 10초씩 Play해 에러 로그 0인지 보며, `Game` 씬은 사용자 세이브를 덮으므로 세이브 폴더 · PlayerPrefs 백업 뒤 돌린다 |
 | VContainer (`jp.hadashikick.vcontainer`, 2026-12-18 R2-1) | 1.20.0 | Git UPM (태그 고정) | 의존성 주입 — 루트 `ProjectLifetimeScope`(프리팹, `VContainerSettings`가 띄움) · 씬 `GameLifetimeScope`. 규칙 5.2b |
 | 뒤끝 SDK (TheBackend) | - | `Assets/TheBackend` (`Plugins/Backend.dll`, 키는 `Resources/TheBackendSettings.asset`) | 서버 — 초기화 · 게스트 로그인 · 서버 시각 (`BackendServer`) |
 | Firebase Unity SDK (`app` · `auth` · `firestore` · **`analytics`** 2026-12-10) | 13.16.0 | `Packages/Firebase/*.tgz` (Git LFS, `file:` UPM) · 컴파일 심볼 `APC_FIREBASE` | 서브 서버 — 익명 로그인 · 세이브(`FirebaseSaveDao`) · 유저 지표(`FirebaseMetrics`, Android · iOS만 전송) |
@@ -139,7 +139,9 @@ Git UPM 패키지는 모두 **태그로 버전을 고정**했다 (`Packages/mani
 ### 5.2b 의존성 주입 (VContainer, 2026-12-18 R2-1)
 
 - 컨테이너 2층: 루트 `ProjectLifetimeScope`(`Assets/Prefabs/ProjectLifetimeScope.prefab`, `DontDestroyOnLoad` — 씬을 다시 열어도 하나) → `Game.unity`의 `GameLifetimeScope`(맨 위 오브젝트). 루트는 `Assets/Settings/VContainerSettings.asset`(Preloaded Assets에 등록)이 띄운다.
-- 씬과 무관한 것(설정 SO · 서버 · 광고 · 지표)은 루트에, 씬 서비스는 Game 스코프에 등록한다. 두 스코프 스크립트는 `Scripts/App`(어셈블리 `APC.App`, R5) — 서버 · 지표 · 광고는 Rules 포트(`ISaveStore` · `IServerClock` · `IMetrics` · `IAds`)로만 등록. `static Instance`는 R2에서 하나씩 등록으로 바꾼다 (리팩터링 CL R2).
+- 씬마다 맨 위 오브젝트에 스코프 하나 (R14): `Game` · `TycoonTest` = `GameLifetimeScope`, `NewGame` = `FullMapLifetimeScope`, `NewGame_Teams` = `TeamShowLifetimeScope`, `ToyLook_Test` = `CapsuleLifetimeScope`. 프로토타입 스코프는 `GameLifetimeScope`를 물려받아 `ConfigurePrototypes`만 바꾼다 — Game 씬은 `App/Prototypes.RegisterNone`으로 프로토타입 기능을 모두 null 등록, 게임 코드는 `[Inject]`가 null이면 그 기능 없이. 새 프로토타입 기능은 `Prototypes`(null)와 그 씬 스코프(진짜) 두 곳에 적는다.
+- 씬 설정 (R14): 씬 `GameManager.Database`가 있으면 스코프가 그것을 등록해 루트 기본 `GameDatabase`를 덮는다 — 전체 맵 = `GameDatabase_Full`, 캡슐 · 타이쿤도 자기 DB. 새 테이블은 DB 네 개 모두에 연결한다(빠지면 `GameManager.Validate` 실패 → GameManager가 꺼짐).
+- 씬과 무관한 것(설정 SO · 서버 · 광고 · 지표)은 루트에, 씬 서비스는 Game 스코프에 등록한다. 두 스코프 스크립트는 `Scripts/App`(어셈블리 `APC.App`, R5) — 서버 · 지표 · 광고는 Rules 포트(`ISaveStore` · `IServerClock` · `IMetrics` · `IAds`)로만 등록. `static Instance`는 없다 (R2 · R14에서 모두 등록으로 바꿈) — 새 씬 서비스는 `GameLifetimeScope`에 `Scene<T>` 한 줄.
 - `VContainerSettings.DisableScriptModifier = true` — 켜 두면 VContainer가 새로 만든 `*LifetimeScope.cs` 파일을 자기 템플릿으로 덮어쓴다(2026-12-18 실제로 덮임).
 - `LifetimeScope` 실행 순서 −5000 → `GameManager`(−1000)보다 먼저 컨테이너가 만들어진다.
 - 상태 서비스(`Wallet` · `LevelProgress` · `PlayerUpgrades` · `ObjectInventory`)는 Game 스코프가 `Lifetime.Scoped`로 만들고 씬이 닫힐 때 Dispose한다(R2-2). 받는 쪽은 `[Inject]`로 받는다(`GameManager`의 다리 속성은 R2-5에서 닫음). 씬 서비스도 등록돼 있다(R2-3).
