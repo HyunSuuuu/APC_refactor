@@ -752,7 +752,7 @@ MonoBehaviour:
     displayName: "\uD558\uCC28"
     kind: 0
     body: {x: 6, y: 6}
-    snap: 1
+    snap: 0.5
     walk: 2
     zones: 128
     mount: 3
