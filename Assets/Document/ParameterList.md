@@ -103,7 +103,7 @@
 | 특성 일급 (실버 · 골드 · 플래티넘) | +1 · 3 · 6 | `TraitConfig` |
 | 도망 직전 붙잡기 | ₩40, 남은 15초부터, 알바마다 1번 | `TraitConfig` `hold*` |
 
-특성 · 성격 · 성장 카드 전체 값은 [IdeaReport.html](IdeaReport.html).
+시연 씬의 특성 · 성격 · 성장 카드 전체 값은 `feature/idea-fresh-traits` 브랜치의 `IdeaReport.html`(`567efc0b`).
 
 ### 2.6 성 맵 거미줄 작업장 — `Data/Castle` (`NewGame` 씬만, 모두 `임시`)
 
@@ -117,6 +117,8 @@
 | 개봉대 · 냉장고 / 온장고 · 조합대 | 4초(상자 1 → 팩 4) · 3초(4개씩, 사람 없음) · 3초(1개) | `WorkshopConfig_Castle` `recipes` |
 | 단가 (냉동 · 온기) | ₩40 · 48 | `Company_E` · `Company_F` |
 | 날씨 | 더운 날 냉동 · 추운 날 온기 +50% | `WorkshopConfig_Castle` `weathers` |
+
+성 맵의 특성 · 성격 · 성장 카드 전체 값은 [IdeaReport.html](IdeaReport.html) (`TraitConfig_Castle` · `GrowthConfig_Castle`).
 
 ## 3. 공식
 

@@ -765,7 +765,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Core/GrowthPerks.cs](../Scripts/Core/GrowthPerks.cs)
 
 - **역할**: 레벨업마다 셋 중 하나 고르는 성장 카드 (`IdeaDemo` · `NewGame`만, 다른 씬은 null). 성 맵은 레벨업이 없어 `UI.CastleIdea`가 성 단계 · 큰 주문 성공 때 `Grant`를 부른다.
-- **동작**: 레벨이 오르면 `Pending` +1, `Offer` = 카드 3장, `Pick(카드)`. 효과는 `StationSpeed` · `WalkScale` · `StressScale` 같은 배율이고 쓰는 쪽이 곱한다.
+- **동작**: 레벨이 오르면 `Pending` +1, `Offer` = 카드 3장, `Pick(카드)`. 효과는 `StationSpeed` · `WalkScale` · `StressScale` 같은 배율이고 쓰는 쪽이 곱한다. 이동 · 드는 수는 `StaffWorker`가 `Changed`를 받아 그 자리에서 다시 맞춘다.
 - **연결**: `Wallet` · `LevelProgress`. 읽는 곳 `Workstation` · `StaffWorker` · `StaffStress` · `TraitService` · `MarketService`.
 
 #### DebugServices
@@ -3021,7 +3021,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Editor/Idea/WebBuilder.cs](../Scripts/Editor/Idea/WebBuilder.cs) · [Editor/Idea/WebModels.cs](../Scripts/Editor/Idea/WebModels.cs) · [Editor/Idea/WebProbe.cs](../Scripts/Editor/Idea/WebProbe.cs)
 
 - **역할**: 성 맵 거미줄 작업장 도구. `WebBuilder` = 메뉴 `APC/Idea/Build Castle Web`(모델 · `Prefabs/Castle/Hub_*` · `Castle_Academy` · `Data/Castle/*_Castle` · 카탈로그 · `NewGame` 씬, 끝에 배치 자가 점검) · `Build Castle Scene`(씬만). `WebModels` = 가운데 건물 · 갈래 · 교육장 모델과 갈래 여는 순서.
-- **동작**: `WebProbe`는 `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest Flow,Grow,Stay,Train,Hud,Final,Shots -ideaShots <폴더>` — 쉼표로 이은 검사를 Play를 새로 켜며 차례로 돌리고 실패 수를 종료 코드로 돌려준다.
+- **동작**: `WebProbe`는 `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest Flow,Grow,Stay,Train,Hud,Hand,Final,Shots -ideaShots <폴더>` — 쉼표로 이은 검사를 Play를 새로 켜며 차례로 돌리고 실패 수를 종료 코드로 돌려준다. `Hand` = 사장 혼자 한 바퀴, `Rate` = 트럭 · 갈래 수별 분당 생산량 측정, `Report` = 보고서 사진(`r-*` · `rh-*`).
 - **주의**: `Build Castle Web`은 위 데이터의 값을 코드 값으로 되돌린다. 갈래 메시는 `Art/Idea/Meshes/Web_*`에 다시 저장된다.
 
 ---

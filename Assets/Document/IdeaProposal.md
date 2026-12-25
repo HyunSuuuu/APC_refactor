@@ -396,7 +396,7 @@ A에서 가장 큰 일은 알바 판단이다. 지금 알바는 직무마다 할
 
 ### 8.1 시연 씬
 
-브랜치 `feature/idea-fresh-traits`, 씬 `Scenes/IdeaDemo`. 6.2에서 뺀 것(온팩 · 선물 세트 · 날씨 · 급한 주문 · 작업대 사이 벨트 · 성격 · 특성 잊기 · 플래티넘)까지 넣었다. 그림 · 값 · 검사 결과 · 손 테스트 목록은 [IdeaReport.html](IdeaReport.html).
+브랜치 `feature/idea-fresh-traits`, 씬 `Scenes/IdeaDemo`. 6.2에서 뺀 것(온팩 · 선물 세트 · 날씨 · 급한 주문 · 작업대 사이 벨트 · 성격 · 특성 잊기 · 플래티넘)까지 넣었다. 그림 · 값 · 검사 결과는 그 브랜치의 `IdeaReport.html`에 있다. 지금 이 폴더의 [IdeaReport.html](IdeaReport.html)은 성 맵 기준(8.2)이다.
 
 | 이 문서 | 만든 것 | 문서와 다르게 정한 점 |
 |---|---|---|

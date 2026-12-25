@@ -6,8 +6,9 @@
 
 ## 인수인계 (2026-12-25)
 
-- **성 맵 거미줄 작업장 (브랜치 `feature/idea-castle`, main에 안 합침)**: 아이디어 기능을 본 게임이 될 성 맵(`NewGame`)에 맞춰 다시 짰다 — 큰 냉장고 · 온장고에서 갈래가 뻗는 작업장, 대포는 첫 배치 연출만(알바 퇴근 없음), 특성 · 교육 · 성장 카드. 규칙은 GDD 13.1 · 13.2, 코드는 Wiki 3.8 · 7.17. **사람 손 테스트 아직.**
-- **아이디어 시연 (브랜치 `feature/idea-fresh-traits`, main에 안 합침)**: [IdeaProposal.md](IdeaProposal.md)의 중간물류 · 알바 특성을 시연 씬 `Scenes/IdeaDemo`에 전부 만들었다. 본 게임 규칙 · 세이브는 그대로(기능은 `GameDatabase_Idea`가 있는 씬에서만). 만든 것 · 값 · 손 테스트 목록은 [IdeaReport.html](IdeaReport.html). **사람 손 테스트 아직** → I-2, 그다음 기획 결정 I-3.
+- **성 맵 거미줄 작업장 (브랜치 `feature/idea-castle`, main에 안 합침)**: 아이디어 기능을 본 게임이 될 성 맵(`NewGame`)에 맞춰 다시 짰다 — 큰 냉장고 · 온장고에서 갈래가 뻗는 작업장, 대포는 첫 배치 연출만(알바 퇴근 없음), 특성 · 교육 · 성장 카드. 규칙은 GDD 13.1 · 13.2, 코드는 Wiki 3.8 · 7.17, 그림 · 값 · 검사 결과 · 손 테스트 목록은 [IdeaReport.html](IdeaReport.html)(성 맵 기준). **사람 손 테스트 아직** → I-2.
+  - 측정으로 알게 된 것: 작업대보다 **들어오는 상자**(하차 상자의 20% 고정)가 먼저 막혀 갈래를 사도 생산이 그만큼 안 는다. 갈래와 비율을 묶을지가 I-3의 첫 질문(GDD 17절 22번 ⑤).
+- **아이디어 시연 (브랜치 `feature/idea-fresh-traits`, main에 안 합침)**: [IdeaProposal.md](IdeaProposal.md)의 중간물류 · 알바 특성을 시연 씬 `Scenes/IdeaDemo`에 전부 만들었다. 본 게임 규칙 · 세이브는 그대로(기능은 `GameDatabase_Idea`가 있는 씬에서만). 시연 씬 기준 옛 보고서는 `feature/idea-fresh-traits` 브랜치의 `IdeaReport.html`(`567efc0b`).
 
 - **지금 상태**: 리팩터 구조(VContainer 주입 · 어셈블리 층 · CSV 표 · 세이브 버전) 위에 원본 `APC_proto`의 기능이 전부 들어왔다(원본 `5560c7a3` = PR #85까지, RefactorCheckList R14 · R15). 저장소 `HyunSuuuu/APC_refactor` main.
 - **R15로 바뀐 것**: `NewGame`이 장난감 성 맵이 됐다(GDD 13.1 · 13.2) — 성 3단계 · 하차 서 / 상차 동 · 구역 담당제(`StaffZones`) · 승강장 기차(역 앞 파레트 없음) · 대포 출퇴근(`StaffCommute` — `feature/idea-castle`에서는 첫 배치 연출만) · 부품 끼우기 · 큰 주문 · 대방출. 실시간 그림자(`SunShadows`, 기본 켬) · `APC/SoftTone` 재질은 Game에도 들어간다.
@@ -92,8 +93,8 @@
 - [x] **I-1 구현 · 자동 검사** — 신선 · 온기 · 선물 라인, 장소 배치, 날씨 · 급한 주문 · 벨트, 성격 5 · 특성 10 · 교육 · 사수 · 붙잡기, 성장 카드 9
   - 핵심 클래스: `WorkshopService` · `Workstation` · `MarketService` · `TraitService` · `StaffTraits` · `GrowthPerks` · `IdeaHud` · `IdeaProbe` (Wiki 3.9 · 7.17)
   - 값 · 배치는 모두 `임시` (`Data/Idea/*`). 모델은 코드로 만든 임시
-- [ ] **I-2 사람 손 테스트** — [IdeaReport.html](IdeaReport.html)의 손 테스트 목록 + 성 맵(`NewGame`): 2단계에서 냉장고 열기 → 갈래 · 벨트 사기 → 손으로 한 바퀴 → 알바 채우기 → 교육
-- [ ] **I-3 기획 결정** — IdeaProposal 7장 6가지. 채택하면 세이브(특성 등급) · 인사 책상 '배치' 탭 · 정식 모델 · UI가 남는다
+- [ ] **I-2 사람 손 테스트** — [IdeaReport.html](IdeaReport.html) '직접 테스트할 것' 22개 (성 맵 `NewGame`): 2단계에서 냉장고 열기 → 갈래 · 벨트 사기 → 손으로 한 바퀴 → 알바 채우기 → 교육
+- [ ] **I-3 기획 결정** — IdeaReport '정해야 할 것' 9가지(첫째: 갈래를 열면 상자도 더 오게 할지) + IdeaProposal 7장 6가지. 채택하면 세이브(특성 등급) · 인사 책상 '배치' 탭 · 정식 모델 · UI가 남는다
 - [x] **I-4 성 맵에 맞춰 다시 짜기** (브랜치 `feature/idea-castle`)
   - 핵심 클래스: `StationWeb` · `AnnexLandmark` · `CastleStages` · `CastleIdea` · `WebBuilder` · `WebProbe`. 값은 `Data/Castle/*_Castle` (모두 `임시`)
   - **바뀜**: 대포 출퇴근 → 첫 배치 연출만, 일당 · 체력 → 보통 일급 (GDD 13.2 확정). 냉동 · 온실 창고와 전용 적재함 12개 → 거미줄 작업장 (GDD 13.1 확정)
@@ -112,7 +113,11 @@
 | 아이디어 시연 — `SceneSmokeTests` 씬 6개 | 6/6 에러 0 | 2026-12-25 |
 | 아이디어 시연 — `IdeaProbe` 7종 (Hand 2번 · Auto 5번) | 모두 통과. 신선 상자 분당 평균 9.3 → 작업대 1:2:3 · 알바 6명 19.8 (14.0 ~ 22.8, 이론 60) | 2026-12-25 |
 | 성 맵 거미줄 작업장 (브랜치 `feature/idea-castle`) — EditMode | 총 70 · 통과 62 · 실패 0 · 건너뜀 8(Explicit) | 2026-12-25 |
-| 성 맵 — `WebProbe` 7종 (Flow · Grow · Stay · Train · Hud · Shots · Final) | 모두 통과. 첫 냉동 상자 41초, 2일 동안 퇴근 0명, 최종 형태 알바 96명 4분에 냉동 96 · 온기 64개 출고 (프레임 평균 33.4ms, 개발 PC 에디터) | 2026-12-25 |
+| 성 맵 — `SceneSmokeTests` 씬 6개 · `FinalFormTests` | 6/6 에러 0 · 2/2 | 2026-12-25 |
+| 성 맵 — `WebProbe` 8종 (Flow · Grow · Stay · Train · Hud · Hand · Shots · Final) | 모두 통과. 첫 냉동 상자 43 ~ 52초 · 첫 냉동 트럭 출발 180 ~ 270초(기본 트럭, 3번), 2일 동안 퇴근 0명, 최종 형태 알바 96명 4분에 냉동 96 · 온기 64개 출고 (프레임 평균 33.4ms, 개발 PC 에디터) | 2026-12-25 |
+| 성 맵 작업 뒤 시연 씬 회귀 — `IdeaProbe` 7종 | 모두 통과 (성장 카드의 이동 · 드는 수가 일하는 알바에게 바로 안 걸리던 것을 여기서 찾아 고침) | 2026-12-25 |
+| 성 맵 — `WebProbe` Rate (작업장 알바 8명, 분당 냉동 상자) | 트럭 안 삼 · 갈래 2: 4.8 → 하차 트럭 최대 · 갈래 2: 12.5 → 갈래 4 · 벨트: 18.8 (들어온 상자 3 · 20 · 24) | 2026-12-25 |
+| 성 맵 — `CastleFlowProbe` 20분 (최종 형태, 알바 96명) | **기준 2개 넘음**: 보관 알바 노는 비율 아래쪽 58% · 온장고 앞 51% (기준 50%). 출고 56대, 냉동 544 · 온기 512개, 상자 수 689/689 일치, 에러 0 | 2026-12-25 |
 | 성 맵 — `FullMapSelfTest` (배치 겹침) | 통과 | 2026-12-25 |
 | 사람 손 통플레이 | 아직 | — |
 | 기기 성능 (G7) | 아직 | — |
