@@ -31,7 +31,7 @@ namespace APC.UI
                     break;
                 case Tab.Places:
                     foreach (var place in demo.Places) key.Append(demo.FreeSeats(place)).Append(',').Append(demo.Count(place)).Append(',');
-                    foreach (var web in webs) key.Append(web.OpenSpokes).Append(',');
+                    foreach (var web in webs) key.Append(web.Waiting).Append(',');
                     if (tour != null) foreach (var info in workshop.Config.Stations) key.Append(workshop.Count(info.kind)).Append(',').Append(Affordable(tour.PriceOf(info.kind)) ? 1 : 0);
                     key.Append(level.Level.CurrentValue).Append(belts.Count).Append(Affordable(staff.BulkHireCost) ? 1 : 0).Append(Affordable(workshop.Config.BeltPrice) ? 1 : 0);
                     break;
@@ -163,7 +163,7 @@ namespace APC.UI
             });
         }
 
-        // 성 맵 거미줄 작업장: 사는 것은 바닥 발판으로 — 여기선 막힌 곳만 보여 준다
+        // 성 맵 작업장: 사는 것은 건물 앞 발판, 놓는 것은 배치 화면 — 여기선 막힌 곳을 보여 준다
         void WebPart(RectTransform card, StationWeb web)
         {
             if (web.Line == null) return;
@@ -171,9 +171,7 @@ namespace APC.UI
             var state = IdeaUi.Text(card, "", 21f, IdeaUi.Dim);
             live.Add(state, () =>
             {
-                var belted = 0;
-                foreach (var spoke in web.Spokes) if (spoke.Belted) belted++;
-                var text = $"갈래 {web.OpenSpokes}/{web.Spokes.Count} · 벨트 {belted}줄 · 기다리는 상자 {web.Intake.Stored}개";
+                var text = $"작업대 {web.BenchCount}대 · 벨트로 이은 것 {Mathf.Min(web.Belts, web.BenchCount)}대 · 기다리는 상자 {web.Intake.Stored}개";
                 foreach (var kind in web.Line.stations)
                 {
                     var line = StationLine(kind, web);
@@ -181,7 +179,9 @@ namespace APC.UI
                 }
                 return text;
             });
-            if (web.OpenSpokes < web.Spokes.Count) IdeaUi.Text(card, "갈래와 벨트는 작업장 바닥의 발판에서 산다", 20f, IdeaUi.Dim);
+            var row = IdeaUi.Row(card, 10f, 54f);
+            IdeaUi.Size(IdeaUi.Text(row, web.Waiting > 0 ? $"아직 안 놓은 작업대 {web.Waiting}대" : "작업대 · 벨트는 건물 앞 발판에서 산다", 20f, IdeaUi.Dim), -1f, 40f);
+            IdeaUi.Button(row, "작업대 배치", web.Waiting > 0 ? IdeaUi.Orange : IdeaUi.Navy, () => placing.OpenWorkshop(web), 48f, 190f, 22f);
         }
 
         void FreshPart(RectTransform card)

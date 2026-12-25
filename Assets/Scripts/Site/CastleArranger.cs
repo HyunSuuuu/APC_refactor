@@ -40,6 +40,7 @@ namespace APC.Site
 
         /// <summary>
         /// 그 단계 배치로 맞춘다: 방을 구석으로 → 있던 것은 표의 자리로 옮기고 모자란 것은 새로 → 표에 없는 것은 보관함으로. 칸을 연 뒤 부른다.
+        /// 플레이어가 큰 냉장고 · 온장고 둘레에 놓은 작업대는 그 건물에 딸려 함께 옮겨진다.
         /// </summary>
         public void Arrange(int stage)
         {
@@ -47,7 +48,7 @@ namespace APC.Site
             MoveRooms(stage);
 
             var left = new List<PlacedObject>();
-            foreach (var placed in placedObjects) if (placed.gameObject.activeInHierarchy && !InRoom(placed.transform)) left.Add(placed);
+            foreach (var placed in placedObjects) if (placed.gameObject.activeInHierarchy && !InRoom(placed.transform) && !OfBuilding(placed.transform)) left.Add(placed);
             foreach (var spot in CastleStages.Spots(stage))
             {
                 var i = left.FindIndex(p => p.Id == spot.Id);
@@ -88,6 +89,8 @@ namespace APC.Site
             placing.MoveTo(made.transform, spot.At);
             return made;
         }
+
+        static bool OfBuilding(Transform t) => t.parent != null && t.parent.GetComponentInParent<PlacedObject>() != null;
 
         static bool InRoom(Transform t) => t.GetComponentInParent<SiteModule>() is { } module && module.Kind != SiteModule.ModuleKind.Empty;
 

@@ -76,10 +76,10 @@ namespace APC.Workshop
         public bool NeedsWorker => Info == null || Info.needsWorker;
         internal Vector3 ViewSpot => viewSpot;
 
-        /// <summary>이 작업대가 달린 거미줄 (성 맵). 없으면 null.</summary>
+        /// <summary>이 작업대가 딸린 큰 냉장고 · 온장고 작업장 (성 맵). 없으면 null.</summary>
         public StationWeb Web { get { Build(); return web; } }
 
-        /// <summary>그 라인 일을 하는 작업대인가 — 거미줄은 자기 라인만.</summary>
+        /// <summary>그 라인 일을 하는 작업대인가 — 작업장에 딸린 것은 자기 라인만.</summary>
         internal bool Serves(MaterialLine line) => Web == null || web.Line == line;
 
         /// <summary>지금 막힌 까닭과 모자란 재료.</summary>
@@ -259,7 +259,7 @@ namespace APC.Workshop
             incoming[item] = Mathf.Max(0, n + delta);
         }
 
-        // ── 공급칸 (거미줄 가운데) ─────────────────────────────
+        // ── 공급칸 (큰 냉장고 · 온장고) ─────────────────────────────
 
         // 재료가 없는 레시피의 출력칸 = 상자를 뜯어 나온 재료를 두는 칸 (`Ready`가 늘 0이라 스스로 만들지 않는다)
         Tray SupplyTray(ItemDefinition item)
@@ -279,6 +279,25 @@ namespace APC.Workshop
             var cargo = cargoPool.Spawn(item, CargoState.Normal, null, workPoint.position);
             cargo.Origin = CargoOrigin.Material;
             tray.Pile.Add(cargo);
+        }
+
+        /// <summary>칸에 놓인 것 전부.</summary>
+        public int CargoCount
+        {
+            get
+            {
+                var n = 0;
+                foreach (var bin in bins) n += bin.Pile.Count;
+                foreach (var tray in trays) n += tray.Pile.Count;
+                return n;
+            }
+        }
+
+        /// <summary>칸을 모두 비운다 (배치에서 뺄 때).</summary>
+        public void ClearCargo()
+        {
+            foreach (var bin in bins) bin.Pile.Clear();
+            foreach (var tray in trays) tray.Pile.Clear();
         }
 
         // ── 출력칸 ─────────────────────────────

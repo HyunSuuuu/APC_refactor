@@ -20,6 +20,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: 8
+    home: 
     mount: 0
     required: 1
     price: 0
@@ -37,10 +38,11 @@ MonoBehaviour:
   - id: LandmarkGreen
     displayName: "\uD070 \uC628\uC7A5\uACE0"
     kind: 0
-    body: {x: 21, y: 21}
+    body: {x: 8, y: 9.6}
     snap: 0.5
-    walk: 0
+    walk: 1
     zones: 8
+    home: 
     mount: 0
     required: 1
     price: 0
@@ -58,10 +60,11 @@ MonoBehaviour:
   - id: LandmarkCold
     displayName: "\uD070 \uB0C9\uC7A5\uACE0"
     kind: 0
-    body: {x: 21, y: 21}
+    body: {x: 8, y: 9.6}
     snap: 0.5
-    walk: 0
+    walk: 1
     zones: 8
+    home: 
     mount: 0
     required: 1
     price: 0
@@ -83,6 +86,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: 8
+    home: 
     mount: 0
     required: 1
     price: 0
@@ -104,6 +108,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: 8
+    home: 
     mount: 0
     required: 0
     price: 300
@@ -125,6 +130,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 1
     zones: 8
+    home: 
     mount: 0
     required: 0
     price: 40
@@ -146,6 +152,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 1
     zones: 8
+    home: 
     mount: 0
     required: 0
     price: 70
@@ -167,6 +174,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 1
     zones: 8
+    home: 
     mount: 0
     required: 0
     price: 50
@@ -188,6 +196,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 1
     zones: 8
+    home: 
     mount: 0
     required: 0
     price: 50
@@ -209,6 +218,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 1
     zones: 8
+    home: 
     mount: 0
     required: 0
     price: 50
@@ -230,6 +240,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 1
     zones: 8
+    home: 
     mount: 0
     required: 0
     price: 60
@@ -251,6 +262,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: 16
+    home: 
     mount: 0
     required: 1
     price: 0
@@ -272,6 +284,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: 16
+    home: 
     mount: 0
     required: 1
     price: 0
@@ -293,6 +306,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: 16
+    home: 
     mount: 0
     required: 1
     price: 0
@@ -314,6 +328,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 60
@@ -335,6 +350,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 30
@@ -356,6 +372,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 40
@@ -377,6 +394,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 20
@@ -398,6 +416,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 50
@@ -419,6 +438,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 40
@@ -440,6 +460,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 40
@@ -461,6 +482,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 20
@@ -482,6 +504,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 30
@@ -503,6 +526,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 60
@@ -524,6 +548,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 90
@@ -545,6 +570,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 150
@@ -566,6 +592,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 50
@@ -587,6 +614,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 60
@@ -608,6 +636,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 40
@@ -629,6 +658,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 30
@@ -650,6 +680,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: -1
+    home: 
     mount: 0
     required: 0
     price: 30
@@ -671,6 +702,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 2
     zones: 128
+    home: 
     mount: 1
     required: 0
     price: 300
@@ -692,6 +724,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 2
     zones: 128
+    home: 
     mount: 2
     required: 0
     price: 300
@@ -713,6 +746,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 2
     zones: 128
+    home: 
     mount: 2
     required: 0
     price: 300
@@ -734,6 +768,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 2
     zones: 128
+    home: 
     mount: 2
     required: 0
     price: 300
@@ -755,6 +790,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 2
     zones: 128
+    home: 
     mount: 2
     required: 0
     price: 300
@@ -776,6 +812,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 2
     zones: 128
+    home: 
     mount: 2
     required: 0
     price: 300
@@ -797,6 +834,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 2
     zones: 128
+    home: 
     mount: 2
     required: 0
     price: 300
@@ -818,6 +856,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: 8
+    home: 
     mount: 0
     required: 1
     price: 0
@@ -839,6 +878,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: 8
+    home: 
     mount: 0
     required: 1
     price: 0
@@ -860,6 +900,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: 8
+    home: 
     mount: 0
     required: 1
     price: 0
@@ -881,6 +922,7 @@ MonoBehaviour:
     snap: 0.5
     walk: 0
     zones: 8
+    home: 
     mount: 0
     required: 1
     price: 0
@@ -895,3 +937,91 @@ MonoBehaviour:
     company: {fileID: 0}
     prefab: {fileID: 8929050171609872233, guid: eed3bce0464cbf64b9d6e53bf9a9cf69, type: 3}
     icon: {fileID: 0}
+  - id: ColdOpen
+    displayName: "\uAC1C\uBD09\uB300"
+    kind: 0
+    body: {x: 3, y: 1.5}
+    snap: 0.5
+    walk: 0
+    zones: 128
+    home: LandmarkCold
+    mount: 0
+    required: 0
+    price: 0
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 9
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 2987600006588574013, guid: 517568bfe3608c74c8ea56a6b2a85ab9, type: 3}
+    icon: {fileID: 21300000, guid: 949c3ec34c4a29b4b83e63f3dd81dfbd, type: 3}
+  - id: ColdPack
+    displayName: "\uC870\uD569\uB300"
+    kind: 0
+    body: {x: 4, y: 1.5}
+    snap: 0.5
+    walk: 0
+    zones: 128
+    home: LandmarkCold
+    mount: 0
+    required: 0
+    price: 0
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 9
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 6498993058324464984, guid: b3edd3d914436774ebfcd608dc6ee6fe, type: 3}
+    icon: {fileID: 21300000, guid: d0a58a20ed7e66c4ca0e3f5018d32945, type: 3}
+  - id: WarmOpen
+    displayName: "\uAC1C\uBD09\uB300"
+    kind: 0
+    body: {x: 3, y: 1.5}
+    snap: 0.5
+    walk: 0
+    zones: 128
+    home: LandmarkGreen
+    mount: 0
+    required: 0
+    price: 0
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 9
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 2781903477599144656, guid: 00132ec4096a29f44a213f542730fb35, type: 3}
+    icon: {fileID: 21300000, guid: c1246fd56486f51498c8feecee3bf318, type: 3}
+  - id: WarmPack
+    displayName: "\uC870\uD569\uB300"
+    kind: 0
+    body: {x: 4, y: 1.5}
+    snap: 0.5
+    walk: 0
+    zones: 128
+    home: LandmarkGreen
+    mount: 0
+    required: 0
+    price: 0
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 9
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 4721033821806613546, guid: b96996620bac9bd40a5a4f91ea042744, type: 3}
+    icon: {fileID: 21300000, guid: 939e908a1d5e23e469f1da6a68076526, type: 3}

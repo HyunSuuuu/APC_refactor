@@ -22,7 +22,7 @@ namespace APC.UI
 
     /// <summary>
     /// 배치 화면 바닥 그림 (R6-3, 옛 ObjectPlacer.Edit 격자 그리기). 배치 화면을 열 때 만들고 닫을 때 없앤다.
-    /// 고른 오브젝트 = 그 모듈 0.5m 격자 + 작업 자리(연하게) + 몸체 칸(초록 · 빨강) + 걸린 상대 테두리, [적용]이 막힌 작업 자리는 깜빡임.
+    /// 작업장 배치면 놓을 수 있는 땅을 늘 칠해 두고, 비워 둘 발판 자리는 고르는 동안 빨갛게. 고른 오브젝트 = 그 모듈(작업장이면 땅 전체) 0.5m 격자 + 작업 자리(연하게) + 몸체 칸(초록 · 빨강) + 걸린 상대 테두리, [적용]이 막힌 작업 자리는 깜빡임.
     /// </summary>
     sealed class ObjectOverlay : System.IDisposable
     {
@@ -66,13 +66,15 @@ namespace APC.UI
             verts.Clear();
             colors.Clear();
             tris.Clear();
+            var yard = rules.Yard;
+            if (yard != null) AddRect(yard.Land.center, yard.Land.size, new Color(1f, 1f, 1f, 0.3f));
             if (selected != null && selected.gameObject.activeInHierarchy)
             {
                 var t = selected.transform;
-                var module = areas.At(t.position);
-                if (module != null)
+                if (yard != null) AddRect(yard.Pads.center, yard.Pads.size, new Color(color.Bad.r, color.Bad.g, color.Bad.b, color.Bad.a * color.WorkAlpha));
+                var module = yard != null ? yard.Land : areas.At(t.position)?.Bounds;
+                if (module is { } m)
                 {
-                    var m = module.Bounds;
                     for (var x = 0; x <= Mathf.RoundToInt(m.width / s); x++) AddRect(new Vector2(m.xMin + x * s, m.center.y), new Vector2(0.04f, m.height), color.GridLine);
                     for (var z = 0; z <= Mathf.RoundToInt(m.height / s); z++) AddRect(new Vector2(m.center.x, m.yMin + z * s), new Vector2(m.width, 0.04f), color.GridLine);
                 }

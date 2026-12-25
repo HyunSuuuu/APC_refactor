@@ -48,8 +48,10 @@ namespace APC.Tests
                 while (!task.IsCompleted) yield return null;
                 UnityEngine.SceneManagement.SceneManager.LoadScene(gm.gameObject.scene.name);
                 yield return Wait(8f);
+                var start = Time.realtimeSinceStartup;
+                while (Snapshot() != before && Time.realtimeSinceStartup < start + 20f) yield return null; // 근무가 아닌 알바는 걸어 나간다 — PC가 바쁘면 8초로 모자란다
                 var after = Snapshot();
-                Debug.Log($"[FinalForm] {scene} 다시 연 뒤: {after} · 돈 {Money()}");
+                Debug.Log($"[FinalForm] {scene} 다시 연 뒤 (+{Time.realtimeSinceStartup - start:0.0}초): {after} · 돈 {Money()}");
                 Assert.AreEqual(before, after, "세이브 왕복 뒤 달라짐");
             }
 

@@ -103,7 +103,7 @@ namespace APC.UI
                 return null;
             }
             if (!rules.CanPlaceAt(definition, null, center, yaw, out why)) return null;
-            var go = Core.Spawn.Instantiate(definition.prefab, center, Quaternion.Euler(0f, yaw, 0f), module.Content);
+            var go = Core.Spawn.Instantiate(definition.prefab, center, Quaternion.Euler(0f, yaw, 0f), rules.ParentAt(definition, center));
             if (ZonesOverlap(go.transform))
             {
                 go.SetActive(false); // Destroy는 프레임 끝 — 바로 목록에서 빠지게

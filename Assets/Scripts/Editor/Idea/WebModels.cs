@@ -10,26 +10,12 @@ using UnityEngine;
 namespace APC.EditorTools
 {
     /// <summary>
-    /// 거미줄 작업장 모델 · 프리팹 (성 맵): 큰 냉장고 · 온장고 + 45°마다 뻗는 갈래(바닥 길 · 부채꼴 · 공중 줄 · 작업대) + 갈래 사이 가로 줄, 그리고 교육장. `WebBuilder`가 부른다.
-    /// 모든 메시의 원점은 작업장 가운데 — 게임에서 크기만 키우면 가운데에서 바깥으로 뻗어 나간다 (`StationWeb.Stretch`).
+    /// 성 맵 작업장 모델 · 프리팹: 큰 냉장고 · 온장고, 그 둘레에 플레이어가 놓는 개봉대 · 조합대, 그리고 교육장. `WebBuilder`가 부른다.
+    /// 작업대는 건물과 같은 색 바닥판을 깔고 있다 — 놓을 때마다 그 색 바닥이 넓어져 한 작업장으로 보인다.
     /// </summary>
     static class WebModels
     {
         public const string Folder = "Assets/Prefabs/Castle";
-        const float Reach = 9.2f;        // 가운데 → 작업대
-        const float Edge = 11f;          // 바닥 바깥 가장자리
-        const float PadOut = 11.9f;      // 벨트 발판
-        const float PoleHeight = 3.1f;   // 갈래 끝 기둥
-        const float RoofHeight = 6.5f;   // 줄이 시작하는 지붕 높이
-        const float Step = 360f / StationWeb.Slots;
-        public const int GateSlot = 6;   // 서쪽 = 상자가 들어오는 입구
-
-        /// <summary>여는 순서: (45° 칸, 종류, 성 단계). 개봉대 1대가 조합대 3대를 먹인다. 앞쪽(카메라 쪽)부터.</summary>
-        static readonly (int slot, StationKind kind, int stage)[] Order =
-        {
-            (5, StationKind.Open, 2), (4, StationKind.Pack, 2), (3, StationKind.Pack, 2), (2, StationKind.Pack, 2),
-            (7, StationKind.Open, 3), (1, StationKind.Pack, 3), (0, StationKind.Pack, 3),
-        };
 
         /// <summary>냉장고 · 온장고마다 다른 색 · 무늬.</summary>
         sealed class Theme
@@ -38,18 +24,45 @@ namespace APC.EditorTools
             public CargoBranch Branch;
             public StationKind Hub;
             public bool Cold;
-            public Tint Floor, FloorDeep, Path, Line, Bead, Body, Dark, Mat;
+            public Tint Floor, Edge, Body, Dark, Mat;
         }
 
         static readonly Theme[] Themes =
         {
-            new() { Name = "Cold", Id = CastleStages.Cold, Branch = CargoBranch.Cold, Hub = StationKind.Chill, Cold = true, Floor = Tint.Frost, FloorDeep = Tint.Ice, Path = Tint.IceDeep, Line = Tint.IceDeep, Bead = Tint.White, Body = Tint.Ice, Dark = Tint.Navy, Mat = Tint.IceDeep },
-            new() { Name = "Warm", Id = CastleStages.Warm, Branch = CargoBranch.Green, Hub = StationKind.Heat, Cold = false, Floor = Tint.Cream, FloorDeep = Tint.Peach, Path = Tint.Orange, Line = Tint.RedDeep, Bead = Tint.Yellow, Body = Tint.Peach, Dark = Tint.RedDeep, Mat = Tint.OrangeDeep },
+            new() { Name = "Cold", Id = CastleStages.Cold, Branch = CargoBranch.Cold, Hub = StationKind.Chill, Cold = true, Floor = Tint.Ice, Edge = Tint.IceDeep, Body = Tint.Ice, Dark = Tint.Navy, Mat = Tint.IceDeep },
+            new() { Name = "Warm", Id = CastleStages.Warm, Branch = CargoBranch.Green, Hub = StationKind.Heat, Cold = false, Floor = Tint.Peach, Edge = Tint.Orange, Body = Tint.Peach, Dark = Tint.RedDeep, Mat = Tint.OrangeDeep },
         };
 
         public static GameObject[] Hubs(Material material) => System.Array.ConvertAll(Themes, theme => Hub(theme, material));
 
-        static Vector3 At(int slot, float distance, float y = 0f) => Quaternion.Euler(0f, slot * Step, 0f) * new Vector3(0f, y, distance);
+        /// <summary>둘레에 놓는 작업대: (카탈로그 ID, 딸린 건물 ID, 프리팹). 냉동 · 온기마다 개봉대 · 조합대.</summary>
+        public static (string id, string home, StationKind kind, GameObject prefab)[] Benches(Material material)
+        {
+            var list = new System.Collections.Generic.List<(string, string, StationKind, GameObject)>();
+            foreach (var theme in Themes)
+                foreach (var kind in new[] { StationKind.Open, StationKind.Pack }) list.Add((BenchId(theme, kind), theme.Id, kind, Bench(theme, kind, material)));
+            return list.ToArray();
+        }
+
+        static string BenchId(Theme theme, StationKind kind) => $"{theme.Name}{kind}";
+
+        // 바닥판: 두꺼운 색 테두리 + 옅은 안쪽 (서는 자리까지 덮는다)
+        static IdeaShapes Mat(IdeaShapes s, Theme theme, float x0, float z0, float x1, float z1)
+        {
+            var (center, size) = (new Vector3((x0 + x1) * 0.5f, 0.018f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 0.03f, z1 - z0));
+            return s.Round(center, size, theme.Edge, 0.012f).Round(center + Vector3.up * 0.006f, size - new Vector3(0.36f, 0f, 0.36f), theme.Floor, 0.012f);
+        }
+
+        static GameObject Bench(Theme theme, StationKind kind, Material material)
+        {
+            var spec = BenchOf(theme, kind);
+            var root = IdeaModels.Bench(spec, material);
+            root.name = BenchId(theme, kind);
+            IdeaModels.Id(root, root.name);
+            var half = spec.Body.x * 0.5f;
+            IdeaModels.Model("Floor", Mat(new IdeaShapes(), theme, -half - 0.25f, -2.85f, half + 2.1f, 1f).Save($"Web_Floor_{theme.Name}{kind}"), material, root.transform);
+            return IdeaModels.SavePrefab(root, $"{Folder}/{root.name}.prefab");
+        }
 
         static GameObject Hub(Theme theme, Material material)
         {
@@ -63,7 +76,7 @@ namespace APC.EditorTools
             var art = root.transform.Find("Art");
             for (var i = art.childCount - 1; i >= 0; i--) Object.DestroyImmediate(art.GetChild(i).gameObject);
             art.localScale = Vector3.one;
-            IdeaModels.Model("Model", (theme.Cold ? BigFridge() : BigOven()).Save($"Web_Hub_{theme.Name}"), material, art);
+            IdeaModels.Model("Model", Mat(theme.Cold ? BigFridge() : BigOven(), theme, -5.5f, -6.5f, 5.5f, 5.3f).Save($"Web_Hub_{theme.Name}"), material, art);
             var body = root.transform.Find("Body").GetComponent<BoxCollider>();
             (body.center, body.size) = (new Vector3(0f, 3f, 0f), new Vector3(6.8f, 6f, 6.4f));
             var counter = body.gameObject.AddComponent<BoxCollider>();
@@ -112,15 +125,19 @@ namespace APC.EditorTools
                 return zone;
             }
 
-            Spokes(theme, material, root, station, intake.GetComponent<SharedStorage>());
+            var land = IdeaModels.Model("Land", null, material, root.transform); // 메시는 성 단계에 맞춰 게임에서 (`StationWeb.Spread`)
+            land.transform.localPosition = new Vector3(0f, 0.015f, 0f);
+            land.SetActive(false);
+            so = new SerializedObject(root.AddComponent<StationWeb>());
+            so.FindProperty("branch").intValue = (int)theme.Branch;
+            so.FindProperty("hub").objectReferenceValue = station;
+            so.FindProperty("intake").objectReferenceValue = intake.GetComponent<SharedStorage>();
+            so.FindProperty("land").objectReferenceValue = land.GetComponent<MeshFilter>();
+            so.FindProperty("landUv").vector2Value = IdeaShapes.Uv(theme.Edge);
+            so.ApplyModifiedPropertiesWithoutUndo();
 
-            var pads = new Vector3[1 + Order.Length * 2];
-            pads[0] = new Vector3(0f, 0f, -7.4f);
-            for (var i = 0; i < Order.Length; i++)
-            {
-                pads[1 + i] = At(Order[i].slot, Reach);
-                pads[1 + Order.Length + i] = At(Order[i].slot, PadOut);
-            }
+            // 발판: 열기, 그다음 앞마당에 나란히 셋 — 개봉대 · 조합대 · 벨트 (`CastleStages.WebPads` 안)
+            var pads = new[] { new Vector3(0f, 0f, -7.8f), new Vector3(-3f, 0f, -7.8f), new Vector3(0f, 0f, -7.8f), new Vector3(3f, 0f, -7.8f) };
             so = new SerializedObject(root.GetComponent<AnnexLandmark>());
             var list = so.FindProperty("padSpots");
             list.arraySize = pads.Length;
@@ -139,57 +156,6 @@ namespace APC.EditorTools
             return saved;
         }
 
-        static void Spokes(Theme theme, Material material, GameObject root, Workstation hub, SharedStorage intake)
-        {
-            var parts = new GameObject("Web").transform;
-            parts.SetParent(root.transform, false);
-            var web = root.AddComponent<StationWeb>();
-            var so = new SerializedObject(web);
-            so.FindProperty("branch").intValue = (int)theme.Branch;
-            so.FindProperty("hub").objectReferenceValue = hub;
-            so.FindProperty("intake").objectReferenceValue = intake;
-            so.FindProperty("reach").floatValue = Reach;
-
-            var path = Strand(theme, false).Save($"Web_Strand_{theme.Name}");
-            var floor = Sector(theme).Save($"Web_Sector_{theme.Name}");
-            var threads = Threads(theme).Save($"Web_Thread_{theme.Name}");
-            so.FindProperty("gate").objectReferenceValue = Turned("Gate", Strand(theme, true).Save($"Web_Gate_{theme.Name}"), GateSlot).transform;
-
-            var list = so.FindProperty("spokes");
-            list.arraySize = Order.Length;
-            for (var i = 0; i < Order.Length; i++)
-            {
-                var (slot, kind, stage) = Order[i];
-                var bench = IdeaModels.Bench(BenchOf(theme, kind), material);
-                bench.name = $"Spoke_{i + 1}_{kind}";
-                bench.transform.SetParent(parts, false);
-                bench.transform.SetLocalPositionAndRotation(At(slot, Reach), Quaternion.Euler(0f, slot * Step, 0f)); // 앞(−z)이 가운데를 본다
-                bench.SetActive(false);
-                var item = list.GetArrayElementAtIndex(i);
-                item.FindPropertyRelative("station").objectReferenceValue = bench.GetComponent<Workstation>();
-                item.FindPropertyRelative("slot").intValue = slot;
-                item.FindPropertyRelative("stage").intValue = stage;
-                item.FindPropertyRelative("strand").objectReferenceValue = Turned($"Strand_{slot}", path, slot).transform;
-                item.FindPropertyRelative("sector").objectReferenceValue = Turned($"Sector_{slot}", floor, slot).transform;
-            }
-            var lines = so.FindProperty("threads");
-            lines.arraySize = StationWeb.Slots;
-            for (var slot = 0; slot < StationWeb.Slots; slot++)
-            {
-                lines.GetArrayElementAtIndex(slot).FindPropertyRelative("slot").intValue = slot;
-                lines.GetArrayElementAtIndex(slot).FindPropertyRelative("line").objectReferenceValue = Turned($"Thread_{slot}", threads, slot).transform;
-            }
-            so.ApplyModifiedPropertiesWithoutUndo();
-
-            GameObject Turned(string name, Mesh mesh, int slot)
-            {
-                var go = IdeaModels.Model(name, mesh, material, parts);
-                go.transform.localRotation = Quaternion.Euler(0f, slot * Step, 0f);
-                go.SetActive(false);
-                return go;
-            }
-        }
-
         static IdeaModels.StationSpec BenchOf(Theme theme, StationKind kind)
         {
             float[] inputs, outputs;
@@ -206,43 +172,6 @@ namespace APC.EditorTools
             }
             return new IdeaModels.StationSpec { Kind = kind, Id = $"Web_{kind}_{theme.Name}", Body = new Vector2(kind == StationKind.Open ? 3f : 4f, 1.5f), Inputs = inputs, Outputs = outputs, Work = kind == StationKind.Open ? 0.02f : 0.55f, Shape = shape };
         }
-
-        // ── 거미줄 (0번 칸 = +z 방향으로 만들어 돌려 쓴다) ─────────────────────────────
-
-        static IdeaShapes Sector(Theme theme) => new IdeaShapes()
-            .Sector(-Step * 0.5f, Step * 0.5f, 0f, Edge, 0.02f, theme.Floor, 5, 0.55f)
-            .Sector(-Step * 0.5f, Step * 0.5f, 0f, 6.3f, 0.028f, theme.FloorDeep, 4, 0.4f);
-
-        /// <summary>갈래 길: 바닥 길 + 화살표 + 지붕에서 기둥까지 늘어진 줄. gate = 상자가 들어오는 입구 (안쪽 화살표 · 문).</summary>
-        static IdeaShapes Strand(Theme theme, bool gate)
-        {
-            var s = new IdeaShapes();
-            if (gate) s.Sector(-Step * 0.5f, Step * 0.5f, 0f, Edge, 0.02f, theme.Floor, 5, 0.55f).Sector(-Step * 0.5f, Step * 0.5f, 0f, 6.3f, 0.028f, theme.FloorDeep, 4, 0.4f);
-            s.Ribbon(0f, 3.4f, gate ? Edge - 0.4f : 8.5f, 0f, 1.7f, 0.036f, theme.Path).Ribbon(0f, 3.4f, gate ? Edge - 0.4f : 8.5f, 0f, 1.35f, 0.044f, Tint.White);
-            for (var r = 6.6f; r < (gate ? Edge - 0.6f : 8.4f); r += 0.85f) s.Chevron(0f, r, 0.8f, !gate, 0.052f, theme.Path);
-            foreach (var side in gate ? new[] { -1.5f, 1.5f } : new[] { 0f })
-            {
-                var pole = gate ? Edge - 0.8f : 10.25f;
-                s.Tube(new Vector3(side, 0f, pole), 0.13f, 0.09f, PoleHeight, 8, theme.Line).Tube(new Vector3(side, 0f, pole), 0.26f, 0.2f, 0.18f, 10, theme.Dark)
-                    .Cable(new Vector3(side * 0.6f, RoofHeight, 3f), new Vector3(side, PoleHeight, pole), 0.9f, 0f, 0.05f, theme.Line, 5, theme.Bead, 0.12f);
-                Emblem(s, theme, new Vector3(side, PoleHeight + 0.35f, pole), 0.75f, Quaternion.Euler(-60f, 0f, 0f));
-            }
-            if (gate) s.Round(new Vector3(0f, PoleHeight - 0.25f, Edge - 0.8f), new Vector3(3.4f, 0.5f, 0.24f), theme.Path, 0.08f);
-            return s;
-        }
-
-        /// <summary>이웃한 두 갈래를 잇는 줄: 공중(기둥 끝끼리 · 중간) + 바닥 실 두 겹. 가운데 쪽으로 처진다.</summary>
-        static IdeaShapes Threads(Theme theme)
-        {
-            Vector3 P(float degrees, float r, float y) => Quaternion.Euler(0f, degrees, 0f) * new Vector3(0f, y, r);
-            var s = new IdeaShapes()
-                .Cable(P(0f, 10.25f, PoleHeight), P(Step, 10.25f, PoleHeight), 0.35f, 0.55f, 0.045f, theme.Line, 4, theme.Bead, 0.11f)
-                .Cable(P(0f, 6.4f, 4.05f), P(Step, 6.4f, 4.05f), 0.3f, 0.4f, 0.04f, theme.Line, 2, theme.Bead, 0.1f);
-            foreach (var (r, pull) in new[] { (10.1f, 0.5f), (6.35f, 0.35f) }) s.Cable(P(0f, r, 0.05f), P(Step, r, 0.05f), 0f, pull, 0.05f, theme.Line);
-            return s;
-        }
-
-        static IdeaShapes Emblem(IdeaShapes s, Theme theme, Vector3 at, float size, Quaternion turn) => theme.Cold ? s.Snow(at, size, Tint.White, turn).Snow(at + turn * Vector3.up * 0.02f, size * 0.62f, Tint.IceDeep, turn) : s.Sun(at, size, Tint.Yellow, turn);
 
         // ── 가운데 건물 ─────────────────────────────
 

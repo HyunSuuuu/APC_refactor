@@ -37,7 +37,7 @@ namespace APC.EditorTools
             public Dictionary<string, GameObject> Items;
             public readonly Dictionary<StationKind, GameObject> Stations = new();
             public readonly Dictionary<string, GameObject> Prefabs = new();
-            public readonly Dictionary<string, Sprite> Icons = new();
+            public Dictionary<string, Sprite> Icons;
         }
 
         static Parts BuildModels()
@@ -56,7 +56,9 @@ namespace APC.EditorTools
             parts.Prefabs["Truck_Fresh"] = IdeaModels.Truck("Truck_Fresh", shark, Color.white);
             parts.Prefabs["Truck_Warm"] = IdeaModels.Truck("Truck_Warm", capybara, Color.white);
             parts.Prefabs["Truck_Gift"] = IdeaModels.Truck("Truck_Gift", capybara, new Color(0.86f, 0.7f, 1f));
-            BakeIcons(parts);
+            var shown = new Dictionary<string, GameObject>(parts.Items);
+            foreach (var (name, prefab) in parts.Prefabs) if (!name.StartsWith("Truck_") && !name.StartsWith("Load")) shown[name] = prefab;
+            parts.Icons = BakeIcons(shown);
             AssetDatabase.SaveAssets();
             return parts;
         }
@@ -65,8 +67,9 @@ namespace APC.EditorTools
 
         const int IconSize = 256;
 
-        static void BakeIcons(Parts parts)
+        internal static Dictionary<string, Sprite> BakeIcons(Dictionary<string, GameObject> prefabs)
         {
+            var icons = new Dictionary<string, Sprite>();
             Directory.CreateDirectory(IconFolder);
             var preview = new PreviewRenderUtility();
             try
@@ -77,13 +80,13 @@ namespace APC.EditorTools
                 (preview.lights[0].intensity, preview.lights[1].intensity) = (1.2f, 0.6f);
                 preview.lights[0].transform.rotation = Quaternion.Euler(50f, -30f, 0f);
                 preview.ambientColor = new Color(0.45f, 0.45f, 0.45f);
-                foreach (var (name, prefab) in parts.Items) parts.Icons[name] = Bake(preview, name, prefab);
-                foreach (var (name, prefab) in parts.Prefabs) if (!name.StartsWith("Truck_") && !name.StartsWith("Load")) parts.Icons[name] = Bake(preview, name, prefab);
+                foreach (var (name, prefab) in prefabs) icons[name] = Bake(preview, name, prefab);
             }
             finally
             {
                 preview.Cleanup();
             }
+            return icons;
         }
 
         static Sprite Bake(PreviewRenderUtility preview, string name, GameObject prefab)

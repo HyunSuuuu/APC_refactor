@@ -25,8 +25,8 @@ using Object = UnityEngine.Object;
 namespace APC.EditorTools
 {
     /// <summary>
-    /// 성 맵 거미줄 작업장 자동 검사 (NewGame Play): 냉장고 · 온장고 열기, 갈래 · 벨트, 상자 → 재료 → 조합 → 상차, 퇴근 없는 알바, 교육을 돌리고 항목마다 통과 / 실패를 적는다.
-    /// 배치 실행: `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest Flow|Grow|Stay|Train|Hud|Final|Cycle|Shots -ideaShots 폴더` (그래픽 켬, -quit 없이). 쉼표로 이으면 Play를 새로 켜며 차례로 돈다. 끝나면 스스로 닫고 실패 수를 돌려준다.
+    /// 성 맵 작업장 자동 검사 (NewGame Play): 냉장고 · 온장고 열기, 작업대 놓기 · 옮기기 · 빼기, 벨트, 상자 → 재료 → 조합 → 상차, 퇴근 없는 알바, 교육을 돌리고 항목마다 통과 / 실패를 적는다.
+    /// 배치 실행: `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest Place|Flow|Grow|Stay|Train|Hud|Final|Cycle|Shots -ideaShots 폴더` (그래픽 켬, -quit 없이). 쉼표로 이으면 Play를 새로 켜며 차례로 돈다. 끝나면 스스로 닫고 실패 수를 돌려준다.
     /// </summary>
     static class WebProbe
     {
@@ -81,7 +81,7 @@ namespace APC.EditorTools
                 GameSave.DebugBlockSave = true;
                 await Awaitable.WaitForSecondsAsync(3f); // 시작 배치 · 대포가 선 뒤
                 Get<Wallet>().Add(200000);
-                await (name switch { "Shots" => Shots(), "Final" => Final(), "Stay" => Stay(), "Grow" => GrowTest(), "Train" => Train(), "Hud" => Hud(), "Cycle" => Cycle(), "Report" => Report(), "Hand" => Hand(), "Rate" => Rate(), _ => Flow() });
+                await (name switch { "Shots" => Shots(), "Final" => Final(), "Stay" => Stay(), "Grow" => GrowTest(), "Place" => PlaceTest(), "Train" => Train(), "Hud" => Hud(), "Cycle" => Cycle(), "Report" => Report(), "Hand" => Hand(), "Rate" => Rate(), _ => Flow() });
             }
             catch (Exception e)
             {
@@ -100,7 +100,11 @@ namespace APC.EditorTools
 
         static void Check(bool ok, string what)
         {
-            if (!ok) failed++;
+            if (!ok)
+            {
+                failed++;
+                Debug.Log($"[WebProbe] 실패 · {what}"); // 끝까지 못 가도 로그에 남게
+            }
             report.AppendLine($"{(ok ? "통과" : "실패")} · {what}");
         }
 
@@ -132,8 +136,10 @@ namespace APC.EditorTools
         static async Awaitable Pass(float seconds, Action tick = null)
         {
             var end = Time.time + seconds;
+            var limit = Time.realtimeSinceStartup + seconds + 20f;
             while (Time.time < end)
             {
+                if (Time.realtimeSinceStartup > limit) throw new TimeoutException($"게임 시간이 멈춤 (timeScale {Time.timeScale}, 배치 화면 {Placer.IsActive})");
                 await Frame();
                 tick?.Invoke();
             }
@@ -143,6 +149,33 @@ namespace APC.EditorTools
 
         static AnnexLandmark Annex(CargoBranch branch) => Object.FindObjectsByType<AnnexLandmark>(FindObjectsSortMode.None).FirstOrDefault(a => a.GetComponent<LandmarkSorter>().Branch == branch);
         static StationWeb Web(CargoBranch branch) => Object.FindObjectsByType<StationWeb>(FindObjectsSortMode.None).FirstOrDefault(w => w.Branch == branch);
+
+        static ObjectPlacer Placer => Get<ObjectPlacer>();
+        static IObjectPlacing Placing => Placer;
+
+        static async Awaitable Real(float seconds) => await Until(() => false, seconds); // 배치 화면은 게임을 멈춘다 — 실제 시간으로
+
+        /// <summary>돈 없이 열고, 배치 화면은 닫고, 공짜 작업대 둘을 가까운 자리에 놓는다.</summary>
+        static async Awaitable<StationWeb> OpenShop(CargoBranch branch)
+        {
+            var annex = Annex(branch);
+            Unlock(annex);
+            await Until(() => Placer.IsActive, 10f);
+            Placer.End();
+            var web = Web(branch);
+            web.AutoPlace(StationKind.Open);
+            web.AutoPlace(StationKind.Pack);
+            await Pass(0.5f);
+            return web;
+        }
+
+        static void Unlock(AnnexLandmark annex)
+        {
+            annex.Unlock();
+            foreach (var pad in annex.GetComponentsInChildren<PurchasePad>()) Object.Destroy(pad.gameObject); // 돈으로 사지 않았으니 [열기] 발판이 남는다
+        }
+
+        static Workstation Bench(StationWeb web, StationKind kind) => web.Benches.First(b => b.Kind == kind);
 
         /// <summary>그 단계까지 성을 키운다 (돈 없이).</summary>
         static async Awaitable Stage(int stage)
@@ -167,7 +200,7 @@ namespace APC.EditorTools
         static string State(StationWeb web)
         {
             var line = web.Line;
-            var stations = string.Join(" ", web.Spokes.Where(s => s.Open).Select(s => $"{s.station.Kind}{s.station.Made}({s.station.Block})"));
+            var stations = string.Join(" ", web.Benches.Select(s => $"{s.Kind}{s.Made}({s.Block})"));
             var stock = string.Join(" ", line.goods.Concat(line.packs).Append(line.packBox).Append(line.product).Distinct().Select(i => $"{i.Id}{Workshop.Stock(i)}"));
             var people = string.Join(" ", Staff.Workers.Where(w => w.Web == web).GroupBy(w => w.State).Select(g => $"{g.Key}{g.Count()}"));
             return $"{web.DisplayName}: 투입구 {web.Intake.Stored} · 가운데 {web.Hub.Made}({web.Hub.Block}) · {stations} · 재고 {stock} · 알바 {people}";
@@ -175,7 +208,7 @@ namespace APC.EditorTools
 
         // ── 흐름 ─────────────────────────────
 
-        /// <summary>2단계: 큰 냉장고만 열고 공짜 갈래 2개로 상자가 재료 → 냉동식품 → 상차까지 가는가.</summary>
+        /// <summary>2단계: 큰 냉장고만 열고 공짜 작업대 2대로 상자가 재료 → 냉동식품 → 상차까지 가는가.</summary>
         static async Awaitable Flow()
         {
             speed = 4f;
@@ -184,9 +217,8 @@ namespace APC.EditorTools
             var web = Web(CargoBranch.Cold);
             Check(annex != null && web != null, "2단계에 큰 냉장고가 섰다");
             Check(!web.Opened && !annex.Unlocked, "사기 전엔 닫혀 있다");
-            annex.Unlock();
-            await Pass(2f);
-            Check(web.Opened && web.OpenSpokes == 2, $"열면 갈래 {web.OpenSpokes}개 (개봉대 · 조합대)");
+            await OpenShop(CargoBranch.Cold);
+            Check(web.Opened && web.BenchCount == 2 && web.Waiting == 0, $"열면 받는 작업대 {web.BenchCount}대 (개봉대 · 조합대)");
             Check(web.Line != null && web.Line.product != null, $"만드는 것: {web.Line?.product?.DisplayName}");
             var product = web.Line.product;
             var sent = 0;
@@ -195,7 +227,7 @@ namespace APC.EditorTools
             Check(Staff.CountWeb(web) == Staff.WebSlots, $"작업대 알바 {Staff.CountWeb(web)}명 (자리 {Staff.WebSlots})");
             var began = Time.time;
             float first = -1f;
-            Workstation open = web.Spokes[0].station, pack = web.Spokes[1].station;
+            Workstation open = Bench(web, StationKind.Open), pack = Bench(web, StationKind.Pack);
             for (var i = 0; i < 10 && (i < 3 || sent == 0); i++) // 트럭은 10개를 채워야 떠난다 — 기본 트럭으로는 분당 3개쯤이라 4분 넘게 걸리기도 한다
             {
                 await Pass(45f, () => { if (first < 0f && pack.Made > 0) first = Time.time - began; });
@@ -205,11 +237,11 @@ namespace APC.EditorTools
             Check(web.Hub.Made > 0, $"큰 냉장고가 얼린 팩 {web.Hub.Made}개");
             Check(pack.Made > 0, $"조합대가 만든 {product.DisplayName} {pack.Made}개 (첫 것 {first:0}초)");
             Check(sent > 0, $"트럭에 실어 보낸 {product.DisplayName} {sent}개 ({Time.time - began:0}초)");
-            Check(Staff.Workers.Where(w => w.Web == web).All(w => (w.transform.position - web.transform.position).magnitude < 14f || w.Web == null), "작업대 알바는 거미줄 안에 있다");
+            Check(Staff.Workers.Where(w => w.Web == web).All(w => web.Land.Contains(new Vector2(w.transform.position.x, w.transform.position.z))), "작업대 알바는 작업장 땅 안에 있다");
             await Shot("flow-cold");
         }
 
-        // ── 갈래 · 벨트를 발판으로 사기 ─────────────────────────────
+        // ── 작업대 · 벨트를 발판으로 사기 ─────────────────────────────
 
         static PurchasePad PadIn(Component root, string title) => root.GetComponentsInChildren<PurchasePad>().FirstOrDefault(p => p.isActiveAndEnabled && p.GetComponentsInChildren<TMPro.TMP_Text>(true).Any(t => t.text.Contains(title)));
 
@@ -222,7 +254,6 @@ namespace APC.EditorTools
             Player.Teleport(at, Player.transform.rotation);
             var ok = await Until(() => pad == null || pad.Remaining <= 0, seconds);
             Player.Teleport(CastleStages.PlayerStart, Player.transform.rotation); // 비켜야 다음 발판이 나온다
-            await Pass(0.6f);
             return ok;
         }
 
@@ -235,21 +266,155 @@ namespace APC.EditorTools
             var wallet = Get<Wallet>();
             var cash = wallet.Cash.CurrentValue;
             Check(await Buy(() => PadIn(annex, "열기"), 20f) && await Until(() => web.Opened, 5f), $"발판에 돈을 내고 냉장고 열기 (₩{cash - wallet.Cash.CurrentValue})");
-            var openable = web.Spokes.Count(s => s.stage <= 2);
-            for (var i = 2; i < openable; i++)
+            Check(await PlaceAll() && web.BenchCount == 2, $"배치 화면이 저절로 열리고, 제안된 자리에 [확인]만 눌러도 {web.BenchCount}대가 놓인다");
+            foreach (var name in new[] { "조합대", "개봉대", "조합대" })
             {
-                var (index, before) = (i, wallet.Cash.CurrentValue);
-                Check(await Buy(() => PadIn(annex, "+1"), 20f) && await Until(() => web.Spokes[index].Open, 5f), $"{index + 1}번째 갈래 {web.Spokes[index].station.DisplayName} (₩{before - wallet.Cash.CurrentValue})");
+                var (count, before) = (web.BenchCount, wallet.Cash.CurrentValue);
+                Check(await Buy(() => PadIn(annex, name), 20f) && await PlaceAll() && web.BenchCount == count + 1, $"{name} +1을 골라 사서 놓기 (₩{before - wallet.Cash.CurrentValue}, 모두 {web.BenchCount}대)");
             }
             await Pass(3f);
-            Check(web.OpenSpokes == openable && PadIn(annex, "+1") == null, $"2단계에서 열 수 있는 갈래 {web.OpenSpokes} / {openable}개, 나머지 발판은 3단계에");
-            for (var i = 0; i < 2; i++)
+            Check(PadIn(annex, "+1") == null, "2단계 최대(개봉대 2 · 조합대 3)까지 놓으면 작업대 발판은 3단계까지 없다");
+            for (var i = 1; i <= 2; i++)
             {
-                var (index, before) = (i, wallet.Cash.CurrentValue);
-                Check(await Buy(() => PadIn(annex, "벨트"), 20f) && await Until(() => web.Spokes[index].Belted, 5f), $"{index + 1}번째 갈래 벨트 (₩{before - wallet.Cash.CurrentValue})");
+                var before = wallet.Cash.CurrentValue;
+                Check(await Buy(() => PadIn(annex, "벨트"), 20f) && await Until(() => web.Belts == i, 5f), $"벨트 {i}줄째 (₩{before - wallet.Cash.CurrentValue})");
+                await Pass(1f);
             }
-            await Pass(1f);
+            float Far(Workstation bench) => bench.transform.localPosition.magnitude;
+            Check(web.Benches.Count(web.Belted) == 2 && web.Benches.Where(web.Belted).Min(Far) >= web.Benches.Where(b => !web.Belted(b)).Max(Far) - 0.01f, "벨트는 냉장고에서 먼 작업대부터 이어졌다");
             await Shot("grow-stage2");
+            await Stage(3);
+            Check(await Until(() => PadIn(annex, "조합대") != null, 20f) && PadIn(annex, "개봉대") == null, "3단계가 되면 조합대 발판이 다시 나온다 (개봉대는 2대가 최대)");
+            await Look("grow-stage3", web.transform.position, 34f, 52f, 14f);
+        }
+
+        // ── 배치 화면: 놓기 · 옮기기 · 돌리기 · 빼기 ─────────────────────────────
+
+        static object Part(string field) => typeof(ObjectPlacer).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Placer);
+        static object Editor(string method, params object[] args) => Part("editor") is var editor ? editor.GetType().GetMethod(method)!.Invoke(editor, args) : null;
+        static PlacedObject Selected => (PlacedObject)Editor("get_Selected");
+        static string Hint => ((TMPro.TMP_Text)Part("hintLabel")).text;
+        /// <summary>[확인]이 막혔을 때 어디가 막혔나 (작업장 건물 기준).</summary>
+        static string Trouble(StationWeb web)
+        {
+            var blocked = (List<Rect>)Part("edits").GetType().GetField("BlockedRects")!.GetValue(Part("edits"));
+            var names = string.Join(" · ", Get<Registry<InteractionZone>>().Where(z => blocked.Contains(z.WorldRect)).Select(z => $"{z.transform.root.name}/{z.transform.parent?.name}/{z.name} {z.transform.position - web.transform.position}"));
+            return $"고른 것 {(Selected != null ? $"{Selected.name} {Spot(web, Selected)} {Selected.transform.eulerAngles.y:0}°" : "없음")} · 막힌 곳 {names}";
+        }
+
+        static void Click(string button) => ((UnityEngine.UI.Button)Part(button)).onClick.Invoke();
+
+        /// <summary>배치 화면이 열리면 제안된 자리에 그대로 [확인], 다 놓으면 [닫기].</summary>
+        static async Awaitable<bool> PlaceAll()
+        {
+            if (!await Until(() => Placer.IsActive, 15f)) return false;
+            for (var i = 0; i < 6 && Selected != null; i++)
+            {
+                Click("confirmButton");
+                await Real(0.15f);
+            }
+            Click("closeButton");
+            return await Until(() => !Placer.IsActive, 5f);
+        }
+
+        /// <summary>손가락으로 끌듯이: 고른 것을 잡아 건물 기준 그 자리로.</summary>
+        static async Awaitable Drag(StationWeb web, Vector3 to)
+        {
+            Vector2 Screen(Vector3 at) => Camera.main.WorldToScreenPoint(at);
+            Editor("Press", Screen(Selected.transform.position));
+            Editor("DragTo", Screen(web.transform.position + to));
+            await Real(0.1f);
+            Editor("EndDrag");
+        }
+
+        static Vector3 Spot(StationWeb web, Component bench) => bench.transform.position - web.transform.position;
+
+        static async Awaitable PlaceTest()
+        {
+            speed = 2f;
+            await Stage(2);
+            var annex = Annex(CargoBranch.Cold);
+            var web = Web(CargoBranch.Cold);
+            Unlock(annex);
+            Check(await Until(() => Placer.IsActive, 10f) && Selected != null && Selected.Id == web.BenchId(StationKind.Open), "열면 배치 화면이 저절로 열리고 개봉대를 들고 있다");
+            await Real(1f);
+            var icons = ((GameObject)Part("selectPanel")).transform.position;
+            Check(((GameObject)Part("selectPanel")).activeInHierarchy && icons.x > 0f && icons.x < UnityEngine.Screen.width && icons.y > UnityEngine.Screen.height * 0.27f && icons.y < UnityEngine.Screen.height, $"작업대 위 [확인] · [돌리기] · [빼기]가 카드 줄 위 화면 안에 보인다 ({icons.x / UnityEngine.Screen.width:P0} · {icons.y / UnityEngine.Screen.height:P0})");
+            await Shot("place-1-open");
+            await Drag(web, new Vector3(-6f, 0f, 9f));
+            Check((Spot(web, Selected) - new Vector3(-6f, 0f, 9f)).magnitude < 0.6f, $"끌어서 원하는 자리에 ({Spot(web, Selected)})");
+            var kept = Selected.transform.position;
+            await Drag(web, new Vector3(-6f, 0f, 19f));
+            Check(web.Land.Contains(new Vector2(Selected.transform.position.x, Selected.transform.position.z)) && Hint.Contains("작업장 땅 안"), $"땅 밖에는 못 놓는다 — '{Hint.Replace('\n', ' ')}'");
+            await Drag(web, new Vector3(0f, 0f, -8f));
+            Check(!web.Pads.Contains(new Vector2(Selected.transform.position.x, Selected.transform.position.z)) && Hint.Contains("발판"), $"발판 위에는 못 놓는다 — '{Hint.Replace('\n', ' ')}'");
+            await Drag(web, new Vector3(0f, 0f, 1f));
+            Check(Hint.Contains("겹쳐요"), $"냉장고 위에는 못 놓는다 — '{Hint.Replace('\n', ' ')}'");
+            await Drag(web, new Vector3(-6f, 0f, 9f));
+            Click("rotateButton");
+            Check(Mathf.Approximately(Mathf.Repeat(Selected.transform.eulerAngles.y, 360f), 90f), "돌리기 90°");
+            Click("confirmButton");
+            await Real(0.2f);
+            Check(web.BenchCount >= 1 && Selected != null && Selected.Id == web.BenchId(StationKind.Pack), $"[확인]하면 다음 작업대(조합대)를 바로 든다 — '{Hint.Replace('\n', ' ')}' {Trouble(web)}");
+            await Drag(web, new Vector3(5.5f, 0f, -12f));
+            await Shot("place-2-pack");
+            Click("confirmButton");
+            await Real(0.2f);
+            Check(Selected == null && web.Waiting == 0 && Hint.Contains("다 놓았어요"), "받은 것을 다 놓았다");
+            Click("closeButton");
+            Check(await Until(() => !Placer.IsActive, 5f) && web.BenchCount == 2 && web.Benches.All(b => b.transform.parent == web.transform), "[닫기]로 게임에 돌아온다 — 작업대는 냉장고에 딸렸다");
+            await Pass(1f);
+
+            web.AddBelt();
+            web.AddBelt();
+            Workstation open = Bench(web, StationKind.Open), pack = Bench(web, StationKind.Pack);
+            float Gap(Workstation bench) => Get<Registry<StationBelt>>().Where(b => b.To == bench).Min(b => b.GetComponentsInChildren<Renderer>().Min(r => (new Vector2(r.bounds.center.x, r.bounds.center.z) - new Vector2(bench.transform.position.x, bench.transform.position.z)).magnitude));
+            Check(web.Belted(open) && web.Belted(pack) && Gap(open) < 1f && Gap(pack) < 1f, $"벨트가 놓은 자리까지 이어진다 (끝에서 {Gap(open):0.0} · {Gap(pack):0.0}m)");
+
+            // 다시 배치: 화면 왼쪽 [작업대 배치]
+            var button = Object.FindFirstObjectByType<IdeaHud>().GetComponentsInChildren<UnityEngine.UI.Button>().FirstOrDefault(b => b.GetComponentInChildren<TMPro.TMP_Text>() is { } t && t.text.Contains("작업대"));
+            Check(button != null, "화면 왼쪽에 [작업대 배치] 버튼");
+            if (button != null) button.onClick.Invoke();
+            Check(await Until(() => Placer.IsActive, 5f) && Selected == null, "버튼을 누르면 배치 화면");
+            await Real(0.8f);
+            Editor("Select", pack.GetComponent<PlacedObject>());
+            await Drag(web, new Vector3(5.5f, 0f, 11f));
+            Click("confirmButton");
+            await Real(0.2f);
+            Check((Spot(web, pack) - new Vector3(5.5f, 0f, 11f)).magnitude < 0.6f && web.Belted(pack) && Gap(pack) < 1f, $"조합대를 옮기면 벨트도 따라간다 (끝에서 {Gap(pack):0.0}m)");
+            Editor("Select", (PlacedObject)null);
+            Editor("Press", (Vector2)Camera.main.WorldToScreenPoint(web.transform.position + Vector3.forward * 2f));
+            Check(Selected == null, "냉장고는 못 잡는다 — 작업대만");
+            Editor("EndDrag");
+            Editor("Select", open.GetComponent<PlacedObject>());
+            Click("removeButton");
+            await Real(0.2f);
+            Check(web.BenchCount == 1 && web.Waiting == 1, "빼면 보관함으로 (다시 놓을 수 있다)");
+            Editor("PickCard", web.BenchId(StationKind.Open), 1);
+            await Drag(web, new Vector3(-7f, 0f, -11f));
+            Click("confirmButton");
+            await Real(0.2f);
+            await Shot("place-3-moved");
+            Click("closeButton");
+            await Until(() => !Placer.IsActive, 5f);
+            Check(web.BenchCount == 2 && web.Waiting == 0 && web.Benches.All(web.Belted), "다시 놓으면 벨트도 다시 이어진다");
+
+            // 성이 자라면: 냉장고가 옮겨지고 놓은 작업대가 그대로 따라온다
+            await Hire(4, 4, 4, web);
+            var before = web.Benches.ToDictionary(b => b, b => Spot(web, b));
+            var (at, land) = (web.transform.position, web.Land);
+            await Stage(3);
+            Check((web.transform.position - at).magnitude > 1f && web.Benches.Count() == before.Count && before.All(p => p.Key != null && (Spot(web, p.Key) - p.Value).magnitude < 0.01f), $"3단계: 냉장고가 옮겨져도 작업대 {web.BenchCount}대가 같은 모양으로 따라온다");
+            Check(web.Land.width * web.Land.height > land.width * land.height * 1.2f, $"작업장 땅이 넓어진다 ({land.width}×{land.height} → {web.Land.width}×{web.Land.height}m)");
+            Check(web.Benches.All(web.Belted) && Gap(pack = Bench(web, StationKind.Pack)) < 1f, "벨트도 함께 옮겨졌다");
+            var edge = web.transform.position + new Vector3(13f, 0f, 14f);
+            Get<ObjectInventory>().Add(web.BenchId(StationKind.Pack));
+            Check(Placing.PlaceAt(web.BenchId(StationKind.Pack), edge, 180f, out var why) != null, $"넓어진 땅 끝에도 놓인다 {why}");
+            web.Rewire();
+            var made = Workshop.MadeTotal(web.Line.product);
+            speed = 4f;
+            Check(await Until(() => Workshop.MadeTotal(web.Line.product) > made, 60f), "옮긴 뒤에도 알바가 계속 만든다");
+            await Look("place-4-stage3", web.transform.position, 34f, 52f, 16f);
         }
 
         // ── 퇴근 없음 ─────────────────────────────
@@ -258,9 +423,7 @@ namespace APC.EditorTools
         {
             speed = 4f;
             await Stage(2);
-            Annex(CargoBranch.Cold).Unlock();
-            await Pass(1f);
-            var web = Web(CargoBranch.Cold);
+            var web = await OpenShop(CargoBranch.Cold);
             Staff.SetHeadcount(StaffRole.Unload, 2);
             Staff.SetHeadcount(StaffRole.Sort, 2);
             Staff.SetHeadcount(StaffRole.Pick, 2);
@@ -312,7 +475,9 @@ namespace APC.EditorTools
             var began = Time.time;
             await Pass(8f);
             await Shot("train");
-            Check(await Until(() => traits.Certificates.Count > 0, 90f), $"교육 끝 ({Time.time - began:0}초)");
+            Check(await Until(() => student.Traits.Slots.Count > 0, 90f), $"교육 끝 ({Time.time - began:0}초)");
+            var hud = Object.FindFirstObjectByType<IdeaHud>(); // 수료증은 화면이 바로 꺼내 보여 준다 — 목록이 아니라 화면을 본다
+            Check(await Until(() => hud.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text.Contains("수료증")), 10f), "수료증 화면이 뜬다");
             Check(student.Traits.Slots.Count > 0, $"배운 특성 {string.Join(", ", student.Traits.Slots.Select(s => $"{s.Id} {s.Grade}"))}");
             Check(await Until(() => !teacher.OffDuty && !student.OffDuty && TraitService.Available(student), 20f), "둘 다 일터로 돌아갔다");
         }
@@ -327,9 +492,7 @@ namespace APC.EditorTools
             Check(stage != null && hud != null && stage.Ready, "성 맵 아이디어 화면이 준비됐다");
             Check(stage.Places.Count == 3 && stage.Room == null, $"1단계 장소 {stage.Places.Count}곳 · 교육장 없음");
             await Stage(2);
-            Annex(CargoBranch.Cold).Unlock();
-            await Pass(1f);
-            var web = Web(CargoBranch.Cold);
+            var web = await OpenShop(CargoBranch.Cold);
             Check(stage.Places.Count == 4 && stage.Places[3].Name == web.DisplayName, $"냉장고를 열면 장소 {stage.Places.Count}곳");
             Check(Get<GrowthPerks>().Pending == 1, $"성을 키우면 성장 카드 {Get<GrowthPerks>().Pending}장");
             Check(stage.FillSeat(stage.Places[3]) && stage.FillSeat(stage.Places[3]) && Staff.CountWeb(web) == 2, "[장소]에서 냉장고 알바 2명 채우기");
@@ -407,7 +570,7 @@ namespace APC.EditorTools
             speed = 4f;
             await Build();
             var webs = new[] { Web(CargoBranch.Cold), Web(CargoBranch.Green) };
-            Check(webs.All(w => w != null && w.OpenSpokes == w.Spokes.Count && w.Spokes.All(s => s.Belted)), "두 거미줄 모두 갈래 7개 · 벨트까지");
+            Check(webs.All(w => w != null && w.BenchCount == 7 && w.Benches.All(w.Belted)), $"두 작업장 모두 작업대 7대 · 벨트까지 ({string.Join(" · ", webs.Select(w => w.BenchCount))})");
             Check(await Until(() => Staff.Workers.All(w => w.gameObject.activeInHierarchy), 90f), $"알바 {Staff.Workers.Count}명 배치");
             var sent = new Dictionary<string, int>();
             var trucks = 0;
@@ -471,13 +634,11 @@ namespace APC.EditorTools
         {
             speed = 2f;
             await Stage(2);
-            Annex(CargoBranch.Cold).Unlock();
-            await Pass(2f);
+            var web = await OpenShop(CargoBranch.Cold);
             SorterPart(3);
             await Hire(Staff.SlotCount(StaffRole.Unload), Staff.SlotCount(StaffRole.Sort), 0);
-            var web = Web(CargoBranch.Cold);
             var line = web.Line;
-            Workstation hub = web.Hub, open = web.Spokes[0].station, pack = web.Spokes[1].station;
+            Workstation hub = web.Hub, open = Bench(web, StationKind.Open), pack = Bench(web, StationKind.Pack);
             ItemDefinition cold = line.packs[0], frozen = line.packs[1];
             Check(await Until(() => Workshop.Stock(line.packBox) > 0 && line.goods.Any(g => Workshop.Stock(g) > 0), 90f), "진열대에 냉팩 상자와 상품이 나옴");
             var began = Time.time;
@@ -507,26 +668,24 @@ namespace APC.EditorTools
 
         static void SorterPart(int level) => typeof(CastleWorks).GetMethod("Raise", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(Get<CastleWorks>(), new object[] { ZoneBuilding.Kind.Workshop, level });
 
-        /// <summary>2단계 큰 냉장고가 1분에 몇 개 만드나: 하차 트럭 · 갈래 수를 바꿔 가며 게임 시간 2분씩 (보고서 수치).</summary>
+        /// <summary>2단계 큰 냉장고가 1분에 몇 개 만드나: 하차 트럭 · 작업대 수를 바꿔 가며 게임 시간 2분씩 (보고서 수치).</summary>
         static async Awaitable Rate()
         {
             speed = 4f;
             await Stage(2);
-            Annex(CargoBranch.Cold).Unlock();
-            await Pass(1f);
-            var web = Web(CargoBranch.Cold);
+            var web = await OpenShop(CargoBranch.Cold);
             await Hire(Staff.SlotCount(StaffRole.Unload), Staff.SlotCount(StaffRole.Sort), Staff.SlotCount(StaffRole.Pick), web);
-            await Measure("기본 트럭 · 갈래 2", 1);
+            await Measure("기본 트럭 · 작업대 2", 1);
             var upgrades = Get<PlayerUpgrades>();
             while (upgrades.TryBuyUnloadTruck()) { }
             while (upgrades.TryUpgradeUnloadTrucks()) { }
             while (upgrades.TryBuyLoadTruck()) { }
             while (upgrades.TryUpgradeLoadTrucks()) { }
             Note($"하차 트럭 {upgrades.UnloadTrucks}대 {upgrades.UnloadStage}단계 · 상차 트럭 {upgrades.LoadTrucks}대 {upgrades.LoadStage}단계");
-            await Measure("트럭 최대 · 갈래 2", 3);
-            for (var i = 2; i < 4; i++) web.GrowNext(i);
-            for (var i = 0; i < 4; i++) web.AddBelt(i);
-            await Measure("트럭 최대 · 갈래 4 · 벨트", 3);
+            await Measure("트럭 최대 · 작업대 2", 3);
+            for (var i = 0; i < 2; i++) web.AutoPlace(StationKind.Pack);
+            for (var i = 0; i < 4; i++) web.AddBelt();
+            await Measure("트럭 최대 · 작업대 4 · 벨트", 3);
 
             async Awaitable Measure(string name, int part)
             {
@@ -549,17 +708,17 @@ namespace APC.EditorTools
         /// <summary>보고서(`IdeaReport.html`) 그림: 맵만 찍은 것(r-*)과 화면까지 찍은 것(rh-*).</summary>
         static async Awaitable Report()
         {
-            const float Wide = 12.5f; // 거미줄 하나가 다 들어오는 넓이
+            const float Wide = 14f; // 작업장 땅 하나가 다 들어오는 넓이
             speed = 1f;
             await Stage(2);
             var cold = Web(CargoBranch.Cold);
             var at = cold.transform.position;
             await Look("r-1-closed", at, 34f, 52f, Wide, false);
-            Annex(CargoBranch.Cold).Unlock();
-            await Pass(3f);
+            await OpenShop(CargoBranch.Cold);
+            await Pass(2f);
             await Look("r-2-open", at, 34f, 52f, Wide, false);
-            for (var i = 2; i < 4; i++) cold.GrowNext(i);
-            await Pass(3f);
+            for (var i = 0; i < 2; i++) cold.AutoPlace(StationKind.Pack);
+            await Pass(2f);
             await Look("r-3-stage2", at, 34f, 52f, Wide, false);
 
             SorterPart(3);
@@ -628,14 +787,14 @@ namespace APC.EditorTools
             await Stage(2);
             var cold = Web(CargoBranch.Cold);
             await Look("s2-closed", cold.transform.position, 34f);
-            Annex(CargoBranch.Cold).Unlock();
-            await Pass(3f);
-            await Look("s2-open", cold.transform.position, 34f);
+            await OpenShop(CargoBranch.Cold);
+            await Pass(2f);
+            await Look("s2-open", cold.transform.position, 34f, 52f, 15f);
             await Look("s2-top", new Vector3(66f, 0f, -54f), 330f, 75f, 44f);
-            for (var i = 2; i < 5; i++) cold.GrowNext(i);
-            for (var i = 0; i < 3; i++) cold.AddBelt(i);
-            await Pass(3f);
-            await Look("s2-grown", cold.transform.position, 34f);
+            foreach (var kind in new[] { StationKind.Open, StationKind.Pack, StationKind.Pack }) cold.AutoPlace(kind);
+            for (var i = 0; i < 3; i++) cold.AddBelt();
+            await Pass(2f);
+            await Look("s2-grown", cold.transform.position, 34f, 52f, 15f);
             speed = 4f;
             await Build();
             await Until(() => Staff.Workers.All(w => w.gameObject.activeInHierarchy), 60f);

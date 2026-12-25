@@ -11,7 +11,7 @@ namespace APC.UI
     /// </summary>
     public abstract class IdeaStage : MonoBehaviour
     {
-        /// <summary>알바가 일하는 곳 하나. 거미줄 작업장은 냉장고 · 온장고가 따로라 `Web`까지 본다.</summary>
+        /// <summary>알바가 일하는 곳 하나. 작업장은 냉장고 · 온장고가 따로라 `Web`까지 본다.</summary>
         public readonly struct Place
         {
             public readonly StaffRole Role;

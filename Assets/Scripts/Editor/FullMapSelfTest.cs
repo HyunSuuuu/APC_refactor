@@ -1,3 +1,4 @@
+using System.Linq;
 using APC.Data;
 using APC.Logistics;
 using UnityEditor;
@@ -64,11 +65,16 @@ namespace APC.EditorTools
         {
             var catalog = AssetDatabase.LoadAssetAtPath<ObjectCatalog>("Assets/Data/Castle/ObjectCatalog_Castle.asset");
             int Count(string id) => Site.CastleStages.Spots(3).FindAll(s => s.Id == id).Count;
-            Check(Count("ShelfBrown") == 9 && Count("ShelfBlue") == 6 && Count("ShelfPurple") == 6 && Count("ShelfGreen") == 3 && Count("ShelfCold") == 0 && Count("ShelfWarm") == 0, "선반 24 나누기 (냉동 · 온기는 거미줄 조합대에서 바로 트럭으로)");
+            Check(Count("ShelfBrown") == 9 && Count("ShelfBlue") == 6 && Count("ShelfPurple") == 6 && Count("ShelfGreen") == 3 && Count("ShelfCold") == 0 && Count("ShelfWarm") == 0, "선반 24 나누기 (냉동 · 온기는 작업장 조합대에서 바로 트럭으로)");
             Check(Count("LoadBrown") == 2 && Count("LoadBlue") == 1 && Count("LoadPurple") == 1 && Count("LoadGreen") == 1 && Count("LoadCold") == 2 && Count("LoadWarm") == 2, "상차 9 나누기");
             var companies = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset").Companies;
             Check(companies.Count == 6 && companies[4].Weight == 0 && companies[5].Weight == 0, "냉동 · 온실은 하차로 안 들어옴");
             Check(AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/GameDatabase.asset").Companies.Count == 4, "Game 데이터는 그대로");
+            Rect small = Site.CastleStages.WebLand(2), wide = Site.CastleStages.WebLand(3);
+            Check(wide.Contains(small.min) && wide.Contains(small.max), "3단계 작업장 땅이 2단계 땅을 품음 (놓은 작업대가 따라옴)");
+            Check(small.Contains(Site.CastleStages.WebPads.min) && small.Contains(Site.CastleStages.WebPads.max), "발판 자리가 작업장 땅 안");
+            var benches = catalog.Objects.Where(d => !string.IsNullOrEmpty(d.home)).ToArray();
+            Check(benches.Length == 4 && benches.All(d => catalog.Get(d.home) != null && d.prefab.GetComponent<Site.PlacedObject>().Id == d.id && d.icon != null), "작업대 4종 (냉동 · 온기마다 개봉대 · 조합대)");
             for (var stage = 1; stage <= Site.CastleStages.Count; stage++)
             {
                 var cells = Site.CastleStages.Cells(stage);
@@ -99,9 +105,7 @@ namespace APC.EditorTools
                     Check(def != null, $"{stage}단계 {spot.Id}가 카탈로그에 있음");
                     if (def == null) continue;
                     Check(def.prefab.GetComponent<Site.PlacedObject>() is not { } placed || placed.Id == spot.Id, $"{spot.Id} 프리팹의 ID가 카탈로그와 같음");
-                    var size = def.body;
-                    if (Mathf.Abs(Mathf.Sin(spot.Yaw * Mathf.Deg2Rad)) > 0.5f) size = new Vector2(size.y, size.x);
-                    var rect = new Rect(new Vector2(spot.X, spot.Z) - size * 0.5f, size);
+                    var rect = Taken(spot, def, stage);
                     var inner = new Rect(rect.min + Vector2.one * 0.05f, rect.size - Vector2.one * 0.1f); // 맞닿는 것은 괜찮다
                     Check(land.Contains(inner.min) && land.Contains(inner.max), $"{stage}단계 {spot.Id} ({spot.X}, {spot.Z})가 땅 안");
                     foreach (var other in taken)
@@ -109,6 +113,19 @@ namespace APC.EditorTools
                     taken.Add(($"{spot.Id} ({spot.X}, {spot.Z})", rect));
                 }
             }
+        }
+
+        /// <summary>그 단계에 차지하는 바닥: 큰 냉장고 · 온장고는 작업장 땅 전체 (플레이어가 어디든 작업대를 놓는다), 나머지는 몸체.</summary>
+        static Rect Taken(Site.CastleStages.Spot spot, ObjectDefinition def, int stage)
+        {
+            if (spot.Id is Site.CastleStages.Cold or Site.CastleStages.Warm)
+            {
+                var land = Site.CastleStages.WebLand(stage);
+                return new Rect(land.position + new Vector2(spot.X, spot.Z), land.size);
+            }
+            var size = def.body;
+            if (Mathf.Abs(Mathf.Sin(spot.Yaw * Mathf.Deg2Rad)) > 0.5f) size = new Vector2(size.y, size.x);
+            return new Rect(new Vector2(spot.X, spot.Z) - size * 0.5f, size);
         }
 
         /// <summary>역마다 서는 자리(레일 가운데에서 1.6 ~ 3.0m, 길이 8m)가 다른 배치물 · 승강장 · 레일과 안 겹친다. 배치물은 부른 쪽이 이 자리와 견준다.</summary>
@@ -138,9 +155,8 @@ namespace APC.EditorTools
             foreach (var spot in Site.CastleStages.Spots(Site.CastleStages.Count))
             {
                 var def = AssetDatabase.LoadAssetAtPath<ObjectCatalog>("Assets/Data/Castle/ObjectCatalog_Castle.asset").Get(spot.Id);
-                var size = def.body;
-                if (Mathf.Abs(Mathf.Sin(spot.Yaw * Mathf.Deg2Rad)) > 0.5f) size = new Vector2(size.y, size.x);
-                var body = new Rect(new Vector2(spot.X, spot.Z) - size * 0.5f + Vector2.one * 0.05f, size - Vector2.one * 0.1f);
+                var rect = Taken(spot, def, Site.CastleStages.Count);
+                var body = new Rect(rect.min + Vector2.one * 0.05f, rect.size - Vector2.one * 0.1f);
                 foreach (var platform in rects) Check(!platform.rect.Overlaps(body), $"{spot.Id} ({spot.X}, {spot.Z})와 {platform.name}이 안 겹침");
             }
         }

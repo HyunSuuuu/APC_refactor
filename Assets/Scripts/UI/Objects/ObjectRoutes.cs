@@ -45,7 +45,10 @@ namespace APC.UI
         // 방 컴퓨터(ContractPC)도 센다 — 알바는 안 가도 플레이어는 닿아야 한다 (2026-12-08 사용자)
         public static bool Counts(InteractionZone zone) => zone != null && zone.isActiveAndEnabled && !(zone is PurchasePad);
 
-        /// <summary>Before · 놓인 오브젝트의 존 중 지금 못 가는 것이 있나. blocked = 첫 존 (카메라), 전부는 blockedRects (빨갛게).</summary>
+        /// <summary>
+        /// Before · 놓인 오브젝트의 존 중 지금 못 가는 것이 있나. blocked = 첫 존 (카메라), 전부는 blockedRects (빨갛게).
+        /// 작업장 배치(`ObjectRules.Yard`)면 Before와 그 작업장의 존만 — 성 맵 건물은 몸체를 통째로 막아 제 존에 원래 못 간다고 나온다.
+        /// </summary>
         public bool Blocked(List<Rect> blockedRects, out InteractionZone blocked)
         {
             var after = ReachableZones();
@@ -54,7 +57,7 @@ namespace APC.UI
             foreach (var zone in interactionZones)
             {
                 if (!Counts(zone)) continue;
-                var needed = Before.Contains(zone) || zone.GetComponentInParent<PlacedObject>() != null;
+                var needed = Before.Contains(zone) || (rules.Yard != null ? zone.transform.IsChildOf(rules.Yard.transform) : zone.GetComponentInParent<PlacedObject>() != null);
                 if (!needed || after.Contains(zone)) continue;
                 blocked ??= zone;
                 blockedRects.Add(zone.WorldRect);
@@ -83,6 +86,7 @@ namespace APC.UI
             var area = open[0];
             foreach (var r in open) area = Rect.MinMaxRect(Mathf.Min(area.xMin, r.xMin), Mathf.Min(area.yMin, r.yMin), Mathf.Max(area.xMax, r.xMax), Mathf.Max(area.yMax, r.yMax));
 
+            Physics.SyncTransforms(); // 배치 화면은 시간이 멈춰 충돌체가 옮기기 전 자리에 남는다 (`ObjectWallGeometry`와 같은 이유)
             var radius = database.Logistics.BeltWalkerRadius;
             var blockers = new List<Rect>();
             foreach (var placed in placedObjects)

@@ -615,7 +615,7 @@ namespace APC.Staff
         public int BulkHireCost => database.Staff.GetHireCost(BulkStats.Total);
 
         /// <summary>그 직무 알바 수를 count로 맞춘다: 모자라면 고용(자리 · 돈이 되는 만큼), 넘치면 해고 — 특성이 적은 알바부터, 같으면 늦게 온 알바부터.</summary>
-        /// <param name="web">거미줄 작업장 알바면 그 작업장 (성 맵) — 수도 자리도 작업장마다 따로 센다.</param>
+        /// <param name="web">작업장 알바면 그 작업장 (성 맵) — 수도 자리도 작업장마다 따로 센다.</param>
         public void SetHeadcount(StaffRole role, int count, Workshop.StationWeb web = null)
         {
             count = Mathf.Clamp(count, 0, web != null ? WebSlots : SlotCount(role));
@@ -643,7 +643,7 @@ namespace APC.Staff
             return worker;
         }
 
-        /// <summary>거미줄 작업장 하나의 작업대 알바 자리 수.</summary>
+        /// <summary>작업장 하나의 작업대 알바 자리 수.</summary>
         public int WebSlots => fullMap != null ? fullMap.Config.WebStaff : 0;
 
         public int CountWeb(Workshop.StationWeb web)
@@ -653,7 +653,7 @@ namespace APC.Staff
             return n;
         }
 
-        /// <summary>일하던 알바를 다른 직무 · 다른 거미줄 작업장으로 옮긴다 (성 맵 — 교대가 없어 세 파트 모두). 자리는 부른 쪽이 본다.</summary>
+        /// <summary>일하던 알바를 다른 직무 · 다른 작업장으로 옮긴다 (성 맵 — 교대가 없어 세 파트 모두). 자리는 부른 쪽이 본다.</summary>
         public bool MoveTo(StaffWorker worker, StaffRole role, Workshop.StationWeb web)
         {
             if (worker == null || worker.Fired || !workers.Contains(worker)) return false;

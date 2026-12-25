@@ -152,7 +152,7 @@ namespace APC.EditorTools
             Line(over == 0, $"두 바퀴 넘게 돈 상자 {over}개");
             foreach (var pair in idle.OrderBy(p => p.Key))
                 if (pair.Value.people > 2) Line(pair.Value.share / pair.Value.samples <= 0.5f, $"{pair.Key} 평균 {(float)pair.Value.total / pair.Value.samples:0.0}명 · 최대 {pair.Value.people}명 노는 비율 {pair.Value.share / pair.Value.samples:P0} (50% 이하, 그중 기차 기다림 {pair.Value.train / pair.Value.samples:P0})");
-            var expected = startCount + InboundTruck.TakenCount - taken - (OutboundTruck.LoadedCount - loaded) - (Unpacked() - unpacked) + Made() - made; // 거미줄 작업장: 뜯은 상자는 없어지고 만든 상자가 생긴다
+            var expected = startCount + InboundTruck.TakenCount - taken - (OutboundTruck.LoadedCount - loaded) - (Unpacked() - unpacked) + Made() - made; // 작업장: 뜯은 상자는 없어지고 만든 상자가 생긴다
             Line(Everywhere() == expected, $"상자 총수 {Everywhere()} / {expected} (내림 {InboundTruck.TakenCount - taken}, 실음 {OutboundTruck.LoadedCount - loaded}, 뜯음 {Unpacked() - unpacked}, 만듦 {Made() - made})");
             Line(sent.GetValueOrDefault("E") > 0 && sent.GetValueOrDefault("F") > 0, $"나간 상자 {string.Join(" ", sent.OrderBy(p => p.Key).Select(p => $"{p.Key}{p.Value}"))} (E · F 1개 이상)");
             Line(wrong == 0, $"잘못 실은 상자 · 에러 {wrong}건");

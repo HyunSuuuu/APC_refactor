@@ -4,7 +4,7 @@ using UnityEngine;
 namespace APC.Site
 {
     /// <summary>
-    /// 성 맵의 모습만 있는 것 (2026-12-23, 최종 형태 그림): 구역 테두리 띠. 큰 냉장고 · 온장고 · 교육장은 제 바닥이 있어 뺀다.
+    /// 성 맵의 모습만 있는 것 (2026-12-23, 최종 형태 그림): 구역 테두리 띠 + 큰 냉장고 · 온장고의 작업장 땅. 교육장은 제 바닥이 있어 뺀다.
     /// R15: 메시만 만든다 — 오브젝트는 <see cref="CastleArranger"/>가 들고 바꾼다 (원본 정적 오브젝트 · SiteGrid · FullMap.Instance).
     /// </summary>
     public static class CastleDecor
@@ -40,42 +40,65 @@ namespace APC.Site
         /// <summary>그 단계 구역 테두리 띠 메시 하나 (성 팔레트 UV).</summary>
         public static Mesh FrameMesh(int stage)
         {
-            var v = new List<Vector3>();
-            var uv = new List<Vector2>();
-            var t = new List<int>();
-            void Strip(float x0, float z0, float x1, float z1, int color)
+            var strips = new Strips();
+            foreach (var (rect, color) in Zones(stage)) strips.Frame(rect, new Vector2((color % 4 + 0.5f) / 4f, (color / 4 + 0.5f) / 4f));
+            return strips.Bake("ZoneFrames");
+        }
+
+        /// <summary>큰 냉장고 · 온장고의 작업장 땅 테두리 (건물 기준). 바닥은 안 칠한다 — 놓은 작업대의 바닥판이 채워 나간다 (`StationWeb`).</summary>
+        public static Mesh LandMesh(Rect land, Vector2 color)
+        {
+            var strips = new Strips();
+            strips.Frame(land, color);
+            return strips.Bake("WorkLand");
+        }
+
+        /// <summary>바닥에 까는 납작한 사각형 모음.</summary>
+        sealed class Strips
+        {
+            readonly List<Vector3> v = new();
+            readonly List<Vector2> uv = new();
+            readonly List<int> t = new();
+
+            void Add(float x0, float z0, float x1, float z1, Vector2 color)
             {
                 var i = v.Count;
                 v.Add(new Vector3(x0, 0f, z0)); v.Add(new Vector3(x0, 0f, z1)); v.Add(new Vector3(x1, 0f, z1)); v.Add(new Vector3(x1, 0f, z0));
-                for (var k = 0; k < 4; k++) uv.Add(new Vector2((color % 4 + 0.5f) / 4f, (color / 4 + 0.5f) / 4f));
+                for (var k = 0; k < 4; k++) uv.Add(color);
                 t.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
             }
-            foreach (var (r, color) in Zones(stage))
+
+            /// <summary>변은 가는 띠, 모서리는 굵게.</summary>
+            public void Frame(Rect r, Vector2 color)
             {
-                const float w = 0.25f, corner = 2f; // 변은 가는 띠, 모서리는 굵게
-                Strip(r.xMin, r.yMin, r.xMax, r.yMin + w, color);
-                Strip(r.xMin, r.yMax - w, r.xMax, r.yMax, color);
-                Strip(r.xMin, r.yMin, r.xMin + w, r.yMax, color);
-                Strip(r.xMax - w, r.yMin, r.xMax, r.yMax, color);
+                const float w = 0.25f, corner = 2f;
+                Add(r.xMin, r.yMin, r.xMax, r.yMin + w, color);
+                Add(r.xMin, r.yMax - w, r.xMax, r.yMax, color);
+                Add(r.xMin, r.yMin, r.xMin + w, r.yMax, color);
+                Add(r.xMax - w, r.yMin, r.xMax, r.yMax, color);
                 foreach (var x in new[] { r.xMin, r.xMax - corner })
                 {
-                    Strip(x, r.yMin, x + corner, r.yMin + w * 2f, color);
-                    Strip(x, r.yMax - w * 2f, x + corner, r.yMax, color);
+                    Add(x, r.yMin, x + corner, r.yMin + w * 2f, color);
+                    Add(x, r.yMax - w * 2f, x + corner, r.yMax, color);
                 }
                 foreach (var z in new[] { r.yMin, r.yMax - corner })
                 {
-                    Strip(r.xMin, z, r.xMin + w * 2f, z + corner, color);
-                    Strip(r.xMax - w * 2f, z, r.xMax, z + corner, color);
+                    Add(r.xMin, z, r.xMin + w * 2f, z + corner, color);
+                    Add(r.xMax - w * 2f, z, r.xMax, z + corner, color);
                 }
             }
-            var mesh = new Mesh { name = "ZoneFrames" };
-            mesh.SetVertices(v);
-            mesh.SetUVs(0, uv);
-            var up = new Vector3[v.Count];
-            System.Array.Fill(up, Vector3.up);
-            mesh.SetNormals(up);
-            mesh.SetTriangles(t, 0);
-            return mesh;
+
+            public Mesh Bake(string name)
+            {
+                var mesh = new Mesh { name = name };
+                mesh.SetVertices(v);
+                mesh.SetUVs(0, uv);
+                var up = new Vector3[v.Count];
+                System.Array.Fill(up, Vector3.up);
+                mesh.SetNormals(up);
+                mesh.SetTriangles(t, 0);
+                return mesh;
+            }
         }
     }
 }

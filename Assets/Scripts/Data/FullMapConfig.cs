@@ -2,6 +2,18 @@ using UnityEngine;
 
 namespace APC.Data
 {
+    /// <summary>큰 냉장고 · 온장고 둘레에 놓는 작업대 한 종류.</summary>
+    [System.Serializable]
+    public sealed class WebBench
+    {
+        public StationKind kind;
+        [Tooltip("하나 더 사는 값 (공짜 하나 다음부터 차례로, 넘으면 마지막 값)")] public int[] prices;
+        [Tooltip("성 단계(1 ~ 3)마다 최대 대수, 공짜 하나 포함")] public int[] most;
+
+        public int PriceAfter(int owned) => prices[Mathf.Clamp(owned - 1, 0, prices.Length - 1)];
+        public int Most(int stage) => most[Mathf.Clamp(stage - 1, 0, most.Length - 1)];
+    }
+
     /// <summary>전체 맵 프로토타입(NewGame) 값: 6 × 6 → 8 × 8 → 10 × 10, 상하차 상한. GDD 13.1.</summary>
     [CreateAssetMenu(menuName = "APC/Data/Full Map Config", fileName = "FullMapConfig")]
     public sealed class FullMapConfig : ScriptableObject
@@ -107,15 +119,17 @@ namespace APC.Data
             return item != null ? item : null; // 비운 직렬화 필드는 C# null이 아니다
         }
 
-        [Header("거미줄 작업장 (성 맵 냉장고 · 온장고) `임시`")]
-        [SerializeField, Min(0), Tooltip("작업장마다 작업대 알바 최대 (0 = 거미줄 작업장이 없는 맵)")] int webStaff;
-        [SerializeField, Tooltip("작업장을 열 때 함께 서는 갈래 수 (개봉대 1 · 조합대 1)")] int webFreeSpokes = 2;
-        [SerializeField, Tooltip("갈래 하나를 더 뻗는 값 (공짜 다음부터 차례로, 넘으면 마지막 값)")] int[] webSpokePrices = { 600, 1000, 1500, 2200, 3000 };
-        [SerializeField, Tooltip("가운데와 갈래를 벨트로 잇는 값")] int webBeltPrice = 800;
+        [Header("큰 냉장고 · 온장고 작업장 (성 맵) `임시`")]
+        [SerializeField, Min(0), Tooltip("작업장마다 작업대 알바 최대 (0 = 작업장이 없는 맵)")] int webStaff;
+        [SerializeField, Tooltip("작업장마다 두는 작업대 — 종류마다 하나는 건물을 열 때 공짜, 더는 건물 앞 발판에서 산다")] WebBench[] webBenches =
+        {
+            new() { kind = StationKind.Open, prices = new[] { 1500 }, most = new[] { 1, 2, 2 } },
+            new() { kind = StationKind.Pack, prices = new[] { 600, 1000, 2200, 3000 }, most = new[] { 1, 3, 5 } },
+        };
+        [SerializeField, Tooltip("작업대 하나를 건물과 벨트로 잇는 값")] int webBeltPrice = 800;
         public int WebStaff => webStaff;
-        public int WebFreeSpokes => webFreeSpokes;
+        public WebBench[] WebBenches => webBenches;
         public int WebBeltPrice => webBeltPrice;
-        public int WebSpokePrice(int index) => webSpokePrices[Mathf.Clamp(index - webFreeSpokes, 0, webSpokePrices.Length - 1)];
 
         public float AnnexBonus => annexBonus;
         public int AnnexPrice(CargoBranch branch) => branch == CargoBranch.Cold ? coldPrice : greenPrice;
@@ -149,7 +163,7 @@ namespace APC.Data
         {
             StaffRole.Unload => mainStaff + (green ? lateUnloadStaff : 0),
             StaffRole.Sort or StaffRole.Pick => mainStaff + (cold ? annexStaff : 0) + (green ? annexStaff : 0),
-            StaffRole.Fresh => (cold ? webStaff : 0) + (green ? webStaff : 0), // 거미줄 작업장마다
+            StaffRole.Fresh => (cold ? webStaff : 0) + (green ? webStaff : 0), // 작업장마다
             _ => 0,
         };
     }

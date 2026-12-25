@@ -478,7 +478,7 @@ namespace APC.Logistics
             return cargo;
         }
 
-        /// <summary>기계가 씹고 난 상자 1개 (거미줄 작업장, `StationWeb.Unpack`). 없으면 null.</summary>
+        /// <summary>기계가 씹고 난 상자 1개 (작업장, `StationWeb.Unpack`). 없으면 null.</summary>
         internal Cargo TakeChewed()
         {
             for (var i = 0; i < pile.Count; i++)

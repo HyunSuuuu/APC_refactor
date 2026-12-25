@@ -15,6 +15,7 @@ namespace APC.UI
     /// 오브젝트 배치 화면 (M31-5, GDD 4.3 2026-11-30): HUD [배치] 팝업의 [오브젝트] → 팝업을 닫고 3D 부지를 비스듬히 위에서(`PlacementCameraConfig`) 본다. 게임은 멈춘다.
     /// 위 = [닫기], 오른쪽 아래 = [시점 회전] · [되돌리기], 아래 = 보관함 카드 줄(테두리 = 강화 단계 흰 → 동 → 은 → 금).
     /// 적용 = 고른 오브젝트 위 [확인](✓) 아이콘 (2026-12-15 사용자, 옛 [적용] 버튼 삭제).
+    /// 성 맵은 큰 냉장고 · 온장고 둘레만 연다 (`OpenWorkshop`, 2026-12-25 사용자): 그 작업장 작업대만 꺼내고 옮긴다.
     /// 빈 곳을 끌면 카메라 이동, 두 손가락 · 휠 = 줌. 적용 안 한 변경이 있으면 [닫기]에서 확인창 → [버리기]면 되돌리고 나간다.
     /// R6-3: partial 4파일 → 클래스. 이 클래스 = 열기 · 닫기 · 확인창 · 카드 줄 · 안내 토스트 · 화살표. 입력 `ObjectPointer`, 편집 동작 `ObjectEditor`,
     /// 원래 자리 기록 · 적용 `ObjectEdits`, 놓기 판정 `ObjectRules`, 동선 `ObjectRoutes`, 벽 `ObjectWallGeometry` · `ObjectWallPusher`, 격자 `ObjectOverlay`, [최종 형태] `ObjectAutoFill`.
@@ -42,6 +43,7 @@ namespace APC.UI
         [Inject] SettingsPopup settings; // R2-5
         [Inject] APC.Rail.RailTrack railTrack; // 전체 맵에만 (R14) — 레일 위 · 역 자리 판정
         [Inject] APC.Core.Registry<APC.Rail.RailStation> railStations; // R14: 원본 RailStation.All
+        [Inject] APC.Core.Registry<APC.Workshop.StationWeb> webs; // 큰 냉장고 · 온장고 작업장 (성 맵)
         [SerializeField, Tooltip("위 버튼 줄 · 아래 카드 줄 묶음 (꺼진 채)")] GameObject ui;
         [SerializeField] Button undoButton;
         [SerializeField] Button closeButton;
@@ -102,6 +104,7 @@ namespace APC.UI
         System.IDisposable inventorySub;
         System.Action afterEnd; // BeginWith: 닫은 뒤 (전화기로 돌아가기)
         Image hintArrow;
+        string emptyText; // 씬에 적힌 `emptyLabel` 글 (작업장 배치에서는 다른 글)
 
         ObjectRules rules;
         ObjectRoutes routes;
@@ -130,10 +133,10 @@ namespace APC.UI
         {
             if (rules != null) return;
             var walls = new ObjectWallGeometry(siteWalls, siteGrid, areas);
-            rules = new ObjectRules(areas, space, placedObjects, interactionZones, gameDatabase, walls, railTrack, railStations);
+            rules = new ObjectRules(areas, space, placedObjects, interactionZones, gameDatabase, walls, railTrack, railStations, webs);
             routes = new ObjectRoutes(areas, siteGrid, placedObjects, conveyorBelts, interactionZones, rules, gameDatabase);
-            edits = new ObjectEdits(rules, routes, areas, placedObjects, staffWorkers, inventoryService, staffService, siteExpansion, save, this);
-            editor = new ObjectEditor(rules, edits, areas, placedObjects, inventoryService,
+            edits = new ObjectEdits(rules, routes, placedObjects, staffWorkers, inventoryService, staffService, siteExpansion, save, this);
+            editor = new ObjectEditor(rules, edits, placedObjects, inventoryService,
                 new ObjectEditorView(selectPanel, removeButton, selectPanelOffset, spotSearch, rotateSearch, edgePan, edgePanSpeed), Hint);
             pointer = new ObjectPointer(editor, wheelZoom);
             wallPusher = new ObjectWallPusher(rules, walls, areas, placedObjects, staffWorkers, inventoryService, toasts, gameDatabase, gameObject, () => IsActive);
@@ -160,6 +163,13 @@ namespace APC.UI
             if (!IsActive) return;
             afterEnd = onEnd;
             editor.PickCard(id, 1);
+        }
+
+        /// <summary>작업장 배치 (성 맵): 그 건물 둘레 땅만 보며 그 작업장 작업대만 놓고 옮긴다. id가 있으면 보관함에서 바로 꺼낸다.</summary>
+        public void OpenWorkshop(APC.Workshop.StationWeb web, string id = null)
+        {
+            Begin(web);
+            if (IsActive && id != null) editor.PickCard(id, 1);
         }
 
         void UpdateHintArrow()
@@ -219,12 +229,15 @@ namespace APC.UI
         }
 
         /// <summary>배치 화면 시작 — 지금 화면 가운데의 구역으로 카메라를 옮긴다.</summary>
-        public void Begin()
+        public void Begin() => Begin(null);
+
+        void Begin(APC.Workshop.StationWeb yard)
         {
             if (IsActive || Camera.main == null) return;
             rig = Camera.main.GetComponent<CameraRig>();
             if (rig == null) return;
             EnsureParts();
+            rules.Yard = yard;
             IsActive = true;
             placementLabels.Enter(); // 용량 글자 숨김 (2026-12-15)
             gameMgr.OpenPopup(); // 게임 멈춤 + 이동 · 상호작용 막음
@@ -249,7 +262,7 @@ namespace APC.UI
             var config = gameDatabase.PlacementCamera;
             rig.ScreenToGround(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var center);
             if (HintRect is { } spot) center = new Vector3(spot.center.x, 0f, spot.center.y); // 튜토리얼 자리를 화면에 (M56-12)
-            rig.BeginTopDown(ZoneBounds(center), config.MoveDuration, config.Pitch, config.Yaw, true);
+            rig.BeginTopDown(yard != null ? YardBounds(yard.Land) : ZoneBounds(center), config.MoveDuration, config.Pitch, config.Yaw, true);
 
             ui.SetActive(true);
             editor.Rig = rig;
@@ -283,6 +296,7 @@ namespace APC.UI
             for (var i = 0; i < hideWhileActive.Length; i++) hideWhileActive[i].SetActive(hiddenWasActive[i]);
             if (hiddenSettings != null) hiddenSettings.SetActive(true);
             hiddenSettings = null;
+            rules.Yard = null;
             rig.EndTopDown();
             gameMgr.ClosePopup();
             wallPusher.Schedule(); // 벽에 박히게 놓은 것은 배치 화면을 나간 뒤 안쪽 격자로 (ObjectWallPusher)
@@ -290,6 +304,9 @@ namespace APC.UI
             afterEnd = null;
             then?.Invoke();
         }
+
+        /// <summary>작업장 땅 전체 + 아래쪽 여유 — 아래 카드 줄에 가리지 않게.</summary>
+        static Bounds YardBounds(Rect land) => new(new Vector3(land.center.x, 0f, land.center.y - land.height * 0.2f), new Vector3(land.width, 0f, land.height * 1.35f));
 
         /// <summary>그 지점이 든 모듈 칸 (없으면 그 지점 둘레 한 칸) — 카메라가 이 칸을 채운다.</summary>
         Bounds ZoneBounds(Vector3 point)
@@ -319,8 +336,13 @@ namespace APC.UI
             cards.Clear();
             cardTemplate.gameObject.SetActive(false);
             var inventory = inventoryService;
-            var entries = inventory != null ? inventory.Entries() : new List<(Data.ObjectDefinition, int, int)>();
-            if (emptyLabel != null) emptyLabel.gameObject.SetActive(entries.Count == 0);
+            var entries = inventory != null ? inventory.Entries().FindAll(e => rules.Editable(e.definition)) : new List<(Data.ObjectDefinition definition, int stage, int count)>();
+            if (emptyLabel != null)
+            {
+                emptyText ??= emptyLabel.text;
+                emptyLabel.text = rules.Yard != null ? "놓을 작업대가 없습니다 — 건물 앞 발판에서 더 사세요" : emptyText;
+                emptyLabel.gameObject.SetActive(entries.Count == 0);
+            }
             foreach (var (definition, stage, count) in entries)
             {
                 var card = Core.Spawn.Instantiate(cardTemplate, cardTemplate.parent);

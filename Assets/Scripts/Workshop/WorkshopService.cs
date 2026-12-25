@@ -61,7 +61,7 @@ namespace APC.Workshop
             return n;
         }
 
-        /// <summary>그 라인 일을 하는 작업대 수 (거미줄은 라인마다 따로).</summary>
+        /// <summary>그 라인 일을 하는 작업대 수 (작업장은 라인마다 따로).</summary>
         int Count(StationKind kind, MaterialLine line)
         {
             var n = 0;
@@ -292,7 +292,7 @@ namespace APC.Workshop
                 if (bottleneck != StationKind.Pack && Usage(bottleneck, StationBlock.None, line) > 0.6f) return Advice();
                 var goods = 0;
                 foreach (var good in line.goods) goods += Stock(good);
-                if (Config.MaterialShare <= 0f && (goods == 0 || Stock(line.packBox) == 0)) return "들어오는 상자가 모자라요 → 하차 트럭 · 하차 알바 늘리기"; // 거미줄 작업장: 가운데에 풀 상자가 없다
+                if (Config.MaterialShare <= 0f && (goods == 0 || Stock(line.packBox) == 0)) return "들어오는 상자가 모자라요 → 하차 트럭 · 하차 알바 늘리기"; // 작업장: 가운데에 풀 상자가 없다
                 return "조합대가 재료를 기다려요 → 나를 알바 더 두기 · 벨트 잇기";
             }
             if (Usage(StationKind.Pack, StationBlock.None, line) > 0.6f) return Advice();
@@ -301,6 +301,8 @@ namespace APC.Workshop
 
             string Advice()
             {
+                foreach (var station in stations)
+                    if (station.Kind == bottleneck && station.Serves(line) && station.Web != null && station.Web.Hub == station) return $"{Name(bottleneck)}가 쉬지 않고 일하고 있어요 (분당 {max:0}개가 최대)"; // 하나뿐인 건물
                 var next = MaxPerMinute(line, out _, bottleneck);
                 return next > max + 0.5f ? $"{Name(bottleneck)}가 가장 바빠요 → 1대 늘리면 분당 {max:0} → {next:0}개" : $"{Name(bottleneck)}와 다음 단계를 함께 늘려야 해요 (분당 {max:0}개)";
             }

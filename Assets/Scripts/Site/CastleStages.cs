@@ -30,7 +30,7 @@ namespace APC.Site
         const float Cell = 12f, Piece = 8f; // 퍼즐 한 개
         static readonly string[] Loads = { "LoadBrown", "LoadBlue", "LoadGreen", "LoadPurple" };
         static readonly string[] MiddleLoads = { "LoadBrown", "LoadCold", "LoadBlue", "LoadGreen", "LoadPurple" }; // 2단계: 큰 냉장고 옆에 냉동 상차
-        static readonly string[] BigLoads = { "LoadBrown", "LoadCold", "LoadCold", "LoadBlue", "LoadBrown", "LoadPurple", "LoadWarm", "LoadWarm", "LoadGreen" }; // 3단계: 냉동 · 온기 상차는 자기 거미줄 옆
+        static readonly string[] BigLoads = { "LoadBrown", "LoadCold", "LoadCold", "LoadBlue", "LoadBrown", "LoadPurple", "LoadWarm", "LoadWarm", "LoadGreen" }; // 3단계: 냉동 · 온기 상차는 자기 작업장 옆
         static readonly string[] Shelves = { "ShelfBrown", "ShelfBlue", "ShelfGreen", "ShelfPurple" };
 
         /// <summary>그 단계 땅 (x = 열, y = 행).</summary>
@@ -55,10 +55,16 @@ namespace APC.Site
         /// <summary>문이 안쪽(북쪽)을 보게.</summary>
         public const int RoomYaw = 180;
 
-        /// <summary>거미줄 작업장 반지름 (m) — 가운데(큰 냉장고 · 온장고)에서 갈래 끝 작업대 바깥 모서리까지.</summary>
-        public const float WebRadius = 10.5f;
+        /// <summary>
+        /// 작업장 땅 (큰 냉장고 · 온장고 기준 m) `임시`: 이 안이면 개봉대 · 조합대를 어디든 놓는다. 다른 배치물 · 레일 · 승강장과 안 겹친다 (`FullMapSelfTest`).
+        /// 넓은 땅이 좁은 땅을 품어야 한다 — 성이 자라 건물이 옮겨질 때 놓은 작업대가 그대로 따라온다.
+        /// </summary>
+        public static Rect WebLand(int stage) => stage < Count ? Rect.MinMaxRect(-10f, -16f, 10f, 16f) : Rect.MinMaxRect(-14f, -18f, 16f, 18f);
 
-        /// <summary>기차 고리 모서리 (3단계): 분류기 · 적재함을 감싸고 동쪽 변이 두 거미줄 앞을 지난다.</summary>
+        /// <summary>건물 앞 발판 셋(개봉대 · 조합대 · 벨트) 자리 — 작업대를 못 놓는다.</summary>
+        public static readonly Rect WebPads = Rect.MinMaxRect(-4.2f, -9.2f, 4.2f, -6.4f);
+
+        /// <summary>기차 고리 모서리 (3단계): 분류기 · 적재함을 감싸고 동쪽 변이 두 작업장 앞을 지난다.</summary>
         public static readonly Vector2Int[] Rail = { new(33, -9), new(80, -9), new(80, -99), new(33, -99) };
 
         /// <summary>역 5곳: 분류 · 위 보관 · 큰 냉장고 · 큰 온장고 · 아래 보관.</summary>
@@ -97,7 +103,7 @@ namespace APC.Site
                 case 2:
                     list.Add(new Spot(Castle, 66f, -54f));
                     list.Add(new Spot(Sorter, 48f, -56f, 270f));
-                    list.Add(new Spot(Cold, 82f, -34f));
+                    list.Add(new Spot(Cold, 84f, -36f));
                     list.Add(new Spot(Rest, 46f, -28f));
                     list.Add(new Spot(Training, 88f, -60f));
                     list.Add(new Spot(Workshop, 48f, -80f));

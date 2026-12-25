@@ -20,6 +20,7 @@ namespace APC.Site
         [VContainer.Inject] GameDatabase database;
 
         protected FullMapConfig Config => fullMap.Config;
+        protected GameDatabase Database => database;
 
         Renderer[] renderers;
         Material[] openMaterials;

@@ -10,7 +10,7 @@ using static APC.EditorTools.IdeaBuilder;
 namespace APC.EditorTools
 {
     /// <summary>
-    /// 성 맵 거미줄 작업장 만들기 (2026-12-25 사용자): 큰 냉장고 · 온장고 · 교육장 프리팹(`Prefabs/Castle`), 레시피 · 특성 · 성장 카드 설정(`Data/Castle`), `NewGame` 씬 컨테이너.
+    /// 성 맵 작업장 만들기 (2026-12-25 사용자): 큰 냉장고 · 온장고 · 둘레에 놓는 작업대 · 교육장 프리팹(`Prefabs/Castle`), 레시피 · 특성 · 성장 카드 설정(`Data/Castle`), `NewGame` 씬 컨테이너.
     /// 재료 물건 · 상자 모습은 `Data/Idea`의 것을 같이 쓴다. 다시 돌리면 값이 여기 값으로 돌아간다. 메뉴: APC > Idea.
     /// </summary>
     public static class WebBuilder
@@ -22,13 +22,14 @@ namespace APC.EditorTools
         {
             var material = IdeaShapes.Material();
             var hubs = WebModels.Hubs(material);
+            var benches = WebModels.Benches(material);
             var academy = WebModels.Academy(material);
             BuildData();
-            Catalog(hubs[0], hubs[1], academy);
+            Catalog(hubs[0], hubs[1], benches, academy);
             AssetDatabase.SaveAssets();
             BuildScene();
             FullMapSelfTest.Run(); // 배치가 안 겹치는지
-            Debug.Log("[WebBuilder] 끝 — 큰 냉장고 · 큰 온장고 · 교육장 · 데이터 · NewGame 씬");
+            Debug.Log("[WebBuilder] 끝 — 큰 냉장고 · 큰 온장고 · 작업대 · 교육장 · 데이터 · NewGame 씬");
         }
 
         static T Load<T>(string name) where T : ScriptableObject
@@ -134,20 +135,32 @@ namespace APC.EditorTools
             Set(Find<GameDatabase>(DataFolder, "GameDatabase_Castle"), ("workshop", workshop), ("traits", traits), ("growth", growth));
         }
 
-        /// <summary>성 카탈로그의 두 창고 · 교육장 프리팹을 바꿔 끼운다. 몸체 = 거미줄 전체 (배치 겹침 검사용).</summary>
-        static void Catalog(GameObject cold, GameObject warm, GameObject academy)
+        /// <summary>성 카탈로그의 두 창고 · 교육장 프리팹을 바꿔 끼우고, 그 둘레에 놓는 작업대를 더한다 (`home` = 놓을 수 있는 작업장).</summary>
+        static void Catalog(GameObject cold, GameObject warm, (string id, string home, StationKind kind, GameObject prefab)[] benches, GameObject academy)
         {
             var catalog = Find<ObjectCatalog>(DataFolder, "ObjectCatalog_Castle");
-            var web = Vector2.one * (Site.CastleStages.WebRadius * 2f);
-            Swap(Site.CastleStages.Cold, "큰 냉장고", cold, web);
-            Swap(Site.CastleStages.Warm, "큰 온장고", warm, web);
-            Swap(Site.CastleStages.Training, "교육장", academy, new Vector2(12f, 12f));
+            var hub = new Vector2(8f, 9.6f); // 건물 + 앞 진열대
+            Swap(Site.CastleStages.Cold, "큰 냉장고", cold, hub, BodyWalk.Colliders);
+            Swap(Site.CastleStages.Warm, "큰 온장고", warm, hub, BodyWalk.Colliders);
+            Swap(Site.CastleStages.Training, "교육장", academy, new Vector2(12f, 12f), BodyWalk.Block);
+
+            var prefabs = new Dictionary<string, GameObject>();
+            foreach (var bench in benches) prefabs[bench.id] = bench.prefab;
+            var icons = BakeIcons(prefabs);
+            var objects = (List<ObjectDefinition>)typeof(ObjectCatalog).GetField("objects", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(catalog);
+            objects.RemoveAll(definition => prefabs.ContainsKey(definition.id));
+            foreach (var (id, home, kind, prefab) in benches)
+                objects.Add(new ObjectDefinition
+                {
+                    id = id, displayName = kind == StationKind.Open ? "개봉대" : "조합대", kind = ObjectKind.Function, body = new Vector2(kind == StationKind.Open ? 3f : 4f, 1.5f),
+                    walk = BodyWalk.Block, zones = ObjectZone.Empty, home = home, maxCount = 9, prefab = prefab, icon = icons[id],
+                });
             EditorUtility.SetDirty(catalog);
 
-            void Swap(string id, string name, GameObject prefab, Vector2 body)
+            void Swap(string id, string name, GameObject prefab, Vector2 body, BodyWalk walk)
             {
                 var definition = catalog.Get(id);
-                (definition.displayName, definition.prefab, definition.body) = (name, prefab, body);
+                (definition.displayName, definition.prefab, definition.body, definition.walk) = (name, prefab, body, walk);
             }
         }
 

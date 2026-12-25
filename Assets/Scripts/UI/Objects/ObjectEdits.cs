@@ -32,7 +32,6 @@ namespace APC.UI
         readonly List<Edit> edits = new();
         readonly ObjectRules rules;
         readonly ObjectRoutes routes;
-        readonly Areas areas;
         readonly Registry<PlacedObject> placedObjects;
         readonly Registry<StaffWorker> staffWorkers;
         readonly ObjectInventory inventory;
@@ -44,12 +43,11 @@ namespace APC.UI
         /// <summary>[적용]이 막혔을 때 알바가 못 가게 된 작업 자리 (빨갛게 깜빡, 2026-12-02).</summary>
         public readonly List<Rect> BlockedRects = new();
 
-        public ObjectEdits(ObjectRules rules, ObjectRoutes routes, Areas areas, Registry<PlacedObject> placedObjects, Registry<StaffWorker> staffWorkers,
+        public ObjectEdits(ObjectRules rules, ObjectRoutes routes, Registry<PlacedObject> placedObjects, Registry<StaffWorker> staffWorkers,
             ObjectInventory inventory, StaffService staffService, SiteExpansion siteExpansion, GameSave save, MonoBehaviour host)
         {
             this.rules = rules;
             this.routes = routes;
-            this.areas = areas;
             this.placedObjects = placedObjects;
             this.staffWorkers = staffWorkers;
             this.inventory = inventory;
@@ -89,8 +87,7 @@ namespace APC.UI
         /// <summary>보관함에서 꺼낸 하나를 그 자리에 만든다 (단계 되살림 포함).</summary>
         public PlacedObject Spawn(ObjectDefinition definition, int stage, Vector3 position)
         {
-            var module = areas.At(position);
-            var go = Core.Spawn.Instantiate(definition.prefab, position, Quaternion.Euler(0f, ObjectRules.MountYaw(definition), 0f), module != null ? module.Content : null);
+            var go = Core.Spawn.Instantiate(definition.prefab, position, Quaternion.Euler(0f, ObjectRules.MountYaw(definition), 0f), rules.ParentAt(definition, position));
             var placed = go.GetComponent<PlacedObject>();
             Remember(placed, true, stage);
             if (stage > 1 && go.TryGetComponent<Shelf>(out var shelf)) host.StartCoroutine(ApplyStage(shelf, stage));
@@ -142,6 +139,7 @@ namespace APC.UI
                 if (!edit.removed || edit.obj == null) continue;
                 if (edit.obj.TryGetComponent<Shelf>(out var shelf)) shelf.ClearCargo(); // 남은 상자는 삭제 (GDD 4.3)
                 if (edit.obj.TryGetComponent<SharedStorage>(out var storage)) storage.ClearCargo();
+                if (edit.obj.TryGetComponent<Workshop.Workstation>(out var station)) station.ClearCargo();
                 Object.Destroy(edit.obj.gameObject);
             }
             edits.Clear();
@@ -151,6 +149,7 @@ namespace APC.UI
             if (staffService != null) staffService.MarkSlotsDirty(); // 선반 수 = 보관 자리 수 (M53-5)
             if (siteExpansion != null) siteExpansion.MovePadToPiggy();
             routes.MarkBefore();
+            if (rules.Yard != null) rules.Yard.Rewire(); // 벨트를 새 자리로
             save?.PlacementSaved("object");
             message = "적용했어요";
             return true;

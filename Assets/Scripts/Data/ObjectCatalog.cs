@@ -48,6 +48,7 @@ namespace APC.Data
         [Tooltip("배치 간격 (m). 벨트가 붙는 하차 팔레트 · 분류 작업대 = 1 — 짝수 칸 축의 중심이 1m 격자에 (2026-12-16 사용자)"), Min(Cell)] public float snap = Cell;
         [Tooltip("몸체 위를 걷는 법 (R4-2)")] public BodyWalk walk;
         [Tooltip("놓을 수 있는 구역. 꾸미기는 All")] public ObjectZone zones = ObjectZone.All;
+        [Tooltip("이 건물(ID)의 작업장 땅 안에만 놓는다 — 성 맵 개봉대 · 조합대. 비우면 아무 데나")] public string home;
         [Tooltip("외곽 벽에 붙여 놓음 (M53-7): 몸체 바깥 변 = 그쪽 바깥 벽, 회전 없음, 벽 문(WallDoor)이 벽을 비움")] public WallMount mount;
         [Tooltip("배치에서 뺄 수 없음 (옮기기 · 돌리기는 됨). 빠져 있으면 [적용] 불가")] public bool required;
         [Tooltip("첫 개 값. n번째 = price × priceRate^(n−1) (M56-4)"), Min(0)] public int price;

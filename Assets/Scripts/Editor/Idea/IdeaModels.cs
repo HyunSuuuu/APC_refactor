@@ -239,7 +239,7 @@ namespace APC.EditorTools
             return SavePrefab(root, $"{PrefabFolder}/{spec.Id}.prefab");
         }
 
-        /// <summary>작업대 하나 (배치 ID · 알바 자리 없이) — 거미줄 작업장의 갈래 끝에도 쓴다.</summary>
+        /// <summary>작업대 하나 (배치 ID · 알바 자리 없이) — 성 맵 작업대도 이것으로 만든다 (`WebModels.Bench`).</summary>
         internal static GameObject Bench(StationSpec spec, Material material)
         {
             var root = new GameObject(spec.Id);

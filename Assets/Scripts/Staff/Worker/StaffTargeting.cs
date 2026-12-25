@@ -51,7 +51,7 @@ namespace APC.Staff
             for (var i = 0; i < candidates.Count; i++)
             {
                 var cargoZone = candidates[i];
-                if (!IsSettled(cargoZone) || w.Web != null && WebOf(cargoZone) != w.Web) continue; // 거미줄 알바는 그 안에서만
+                if (!IsSettled(cargoZone) || w.Web != null && WebOf(cargoZone) != w.Web) continue; // 작업대 알바는 그 안에서만
                 if (drop && cargoZone is Rail.PlatformZone != (ride != null) || ride != null && cargoZone != ride) continue; // 기차를 탈 상자면 그 승강장만, 아니면 승강장은 빼고
                 var ok = drop ? cargoZone.CanReceiveAny(w.interactor)
                     : Wants(cargoZone) && cargoZone.HasCargoFor(w.interactor); // 하차 칸 빈자리 · 선반 빈자리 · 수요는 존 규칙에 이미 들어 있다

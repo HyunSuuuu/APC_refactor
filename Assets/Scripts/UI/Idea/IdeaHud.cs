@@ -32,6 +32,8 @@ namespace APC.UI
         [Inject] Cameras.CameraRig cameraRig;
         [Inject] Registry<StationBelt> belts;
         [Inject] Registry<StationWeb> webs;
+        [Inject] Site.IObjectPlacing placing;
+        [Inject] Characters.PlayerMover player;
 
         [SerializeField, Tooltip("장소 · 자리 규칙 (시연 부지 IdeaDemo · 성 맵 CastleIdea)")] IdeaStage demo;
         [SerializeField] TMP_FontAsset titleFont;
@@ -179,7 +181,9 @@ namespace APC.UI
 
         void RefreshTabs()
         {
-            var key = $"{open}|{(tour != null ? StepsLeft : 0)}|{perks.Pending}|{traits.Certificates.Count}|{TotalFree}";
+            var waiting = 0;
+            foreach (var web in webs) waiting += web.Waiting;
+            var key = $"{open}|{(tour != null ? StepsLeft : 0)}|{perks.Pending}|{traits.Certificates.Count}|{TotalFree}|{webs.Count}|{waiting}";
             if (key == tabsShown) return;
             tabsShown = key;
             IdeaUi.Clear(tabs);
@@ -189,7 +193,25 @@ namespace APC.UI
             TabButton(Tab.Training, "교육", traits.Certificates.Count > 0 ? "!" : null, IdeaUi.Teal);
             var card = IdeaUi.Button(tabs, "성장\n카드", perks.Pending > 0 ? IdeaUi.Orange : IdeaUi.Grey, () => { if (perks.Pending > 0) OpenPerks(); }, 88f, 104f, 24f);
             if (perks.Pending > 0) Badge(card.transform, perks.Pending.ToString());
+            if (webs.Count > 0)
+            {
+                var place = IdeaUi.Button(tabs, "작업대\n배치", waiting > 0 ? IdeaUi.Orange : IdeaUi.Navy, () => placing.OpenWorkshop(NearestWeb()), 88f, 104f, 24f);
+                if (waiting > 0) Badge(place.transform, waiting.ToString());
+            }
             if (tour != null) TabButton(Tab.Tools, "시연\n도구", null, IdeaUi.Navy);
+        }
+
+        /// <summary>[작업대 배치]가 여는 작업장: 플레이어에게 가까운 쪽 (다른 쪽은 [장소] 카드의 버튼으로).</summary>
+        StationWeb NearestWeb()
+        {
+            StationWeb best = null;
+            var least = float.MaxValue;
+            foreach (var web in webs)
+            {
+                var far = (web.transform.position - player.transform.position).sqrMagnitude;
+                if (far < least) (best, least) = (web, far);
+            }
+            return best;
         }
 
         void TabButton(Tab tab, string text, string badge, Color color)

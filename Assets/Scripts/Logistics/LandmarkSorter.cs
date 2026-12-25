@@ -55,7 +55,7 @@ namespace APC.Logistics
 
         bool TransferHasRoom(CargoBranch to) => intake.TransferOf(to) is { HasTransferRoom: true };
 
-        Workshop.StationWeb web; // 거미줄 작업장의 가운데면 — 나누지 않고 재료로 푼다 (2026-12-25)
+        Workshop.StationWeb web; // 작업장의 가운데 건물이면 — 나누지 않고 재료로 푼다 (2026-12-25)
         SharedStorage[] lines;
 
         /// <summary>색별 자리 · 창고행 자리 (역이 자동으로 싣는다). 창고행 자리는 창고가 열릴 때 켜진다.</summary>

@@ -136,8 +136,10 @@ namespace APC.EditorTools
         static async Awaitable Pass(float seconds, Action tick = null)
         {
             var end = Time.time + seconds;
+            var limit = Time.realtimeSinceStartup + seconds + 30f;
             while (Time.time < end)
             {
+                if (Time.realtimeSinceStartup > limit) throw new TimeoutException($"게임 시간이 멈춤 (timeScale {Time.timeScale})");
                 await Frame();
                 tick?.Invoke();
             }
@@ -689,7 +691,14 @@ namespace APC.EditorTools
                 canvas.sortingOrder += 1000; // 월드 말풍선보다 위
                 moved.Add(canvas);
             }
+            var panel = moved.SelectMany(c => c.GetComponentsInChildren<RectTransform>()).FirstOrDefault(t => t.name == "SelectPanel"); // 배치 화면이 화면 좌표로 옮기는 아이콘 → 카메라 앞 좌표로
+            void Bring()
+            {
+                if (panel != null && Mathf.Approximately(panel.position.z, 0f)) panel.position = camera.ScreenToWorldPoint(new Vector3(panel.position.x, panel.position.y, camera.nearClipPlane + 0.5f));
+            }
+            Canvas.preWillRenderCanvases += Bring;
             for (var i = 0; i < 12; i++) await Awaitable.NextFrameAsync(); // 배치가 새 크기에 맞을 때까지
+            Canvas.preWillRenderCanvases -= Bring;
             var active = RenderTexture.active;
             RenderTexture.active = target;
             var picture = new Texture2D(width, height, TextureFormat.RGB24, false);

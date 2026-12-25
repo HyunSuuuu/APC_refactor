@@ -3,6 +3,7 @@ using APC.Core;
 using APC.Data;
 using APC.Interaction;
 using APC.Site;
+using APC.Workshop;
 using UnityEngine;
 
 namespace APC.UI
@@ -26,13 +27,15 @@ namespace APC.UI
         readonly ObjectWallGeometry walls;
         readonly Rail.RailTrack railTrack; // 전체 맵에만 (R14, 원본 RailTrack.Instance) — 없으면 null
         readonly Registry<Rail.RailStation> railStations;
+        readonly Registry<StationWeb> webs; // 열린 큰 냉장고 · 온장고 작업장 (성 맵)
         readonly List<Rect> ownZones = new();
 
         /// <summary>역 (전체 맵) — 레일 옆에만 놓고, 마지막 하나는 못 뺀다 (원본 R14).</summary>
         public const string StationId = Rail.RailStation.Id;
 
-        public ObjectRules(Areas areas, IPlacementSpace space, Registry<PlacedObject> placedObjects, Registry<InteractionZone> interactionZones, GameDatabase database, ObjectWallGeometry walls, Rail.RailTrack railTrack, Registry<Rail.RailStation> railStations)
+        public ObjectRules(Areas areas, IPlacementSpace space, Registry<PlacedObject> placedObjects, Registry<InteractionZone> interactionZones, GameDatabase database, ObjectWallGeometry walls, Rail.RailTrack railTrack, Registry<Rail.RailStation> railStations, Registry<StationWeb> webs)
         {
+            this.webs = webs;
             this.railTrack = railTrack;
             this.railStations = railStations;
             this.areas = areas;
@@ -44,6 +47,23 @@ namespace APC.UI
         }
 
         public ObjectCatalog Catalog => database.Objects;
+
+        /// <summary>지금 배치하는 작업장 (성 맵) — 그 작업장 작업대만 고르고 꺼낸다. null = 부지 전체.</summary>
+        public StationWeb Yard { get; set; }
+
+        /// <summary>지금 화면에서 고르고 옮길 수 있는 종류인가.</summary>
+        public bool Editable(ObjectDefinition definition) => definition != null && (Yard != null ? definition.home == Yard.Id : string.IsNullOrEmpty(definition.home));
+
+        /// <summary>그 종류를 놓는 작업장. 아무 데나 놓는 것이거나 아직 안 열렸으면 null.</summary>
+        StationWeb HomeOf(ObjectDefinition definition)
+        {
+            if (definition == null || string.IsNullOrEmpty(definition.home)) return null;
+            foreach (var web in webs) if (web.Id == definition.home) return web;
+            return null;
+        }
+
+        /// <summary>그 자리에 놓으면 딸릴 곳: 작업장 작업대 = 그 건물(건물이 옮겨지면 함께), 나머지 = 그 구역.</summary>
+        public Transform ParentAt(ObjectDefinition definition, Vector3 position) => HomeOf(definition) is { } home ? home.transform : areas.At(position)?.Content;
         float CellSize => database.Site.CellSize;
 
         /// <summary>마지막 CanPlaceAt이 걸린 상대 (다른 몸체 · 작업 자리) — 격자에 빨갛게 (2026-12-02, 어디가 문제인지 못 찾았음).</summary>
@@ -191,6 +211,7 @@ namespace APC.UI
         {
             HasConflict = false;
             var rect = Body(definition, center, yaw);
+            if (definition != null && !string.IsNullOrEmpty(definition.home) && !InHome(definition, self, center, yaw, out why)) return false;
             var module = areas.At(new Vector3(rect.center.x, 0f, rect.center.y));
             if (module == null) { why = "열린 구역 안에 놓으세요"; return false; }
             if (definition != null && definition.id == ObjectPlacer.HintId && ObjectPlacer.HintRect is { } hint && (rect.center - hint.center).sqrMagnitude > 0.3f * 0.3f)
@@ -271,6 +292,33 @@ namespace APC.UI
                     SetConflict(BodyOf(blocker));
                     return false;
                 }
+            }
+            why = null;
+            return true;
+        }
+
+        /// <summary>몸체와 서는 자리가 모두 제 작업장 땅 안이고, 몸체가 건물 앞 발판을 덮지 않는가 (성 맵 개봉대 · 조합대).</summary>
+        bool InHome(ObjectDefinition definition, PlacedObject self, Vector3 center, float yaw, out string why)
+        {
+            const float e = 0.01f;
+            var home = HomeOf(definition);
+            if (home == null) { why = "아직 열지 않은 작업장이에요"; return false; }
+            var body = Body(definition, center, yaw);
+            var land = home.Land;
+            ZoneRects(self != null ? self.transform : definition.prefab.transform, center, yaw, ownZones);
+            ownZones.Add(body);
+            foreach (var rect in ownZones)
+            {
+                if (rect.xMin >= land.xMin - e && rect.xMax <= land.xMax + e && rect.yMin >= land.yMin - e && rect.yMax <= land.yMax + e) continue;
+                why = "작업장 땅 안에 놓으세요";
+                SetConflict(land);
+                return false;
+            }
+            if (Shrink(body).Overlaps(home.Pads))
+            {
+                why = "발판 자리는 비워 두세요";
+                SetConflict(home.Pads);
+                return false;
             }
             why = null;
             return true;

@@ -230,7 +230,7 @@ namespace APC.Site
         /// <summary>트럭이 떠났다 (`OutboundBay`): 대방출 게이지.</summary>
         internal void Shipped(Orders.Order order) => release.Charge(order.LoadedCount, order.Big && order.IsFulfilled);
 
-        /// <summary>직무의 일터: 하차 = 하차장, 보관 = 맡은 구역(분류기 · 창고 · 그쪽 적재함), 상차 = 적재함, 작업장 = 그 거미줄 가운데 둘레.</summary>
+        /// <summary>직무의 일터: 하차 = 하차장, 보관 = 맡은 구역(분류기 · 창고 · 그쪽 적재함), 상차 = 적재함, 작업장 = 놓인 작업대 앞.</summary>
         Vector3 LandingFor(StaffWorker worker)
         {
             if (worker.Web != null) return worker.Web.LandingSpot();

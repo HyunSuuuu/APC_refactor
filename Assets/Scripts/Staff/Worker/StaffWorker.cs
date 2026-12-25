@@ -125,7 +125,7 @@ namespace APC.Staff
         /// <summary>대포로 일터에 오는 맵 (성 맵).</summary>
         internal bool ByCannon => cannonShow != null && cannonShow.Running;
 
-        /// <summary>맡은 거미줄 작업장 (성 맵의 냉장고 · 온장고). 그 작업대 재료만 나르고 그 작업대에만 선다. 다른 직무 · 다른 맵은 null.</summary>
+        /// <summary>맡은 작업장 (성 맵의 냉장고 · 온장고). 그 작업대 재료만 나르고 그 작업대에만 선다. 다른 직무 · 다른 맵은 null.</summary>
         public Workshop.StationWeb Web { get; internal set; }
 
         /// <summary>성 맵 보관 알바의 담당 구역 (`StaffZones`). 다른 직무 · 다른 맵은 None.</summary>

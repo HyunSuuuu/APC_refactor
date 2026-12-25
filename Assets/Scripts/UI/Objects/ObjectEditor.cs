@@ -37,21 +37,21 @@ namespace APC.UI
     {
         readonly ObjectRules rules;
         readonly ObjectEdits edits;
-        readonly Areas areas;
         readonly Registry<PlacedObject> placedObjects;
         readonly ObjectInventory inventory;
         readonly ObjectEditorView view;
         readonly System.Action<string, bool> hint;
 
+        const int YardSearch = 20; // 작업장 땅 전체에서 자리를 찾는다 (m)
+
         Vector3 dragOffset;
         Vector3 lastValid; // 끄는 중 마지막으로 놓을 수 있던 자리 — 못 놓는 곳에서 떼면 여기로 (3단계: 못 놓는 배치는 미리 막음)
 
-        public ObjectEditor(ObjectRules rules, ObjectEdits edits, Areas areas, Registry<PlacedObject> placedObjects, ObjectInventory inventory, ObjectEditorView view,
+        public ObjectEditor(ObjectRules rules, ObjectEdits edits, Registry<PlacedObject> placedObjects, ObjectInventory inventory, ObjectEditorView view,
             System.Action<string, bool> hint)
         {
             this.rules = rules;
             this.edits = edits;
-            this.areas = areas;
             this.placedObjects = placedObjects;
             this.inventory = inventory;
             this.view = view;
@@ -120,10 +120,15 @@ namespace APC.UI
             var t = Selected.transform;
             var ok = rules.CanPlace(Selected, t.position, t.eulerAngles.y, out var why);
             if (!ok) t.position = lastValid; // 못 놓는 자리 → 마지막으로 놓을 수 있던 자리
-            var module = areas.At(t.position);
-            if (module != null) t.SetParent(module.Content, true); // 모듈을 옮기면 같이 감
+            Settle(Selected);
             if (Selected.GetComponentInChildren<WallDoor>() != null) WallDoor.MarkDirty(); // 벽 문 자리가 바뀜 (M53-7)
             if (!ok) hint($"{why} — 원래 자리로 돌렸어요", true);
+        }
+
+        /// <summary>놓인 자리의 구역(작업장 작업대면 그 건물)에 딸리게 — 그것을 옮기면 같이 간다.</summary>
+        void Settle(PlacedObject placed)
+        {
+            if (rules.ParentAt(Catalog.Get(placed.Id), placed.transform.position) is { } parent) placed.transform.SetParent(parent, true);
         }
 
         /// <summary>끄는 손가락이 화면 가장자리면 그쪽으로 카메라를 민다.</summary>
@@ -148,6 +153,7 @@ namespace APC.UI
             var bestArea = float.MaxValue;
             foreach (var placed in placedObjects)
             {
+                if (!rules.Editable(Catalog.Get(placed.Id))) continue;
                 var rect = rules.BodyOf(placed);
                 if (!rect.Contains(point) || rect.width * rect.height >= bestArea) continue;
                 best = placed;
@@ -205,10 +211,11 @@ namespace APC.UI
             var definition = Catalog.Get(id);
             if (definition == null || definition.prefab == null || inventory == null) return;
             if (!Rig.ScreenToGround(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var center)) return;
+            if (rules.Yard != null) center = rules.Yard.Suggest(id); // 건물 앞쪽 빈자리부터
             if (id == ObjectPlacer.HintId && ObjectPlacer.HintRect is { } spot) center = new Vector3(spot.center.x, 0f, spot.center.y); // 튜토리얼 자리 (M56-12)
-            if (!rules.FindSpot(definition, center, view.SpotSearch, out var position))
+            if (!rules.FindSpot(definition, center, rules.Yard != null ? YardSearch : view.SpotSearch, out var position))
             {
-                hint(definition.mount != WallMount.None
+                hint(rules.Yard != null ? $"작업장 땅에 {definition.displayName}을(를) 놓을 자리가 없어요 — 다른 작업대를 옮겨 자리를 만드세요" : definition.mount != WallMount.None
                     ? $"{ObjectRules.MountName(definition)} 바깥 벽에 {definition.displayName}을(를) 놓을 자리가 없어요 — 벽 근처 바닥으로 화면을 옮기세요"
                     : $"화면 가운데 근처에 {definition.displayName}을(를) 놓을 자리가 없어요 — 놓을 구역으로 화면을 옮기세요", true);
                 return;
@@ -237,6 +244,17 @@ namespace APC.UI
             }
             else Select(null);
             if (!chain || ObjectPlacer.HintRect != null) return; // 첫 튜토리얼은 하나씩 (M56-12)
+            if (rules.Yard != null)
+            {
+                foreach (var (another, itsStage, _) in inventory.Entries())
+                {
+                    if (!rules.Editable(another)) continue;
+                    PickCard(another.id, itsStage); // 받은 작업대를 다 놓을 때까지 이어서
+                    return;
+                }
+                hint("다 놓았어요 — 끌어서 옮기거나 [닫기]", false);
+                return;
+            }
             var definition = Catalog.Get(id);
             if (definition == null || inventory == null || inventory.Count(id, stage) == 0) return;
             if (!rules.NextSpot(definition, position, view.SpotSearch, out var next))
@@ -268,8 +286,7 @@ namespace APC.UI
             }
             edits.Remember(Selected);
             t.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
-            var module = areas.At(position);
-            if (module != null) t.SetParent(module.Content, true); // 옆으로 옮겨 다른 모듈에 들어가면 그 모듈과 같이 감 (EndDrag와 같음)
+            Settle(Selected);
             Visuals.PaletteShade.Refresh(t);
             hint("돌렸어요", false); // 옆으로 옮겨도 안내 안 함 (2026-12-13 사용자)
         }
@@ -286,7 +303,8 @@ namespace APC.UI
             }
             edits.Remember(Selected);
             var boxes = (Selected.TryGetComponent<Shelf>(out var shelf) ? shelf.Count.CurrentValue : 0)
-                + (Selected.TryGetComponent<SharedStorage>(out var storage) ? storage.Count.CurrentValue : 0);
+                + (Selected.TryGetComponent<SharedStorage>(out var storage) ? storage.Count.CurrentValue : 0)
+                + (Selected.TryGetComponent<Workshop.Workstation>(out var station) ? station.CargoCount : 0);
             var stage = Selected.Stage;
             inventory.Add(Selected.Id, stage);
             var edit = edits.Find(Selected);

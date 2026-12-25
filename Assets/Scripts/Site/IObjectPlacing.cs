@@ -12,5 +12,8 @@ namespace APC.Site
         GameObject PlaceAt(string id, Vector3 point, float yaw, out string why);
 
         void MoveTo(Transform placed, Vector3 to);
+
+        /// <summary>작업장 배치 화면을 연다 (성 맵): 그 건물 둘레만 보며 그 작업장 작업대만 놓고 옮긴다. id = 보관함에서 바로 꺼낼 것 (없으면 null).</summary>
+        void OpenWorkshop(Workshop.StationWeb web, string id = null);
     }
 }
