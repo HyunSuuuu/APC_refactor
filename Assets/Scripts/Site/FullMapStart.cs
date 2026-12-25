@@ -29,7 +29,7 @@ namespace APC.Site
         [VContainer.Inject] IObjectPlacing placing;
         [VContainer.Inject] Characters.PlayerMover player;
         [VContainer.Inject] FullMap fullMap;
-        [VContainer.Inject] CannonShow cannonShow; // 대포 출퇴근이 있는 씬에만
+        [VContainer.Inject] CannonShow cannonShow; // 알바를 대포로 처음 배치하는 씬에만
         [VContainer.Inject] CastleArranger castle; // 성 맵에만 (R15, 원본 정적 CastleStages.Arrange)
         [VContainer.Inject] CastleWorks works; // 성 맵에만 (R15, 원본 정적 ZoneBuilding)
 

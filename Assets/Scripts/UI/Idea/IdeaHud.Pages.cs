@@ -11,14 +11,12 @@ namespace APC.UI
     // 탭 5개의 내용 (IdeaHud)
     public sealed partial class IdeaHud
     {
-        static readonly StaffRole[] Places = { StaffRole.Unload, StaffRole.Scan, StaffRole.Sort, StaffRole.Pick, StaffRole.Fresh };
-
         int TotalFree
         {
             get
             {
                 var n = 0;
-                foreach (var role in Places) n += demo.FreeSeats(role);
+                foreach (var place in demo.Places) n += demo.FreeSeats(place);
                 return n;
             }
         }
@@ -32,14 +30,15 @@ namespace APC.UI
                     foreach (var step in Steps) key.Append(step.Done ? '1' : '0');
                     break;
                 case Tab.Places:
-                    foreach (var role in Places) key.Append(demo.FreeSeats(role)).Append(',').Append(staff.CountRole(role)).Append(',');
-                    foreach (var info in workshop.Config.Stations) key.Append(workshop.Count(info.kind)).Append(',').Append(Affordable(demo.PriceOf(info.kind)) ? 1 : 0);
+                    foreach (var place in demo.Places) key.Append(demo.FreeSeats(place)).Append(',').Append(demo.Count(place)).Append(',');
+                    foreach (var web in webs) key.Append(web.OpenSpokes).Append(',');
+                    if (tour != null) foreach (var info in workshop.Config.Stations) key.Append(workshop.Count(info.kind)).Append(',').Append(Affordable(tour.PriceOf(info.kind)) ? 1 : 0);
                     key.Append(level.Level.CurrentValue).Append(belts.Count).Append(Affordable(staff.BulkHireCost) ? 1 : 0).Append(Affordable(workshop.Config.BeltPrice) ? 1 : 0);
                     break;
                 case Tab.Staff:
                     key.Append(selected != null ? selected.Number : 0).Append('|');
                     foreach (var worker in staff.Workers) key.Append(worker.Number).Append(':').Append((int)worker.Role).Append(worker.Traits.Version).Append(worker.Learning ? 1 : 0).Append(worker.OffDuty ? 1 : 0).Append(';');
-                    foreach (var role in Places) key.Append(demo.FreeSeats(role));
+                    foreach (var place in demo.Places) key.Append(demo.FreeSeats(place));
                     break;
                 case Tab.Training:
                     key.Append(demo.Room != null && demo.Room.Session != null).Append(traits.Taught).Append(Affordable(traits.Config.TrainPrice)).Append('|');
@@ -139,17 +138,50 @@ namespace APC.UI
 
         void PlacesPage()
         {
-            foreach (var role in Places)
+            foreach (var each in demo.Places)
             {
-                var free = demo.FreeSeats(role);
+                var place = each;
+                var free = demo.FreeSeats(place);
                 var card = IdeaUi.Stack(content, IdeaUi.Card, 14f, 8f);
                 var row = IdeaUi.Row(card, 12f, 60f);
-                IdeaUi.Chip(row, StaffRules.PlaceName(role), database.Staff.GetRoleColor(role), Color.white, 24f);
-                var info = IdeaUi.Text(row, $"일하는 중 {staff.CountRole(role)}   {(free > 0 ? $"<color=#E87030>빈자리 {free}</color>" : "꽉 참")}", 24f, IdeaUi.Ink);
+                IdeaUi.Chip(row, place.Name, database.Staff.GetRoleColor(place.Role), Color.white, 24f);
+                var info = IdeaUi.Text(row, $"일하는 중 {demo.Count(place)}   {(free > 0 ? $"<color=#E87030>빈자리 {free}</color>" : "꽉 참")}", 24f, IdeaUi.Ink);
                 IdeaUi.Size(info, -1f, 40f);
-                IdeaUi.Button(row, $"채우기 ₩{staff.BulkHireCost}", IdeaUi.Teal, () => Tell(demo.FillSeat(role) == null ? "지금은 채울 수 없어요 (빈자리 · 돈)" : null), 54f, 190f, 22f, free > 0 && Affordable(staff.BulkHireCost));
-                if (role == StaffRole.Fresh) FreshPart(card);
+                IdeaUi.Button(row, $"채우기 ₩{staff.BulkHireCost}", IdeaUi.Teal, () => Tell(demo.FillSeat(place) ? null : "지금은 채울 수 없어요 (빈자리 · 돈)"), 54f, 190f, 22f, free > 0 && Affordable(staff.BulkHireCost));
+                if (place.Web != null) WebPart(card, place.Web);
+                else if (place.Role == StaffRole.Fresh) FreshPart(card);
             }
+        }
+
+        void LineText(RectTransform card, MaterialLine line)
+        {
+            var text = IdeaUi.Text(card, "", 24f, IdeaUi.Ink);
+            live.Add(text, () =>
+            {
+                var hint = workshop.Diagnose(line, out var healthy);
+                return $"<b>{line.displayName}</b>  1분에 {workshop.MadePerMinute(line.product)}개 (최대 {workshop.MaxPerMinute(line, out _):0})\n<color={(healthy ? "#2E8C54" : "#D64642")}>{hint}</color>";
+            });
+        }
+
+        // 성 맵 거미줄 작업장: 사는 것은 바닥 발판으로 — 여기선 막힌 곳만 보여 준다
+        void WebPart(RectTransform card, StationWeb web)
+        {
+            if (web.Line == null) return;
+            LineText(card, web.Line);
+            var state = IdeaUi.Text(card, "", 21f, IdeaUi.Dim);
+            live.Add(state, () =>
+            {
+                var belted = 0;
+                foreach (var spoke in web.Spokes) if (spoke.Belted) belted++;
+                var text = $"갈래 {web.OpenSpokes}/{web.Spokes.Count} · 벨트 {belted}줄 · 기다리는 상자 {web.Intake.Stored}개";
+                foreach (var kind in web.Line.stations)
+                {
+                    var line = StationLine(kind, web);
+                    if (line.Length > 0) text += $"\n{workshop.Config.Info(kind).displayName}: {line}";
+                }
+                return text;
+            });
+            if (web.OpenSpokes < web.Spokes.Count) IdeaUi.Text(card, "갈래와 벨트는 작업장 바닥의 발판에서 산다", 20f, IdeaUi.Dim);
         }
 
         void FreshPart(RectTransform card)
@@ -157,12 +189,7 @@ namespace APC.UI
             foreach (var line in workshop.Config.Lines)
             {
                 if (!workshop.IsOpen(line)) continue;
-                var text = IdeaUi.Text(card, "", 24f, IdeaUi.Ink);
-                live.Add(text, () =>
-                {
-                    var hint = workshop.Diagnose(line, out var healthy);
-                    return $"<b>{line.displayName}</b>  1분에 {workshop.MadePerMinute(line.product)}개 (최대 {workshop.MaxPerMinute(line, out _):0})\n<color={(healthy ? "#2E8C54" : "#D64642")}>{hint}</color>";
-                });
+                LineText(card, line);
             }
             foreach (var info in workshop.Config.Stations)
             {
@@ -175,11 +202,11 @@ namespace APC.UI
                 var state = IdeaUi.Text(row, "", 20f, IdeaUi.Dim);
                 IdeaUi.Size(state, -1f, 40f);
                 live.Add(state, () => StationLine(kind));
-                IdeaUi.Button(row, $"+1대 ₩{demo.PriceOf(kind)}", IdeaUi.Navy, () => Tell(demo.AddStation(kind)), 48f, 160f, 20f, Affordable(demo.PriceOf(kind)));
+                IdeaUi.Button(row, $"+1대 ₩{tour.PriceOf(kind)}", IdeaUi.Navy, () => Tell(tour.AddStation(kind)), 48f, 160f, 20f, Affordable(tour.PriceOf(kind)));
             }
             var belt = IdeaUi.Row(card, 10f, 54f);
             IdeaUi.Size(IdeaUi.Text(belt, $"작업대 사이 벨트 {belts.Count}줄 — 재료가 저절로 넘어간다", 22f, IdeaUi.Ink), -1f, 40f);
-            IdeaUi.Button(belt, $"잇기 ₩{workshop.Config.BeltPrice}", IdeaUi.Navy, () => Tell(demo.AddBelt()), 48f, 160f, 20f, Affordable(workshop.Config.BeltPrice));
+            IdeaUi.Button(belt, $"잇기 ₩{workshop.Config.BeltPrice}", IdeaUi.Navy, () => Tell(tour.AddBelt()), 48f, 160f, 20f, Affordable(workshop.Config.BeltPrice));
         }
 
         bool Unlocked(StationKind kind)
@@ -188,12 +215,12 @@ namespace APC.UI
             return false;
         }
 
-        string StationLine(StationKind kind)
+        string StationLine(StationKind kind, StationWeb web = null)
         {
             int run = 0, wait = 0, alone = 0, full = 0;
             foreach (var station in workshop.Stations)
             {
-                if (station.Kind != kind) continue;
+                if (station.Kind != kind || station.Web != web) continue;
                 switch (station.Block)
                 {
                     case StationBlock.None: run++; break;
@@ -222,7 +249,7 @@ namespace APC.UI
                 var chosen = selected == worker;
                 var card = IdeaUi.Stack(content, IdeaUi.Card, 12f, 6f);
                 var row = IdeaUi.Row(card, 8f, 48f);
-                IdeaUi.Chip(row, StaffRules.PlaceName(worker.Role), database.Staff.GetRoleColor(worker.Role), Color.white, 18f);
+                IdeaUi.Chip(row, PlaceOf(worker), database.Staff.GetRoleColor(worker.Role), Color.white, 18f);
                 IdeaUi.Size(IdeaUi.Text(row, worker.DisplayName, 24f, IdeaUi.Ink, bold: true), 96f, 36f);
                 if (worker.Traits.Personality != null) IdeaUi.Chip(row, worker.Traits.Personality.displayName, Color.white, IdeaUi.Dim, 18f, IdeaUi.Line);
                 IdeaUi.Size(IdeaUi.Rect("Gap", row), -1f, 10f);
@@ -231,6 +258,8 @@ namespace APC.UI
                 if (chosen) Detail(card, worker);
             }
         }
+
+        static string PlaceOf(StaffWorker worker) => new IdeaStage.Place(worker.Role, worker.Web).Name;
 
         void TraitRow(Transform parent, StaffWorker worker)
         {
@@ -263,11 +292,11 @@ namespace APC.UI
             live.Add(stress, () => worker == null ? "" : $"스트레스 {worker.Stress.Value:0} / {worker.Stress.Max:0}   일급 ₩{staff.GetDayWage(worker)}{(worker.Mentor != null ? $"   {worker.Mentor.DisplayName} 따라다니는 중 {worker.ShadowProgress * 100f:0}%" : "")}");
 
             var move = IdeaUi.Row(card, 6f, 50f);
-            foreach (var role in Places)
+            foreach (var place in demo.Places)
             {
-                if (role == worker.Role) continue;
-                var to = role;
-                IdeaUi.Button(move, StaffRules.PlaceName(role), database.Staff.GetRoleColor(role), () => Tell(demo.Move(worker, to) ? null : "그 장소에 빈자리가 없어요"), 44f, -1f, 18f, demo.FreeSeats(role) > 0 && !worker.Learning);
+                if (place.Has(worker)) continue;
+                var to = place;
+                IdeaUi.Button(move, place.Name, database.Staff.GetRoleColor(place.Role), () => Tell(demo.Move(worker, to) ? null : "그 장소에 빈자리가 없어요"), 44f, -1f, 18f, demo.FreeSeats(place) > 0 && !worker.Learning);
             }
             if (worker.Learning || worker.Traits.FreeSlots <= 0) return;
             IdeaUi.Text(card, "사수 따라다니기 (1분 · 무료) — 사수 특성 하나를 실버로 배운다. 그동안 일은 못 한다", 20f, IdeaUi.Dim);
@@ -293,7 +322,7 @@ namespace APC.UI
             var room = demo.Room;
             if (room == null)
             {
-                IdeaUi.Text(content, "교육장이 없어요. 컴퓨터의 배치 화면에서 놓아 주세요.", 26f, IdeaUi.Ink);
+                IdeaUi.Text(content, demo.NoRoom, 26f, IdeaUi.Ink);
                 return;
             }
             if (room.Session is { } session)
@@ -329,7 +358,7 @@ namespace APC.UI
                 var isStudent = students.Contains(worker);
                 var card = IdeaUi.Stack(content, isTeacher ? new Color32(214, 238, 232, 255) : isStudent ? new Color32(255, 226, 206, 255) : IdeaUi.Card, 10f, 4f);
                 var row = IdeaUi.Row(card, 8f, 46f);
-                IdeaUi.Chip(row, StaffRules.PlaceName(worker.Role), database.Staff.GetRoleColor(worker.Role), Color.white, 17f);
+                IdeaUi.Chip(row, PlaceOf(worker), database.Staff.GetRoleColor(worker.Role), Color.white, 17f);
                 IdeaUi.Size(IdeaUi.Text(row, worker.DisplayName, 23f, IdeaUi.Ink, bold: true), -1f, 34f);
                 IdeaUi.Button(row, isTeacher ? "교육자 ✕" : "교육자", isTeacher ? IdeaUi.Ink : IdeaUi.Teal, () => Pick(teachers, students, me, room.TeacherCount), 40f, 116f, 19f);
                 IdeaUi.Button(row, isStudent ? "교육생 ✕" : "교육생", isStudent ? IdeaUi.Ink : IdeaUi.Orange, () => Pick(students, teachers, me, room.StudentCount), 40f, 116f, 19f, isStudent || worker.Traits.CanImprove);
@@ -359,8 +388,8 @@ namespace APC.UI
         {
             IdeaUi.Text(content, $"지금 Lv.{level.Level.CurrentValue}. 레벨을 올리면 레시피가 열리고 오른 만큼 성장 카드가 쌓인다.", 24f, IdeaUi.Ink);
             var levels = IdeaUi.Row(content, 10f, 64f);
-            IdeaUi.Button(levels, "Lv.9 온기 라인", IdeaUi.Orange, () => demo.ReachLevel(9), 60f, -1f, 24f, level.Level.CurrentValue < 9);
-            IdeaUi.Button(levels, "Lv.13 선물 세트", IdeaUi.Orange, () => demo.ReachLevel(13), 60f, -1f, 24f, level.Level.CurrentValue < 13);
+            IdeaUi.Button(levels, "Lv.9 온기 라인", IdeaUi.Orange, () => tour.ReachLevel(9), 60f, -1f, 24f, level.Level.CurrentValue < 9);
+            IdeaUi.Button(levels, "Lv.13 선물 세트", IdeaUi.Orange, () => tour.ReachLevel(13), 60f, -1f, 24f, level.Level.CurrentValue < 13);
             var events = IdeaUi.Row(content, 10f, 64f);
             IdeaUi.Button(events, "날씨 바꾸기", IdeaUi.Teal, () => market.NextWeather(), 60f, -1f, 24f);
             IdeaUi.Button(events, "급한 주문", IdeaUi.Teal, () => Tell(market.StartRush() ? null : "이미 떠 있거나 아직 만들 수 없어요"), 60f, -1f, 24f, market.RushItem == null);
@@ -374,7 +403,7 @@ namespace APC.UI
                 var value = speed;
                 IdeaUi.Button(speeds, $"x{speed:0}", Mathf.Approximately(game.GameSpeed.CurrentValue, speed) ? IdeaUi.Ink : IdeaUi.Navy, () => { game.SetGameSpeed(value); nextCheck = 0f; }, 60f, -1f, 24f);
             }
-            if (belts.Count > 0) IdeaUi.Button(content, $"벨트 {belts.Count}줄 치우기", IdeaUi.Red, () => demo.ClearBelts(), 56f, -1f, 22f);
+            if (belts.Count > 0) IdeaUi.Button(content, $"벨트 {belts.Count}줄 치우기", IdeaUi.Red, () => tour.ClearBelts(), 56f, -1f, 22f);
 
             var box = IdeaUi.Stack(content, IdeaUi.Card, 16f, 6f);
             IdeaUi.Text(box, "지금까지", 26f, IdeaUi.Ink, bold: true);
@@ -385,7 +414,7 @@ namespace APC.UI
                 text.Append($"\n갓 만든 보너스 {market.JustMadeCount}개 · 급한 주문 성공 {market.RushWins}번 · 추가로 번 돈 ₩{market.BonusEarned}");
                 return text.ToString();
             });
-            if (demo.Problem.Length > 0) IdeaUi.Text(content, $"못 놓은 것: {demo.Problem}", 20f, IdeaUi.Red);
+            if (tour.Problem.Length > 0) IdeaUi.Text(content, $"못 놓은 것: {tour.Problem}", 20f, IdeaUi.Red);
         }
     }
 }

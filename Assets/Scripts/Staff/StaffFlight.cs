@@ -10,7 +10,7 @@ namespace APC.Staff
     /// <summary>출근 착지 (2026-12-24 사용자): 보통 · 낙하산 · 머리부터 처박힘.</summary>
     public enum Landing { Normal, Parachute, Crash }
 
-    /// <summary>대포로 출퇴근하는 알바의 포물선 (`CannonShow`). 나는 동안 `StaffCommute.Flying`이 판단 · 길찾기를 멈춘다.</summary>
+    /// <summary>대포로 처음 일터에 오는 알바의 포물선 (`CannonShow`). 나는 동안 `StaffCommute.Flying`이 판단 · 길찾기를 멈춘다.</summary>
     public sealed class StaffFlight : MonoBehaviour
     {
         CharacterAnimator body;
@@ -33,7 +33,7 @@ namespace APC.Staff
             return flight;
         }
 
-        /// <param name="color">꼬리 색. null이면 꼬리 없음 (대포에 올라탈 때).</param>
+        /// <param name="color">꼬리 색. null이면 꼬리 없음.</param>
         public void Fly(Vector3 goal, float height, float duration, float spins, Color? color, Action then, Landing how = Landing.Normal)
         {
             from = transform.position;

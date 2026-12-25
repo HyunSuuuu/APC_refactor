@@ -17,7 +17,7 @@ namespace APC.Logistics
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Orders.OrderService orderService; // R2-5
         [Inject] Rail.RailNetwork network; // 전체 맵에만 (R15, 원본 정적 RailStation.InDistrict)
-        [Inject] APC.Site.CannonShow cannonShow; // 대포 출퇴근(성 맵)에만 (R15, 원본 CannonShow.Commutes)
+        [Inject] APC.Site.CannonShow cannonShow; // 성 맵에만 (R15)
         [SerializeField] Shelf shelf;
 
         public Shelf Shelf => shelf;

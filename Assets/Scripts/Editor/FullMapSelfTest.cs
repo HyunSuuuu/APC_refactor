@@ -11,7 +11,7 @@ namespace APC.EditorTools
         static int failed;
 
         [MenuItem("APC/Test/전체 맵 자가 점검")]
-        static void Run()
+        internal static void Run()
         {
             failed = 0;
             var config = ScriptableObject.CreateInstance<FullMapConfig>(); // 기본값 = 설계 값
@@ -64,7 +64,7 @@ namespace APC.EditorTools
         {
             var catalog = AssetDatabase.LoadAssetAtPath<ObjectCatalog>("Assets/Data/Castle/ObjectCatalog_Castle.asset");
             int Count(string id) => Site.CastleStages.Spots(3).FindAll(s => s.Id == id).Count;
-            Check(Count("ShelfBrown") == 9 && Count("ShelfBlue") == 6 && Count("ShelfPurple") == 6 && Count("ShelfGreen") == 3 && Count("ShelfCold") == 6 && Count("ShelfWarm") == 6, "선반 36 나누기");
+            Check(Count("ShelfBrown") == 9 && Count("ShelfBlue") == 6 && Count("ShelfPurple") == 6 && Count("ShelfGreen") == 3 && Count("ShelfCold") == 0 && Count("ShelfWarm") == 0, "선반 24 나누기 (냉동 · 온기는 거미줄 조합대에서 바로 트럭으로)");
             Check(Count("LoadBrown") == 2 && Count("LoadBlue") == 1 && Count("LoadPurple") == 1 && Count("LoadGreen") == 1 && Count("LoadCold") == 2 && Count("LoadWarm") == 2, "상차 9 나누기");
             var companies = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset").Companies;
             Check(companies.Count == 6 && companies[4].Weight == 0 && companies[5].Weight == 0, "냉동 · 온실은 하차로 안 들어옴");
@@ -82,8 +82,6 @@ namespace APC.EditorTools
                 var spots = Site.CastleStages.Spots(stage);
                 var castle = spots.Find(s => s.Id == Site.CastleStages.Castle).At;
                 taken.Add(("대포", new Rect(castle.x - 4.2f - 1.5f, castle.z + 4.2f - 1.5f, 3f, 3f))); // `CannonShow.cannonOffset` 기본값. 성과는 여유 자리(14m) 안에서 일부러 붙인다 — 성 몸통은 지름 6.2m까지
-                var outside = Site.CannonShow.OutsideOf(land, castle + new Vector3(-4.2f, 0f, 4.2f));
-                Check(!land.Contains(new Vector2(outside.x, outside.z)), $"{stage}단계 퇴근이 담장 밖에 떨어짐");
                 if (stage == Site.CastleStages.Count)
                 {
                     spots.AddRange(Site.CastleStages.Stations);

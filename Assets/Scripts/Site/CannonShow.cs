@@ -10,8 +10,8 @@ using UnityEngine;
 namespace APC.Site
 {
     /// <summary>
-    /// 대포 출퇴근 (성 맵, 2026-12-23 사용자): 맵 가운데 성 옆 대포가 고용 알바를 일터로 쏘고, 체력이 다한 알바를 맵 밖으로 쏜다.
-    /// 정원제: 명단(`StaffService.Workers`)은 그대로이고, 퇴근해 꺼진 알바가 잠시 뒤 일당을 받고 다른 모습으로 다시 온다.
+    /// 첫 출근 대포 (성 맵): 맵 가운데 성 옆 대포가 새로 고용한 알바를 일터로 쏜다. 배치 연출로만 쓴다 — 알바는 퇴근하지 않고 그 자리에서 계속 일한다
+    /// (2026-12-25 사용자, 옛 2026-12-23: 체력이 다하면 대포로 퇴근했다가 일당을 받고 다른 모습으로 다시 왔다).
     /// 플레이어도 탄다 (`CannonRide`). `FullMapStart`가 `Begin`, `CastleArranger.Arrange`가 `Follow`를 부른다.
     /// R14 · R15: 원본 정적 Instance · Commutes · Smoke → 씬 스코프 등록 + 인스턴스 (Game 씬 = null). 탑승 · 대방출 · 큰 주문은 만든 뒤 주입한다.
     /// </summary>
@@ -33,48 +33,41 @@ namespace APC.Site
         [SerializeField, Range(3f, 20f), Tooltip("대포 기둥 높이 (m)")] float cannonHeight = 7.8f;
         [SerializeField, Range(0f, 40f), Tooltip("알바가 날아가는 포물선 높이 (m). 플레이어는 1.8배")] float arcHeight = 11f;
         [SerializeField, Range(0.2f, 5f), Tooltip("날아가는 속도 배율. 1 = 1.5초에 도착, 2 = 두 배 빠르게")] float flySpeed = 1f;
-        [SerializeField, Range(0.1f, 5f), Tooltip("발사 간격 (초). 출근 · 퇴근이 함께 쓴다. 작을수록 자주 쏜다")] float shotInterval = 0.6f;
+        [SerializeField, Range(0.1f, 5f), Tooltip("발사 간격 (초). 작을수록 자주 쏜다")] float shotInterval = 0.6f;
 
-        [Header("출퇴근 (다음 출근부터 적용)")]
-        [SerializeField, Tooltip("체력 = 알바가 한 번 출근해서 배달하는 횟수: X = 최소, Y = 최대")] Vector2Int workCount = new(8, 12);
-        [SerializeField, Min(0), Tooltip("일당 (₩). 출근할 때 낸다. 첫 출근은 고용금에 들어 있다")] int shiftPay = 8;
-        [SerializeField, Min(0f), Tooltip("교대 시간 (초): 퇴근한 뒤 다음 알바가 올 때까지")] float shiftGap = 3f;
-
-        [SerializeField, Range(0f, 1f), Tooltip("출근할 때 낙하산으로 내려올 확률. 대방출 때는 2배")] float parachuteChance = 0.1f;
-        [SerializeField, Range(0f, 1f), Tooltip("출근할 때 머리부터 처박힐 확률. 대방출 때는 2배")] float crashChance = 0.08f;
+        [Header("내리는 모습")]
+        [SerializeField, Range(0f, 1f), Tooltip("낙하산으로 내려올 확률. 대방출 때는 2배")] float parachuteChance = 0.1f;
+        [SerializeField, Range(0f, 1f), Tooltip("머리부터 처박힐 확률. 대방출 때는 2배")] float crashChance = 0.08f;
 
         [Header("대방출 (성 1 · 2 · 3단계)")]
         [SerializeField, Tooltip("게이지가 가득 차는 출고 상자 수")] int[] releaseBoxes = { 60, 200, 500 };
         [SerializeField, Tooltip("한 번에 쏘는 임시 알바 수")] int[] releaseCrew = { 10, 20, 30 };
         [SerializeField, Min(1f), Tooltip("임시 알바가 일하는 시간 (초)")] float releaseSeconds = 40f;
 
-        [Header("퇴근 한마디 ({n} = 그날 나른 상자 수)")]
-        [SerializeField, Range(0f, 1f), Tooltip("퇴근하는 알바가 말할 확률")] float talkChance = 0.5f;
-        [SerializeField] string[] leaveLines = { "허리가 퇴근했습니다", "오늘 상자 {n}개, 꿈에도 나오겠네", "일당 받았으니 치킨이다!", "사장님 저 갑니다 붙잡지 마세요", "내일의 나야 미안해", "집 가서 택배 뜯어야지", "발이 먼저 퇴근했어요" };
-        [SerializeField] string[] shotLines = { "퇴근이다아아아!", "지하철보다 빠르다!", "안전벨트 없나요?", "엄마 나 날아!" };
-        [SerializeField] string[] bonkedLines = { "아까 그거 산재죠?", "흙 맛 봤습니다" };
-        [SerializeField] string[] coldLines = { "이제 콧물이 녹아요" };
+        [Header("한마디")]
+        [SerializeField, Range(0f, 1f), Tooltip("내린 알바 · 떠나는 알바가 말할 확률")] float talkChance = 0.5f;
+        [SerializeField] string[] arriveLines = { "첫 출근입니다!", "지하철보다 빠르네요", "안전벨트는 없나요?", "잘 부탁드려요 사장님", "여기가 제 자리인가요?" };
+        [SerializeField] string[] crashLines = { "이거 산재죠?", "흙 맛 봤습니다" };
+        [SerializeField] string[] coldPlaceLines = { "으으 추워… 시원하다!", "냉장고가 집보다 커요" };
+        [SerializeField] string[] warmPlaceLines = { "여기 따뜻하네요", "찐빵 냄새!" };
         [SerializeField] string[] tempLines = { "이게 단기 알바구나", "인생에서 가장 긴 40초" };
         [SerializeField] string[] firedLines = { "저도 사장님 해고할래요", "추천서는 써 주시나요?" };
 
         internal const float BurstGap = 0.15f; // 대방출 발사 간격
         const float AimSeconds = 8f;       // 구역을 안 고르면 아무 데나 쏜다 `임시`
-        const float OutsideDistance = 16f; // 담장 너머 이만큼 (m) `임시`
         internal const float LandRadius = 4.6f; // 건물 가운데에서 내리는 자리까지
 
         [VContainer.Inject] SiteGrid siteGrid;
         [VContainer.Inject] SiteExpansion siteExpansion;
         [VContainer.Inject] GameManager gameManager;
-        [VContainer.Inject] Wallet wallet;
         [VContainer.Inject] GameDatabase database;
         [VContainer.Inject] StaffService staff;
         [VContainer.Inject] Registry<PlacedObject> placedObjects;
         [VContainer.Inject] RailNetwork network;
         [VContainer.Inject] Vfx.VfxPool vfx;
         [VContainer.Inject] Cameras.CameraRig rig;
-        SpeechBubble.Showing talking; // 퇴근 한마디 (R15: 원본 정적 목록)
+        SpeechBubble.Showing talking; // 한마디 (R15: 원본 정적 목록)
 
-        readonly Queue<StaffWorker> leaving = new(); // 대포 안에서 퇴근 차례를 기다린다
         readonly List<RectTransform> tags = new();
         readonly List<(Transform part, float y, float scale)> parts = new(); // 프리팹에서의 높이
         Vector3?[] spots; // 구역 자리. 건물이 아직 없으면 null
@@ -84,20 +77,16 @@ namespace APC.Site
         MassLaunch release;
         Canvas canvas;
         float nextShot, aimUntil;
-        bool lastWasArrival;
 
         public bool Running => root != null;
-        public int Leaving => leaving.Count;
 
         /// <summary>도형으로 만드는 소품이 함께 쓰는 단색 장난감 재질 (`TintedMaterials`로 칠함).</summary>
         internal Material Paint => cannon.GetComponentInChildren<Renderer>(true).sharedMaterial;
-        public int ShiftPay => shiftPay;
         public Zone[] Zones => zones;
         public Vector3 Muzzle => muzzle.position;
         public Vector3 Foot => tower.position;
         internal float ArcHeight => arcHeight;
         internal float FlySpeed => flySpeed;
-        internal float ShiftGap => shiftGap;
         internal int ReleaseNeed => ByStage(releaseBoxes);
         internal int ReleaseCrew => ByStage(releaseCrew);
         internal float ReleaseSeconds => releaseSeconds;
@@ -198,88 +187,53 @@ namespace APC.Site
                 return;
             }
             if (Time.time < nextShot || release.Firing) return;
-            // 출근 · 퇴근을 번갈아 — 한쪽 줄만 길어지지 않게
-            var burst = false;
-            var arrival = lastWasArrival && leaving.Count > 0 ? null : NextArrival();
-            if (arrival != null) FireIn(arrival);
-            else if (leaving.Count > 0)
-            {
-                var worker = leaving.Dequeue();
-                burst = worker.Commute.Temp;
-                FireOut(worker);
-            }
-            else return;
-            lastWasArrival = arrival != null;
-            nextShot = Time.time + (burst ? BurstGap : shotInterval);
+            if (NextArrival() is not { } worker) return;
+            FireIn(worker);
+            nextShot = Time.time + shotInterval;
         }
 
-        // ── 출근 · 퇴근 ───────────────────────────────────────
+        // ── 첫 배치 ───────────────────────────────────────
 
-        /// <summary>교대 시간이 지난 알바 중 가장 오래 기다린 알바. 일당을 못 내면 돈이 생길 때까지 안 온다 (첫 출근은 고용금에 포함).</summary>
+        /// <summary>직무를 받았는데 아직 맵에 없는 알바 (고용 순서대로).</summary>
         StaffWorker NextArrival()
         {
-            var broke = wallet.Cash.CurrentValue < shiftPay;
-            StaffWorker best = null;
             foreach (var worker in staff.Workers)
-            {
-                if (worker == null || worker.gameObject.activeSelf || worker.Duty.InReserve || Time.time < worker.Commute.ReturnAt || broke && worker.Commute.ShiftOwed) continue;
-                if (best == null || worker.Commute.ReturnAt < best.Commute.ReturnAt) best = worker;
-            }
-            return best;
+                if (worker != null && !worker.gameObject.activeSelf && !worker.Duty.InReserve) return worker;
+            return null;
         }
 
         internal void FireIn(StaffWorker worker)
         {
-            if (worker.Commute.ShiftOwed) wallet.TrySpend(shiftPay);
             var goal = LandingFor(worker);
             Aim(goal);
-            worker.Commute.BeginShift(Muzzle, worker.Commute.Temp ? int.MaxValue : Random.Range(Mathf.Max(1, workCount.x), Mathf.Max(1, workCount.x, workCount.y) + 1));
+            worker.Commute.Launch(Muzzle);
             var odds = Random.value / (worker.Commute.Temp ? 2f : 1f);
             var how = odds < parachuteChance ? Landing.Parachute : odds < parachuteChance + crashChance ? Landing.Crash : Landing.Normal;
-            worker.Commute.Bonked = how == Landing.Crash;
-            Launch(worker, goal, () =>
+            StaffFlight.Of(worker).Fly(goal, arcHeight, 1.5f / flySpeed, 2f, database.Staff.GetRoleColor(worker.Role), () =>
             {
                 Smoke(goal + Vector3.up * 0.3f, 1f);
                 worker.Commute.Land(goal);
+                Say(worker, worker.Commute.Temp ? tempLines : how == Landing.Crash ? crashLines
+                    : worker.Web == null ? arriveLines : worker.Web.Branch == CargoBranch.Cold ? coldPlaceLines : warmPlaceLines);
             }, how);
         }
 
-        /// <summary>걸어온 알바가 대포에 올라탄다.</summary>
-        internal void Board(StaffWorker worker) => StaffFlight.Of(worker).Fly(Muzzle, 4f, 0.8f, 0f, null, () =>
-        {
-            worker.transform.localScale = Vector3.zero; // 포신 안
-            leaving.Enqueue(worker);
-        });
+        /// <summary>해고당해 걸어 나가는 알바의 한마디.</summary>
+        internal void SayGoodbye(StaffWorker worker) => Say(worker, firedLines);
 
-        void FireOut(StaffWorker worker)
+        void Say(StaffWorker worker, string[] lines)
         {
-            var goal = Outside();
-            Aim(goal);
-            worker.transform.position = Muzzle;
-            worker.transform.localScale = Vector3.one;
-            Launch(worker, goal, worker.Vanish);
-            Talk(worker, true);
-        }
-
-        /// <summary>퇴근 한마디. 한 번 출근에 한 번만.</summary>
-        internal void Talk(StaffWorker worker, bool shot)
-        {
-            if (worker.Commute.Spoke || Random.value >= talkChance) return;
-            var lines = worker.Commute.Temp ? tempLines : worker.Fired ? firedLines : worker.Commute.Bonked ? bonkedLines
-                : shot ? shotLines : worker.WorkZone == WorkZone.Cold ? coldLines : leaveLines;
-            if (lines.Length == 0) return;
-            worker.Commute.Spoke = SpeechBubble.Say(talking ??= new SpeechBubble.Showing(rig, database.Logistics), worker.transform, lines[Random.Range(0, lines.Length)].Replace("{n}", worker.Commute.Delivered.ToString()), root);
+            if (lines.Length == 0 || Random.value >= talkChance) return;
+            SpeechBubble.Say(talking ??= new SpeechBubble.Showing(rig, database.Logistics), worker.transform, lines[Random.Range(0, lines.Length)], root);
         }
 
         /// <summary>트럭이 떠났다 (`OutboundBay`): 대방출 게이지.</summary>
         internal void Shipped(Orders.Order order) => release.Charge(order.LoadedCount, order.Big && order.IsFulfilled);
 
-        void Launch(StaffWorker worker, Vector3 goal, System.Action then, Landing how = Landing.Normal)
-            => StaffFlight.Of(worker).Fly(goal, arcHeight, 1.5f / flySpeed, 2f, database.Staff.GetRoleColor(worker.Role), then, how);
-
-        /// <summary>직무의 일터: 하차 = 하차장, 보관 = 맡은 구역(분류기 · 창고 · 그쪽 적재함), 상차 = 적재함.</summary>
+        /// <summary>직무의 일터: 하차 = 하차장, 보관 = 맡은 구역(분류기 · 창고 · 그쪽 적재함), 상차 = 적재함, 작업장 = 그 거미줄 가운데 둘레.</summary>
         Vector3 LandingFor(StaffWorker worker)
         {
+            if (worker.Web != null) return worker.Web.LandingSpot();
             var zone = worker.WorkZone;
             var id = zone switch
             {
@@ -295,22 +249,6 @@ namespace APC.Site
             var inward = (castle - at).normalized * LandRadius; // 벽 밖에 떨어지지 않게 성 쪽으로
             var spread = Random.insideUnitCircle * 1.5f;
             return ShowWalker.Ground(siteGrid, at + inward + new Vector3(spread.x, 0f, spread.y));
-        }
-
-        /// <summary>가장 가까운 담장 너머.</summary>
-        Vector3 Outside()
-        {
-            var cells = CastleStages.Cells(siteExpansion.Stage.CurrentValue);
-            return OutsideOf(Rect.MinMaxRect(cells.xMin * 12f - 6f, -(cells.yMax - 2) * 12f - 6f, (cells.xMax - 1) * 12f + 6f, -(cells.yMin - 1) * 12f + 6f), Foot);
-        }
-
-        public static Vector3 OutsideOf(Rect land, Vector3 from)
-        {
-            float west = from.x - land.xMin, east = land.xMax - from.x, south = from.z - land.yMin, north = land.yMax - from.z;
-            var near = Mathf.Min(west, east, south, north);
-            if (near == east) return new Vector3(land.xMax + OutsideDistance, 0f, from.z);
-            if (near == west) return new Vector3(land.xMin - OutsideDistance, 0f, from.z);
-            return new Vector3(from.x, 0f, near == north ? land.yMax + OutsideDistance : land.yMin - OutsideDistance);
         }
 
         void Aim(Vector3 at)

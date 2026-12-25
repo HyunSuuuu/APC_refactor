@@ -27,11 +27,11 @@ MonoBehaviour:
   - {fileID: 6745805986555475065, guid: 086d7f292c2cd2945a6e58016bc440d0, type: 3}
   - {fileID: 6745805986555475065, guid: 086d7f292c2cd2945a6e58016bc440d0, type: 3}
   - {fileID: 6745805986555475065, guid: 086d7f292c2cd2945a6e58016bc440d0, type: 3}
-  contractUnitPrice: 26
-  outboundCapacity: 1900000028000000370000004b000000
+  contractUnitPrice: 48
+  outboundCapacity: 0a000000100000001800000020000000
   outboundReturnSeconds:
-  - 45
-  - 33
   - 24
-  - 16
+  - 18
+  - 14
+  - 10
   shelfAreaId: StoreF

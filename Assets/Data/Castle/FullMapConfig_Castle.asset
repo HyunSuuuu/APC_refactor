@@ -67,3 +67,7 @@ MonoBehaviour:
   greenBox: {fileID: 7564816704046618752, guid: 80cab5a8c2d7afc438701c6629cc779a, type: 3}
   coldItem: {fileID: 11400000, guid: 342bbb0724792e0448c89f5a7e43c33c, type: 2}
   warmItem: {fileID: 11400000, guid: 6648f41fa51ae76438a12ada081264b8, type: 2}
+  webStaff: 8
+  webFreeSpokes: 2
+  webSpokePrices: 58020000e8030000dc05000098080000b80b0000
+  webBeltPrice: 800

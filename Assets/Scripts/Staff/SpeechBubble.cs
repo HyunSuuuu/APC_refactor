@@ -5,7 +5,7 @@ using UnityEngine;
 namespace APC.Staff
 {
     /// <summary>
-    /// 퇴근하는 알바의 한마디 (성 맵, 2026-12-24 사용자). 한 번에 최대 3개, 2.5초. 줌아웃하면 숨긴다. 대사는 `CannonShow` Inspector.
+    /// 대포에서 내리거나 해고된 알바의 한마디 (성 맵, 2026-12-24 사용자). 한 번에 최대 3개, 2.5초. 줌아웃하면 숨긴다. 대사는 `CannonShow` Inspector.
     /// R15: 원본 정적 목록 · CameraRig.Instance → 말풍선 목록(`Showing`)을 CannonShow가 들고 카메라 · 설정과 함께 넘긴다.
     /// </summary>
     public sealed class SpeechBubble : MonoBehaviour

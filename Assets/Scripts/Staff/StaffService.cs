@@ -152,8 +152,8 @@ namespace APC.Staff
             return n;
         }
 
-        /// <summary>성 맵 대포 출퇴근 중 (R15, 원본 정적 CannonShow.Commutes): 출근 · 일당은 대포가 정한다.</summary>
-        bool Commutes => cannonShow != null && cannonShow.Running;
+        /// <summary>성 맵: 새 알바는 대포가 일터로 쏘아 처음 배치한다. 그 뒤로는 퇴근하지 않는다 (2026-12-25 사용자).</summary>
+        bool ByCannon => cannonShow != null && cannonShow.Running;
 
         /// <summary>뽑을 수 있는 수 = 알바 자리 수 × 3파트 (대기 명단 포함, M50-4). 부지가 없는 씬은 제한 없음.</summary>
         public int HireLimit
@@ -236,7 +236,7 @@ namespace APC.Staff
             arrivals.Clear();
             foreach (var worker in workers)
             {
-                if (worker != null && !worker.gameObject.activeSelf && !worker.Fired) arrivals.Enqueue(worker); // 출근 여부는 켤 때 다시 본다
+                if (worker != null && !worker.Fired && (!worker.gameObject.activeSelf || ByCannon && part == 1)) arrivals.Enqueue(worker); // 출근 여부는 켤 때 다시 본다. 성 맵은 퇴근이 없어 날마다 첫 파트에 밀린 일급을 본다
                 else ApplyPart(worker, part);
             }
             workersChanged.OnNext(Unit.Default); // 명부 '퇴근' 표시
@@ -502,7 +502,7 @@ namespace APC.Staff
                 return;
             }
             if (worker.Role != role.Value) worker.Assign(role.Value);
-            if (Commutes) return; // 출근은 대포가 정한다
+            if (ByCannon && !worker.gameObject.activeSelf) return; // 첫 배치는 대포가 한다
             SetDuty(worker, true);
             if (part >= 1 && role != StaffRole.Idle) worker.Duty.DayShare = 1f; // 오늘 일함 — 일급 하루 1번 (M50-3)
         }
@@ -549,14 +549,14 @@ namespace APC.Staff
             candidatesChanged.OnNext(Unit.Default);
         }
 
-        public StaffWorker Spawn(StaffRole role)
+        public StaffWorker Spawn(StaffRole role, Workshop.StationWeb web = null)
         {
             var rules = database.Staff;
-            return Spawn(role, traitService != null ? traitService.WithPersonality(rules.RollStats()) : rules.RollStats(), rules.RollCostume());
+            return Spawn(role, traitService != null ? traitService.WithPersonality(rules.RollStats()) : rules.RollStats(), rules.RollCostume(), web);
         }
 
         /// <summary>사무실 생성 지점(PC 책상 건너편)에 알바 1명을 만든다. 근처에 걸을 수 있는 A* 격자 칸이 없으면 null (2026-11-26, 예전 네비메시).</summary>
-        public StaffWorker Spawn(StaffRole role, StaffStats stats, bool costume)
+        public StaffWorker Spawn(StaffRole role, StaffStats stats, bool costume, Workshop.StationWeb web = null)
         {
             var spawn = StaffSpawnPoint.Current;
             var position = spawn != null ? spawn.transform.position : transform.position;
@@ -570,6 +570,7 @@ namespace APC.Staff
             var worker = Core.Spawn.Instantiate(workerPrefab, snapped, spawn != null ? spawn.transform.rotation : Quaternion.identity, transform);
             worker.Number = ++hireCount;
             worker.name = $"Staff_{worker.Number}";
+            worker.Web = web;
             worker.Setup(role, stats, costume);
             worker.Duty.PartShare = CurrentPartShare();
             var parts = partService;
@@ -579,7 +580,7 @@ namespace APC.Staff
                     if (p != parts.Part.CurrentValue) worker.Duty.SetRoleForPart(p, null);
             }
             workers.Add(worker);
-            if (worker.Duty.InReserve || Commutes) worker.HideInReserve(); // 직무를 받을 때까지 화면에 없다 (2026-12-14). 성 맵은 대포가 쏠 때까지
+            if (worker.Duty.InReserve || ByCannon) worker.HideInReserve(); // 직무를 받을 때까지 화면에 없다 (2026-12-14). 성 맵은 대포가 쏠 때까지
             else FacilityPop.Play(worker.transform, database.Logistics.FacilityPopDuration);
             workersChanged.OnNext(Unit.Default);
             return worker;
@@ -613,18 +614,52 @@ namespace APC.Staff
         /// <summary>한 번에 고용할 때 한 명 값 (알바 수 화면, 2026-12-23).</summary>
         public int BulkHireCost => database.Staff.GetHireCost(BulkStats.Total);
 
-        /// <summary>그 직무 알바 수를 count로 맞춘다: 모자라면 고용(자리 · 돈이 되는 만큼), 넘치면 늦게 온 알바부터 해고.</summary>
-        public void SetHeadcount(StaffRole role, int count)
+        /// <summary>그 직무 알바 수를 count로 맞춘다: 모자라면 고용(자리 · 돈이 되는 만큼), 넘치면 해고 — 특성이 적은 알바부터, 같으면 늦게 온 알바부터.</summary>
+        /// <param name="web">거미줄 작업장 알바면 그 작업장 (성 맵) — 수도 자리도 작업장마다 따로 센다.</param>
+        public void SetHeadcount(StaffRole role, int count, Workshop.StationWeb web = null)
         {
-            count = Mathf.Clamp(count, 0, SlotCount(role));
-            for (var i = CountRole(role); i < count; i++)
+            count = Mathf.Clamp(count, 0, web != null ? WebSlots : SlotCount(role));
+            var now = web != null ? CountWeb(web) : CountRole(role);
+            for (; now < count; now++)
             {
-                if (HireFull || wallet.Cash.CurrentValue < BulkHireCost) return;
-                if (Spawn(role, BulkStats, database.Staff.RollCostume()) == null) return;
+                if (HireFull || wallet.Cash.CurrentValue < BulkHireCost || SpawnHired(role, web) == null) return;
                 wallet.TrySpend(BulkHireCost);
             }
-            for (var i = workers.Count - 1; i >= 0 && CountRole(role) > count; i--)
-                if (workers[i].Role == role) Fire(workers[i]);
+            for (; now > count; now--)
+            {
+                StaffWorker least = null;
+                foreach (var worker in workers)
+                    if (worker.Role == role && worker.Web == web && CanFire(worker) && (least == null || worker.Traits.Slots.Count <= least.Traits.Slots.Count)) least = worker;
+                if (least == null) return;
+                Fire(least);
+            }
+        }
+
+        // 한 번에 뽑는 보통 알바 — 특성 기능이 있으면 성격 하나 · 가끔 특성
+        StaffWorker SpawnHired(StaffRole role, Workshop.StationWeb web)
+        {
+            var worker = Spawn(role, traitService != null ? traitService.WithPersonality(BulkStats) : BulkStats, database.Staff.RollCostume(), web);
+            if (worker != null && traitService != null) worker.Traits.Set(traitService.RollHireTraits());
+            return worker;
+        }
+
+        /// <summary>거미줄 작업장 하나의 작업대 알바 자리 수.</summary>
+        public int WebSlots => fullMap != null ? fullMap.Config.WebStaff : 0;
+
+        public int CountWeb(Workshop.StationWeb web)
+        {
+            var n = 0;
+            foreach (var worker in workers) if (worker.Web == web) n++;
+            return n;
+        }
+
+        /// <summary>일하던 알바를 다른 직무 · 다른 거미줄 작업장으로 옮긴다 (성 맵 — 교대가 없어 세 파트 모두). 자리는 부른 쪽이 본다.</summary>
+        public bool MoveTo(StaffWorker worker, StaffRole role, Workshop.StationWeb web)
+        {
+            if (worker == null || worker.Fired || !workers.Contains(worker)) return false;
+            worker.Web = web;
+            for (var p = 1; p <= PartService.PartsPerDay; p++) worker.Duty.SetRoleForPart(p, role);
+            return Assign(worker, role);
         }
 
         /// <summary>장소 채우기 (IdeaProposal 3.5): 새 알바를 뽑아 그 장소 빈자리에 바로 둔다 — 대기 명단을 거치지 않는다. 자리 · 돈이 없으면 null.</summary>
@@ -632,11 +667,9 @@ namespace APC.Staff
         public StaffWorker HireInto(StaffRole role, bool allDay)
         {
             if (HireFull || !HasSlot(role, Mathf.Max(1, CurrentPart)) || wallet.Cash.CurrentValue < BulkHireCost) return null;
-            var stats = traitService != null ? traitService.WithPersonality(BulkStats) : BulkStats;
-            var worker = Spawn(role, stats, database.Staff.RollCostume());
+            var worker = SpawnHired(role, null);
             if (worker == null) return null;
             wallet.TrySpend(BulkHireCost);
-            if (traitService != null) worker.Traits.Set(traitService.RollHireTraits());
             if (allDay) KeepAllDay(worker, role);
             return worker;
         }
@@ -654,8 +687,7 @@ namespace APC.Staff
 
         /// <summary>오늘 알바비 = 일급 × (오늘 일했으면 1) (M50-3, 옛 M26-4: 파트 수 × 남은 시간 비율). 밀린 일급(`UnpaidWage`)은 따로.</summary>
         public int GetDayWage(StaffWorker worker)
-            => Commutes ? 0 // 출근할 때 일당으로 냈다
-                : Mathf.CeilToInt(worker.Traits.ApplyWage(database.Staff.GetWage(worker.Stats.Total)) * worker.Duty.DayShare - 0.001f);
+            => Mathf.CeilToInt(worker.Traits.ApplyWage(database.Staff.GetWage(worker.Stats.Total)) * worker.Duty.DayShare - 0.001f);
 
         /// <summary>파트가 끝날 때 (PartService): 근무 중인 알바는 이 파트 몫을 오늘 근무에 더한다.</summary>
         public void CountPartWorked()

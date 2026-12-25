@@ -16,7 +16,7 @@ namespace APC.UI
     /// 신선 작업장엔 알바를 두지 않는다 — 처음엔 사장이 손으로 한 바퀴 돌고, 화면(`IdeaHud`)의 [장소]에서 빈자리를 채운다.
     /// 자리 · 인원 · 돈 모두 `임시`.
     /// </summary>
-    public sealed class IdeaDemo : MonoBehaviour
+    public sealed class IdeaDemo : IdeaStage
     {
         [Inject] SiteGrid grid;
         [Inject] SiteExpansion expansion;
@@ -60,9 +60,6 @@ namespace APC.UI
             (StationKind.Chill, new Vector3(38f, 0f, -38f)),
             (StationKind.Pack, new Vector3(45.5f, 0f, -38f)),
         };
-
-        /// <summary>준비가 끝났다.</summary>
-        public bool Ready { get; private set; }
 
         /// <summary>처음 배치에서 못 놓은 것 (있으면 화면에 알린다).</summary>
         public string Problem { get; private set; } = "";
@@ -240,6 +237,9 @@ namespace APC.UI
             toasts.Show(ToastKind.Info, $"Lv.{to} — 성장 카드 {perks.Pending}장을 고를 수 있어요");
         }
 
+        static readonly Place[] places = { new(StaffRole.Unload), new(StaffRole.Scan), new(StaffRole.Sort), new(StaffRole.Pick), new(StaffRole.Fresh) };
+        public override IReadOnlyList<Place> Places => places;
+
         /// <summary>그 장소의 지금 파트 빈자리.</summary>
         public int FreeSeats(StaffRole role)
         {
@@ -247,8 +247,12 @@ namespace APC.UI
             return slots == int.MaxValue ? 0 : Mathf.Max(0, slots - staff.CountRoleForPart(role, Mathf.Max(1, parts.Part.CurrentValue)));
         }
 
-        /// <summary>빈자리 하나 채우기 — 특성을 갖고 나오기도 한다.</summary>
+        public override int FreeSeats(Place place) => FreeSeats(place.Role);
+        public override int Count(Place place) => staff.CountRole(place.Role);
+
         public StaffWorker FillSeat(StaffRole role) => staff.HireInto(role, allDay: true);
+        public override bool FillSeat(Place place) => FillSeat(place.Role) != null;
+        public override bool Move(StaffWorker worker, Place place) => Move(worker, place.Role);
 
         /// <summary>일하던 알바를 그 장소로 옮긴다 (세 파트 모두).</summary>
         public bool Move(StaffWorker worker, StaffRole role)
@@ -259,6 +263,7 @@ namespace APC.UI
             return true;
         }
 
-        public TrainingRoom Room => rooms.Count > 0 ? rooms[0] : null;
+        public override TrainingRoom Room => rooms.Count > 0 ? rooms[0] : null;
+        public override string NoRoom => "교육장이 없어요. 컴퓨터의 배치 화면에서 놓아 주세요.";
     }
 }

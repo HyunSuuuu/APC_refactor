@@ -13,7 +13,7 @@ using VContainer;
 namespace APC.UI
 {
     /// <summary>
-    /// 아이디어 시연 화면 (IdeaProposal 6장): 왼쪽 탭 5개 + 위 날씨 · 급한 주문 + 카드 · 수료증 팝업.
+    /// 아이디어 화면 (IdeaProposal 6장): 왼쪽 탭 + 위 날씨 · 급한 주문 + 카드 · 수료증 팝업. 시연 부지(`IdeaDemo`)와 성 맵(`CastleIdea`)이 같이 쓴다 — [순서] · [시연 도구] 탭은 시연 부지에만.
     /// 순서(시연 할 일) · 장소(빈자리 · 라인 진단 · 작업대 늘리기) · 알바(성격 · 특성 · 옮기기) · 교육(교육자 2 · 교육생) · 시연 도구.
     /// 정식 화면이 아니라 기능을 보여 주기 위한 것 — 기존 명부 · 고용 화면은 그대로 둔다. 탭 내용은 `IdeaHud.Pages`, 팝업은 `IdeaHud.Popups`.
     /// </summary>
@@ -31,8 +31,9 @@ namespace APC.UI
         [Inject] GameManager game;
         [Inject] Cameras.CameraRig cameraRig;
         [Inject] Registry<StationBelt> belts;
+        [Inject] Registry<StationWeb> webs;
 
-        [SerializeField] IdeaDemo demo;
+        [SerializeField, Tooltip("장소 · 자리 규칙 (시연 부지 IdeaDemo · 성 맵 CastleIdea)")] IdeaStage demo;
         [SerializeField] TMP_FontAsset titleFont;
         [SerializeField] TMP_FontAsset bodyFont;
 
@@ -127,6 +128,7 @@ namespace APC.UI
             scaler.referenceResolution = landscape ? new Vector2(1920f, 1080f) : new Vector2(1080f, 1920f);
             scaler.matchWidthOrHeight = landscape ? 1f : 0f;
             (panel.offsetMin, panel.offsetMax) = landscape ? (new Vector2(150f, 40f), new Vector2(150f + PanelWidth, -150f)) : (new Vector2(150f, 420f), new Vector2(150f + PanelWidth + 100f, -330f));
+            tabs.anchoredPosition = new Vector2(16f, tour != null ? 20f : -100f); // 성 맵은 왼쪽 위에 지도 버튼이 있다
             top.anchoredPosition = new Vector2(0f, landscape ? -150f : -300f);
             hold.anchoredPosition = new Vector2(0f, landscape ? -262f : -430f);
         }
@@ -146,12 +148,13 @@ namespace APC.UI
         void Update()
         {
             if (root == null) return;
+            tour = demo as IdeaDemo;
             Arrange();
             var visible = demo.Ready && !game.IsGameplayInputBlocked; // 컴퓨터 창을 열면 비킨다
             root.gameObject.SetActive(visible);
             if (!visible || Time.unscaledTime < nextCheck) return;
             nextCheck = Time.unscaledTime + CheckInterval;
-            TickSteps();
+            if (tour != null) TickSteps();
             RefreshTabs();
             RefreshTop();
             RefreshHold();
@@ -172,20 +175,21 @@ namespace APC.UI
         // ── 탭 ─────────────────────────────
 
         string tabsShown = "";
+        IdeaDemo tour; // 시연 부지에서만 (순서 · 작업대 사기 · 시연 도구)
 
         void RefreshTabs()
         {
-            var key = $"{open}|{StepsLeft}|{perks.Pending}|{traits.Certificates.Count}|{TotalFree}";
+            var key = $"{open}|{(tour != null ? StepsLeft : 0)}|{perks.Pending}|{traits.Certificates.Count}|{TotalFree}";
             if (key == tabsShown) return;
             tabsShown = key;
             IdeaUi.Clear(tabs);
-            TabButton(Tab.Steps, "순서", StepsLeft > 0 ? StepsLeft.ToString() : null, IdeaUi.Orange);
+            if (tour != null) TabButton(Tab.Steps, "순서", StepsLeft > 0 ? StepsLeft.ToString() : null, IdeaUi.Orange);
             TabButton(Tab.Places, "장소", TotalFree > 0 ? TotalFree.ToString() : null, IdeaUi.Teal);
             TabButton(Tab.Staff, "알바", null, IdeaUi.Teal);
             TabButton(Tab.Training, "교육", traits.Certificates.Count > 0 ? "!" : null, IdeaUi.Teal);
             var card = IdeaUi.Button(tabs, "성장\n카드", perks.Pending > 0 ? IdeaUi.Orange : IdeaUi.Grey, () => { if (perks.Pending > 0) OpenPerks(); }, 88f, 104f, 24f);
             if (perks.Pending > 0) Badge(card.transform, perks.Pending.ToString());
-            TabButton(Tab.Tools, "시연\n도구", null, IdeaUi.Navy);
+            if (tour != null) TabButton(Tab.Tools, "시연\n도구", null, IdeaUi.Navy);
         }
 
         void TabButton(Tab tab, string text, string badge, Color color)

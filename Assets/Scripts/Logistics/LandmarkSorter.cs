@@ -55,6 +55,7 @@ namespace APC.Logistics
 
         bool TransferHasRoom(CargoBranch to) => intake.TransferOf(to) is { HasTransferRoom: true };
 
+        Workshop.StationWeb web; // 거미줄 작업장의 가운데면 — 나누지 않고 재료로 푼다 (2026-12-25)
         SharedStorage[] lines;
 
         /// <summary>색별 자리 · 창고행 자리 (역이 자동으로 싣는다). 창고행 자리는 창고가 열릴 때 켜진다.</summary>
@@ -68,9 +69,10 @@ namespace APC.Logistics
         {
             if (fullMap == null || !fullMap.Config.Castle) return;
             var main = branch == CargoBranch.Main; // 뽑기 기계 유리통 · 앞문 / 창고 지붕 · 앞벽
-            intake.FeedMachine(new Vector3(0f, main ? 7.6f : 3.2f, 0f), main ? Slide : _ => (new Vector3(0f, 0.2f, -2.1f), null));
+            TryGetComponent(out web);
+            intake.FeedMachine(new Vector3(0f, main || web != null ? 7.6f : 3.2f, 0f), main ? Slide : _ => (new Vector3(0f, 0.2f, -2.1f), null));
             Spawn.Resolver?.Inject(gameObject.AddComponent<SorterMotion>()); // 붙인 뒤 주입 — 값은 다음 Update부터
-            if (fullMap.Config.AnnexItem(branch) is not { } made) return;
+            if (web != null || fullMap.Config.AnnexItem(branch) is not { } made) return;
             for (var i = 1; i < Lines.Length; i++) lines[i].transform.parent.gameObject.SetActive(false); // 한 가지만 나온다 (프리팹은 NewGame_Teams와 같이 씀)
             lines = new[] { lines[0] };
             lines[0].Repurpose(made, 4);
@@ -101,7 +103,8 @@ namespace APC.Logistics
             timer = Mathf.Min(timer + Time.deltaTime, interval * 2f); // 쉬는 동안 밀린 만큼 한꺼번에 나오지 않게
             if (timer < interval) return;
             timer -= interval;
-            intake.SortOne(); // 한 프레임에 1개
+            if (web != null) web.Unpack();
+            else intake.SortOne(); // 한 프레임에 1개
         }
     }
 }

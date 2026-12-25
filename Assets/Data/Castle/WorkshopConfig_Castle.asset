@@ -1,0 +1,247 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13d501c4859db8141a7aca4e7cd16395, type: 3}
+  m_Name: WorkshopConfig_Castle
+  m_EditorClassIdentifier: APC.Data::APC.Data.WorkshopConfig
+  stations:
+  - kind: 0
+    displayName: "\uAC1C\uBD09\uB300"
+    objectId: 
+    needsWorker: 1
+    staffOrder: 2
+  - kind: 1
+    displayName: "\uD070 \uB0C9\uC7A5\uACE0"
+    objectId: 
+    needsWorker: 0
+    staffOrder: 9
+  - kind: 2
+    displayName: "\uC870\uD569\uB300"
+    objectId: 
+    needsWorker: 1
+    staffOrder: 0
+  - kind: 3
+    displayName: "\uD070 \uC628\uC7A5\uACE0"
+    objectId: 
+    needsWorker: 0
+    staffOrder: 9
+  recipes:
+  - id: SupplyColdPackBox
+    kind: 1
+    seconds: 1
+    unlockLevel: 1
+    inputs: []
+    output: {fileID: 11400000, guid: 1afd2445b4a406d4d8d8ebfbcdd8ec7b, type: 2}
+    outputCount: 1
+    outputCapacity: 8
+    partialBatch: 0
+  - id: SupplyFish
+    kind: 1
+    seconds: 1
+    unlockLevel: 1
+    inputs: []
+    output: {fileID: 11400000, guid: 3ea19db320b99d94e928b52e91439303, type: 2}
+    outputCount: 1
+    outputCapacity: 10
+    partialBatch: 0
+  - id: SupplyIceCream
+    kind: 1
+    seconds: 1
+    unlockLevel: 1
+    inputs: []
+    output: {fileID: 11400000, guid: e06328e0cd7e1c84abffe43e276a5e2e, type: 2}
+    outputCount: 1
+    outputCapacity: 10
+    partialBatch: 0
+  - id: Chill
+    kind: 1
+    seconds: 3
+    unlockLevel: 1
+    inputs:
+    - label: "\uB0C9\uD329"
+      items:
+      - {fileID: 11400000, guid: 2266947d0efa0944d82b826997f7613c, type: 2}
+      count: 4
+      capacity: 20
+    output: {fileID: 11400000, guid: 3b47a453b82bb6847a2da896c372a0b6, type: 2}
+    outputCount: 4
+    outputCapacity: 20
+    partialBatch: 1
+  - id: SupplyHotPackBox
+    kind: 3
+    seconds: 1
+    unlockLevel: 1
+    inputs: []
+    output: {fileID: 11400000, guid: b2999ab25d6821940a00e2aa5ae5e6ed, type: 2}
+    outputCount: 1
+    outputCapacity: 8
+    partialBatch: 0
+  - id: SupplyBun
+    kind: 3
+    seconds: 1
+    unlockLevel: 1
+    inputs: []
+    output: {fileID: 11400000, guid: 15fe6054f6fd9b24aa095e5d3622d06b, type: 2}
+    outputCount: 1
+    outputCapacity: 10
+    partialBatch: 0
+  - id: SupplyLunch
+    kind: 3
+    seconds: 1
+    unlockLevel: 1
+    inputs: []
+    output: {fileID: 11400000, guid: df69617906232b9498cac5edd9e27329, type: 2}
+    outputCount: 1
+    outputCapacity: 10
+    partialBatch: 0
+  - id: Heat
+    kind: 3
+    seconds: 3
+    unlockLevel: 1
+    inputs:
+    - label: "\uC628\uD329"
+      items:
+      - {fileID: 11400000, guid: b1130f11c1f7c844f9d2a6eb1baac078, type: 2}
+      count: 4
+      capacity: 20
+    output: {fileID: 11400000, guid: b0eca37b395339742ad2e99eb143b30a, type: 2}
+    outputCount: 4
+    outputCapacity: 20
+    partialBatch: 1
+  - id: OpenCold
+    kind: 0
+    seconds: 4
+    unlockLevel: 1
+    inputs:
+    - label: "\uB0C9\uD329 \uC0C1\uC790"
+      items:
+      - {fileID: 11400000, guid: 1afd2445b4a406d4d8d8ebfbcdd8ec7b, type: 2}
+      count: 1
+      capacity: 4
+    output: {fileID: 11400000, guid: 2266947d0efa0944d82b826997f7613c, type: 2}
+    outputCount: 4
+    outputCapacity: 16
+    partialBatch: 0
+  - id: OpenHot
+    kind: 0
+    seconds: 4
+    unlockLevel: 1
+    inputs:
+    - label: "\uC628\uD329 \uC0C1\uC790"
+      items:
+      - {fileID: 11400000, guid: b2999ab25d6821940a00e2aa5ae5e6ed, type: 2}
+      count: 1
+      capacity: 4
+    output: {fileID: 11400000, guid: b1130f11c1f7c844f9d2a6eb1baac078, type: 2}
+    outputCount: 4
+    outputCapacity: 16
+    partialBatch: 0
+  - id: PackCold
+    kind: 2
+    seconds: 3
+    unlockLevel: 1
+    inputs:
+    - label: "\uB0C9\uB3D9 \uC0C1\uD488"
+      items:
+      - {fileID: 11400000, guid: 3ea19db320b99d94e928b52e91439303, type: 2}
+      - {fileID: 11400000, guid: e06328e0cd7e1c84abffe43e276a5e2e, type: 2}
+      count: 1
+      capacity: 6
+    - label: "\uC5BC\uB9B0 \uB0C9\uD329"
+      items:
+      - {fileID: 11400000, guid: 3b47a453b82bb6847a2da896c372a0b6, type: 2}
+      count: 1
+      capacity: 6
+    output: {fileID: 11400000, guid: 342bbb0724792e0448c89f5a7e43c33c, type: 2}
+    outputCount: 1
+    outputCapacity: 10
+    partialBatch: 0
+  - id: PackWarm
+    kind: 2
+    seconds: 3
+    unlockLevel: 1
+    inputs:
+    - label: "\uC628\uAE30 \uC0C1\uD488"
+      items:
+      - {fileID: 11400000, guid: 15fe6054f6fd9b24aa095e5d3622d06b, type: 2}
+      - {fileID: 11400000, guid: df69617906232b9498cac5edd9e27329, type: 2}
+      count: 1
+      capacity: 6
+    - label: "\uB370\uC6B4 \uC628\uD329"
+      items:
+      - {fileID: 11400000, guid: b0eca37b395339742ad2e99eb143b30a, type: 2}
+      count: 1
+      capacity: 6
+    output: {fileID: 11400000, guid: 6648f41fa51ae76438a12ada081264b8, type: 2}
+    outputCount: 1
+    outputCapacity: 10
+    partialBatch: 0
+  lines:
+  - displayName: "\uB0C9\uB3D9 \uB77C\uC778"
+    packBox: {fileID: 11400000, guid: 1afd2445b4a406d4d8d8ebfbcdd8ec7b, type: 2}
+    packPerBox: 4
+    packs:
+    - {fileID: 11400000, guid: 2266947d0efa0944d82b826997f7613c, type: 2}
+    - {fileID: 11400000, guid: 3b47a453b82bb6847a2da896c372a0b6, type: 2}
+    goods:
+    - {fileID: 11400000, guid: 3ea19db320b99d94e928b52e91439303, type: 2}
+    - {fileID: 11400000, guid: e06328e0cd7e1c84abffe43e276a5e2e, type: 2}
+    product: {fileID: 11400000, guid: 342bbb0724792e0448c89f5a7e43c33c, type: 2}
+    stations: 000000000100000002000000
+  - displayName: "\uC628\uAE30 \uB77C\uC778"
+    packBox: {fileID: 11400000, guid: b2999ab25d6821940a00e2aa5ae5e6ed, type: 2}
+    packPerBox: 4
+    packs:
+    - {fileID: 11400000, guid: b1130f11c1f7c844f9d2a6eb1baac078, type: 2}
+    - {fileID: 11400000, guid: b0eca37b395339742ad2e99eb143b30a, type: 2}
+    goods:
+    - {fileID: 11400000, guid: 15fe6054f6fd9b24aa095e5d3622d06b, type: 2}
+    - {fileID: 11400000, guid: df69617906232b9498cac5edd9e27329, type: 2}
+    product: {fileID: 11400000, guid: 6648f41fa51ae76438a12ada081264b8, type: 2}
+    stations: 000000000300000002000000
+  materialShare: 0
+  stockPerPack: 14
+  startDelay: 0.3
+  staffMinBatch: 3
+  mistakeKeeps: 0.5
+  justMadeSeconds: 30
+  justMadeBonus: 0.2
+  weathers:
+  - displayName: "\uB9D1\uC740 \uB0A0"
+    weight: 1
+    color: {r: 0.27450982, g: 0.6117647, b: 0.36078432, a: 1}
+    favored: []
+    bonus: 0
+    message: "\uC624\uB298\uC740 \uB9D1\uC740 \uB0A0. \uAC12\uC740 \uADF8\uB300\uB85C\uC608\uC694"
+  - displayName: "\uB354\uC6B4 \uB0A0"
+    weight: 2
+    color: {r: 0.9098039, g: 0.4392157, b: 0.1882353, a: 1}
+    favored:
+    - {fileID: 11400000, guid: 342bbb0724792e0448c89f5a7e43c33c, type: 2}
+    bonus: 0.5
+    message: "\uC624\uB298\uC740 \uB354\uC6B4 \uB0A0! \uB0C9\uB3D9 \uC0C1\uC790\uAC00
+      \uBE44\uC2F8\uC694"
+  - displayName: "\uCD94\uC6B4 \uB0A0"
+    weight: 2
+    color: {r: 0.23529412, g: 0.45490196, b: 0.74509805, a: 1}
+    favored:
+    - {fileID: 11400000, guid: 6648f41fa51ae76438a12ada081264b8, type: 2}
+    bonus: 0.5
+    message: "\uC624\uB298\uC740 \uCD94\uC6B4 \uB0A0! \uC628\uAE30 \uC0C1\uC790\uAC00
+      \uBE44\uC2F8\uC694"
+  rushInterval: 0
+  rushSeconds: 90
+  rushCount: 6
+  rushBonus: 1
+  beltInterval: 0.8
+  beltSpeed: 2.5
+  beltPrice: 250
+  beltMaxLength: 14

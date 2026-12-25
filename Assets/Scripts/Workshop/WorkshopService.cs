@@ -61,11 +61,19 @@ namespace APC.Workshop
             return n;
         }
 
+        /// <summary>그 라인 일을 하는 작업대 수 (거미줄은 라인마다 따로).</summary>
+        int Count(StationKind kind, MaterialLine line)
+        {
+            var n = 0;
+            foreach (var station in stations) if (station.Kind == kind && station.Serves(line)) n++;
+            return n;
+        }
+
         /// <summary>라인이 다 놓였나 — 하나라도 없으면 재료가 안 온다.</summary>
         public bool LineReady(MaterialLine line)
         {
             if (!IsOpen(line)) return false;
-            foreach (var kind in line.stations) if (Count(kind) == 0) return false;
+            foreach (var kind in line.stations) if (Count(kind, line) == 0) return false;
             return true;
         }
 
@@ -242,7 +250,7 @@ namespace APC.Workshop
             var rates = new float[line.stations.Length];
             for (var i = 0; i < line.stations.Length; i++)
             {
-                counts[i] = Count(line.stations[i]) + (plusOne == line.stations[i] ? 1 : 0);
+                counts[i] = Count(line.stations[i], line) + (plusOne == line.stations[i] ? 1 : 0);
                 foreach (var recipe in Config.Recipes)
                     if (recipe.kind == line.stations[i] && Feeds(recipe, line)) rates[i] = Rules.WorkshopMath.PerMinute(recipe.seconds, recipe.outputCount) * StationSpeed;
             }
@@ -253,13 +261,13 @@ namespace APC.Workshop
 
         static bool Feeds(StationRecipe recipe, MaterialLine line) => recipe.output == line.product || System.Array.IndexOf(line.packs, recipe.output) >= 0;
 
-        float Usage(StationKind kind, StationBlock block)
+        float Usage(StationKind kind, StationBlock block, MaterialLine line)
         {
             float sum = 0f;
             var n = 0;
             foreach (var station in stations)
             {
-                if (station.Kind != kind) continue;
+                if (station.Kind != kind || !station.Serves(line)) continue;
                 sum += station.Usage(block);
                 n++;
             }
@@ -273,18 +281,18 @@ namespace APC.Workshop
         {
             healthy = false;
             const float Often = 0.4f; // 이만큼 자주 멈추면 문제로 본다
-            foreach (var kind in line.stations) if (Count(kind) == 0) return $"{Name(kind)}가 없어요 → 1대 놓기";
+            foreach (var kind in line.stations) if (Count(kind, line) == 0) return $"{Name(kind)}가 없어요 → 1대 놓기";
             if (MadeTotal(line.product) == 0) return "아직 만든 것이 없어요 → 직접 만들거나 알바 채우기";
             for (var i = line.stations.Length - 1; i >= 0; i--)
-                if (Usage(line.stations[i], StationBlock.NoWorker) > Often) return $"{Name(line.stations[i])}에 일할 사람이 없어요 → 알바 더 두기 · 벨트로 나를 일 줄이기";
-            if (Usage(StationKind.Pack, StationBlock.OutputFull) > Often) return "완성품이 안 빠져요 → 상차 알바 · 상차장 늘리기";
+                if (Usage(line.stations[i], StationBlock.NoWorker, line) > Often) return $"{Name(line.stations[i])}에 일할 사람이 없어요 → 알바 더 두기 · 벨트로 나를 일 줄이기";
+            if (Usage(StationKind.Pack, StationBlock.OutputFull, line) > Often) return "완성품이 안 빠져요 → 상차 알바 · 상차장 늘리기";
             var max = MaxPerMinute(line, out var bottleneck);
-            if (Usage(StationKind.Pack, StationBlock.NoMaterial) > Often)
+            if (Usage(StationKind.Pack, StationBlock.NoMaterial, line) > Often)
             {
-                if (bottleneck != StationKind.Pack && Usage(bottleneck, StationBlock.None) > 0.6f) return Advice();
+                if (bottleneck != StationKind.Pack && Usage(bottleneck, StationBlock.None, line) > 0.6f) return Advice();
                 return "조합대가 재료를 기다려요 → 나를 알바 더 두기 · 벨트 잇기";
             }
-            if (Usage(StationKind.Pack, StationBlock.None) > 0.6f) return Advice();
+            if (Usage(StationKind.Pack, StationBlock.None, line) > 0.6f) return Advice();
             healthy = true;
             return "잘 돌아가고 있어요";
 

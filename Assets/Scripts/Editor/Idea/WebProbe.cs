@@ -1,0 +1,476 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using APC.Core;
+using APC.Data;
+using APC.Debugging;
+using APC.Economy;
+using APC.Interaction;
+using APC.Logistics;
+using APC.Orders;
+using APC.Site;
+using APC.Staff;
+using APC.UI;
+using APC.Workshop;
+using R3;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace APC.EditorTools
+{
+    /// <summary>
+    /// 성 맵 거미줄 작업장 자동 검사 (NewGame Play): 냉장고 · 온장고 열기, 갈래 · 벨트, 상자 → 재료 → 조합 → 상차, 퇴근 없는 알바, 교육을 돌리고 항목마다 통과 / 실패를 적는다.
+    /// 배치 실행: `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest Flow|Grow|Stay|Train|Hud|Final|Cycle|Shots -ideaShots 폴더` (그래픽 켬, -quit 없이). 쉼표로 이으면 Play를 새로 켜며 차례로 돈다. 끝나면 스스로 닫고 실패 수를 돌려준다.
+    /// </summary>
+    static class WebProbe
+    {
+        const string Key = "WebProbe", ShotKey = "WebProbeShots";
+
+        static readonly StringBuilder report = new();
+        static readonly List<string> errors = new();
+        static int failed;
+        static float speed = 1f;
+
+        static T Get<T>() where T : class => DebugServices.Get<T>();
+        static StaffService Staff => Get<StaffService>();
+        static WorkshopService Workshop => Get<WorkshopService>();
+        static SiteExpansion Site => Get<SiteExpansion>();
+        static PartService Parts => Get<PartService>();
+        static Characters.PlayerMover Player => Get<Characters.PlayerMover>();
+        static Interactor Hands => Player.GetComponentInChildren<Interactor>();
+
+        static void Batch()
+        {
+            var args = Environment.GetCommandLineArgs();
+            string Arg(string name, string normal) => Array.IndexOf(args, name) is var i and >= 0 && i + 1 < args.Length ? args[i + 1] : normal;
+            SessionState.SetString(Key, Arg("-ideaTest", "Flow"));
+            SessionState.SetString(ShotKey, Arg("-ideaShots", ""));
+            EditorSceneManager.OpenScene("Assets/Scenes/NewGame.unity");
+            EditorApplication.EnterPlaymode();
+        }
+
+        [InitializeOnLoadMethod]
+        static void Resume()
+        {
+            if (string.IsNullOrEmpty(SessionState.GetString(Key, ""))) return;
+            EditorApplication.playModeStateChanged += state =>
+            {
+                if (state == PlayModeStateChange.EnteredPlayMode) Run(SessionState.GetString(Key, "").Split(',')[0]);
+                else if (state == PlayModeStateChange.EnteredEditMode && SessionState.GetString(Key, "").Length > 0) EditorApplication.delayCall += EditorApplication.EnterPlaymode; // 다음 검사
+            };
+            Application.logMessageReceived += Watch;
+        }
+
+        static void Watch(string text, string stack, LogType type)
+        {
+            if ((type is LogType.Error or LogType.Exception or LogType.Assert) && !stack.Contains("UnityEditor.Search")) errors.Add($"{text}\n{stack}");
+        }
+
+        static async void Run(string name)
+        {
+            report.Clear();
+            failed = 0;
+            try
+            {
+                GameSave.DebugBlockSave = true;
+                await Awaitable.WaitForSecondsAsync(3f); // 시작 배치 · 대포가 선 뒤
+                Get<Wallet>().Add(200000);
+                await (name switch { "Shots" => Shots(), "Final" => Final(), "Stay" => Stay(), "Grow" => GrowTest(), "Train" => Train(), "Hud" => Hud(), "Cycle" => Cycle(), _ => Flow() });
+            }
+            catch (Exception e)
+            {
+                Check(false, $"검사가 멈춤: {e}");
+            }
+            Check(errors.Count == 0, $"오류 · 예외 {errors.Count}건{(errors.Count > 0 ? "\n" + string.Join("\n", errors.Take(3)) : "")}");
+            Debug.Log($"[WebProbe] {name} 끝 — {(failed == 0 ? "모두 통과" : $"{failed}건 실패")}\n{report}");
+            Application.logMessageReceived -= Watch;
+            failed += SessionState.GetInt(Key + "Failed", 0);
+            SessionState.SetInt(Key + "Failed", failed);
+            var left = SessionState.GetString(Key, "").Split(',').Skip(1).ToArray();
+            SessionState.SetString(Key, string.Join(',', left));
+            if (left.Length == 0) EditorApplication.Exit(failed);
+            else EditorApplication.ExitPlaymode();
+        }
+
+        static void Check(bool ok, string what)
+        {
+            if (!ok) failed++;
+            report.AppendLine($"{(ok ? "통과" : "실패")} · {what}");
+        }
+
+        static void Note(string what) => report.AppendLine($"기록 · {what}");
+
+        // ── 기다리기 ─────────────────────────────
+
+        static async Awaitable Frame()
+        {
+            await Awaitable.NextFrameAsync();
+            if (!EditorApplication.isPlaying) throw new OperationCanceledException("Play가 끝남");
+            Parts.Confirm(); // 하루가 끝나면 영수증을 바로 확인
+            var game = Get<GameManager>();
+            if (!Mathf.Approximately(game.GameSpeed.CurrentValue, speed)) game.SetGameSpeed(speed);
+        }
+
+        /// <summary>조건이 될 때까지. 실제 seconds초를 넘으면 false.</summary>
+        static async Awaitable<bool> Until(Func<bool> done, float seconds)
+        {
+            var end = Time.realtimeSinceStartup + seconds;
+            while (!done())
+            {
+                if (Time.realtimeSinceStartup > end) return false;
+                await Frame();
+            }
+            return true;
+        }
+
+        static async Awaitable Pass(float seconds, Action tick = null)
+        {
+            var end = Time.time + seconds;
+            while (Time.time < end)
+            {
+                await Frame();
+                tick?.Invoke();
+            }
+        }
+
+        // ── 준비 ─────────────────────────────
+
+        static AnnexLandmark Annex(CargoBranch branch) => Object.FindObjectsByType<AnnexLandmark>(FindObjectsSortMode.None).FirstOrDefault(a => a.GetComponent<LandmarkSorter>().Branch == branch);
+        static StationWeb Web(CargoBranch branch) => Object.FindObjectsByType<StationWeb>(FindObjectsSortMode.None).FirstOrDefault(w => w.Branch == branch);
+
+        /// <summary>그 단계까지 성을 키운다 (돈 없이).</summary>
+        static async Awaitable Stage(int stage)
+        {
+            while (Site.Stage.CurrentValue < stage)
+            {
+                Site.Expand();
+                await Pass(0.5f);
+            }
+            await Pass(2f); // 새 건물의 Start · 커지는 연출 뒤
+        }
+
+        static async Awaitable Hire(int unload, int sort, int pick, params StationWeb[] webs)
+        {
+            Staff.SetHeadcount(StaffRole.Unload, unload);
+            Staff.SetHeadcount(StaffRole.Sort, sort);
+            Staff.SetHeadcount(StaffRole.Pick, pick);
+            foreach (var web in webs) Staff.SetHeadcount(StaffRole.Fresh, Staff.WebSlots, web);
+            await Until(() => Staff.Workers.All(w => w.gameObject.activeInHierarchy), 60f);
+        }
+
+        static string State(StationWeb web)
+        {
+            var line = web.Line;
+            var stations = string.Join(" ", web.Spokes.Where(s => s.Open).Select(s => $"{s.station.Kind}{s.station.Made}({s.station.Block})"));
+            var stock = string.Join(" ", line.goods.Concat(line.packs).Append(line.packBox).Append(line.product).Distinct().Select(i => $"{i.Id}{Workshop.Stock(i)}"));
+            var people = string.Join(" ", Staff.Workers.Where(w => w.Web == web).GroupBy(w => w.State).Select(g => $"{g.Key}{g.Count()}"));
+            return $"{web.DisplayName}: 투입구 {web.Intake.Stored} · 가운데 {web.Hub.Made}({web.Hub.Block}) · {stations} · 재고 {stock} · 알바 {people}";
+        }
+
+        // ── 흐름 ─────────────────────────────
+
+        /// <summary>2단계: 큰 냉장고만 열고 공짜 갈래 2개로 상자가 재료 → 냉동식품 → 상차까지 가는가.</summary>
+        static async Awaitable Flow()
+        {
+            speed = 4f;
+            await Stage(2);
+            var annex = Annex(CargoBranch.Cold);
+            var web = Web(CargoBranch.Cold);
+            Check(annex != null && web != null, "2단계에 큰 냉장고가 섰다");
+            Check(!web.Opened && !annex.Unlocked, "사기 전엔 닫혀 있다");
+            annex.Unlock();
+            await Pass(2f);
+            Check(web.Opened && web.OpenSpokes == 2, $"열면 갈래 {web.OpenSpokes}개 (개봉대 · 조합대)");
+            Check(web.Line != null && web.Line.product != null, $"만드는 것: {web.Line?.product?.DisplayName}");
+            var product = web.Line.product;
+            var sent = 0;
+            using var orders = Get<OrderService>().OnRemoved.Subscribe(order => { foreach (var line in order.Lines) if (line.Item == product) sent += line.Loaded; });
+            await Hire(Staff.SlotCount(StaffRole.Unload), Staff.SlotCount(StaffRole.Sort), Staff.SlotCount(StaffRole.Pick), web);
+            Check(Staff.CountWeb(web) == Staff.WebSlots, $"작업대 알바 {Staff.CountWeb(web)}명 (자리 {Staff.WebSlots})");
+            var began = Time.time;
+            float first = -1f;
+            Workstation open = web.Spokes[0].station, pack = web.Spokes[1].station;
+            for (var i = 0; i < 5 && (i < 3 || sent == 0); i++)
+            {
+                await Pass(45f, () => { if (first < 0f && pack.Made > 0) first = Time.time - began; });
+                Note($"{Time.time - began:0}초 · 보냄 {sent} · {State(web)}");
+            }
+            Check(open.Made > 0, $"개봉대가 뜯은 팩 {open.Made}개");
+            Check(web.Hub.Made > 0, $"큰 냉장고가 얼린 팩 {web.Hub.Made}개");
+            Check(pack.Made > 0, $"조합대가 만든 {product.DisplayName} {pack.Made}개 (첫 것 {first:0}초)");
+            Check(sent > 0, $"트럭에 실어 보낸 {product.DisplayName} {sent}개");
+            Check(Staff.Workers.Where(w => w.Web == web).All(w => (w.transform.position - web.transform.position).magnitude < 14f || w.Web == null), "작업대 알바는 거미줄 안에 있다");
+            await Shot("flow-cold");
+        }
+
+        // ── 갈래 · 벨트를 발판으로 사기 ─────────────────────────────
+
+        static PurchasePad PadIn(Component root, string title) => root.GetComponentsInChildren<PurchasePad>().FirstOrDefault(p => p.isActiveAndEnabled && p.GetComponentsInChildren<TMPro.TMP_Text>(true).Any(t => t.text.Contains(title)));
+
+        static async Awaitable<bool> Buy(Func<PurchasePad> find, float seconds)
+        {
+            PurchasePad pad = null;
+            if (!await Until(() => (pad = find()) != null, seconds)) return false;
+            var at = pad.transform.position;
+            at.y = Player.transform.position.y;
+            Player.Teleport(at, Player.transform.rotation);
+            var ok = await Until(() => pad == null || pad.Remaining <= 0, seconds);
+            Player.Teleport(CastleStages.PlayerStart, Player.transform.rotation); // 비켜야 다음 발판이 나온다
+            await Pass(0.6f);
+            return ok;
+        }
+
+        static async Awaitable GrowTest()
+        {
+            speed = 3f;
+            await Stage(2);
+            var annex = Annex(CargoBranch.Cold);
+            var web = Web(CargoBranch.Cold);
+            var wallet = Get<Wallet>();
+            var cash = wallet.Cash.CurrentValue;
+            Check(await Buy(() => PadIn(annex, "열기"), 20f) && await Until(() => web.Opened, 5f), $"발판에 돈을 내고 냉장고 열기 (₩{cash - wallet.Cash.CurrentValue})");
+            var openable = web.Spokes.Count(s => s.stage <= 2);
+            for (var i = 2; i < openable; i++)
+            {
+                var (index, before) = (i, wallet.Cash.CurrentValue);
+                Check(await Buy(() => PadIn(annex, "+1"), 20f) && await Until(() => web.Spokes[index].Open, 5f), $"{index + 1}번째 갈래 {web.Spokes[index].station.DisplayName} (₩{before - wallet.Cash.CurrentValue})");
+            }
+            await Pass(3f);
+            Check(web.OpenSpokes == openable && PadIn(annex, "+1") == null, $"2단계에서 열 수 있는 갈래 {web.OpenSpokes} / {openable}개, 나머지 발판은 3단계에");
+            for (var i = 0; i < 2; i++)
+            {
+                var (index, before) = (i, wallet.Cash.CurrentValue);
+                Check(await Buy(() => PadIn(annex, "벨트"), 20f) && await Until(() => web.Spokes[index].Belted, 5f), $"{index + 1}번째 갈래 벨트 (₩{before - wallet.Cash.CurrentValue})");
+            }
+            await Pass(1f);
+            await Shot("grow-stage2");
+        }
+
+        // ── 퇴근 없음 ─────────────────────────────
+
+        static async Awaitable Stay()
+        {
+            speed = 4f;
+            await Stage(2);
+            Annex(CargoBranch.Cold).Unlock();
+            await Pass(1f);
+            var web = Web(CargoBranch.Cold);
+            Staff.SetHeadcount(StaffRole.Unload, 2);
+            Staff.SetHeadcount(StaffRole.Sort, 2);
+            Staff.SetHeadcount(StaffRole.Pick, 2);
+            Staff.SetHeadcount(StaffRole.Fresh, 2, web);
+            var count = Staff.Workers.Count;
+            Check(count == 8 && Staff.Workers.All(w => !w.gameObject.activeSelf), $"뽑은 알바 {count}명은 대포가 쏠 때까지 안 보인다");
+            Check(await Until(() => Staff.Workers.All(w => w.gameObject.activeInHierarchy), 40f), "모두 대포로 한 번씩 배치됐다");
+            await Until(() => Staff.Workers.All(w => !w.OffDuty), 20f);
+            Check(Staff.Workers.All(w => !w.OffDuty), "모두 근무 중");
+            var wage = 0;
+            var days = 0;
+            using var paid = Parts.OnSettlementReady.Subscribe(result => { days++; wage += result.Wages; });
+            var (hidden, off) = (0, 0);
+            for (var p = 0; p < 7; p++)
+            {
+                Parts.EndPart();
+                await Pass(6f, () =>
+                {
+                    if (Staff.Workers.Any(w => !w.gameObject.activeSelf)) hidden++;
+                    if (Staff.Workers.Any(w => w.OffDuty)) off++;
+                });
+            }
+            Check(days >= 2, $"하루가 {days}번 지났다");
+            Check(hidden == 0 && off == 0, $"파트 · 날이 바뀌어도 아무도 안 사라진다 (사라진 프레임 {hidden} · 퇴근한 프레임 {off})");
+            Check(Staff.Workers.Count == count, $"알바 수 그대로 {Staff.Workers.Count}명");
+            Check(wage > 0, $"일급은 그대로 하루 한 번 나간다 (합 ₩{wage})");
+            Staff.SetHeadcount(StaffRole.Pick, 3);
+            var fresh = Staff.Workers.Last();
+            Check(!fresh.gameObject.activeSelf && await Until(() => fresh.gameObject.activeInHierarchy, 20f), "나중에 뽑은 알바도 처음 한 번은 대포로 온다");
+        }
+
+        // ── 교육 ─────────────────────────────
+
+        static async Awaitable Train()
+        {
+            speed = 4f;
+            await Stage(2);
+            var traits = Get<TraitService>();
+            Check(traits != null && traits.Rooms.Count == 1, $"2단계 교육장 {traits?.Rooms.Count}곳");
+            await Hire(2, 2, 2);
+            var (teacher, second, student) = (Staff.Workers[0], Staff.Workers[1], Staff.Workers[2]);
+            teacher.Traits.Set(new[] { new TraitSlot(TraitId.QuickHands, TraitGrade.Gold) });
+            second.Traits.Set(new[] { new TraitSlot(TraitId.FreshHand, TraitGrade.Silver) });
+            student.Traits.Set(Array.Empty<TraitSlot>());
+            var room = traits.FreeRoom();
+            var why = traits.TryStart(room, new[] { teacher, second }, new[] { student });
+            Check(why == null, $"교육 시작 {why}");
+            if (why != null) return;
+            var began = Time.time;
+            await Pass(8f);
+            await Shot("train");
+            Check(await Until(() => traits.Certificates.Count > 0, 90f), $"교육 끝 ({Time.time - began:0}초)");
+            Check(student.Traits.Slots.Count > 0, $"배운 특성 {string.Join(", ", student.Traits.Slots.Select(s => $"{s.Id} {s.Grade}"))}");
+            Check(await Until(() => !teacher.OffDuty && !student.OffDuty && TraitService.Available(student), 20f), "둘 다 일터로 돌아갔다");
+        }
+
+        // ── 화면 ─────────────────────────────
+
+        static async Awaitable Hud()
+        {
+            speed = 2f;
+            var stage = Object.FindFirstObjectByType<CastleIdea>();
+            var hud = Object.FindFirstObjectByType<IdeaHud>();
+            Check(stage != null && hud != null && stage.Ready, "성 맵 아이디어 화면이 준비됐다");
+            Check(stage.Places.Count == 3 && stage.Room == null, $"1단계 장소 {stage.Places.Count}곳 · 교육장 없음");
+            await Stage(2);
+            Annex(CargoBranch.Cold).Unlock();
+            await Pass(1f);
+            var web = Web(CargoBranch.Cold);
+            Check(stage.Places.Count == 4 && stage.Places[3].Name == web.DisplayName, $"냉장고를 열면 장소 {stage.Places.Count}곳");
+            Check(Get<GrowthPerks>().Pending == 1, $"성을 키우면 성장 카드 {Get<GrowthPerks>().Pending}장");
+            Check(stage.FillSeat(stage.Places[3]) && stage.FillSeat(stage.Places[3]) && Staff.CountWeb(web) == 2, "[장소]에서 냉장고 알바 2명 채우기");
+            Staff.SetHeadcount(StaffRole.Unload, 2);
+            Staff.SetHeadcount(StaffRole.Pick, 2);
+            Staff.SetHeadcount(StaffRole.Sort, 2);
+            await Until(() => Staff.Workers.All(w => w.gameObject.activeInHierarchy && !w.OffDuty), 40f);
+            Staff.Workers[0].Traits.Set(new[] { new TraitSlot(TraitId.FreshHand, TraitGrade.Gold), new TraitSlot(TraitId.QuickHands, TraitGrade.Silver) });
+            var moved = Staff.Workers.First(w => w.Role == StaffRole.Unload);
+            Check(stage.Move(moved, stage.Places[3]) && moved.Web == web && moved.Role == StaffRole.Fresh && !moved.OffDuty, "하차 알바를 냉장고로 옮기기");
+            Check(stage.Move(moved, stage.Places[0]) && moved.Web == null && moved.Role == StaffRole.Unload && !moved.OffDuty, "다시 하차장으로");
+            await Pass(20f);
+            foreach (var tab in new[] { "Places", "Staff", "Training" })
+            {
+                OpenTab(tab);
+                await Pass(1f);
+                await Shot($"hud-{tab}");
+            }
+            IdeaProbe.portrait = true;
+            await Pass(1f);
+            await Shot("hud-portrait");
+            IdeaProbe.portrait = false;
+            OpenTab("None");
+            HudCall("OpenPerks");
+            await Pass(1f);
+            await Shot("hud-perks");
+            HudCall("ClosePopup");
+            var popup = Object.FindFirstObjectByType<ContractPopup>(FindObjectsInactive.Include);
+            popup.Open(APC.Contracts.Desk.Hr);
+            await Pass(1.5f);
+            Check(popup.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text.Contains(web.DisplayName)), "인사 책상 알바 수 화면에 냉장고 줄");
+            await Shot("hud-headcount");
+
+            object HudCall(string method, params object[] args) => typeof(IdeaHud).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(hud, args);
+            void OpenTab(string tab)
+            {
+                var type = typeof(IdeaHud).GetNestedType("Tab", BindingFlags.NonPublic);
+                HudCall("Show", Enum.Parse(type, tab));
+            }
+        }
+
+        // ── 최종 형태 ─────────────────────────────
+
+        static async Awaitable Build()
+        {
+            var menu = Object.FindFirstObjectByType<DebugMenu>();
+            var build = (IEnumerator)typeof(DebugMenu).GetMethod("FinalForm", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(menu, new object[] { Get<GameManager>() });
+            var done = false;
+            IEnumerator Track() { yield return build; done = true; }
+            menu.StartCoroutine(Track());
+            Check(await Until(() => done, 40f), "[최종 형태]가 끝남");
+        }
+
+        static async Awaitable Final()
+        {
+            speed = 4f;
+            await Build();
+            var webs = new[] { Web(CargoBranch.Cold), Web(CargoBranch.Green) };
+            Check(webs.All(w => w != null && w.OpenSpokes == w.Spokes.Count && w.Spokes.All(s => s.Belted)), "두 거미줄 모두 갈래 7개 · 벨트까지");
+            Check(await Until(() => Staff.Workers.All(w => w.gameObject.activeInHierarchy), 90f), $"알바 {Staff.Workers.Count}명 배치");
+            var sent = new Dictionary<string, int>();
+            var trucks = 0;
+            using var orders = Get<OrderService>().OnRemoved.Subscribe(order => { trucks++; foreach (var line in order.Lines) sent[line.Item.Id] = sent.GetValueOrDefault(line.Item.Id) + line.Loaded; });
+            var seen = new HashSet<ItemDefinition>();
+            var began = Time.time;
+            var (frames, start, idle, samples) = (0, Time.realtimeSinceStartup, new Dictionary<string, float>(), 0);
+            for (var i = 0; i < 4; i++)
+            {
+                await Pass(60f, () =>
+                {
+                    if (++frames % 20 != 0) return;
+                    foreach (var web in webs) foreach (var good in web.Line.goods) if (Workshop.Stock(good) > 0) seen.Add(good);
+                    samples++;
+                    foreach (var group in Staff.Workers.GroupBy(w => w.Web != null ? w.Web.DisplayName : w.WorkZone != WorkZone.None ? $"보관 {w.WorkZone}" : w.Role.ToString()))
+                        idle[group.Key] = idle.GetValueOrDefault(group.Key) + (float)group.Count(w => w.State is StaffWorker.Phase.Idle or StaffWorker.Phase.Parked or StaffWorker.Phase.Waiting) / group.Count();
+                });
+                Note($"{Time.time - began:0}초 · 트럭 {trucks} · 나간 것 {string.Join(" ", sent.OrderBy(p => p.Key).Select(p => $"{p.Key}{p.Value}"))}");
+                foreach (var web in webs) Note(State(web));
+            }
+            Note($"노는 비율 {string.Join(" · ", idle.OrderBy(p => p.Key).Select(p => $"{p.Key} {p.Value / samples:P0}"))}");
+            Note($"프레임 평균 {(Time.realtimeSinceStartup - start) * 1000f / frames:0.0}ms");
+            foreach (var web in webs) Check(sent.GetValueOrDefault(web.Line.product.Id) > 0, $"{web.Line.product.DisplayName} {sent.GetValueOrDefault(web.Line.product.Id)}개 보냄");
+            Check(trucks >= 3, $"출고 {trucks}대 (3 이상 — `CastleFlowProbe` 기준 20분에 12대를 4분으로)");
+            foreach (var web in webs) foreach (var good in web.Line.goods) Check(seen.Contains(good), $"{web.DisplayName}에서 {good.DisplayName}도 나옴");
+        }
+
+        /// <summary>성 물류 측정 (`CastleFlowProbe`, 4배속 5분): 20분 동안 막히지 않고 상자 수가 맞는가.</summary>
+        static async Awaitable Cycle()
+        {
+            var text = await CastleFlowProbe.Run(300f);
+            Check(text != null && !text.Contains("실패 ·"), $"성 물류 측정\n{text}");
+        }
+
+        // ── 사진 ─────────────────────────────
+
+        static async Awaitable Shots()
+        {
+            speed = 1f;
+            await Stage(2);
+            var cold = Web(CargoBranch.Cold);
+            await Look("s2-closed", cold.transform.position, 34f);
+            Annex(CargoBranch.Cold).Unlock();
+            await Pass(3f);
+            await Look("s2-open", cold.transform.position, 34f);
+            await Look("s2-top", new Vector3(66f, 0f, -54f), 330f, 75f, 44f);
+            for (var i = 2; i < 5; i++) cold.GrowNext(i);
+            for (var i = 0; i < 3; i++) cold.AddBelt(i);
+            await Pass(3f);
+            await Look("s2-grown", cold.transform.position, 34f);
+            speed = 4f;
+            await Build();
+            await Until(() => Staff.Workers.All(w => w.gameObject.activeInHierarchy), 60f);
+            await Pass(90f);
+            speed = 1f;
+            await Pass(1f);
+            await Look("s3-cold", Web(CargoBranch.Cold).transform.position, 34f);
+            await Look("s3-warm", Web(CargoBranch.Green).transform.position, 34f);
+            await Look("s3-cold-near", Web(CargoBranch.Cold).transform.position + Vector3.left * 5f, 18f);
+            await Look("s3-top", new Vector3(66f, 0f, -54f), 330f, 75f, 66f);
+            await Look("s3-academy", new Vector3(100f, 0f, -54f), 26f);
+            Player.Teleport(Web(CargoBranch.Cold).transform.position + new Vector3(-7f, 0.1f, -6f), Player.transform.rotation);
+            await Pass(2f);
+            await Shot("s3-play");
+        }
+
+        /// <summary>카메라를 그 자리로 옮겨 한 장 (플레이어를 안 따라가게 잠깐 멈춤).</summary>
+        static async Awaitable Look(string name, Vector3 at, float distance, float pitch = 52f, float size = 0f)
+        {
+            var rig = Camera.main.GetComponent<Cameras.CameraRig>();
+            rig.enabled = false;
+            var turn = Quaternion.Euler(pitch, 0f, 0f);
+            var (far, normal) = (Camera.main.farClipPlane, Camera.main.orthographicSize);
+            if (size > 0f) Camera.main.orthographicSize = size; // 평행 투영이라 멀리 가도 넓게 안 보인다
+            Camera.main.farClipPlane = 900f;
+            Camera.main.transform.SetPositionAndRotation(at - turn * Vector3.forward * distance, turn);
+            await Awaitable.NextFrameAsync();
+            await Shot(name);
+            (Camera.main.farClipPlane, Camera.main.orthographicSize) = (far, normal);
+            rig.enabled = true;
+        }
+
+        static Awaitable Shot(string name) => IdeaProbe.Shot(name, SessionState.GetString(ShotKey, ""));
+    }
+}

@@ -30,6 +30,7 @@ namespace APC.Debugging
         [VContainer.Inject] Registry<PlacedObject> placedObjects;
         [VContainer.Inject] Registry<Logistics.OutboundBay> outboundBays;
         [VContainer.Inject] Registry<RailStation> railStations;
+        [VContainer.Inject] Registry<Workshop.StationWeb> webs; // 성 맵
 
         // 부지 = 열 4 ~ 6 · 행 4 ~ 7 = x 42 ~ 78 · z −30 ~ −78. 북쪽 6m = 하차, 남쪽 6m = 상차
         static readonly RectInt Cells = new(4, 4, 3, 4);
@@ -103,6 +104,8 @@ namespace APC.Debugging
             grid.NotifyMoved();
             foreach (var role in new[] { StaffRole.Unload, StaffRole.Sort, StaffRole.Pick })
                 for (var i = staff.SlotCount(role) - staff.CountRole(role); i > 0; i--) staff.Spawn(role);
+            foreach (var web in webs)
+                for (var i = staff.WebSlots - staff.CountWeb(web); i > 0; i--) staff.Spawn(StaffRole.Fresh, web);
             yield return null;
             Debug.Log($"[성 단계] 최종 형태 10 × 10: 하차 {placedObjects.CountPlaced("Unload")} · 상차 {outboundBays.Count} · 적재함 {Object.FindObjectsByType<Logistics.Shelf>(FindObjectsSortMode.None).Length} · 역 {railStations.Count} · 알바 {staff.Workers.Count}명");
         }

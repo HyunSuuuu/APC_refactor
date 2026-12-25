@@ -51,7 +51,7 @@ namespace APC.Staff
             for (var i = 0; i < candidates.Count; i++)
             {
                 var cargoZone = candidates[i];
-                if (!IsSettled(cargoZone)) continue;
+                if (!IsSettled(cargoZone) || w.Web != null && WebOf(cargoZone) != w.Web) continue; // 거미줄 알바는 그 안에서만
                 if (drop && cargoZone is Rail.PlatformZone != (ride != null) || ride != null && cargoZone != ride) continue; // 기차를 탈 상자면 그 승강장만, 아니면 승강장은 빼고
                 var ok = drop ? cargoZone.CanReceiveAny(w.interactor)
                     : Wants(cargoZone) && cargoZone.HasCargoFor(w.interactor); // 하차 칸 빈자리 · 선반 빈자리 · 수요는 존 규칙에 이미 들어 있다
@@ -70,6 +70,13 @@ namespace APC.Staff
             if (drop && bestZone == null) FreeDistrict();
             return bestZone != null;
         }
+
+        static Workshop.StationWeb WebOf(CargoZone zone) => zone switch
+        {
+            Workshop.StationOutputZone output => output.Station.Web,
+            Workshop.StationInputZone input => input.Station.Web,
+            _ => null,
+        };
 
         /// <summary>든 상자를 기차에 태울 승강장 (전체 맵). 걸어갈 상자면 null. 하차 알바는 분류기보다 충분히 가까울 때만 (`TrainRules.Rides`).</summary>
         Rail.PlatformZone RideFrom(Vector3 from)
@@ -210,7 +217,7 @@ namespace APC.Staff
             foreach (var station in w.workshop.Stations)
             {
                 var zone = station.InputZone;
-                if (!station.NeedsWorker || station.ReadyCrafts < minBatch || !IsSettled(zone) || !zone.HasScanRoom(w.interactor) || ScanTakersOther(zone) > 0) continue;
+                if (w.Web != null && station.Web != w.Web || !station.NeedsWorker || station.ReadyCrafts < minBatch || !IsSettled(zone) || !zone.HasScanRoom(w.interactor) || ScanTakersOther(zone) > 0) continue;
                 var score = station.Info.staffOrder * 1000f + NearestSlotDistance(zone, from);
                 if (score >= bestScore) continue;
                 best = zone;

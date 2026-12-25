@@ -171,7 +171,9 @@ namespace APC.EditorTools
             return s;
         }
 
-        static IdeaShapes OpenTable() => Mats(Table(3f, Tint.Ice, Tint.Navy, Tint.Wood), Top + 0.005f, Tint.IceDeep, new[] { -1.15f, -0.6f }, new[] { 0.62f, 1.15f })
+        internal static IdeaShapes OpenTable() => OpenTable(Tint.Ice, Tint.Navy, Tint.IceDeep, new[] { -1.15f, -0.6f }, new[] { 0.62f, 1.15f });
+
+        internal static IdeaShapes OpenTable(Tint body, Tint dark, Tint input, float[] inputs, float[] outputs) => Mats(Table(3f, body, dark, Tint.Wood), Top + 0.005f, input, inputs, outputs)
             .Round(new Vector3(0.02f, 0.82f, 0f), new Vector3(0.6f, 0.05f, 0.9f), Tint.Teal, 0.02f)                    // 자르는 판
             .Box(new Vector3(0.02f, 0.86f, 0.36f), new Vector3(0.34f, 0.03f, 0.08f), Tint.Steel, Quaternion.Euler(0f, 20f, 0f)) // 칼
             .Round(new Vector3(0.2f, 0.87f, 0.3f), new Vector3(0.16f, 0.06f, 0.1f), Tint.Red, 0.02f, Quaternion.Euler(0f, 20f, 0f))
@@ -213,7 +215,9 @@ namespace APC.EditorTools
             return Mats(s, Top + 0.005f, input, new[] { -1.12f }, new[] { 1.12f });
         }
 
-        static IdeaShapes PackTable() => Mats(Table(4f, Tint.Mint, Tint.GreenDeep, Tint.Wood), Top + 0.005f, Tint.Teal, new[] { -1.7f, -1.16f, -0.62f, -0.08f }, new[] { 1.14f, 1.7f })
+        internal static IdeaShapes PackTable() => PackTable(Tint.Mint, Tint.GreenDeep, Tint.Teal, new[] { -1.7f, -1.16f, -0.62f, -0.08f }, new[] { 1.14f, 1.7f });
+
+        internal static IdeaShapes PackTable(Tint body, Tint dark, Tint input, float[] inputs, float[] outputs) => Mats(Table(4f, body, dark, Tint.Wood), Top + 0.005f, input, inputs, outputs)
             .Round(new Vector3(0.55f, 0.82f, 0f), new Vector3(0.6f, 0.05f, 1.1f), Tint.Cream, 0.02f)
             .Tube(new Vector3(0.28f, Top, 0.55f), 0.05f, 0.05f, 0.95f, 8, Tint.SteelDark).Tube(new Vector3(0.82f, Top, 0.55f), 0.05f, 0.05f, 0.95f, 8, Tint.SteelDark) // 테이프 문틀
             .Round(new Vector3(0.55f, 1.72f, 0.55f), new Vector3(0.68f, 0.12f, 0.14f), Tint.GreenDeep, 0.03f)
@@ -229,8 +233,16 @@ namespace APC.EditorTools
 
         public static GameObject Station(StationSpec spec, Material material)
         {
-            var root = new GameObject(spec.Id);
+            var root = Bench(spec, material);
             Id(root, spec.Id);
+            Seat(root, StaffRole.Fresh);
+            return SavePrefab(root, $"{PrefabFolder}/{spec.Id}.prefab");
+        }
+
+        /// <summary>작업대 하나 (배치 ID · 알바 자리 없이) — 거미줄 작업장의 갈래 끝에도 쓴다.</summary>
+        internal static GameObject Bench(StationSpec spec, Material material)
+        {
+            var root = new GameObject(spec.Id);
             var model = Model("Model", spec.Shape.Save(spec.Id), material, root.transform);
             var body = root.AddComponent<BoxCollider>();
             body.center = new Vector3(0f, 0.8f, 0f);
@@ -251,9 +263,7 @@ namespace APC.EditorTools
             so.FindProperty("workPoint").objectReferenceValue = Point("Work", new Vector3(spec.Work, Top + 0.05f, 0f));
             so.FindProperty("shaker").objectReferenceValue = model.transform;
             so.ApplyModifiedPropertiesWithoutUndo();
-
-            Seat(root, StaffRole.Fresh);
-            return SavePrefab(root, $"{PrefabFolder}/{spec.Id}.prefab");
+            return root;
 
             void Roots(SerializedProperty list, string name, float[] xs)
             {
@@ -361,7 +371,7 @@ namespace APC.EditorTools
 
         // ── 공용 ─────────────────────────────
 
-        static GameObject Model(string name, Mesh mesh, Material material, Transform parent)
+        internal static GameObject Model(string name, Mesh mesh, Material material, Transform parent)
         {
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             if (parent != null) go.transform.SetParent(parent, false);
@@ -372,7 +382,7 @@ namespace APC.EditorTools
             return go;
         }
 
-        static T Zone<T>(Transform parent, string name, Vector3 at, Vector2 size, (Vector3 at, float yaw)[] slots) where T : InteractionZone
+        internal static T Zone<T>(Transform parent, string name, Vector3 at, Vector2 size, (Vector3 at, float yaw)[] slots) where T : InteractionZone
         {
             var zone = BuildKit.Zone<T>(parent, name, at, size, Color.white, Color.white, null);
             for (var i = 0; i < slots.Length; i++)
@@ -384,7 +394,7 @@ namespace APC.EditorTools
             return zone;
         }
 
-        static void Id(GameObject root, string id)
+        internal static void Id(GameObject root, string id)
         {
             var placed = root.TryGetComponent<PlacedObject>(out var found) ? found : root.AddComponent<PlacedObject>();
             var so = new SerializedObject(placed);
@@ -406,7 +416,7 @@ namespace APC.EditorTools
             return path;
         }
 
-        static GameObject SavePrefab(GameObject root, string path)
+        internal static GameObject SavePrefab(GameObject root, string path)
         {
             var saved = PrefabUtility.SaveAsPrefabAsset(root, Prepare(path));
             Object.DestroyImmediate(root);

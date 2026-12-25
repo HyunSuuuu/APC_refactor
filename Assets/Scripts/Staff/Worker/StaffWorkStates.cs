@@ -161,11 +161,9 @@ namespace APC.Staff
             if (count != job.LastCount)
             {
                 if (!job.Dropping) job.Reservation.Consume(w.stack, job.LastCount, count, w.siteWarehouse, w.orderService);
-                else w.Commute.CountDropped(Mathf.Max(0, job.LastCount - count));
                 if (job.Dropping && count == 0 && !w.interactor.PutsBack) // 한 번 옮기기 = 다 내려놓음 (M50-7). 되돌려 놓기는 빼고
                 {
                     w.Stress.Add(w.riding ? rules.StressPerForkliftTrip : rules.StressPerTrip);
-                    if (w.Commutes && w.Commute.TripDone()) w.SetOffDuty(true); // 체력이 다했다 → 대포로
                 }
                 job.LastCount = count;
                 job.IdleTime = 0f;

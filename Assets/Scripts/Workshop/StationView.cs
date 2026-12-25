@@ -33,7 +33,7 @@ namespace APC.Workshop
         {
             var go = new GameObject("StationView", typeof(RectTransform), typeof(Canvas));
             go.transform.SetParent(station.transform, false);
-            go.transform.localPosition = new Vector3(0f, 2.9f, 0f);
+            go.transform.localPosition = station.ViewSpot;
             go.transform.localScale = Vector3.one * 0.014f;
             var canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;

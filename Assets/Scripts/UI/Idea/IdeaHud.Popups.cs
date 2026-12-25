@@ -49,7 +49,7 @@ namespace APC.UI
 
         void OpenPerks()
         {
-            var body = OpenPopup("성장 카드", $"Lv.{level.Level.CurrentValue} — 셋 중 하나를 고르세요");
+            var body = OpenPopup("성장 카드", tour != null ? $"Lv.{level.Level.CurrentValue} — 셋 중 하나를 고르세요" : "셋 중 하나를 고르세요");
             var row = IdeaUi.Row(body, 20f, 400f, TextAnchor.MiddleCenter);
             foreach (var perk in perks.Offer)
             {

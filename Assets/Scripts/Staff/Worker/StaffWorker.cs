@@ -119,11 +119,14 @@ namespace APC.Staff
         /// <summary>스트레스 · 못 쉰 시간 (M50-7 · M50-10, R6-1 나눔).</summary>
         public StaffStress Stress { get; private set; }
 
-        /// <summary>대포 출퇴근 (성 맵, R15 나눔).</summary>
+        /// <summary>대포로 처음 오기 (성 맵, R15 나눔).</summary>
         public StaffCommute Commute { get; private set; }
 
-        /// <summary>지금 대포로 출퇴근한다 (성 맵 연출 중).</summary>
-        internal bool Commutes => cannonShow != null && cannonShow.Running;
+        /// <summary>대포로 일터에 오는 맵 (성 맵).</summary>
+        internal bool ByCannon => cannonShow != null && cannonShow.Running;
+
+        /// <summary>맡은 거미줄 작업장 (성 맵의 냉장고 · 온장고). 그 작업대 재료만 나르고 그 작업대에만 선다. 다른 직무 · 다른 맵은 null.</summary>
+        public Workshop.StationWeb Web { get; internal set; }
 
         /// <summary>성 맵 보관 알바의 담당 구역 (`StaffZones`). 다른 직무 · 다른 맵은 None.</summary>
         public Site.WorkZone WorkZone { get; internal set; }
@@ -327,7 +330,6 @@ namespace APC.Staff
             Stats = stats;
             Traits.SetPersonality(stats.personalities);
             ApplyTraits();
-            interactor.Configure(rules.PickInterval, rules.InteractionDelay);
             thinkTimer = Random.value * ThinkInterval; // 같은 프레임에 고용한 알바가 매번 같은 프레임에 판단하지 않게 (100명 = 90ms 끊김, 2026-11-25)
             for (var p = 1; p <= StaffDuty.Parts; p++) Duty.SetRoleForPart(p, role); // 대기(Idle)면 셋 다 비어 보관함 (M37)
             SetRole(role);
@@ -340,12 +342,6 @@ namespace APC.Staff
             Visuals.SkinnedCombine.Combine(models[pick]); // 스킨 메시 6개 → 재질별 하나 (드로 절반, 2026-11-27)
         }
 
-        /// <summary>지금과 다른 모습으로 (대포 출근마다, 원본 R15).</summary>
-        internal void WearAnother()
-        {
-            if (models == null || models.Length < 2) return;
-            Wear((System.Array.FindIndex(models, m => m.activeSelf) + Random.Range(1, models.Length)) % models.Length);
-        }
 
         float WalkSpeed => rules.GetMoveSpeed(Stats.moveSpeed, Traits.MoveSteps) * Traits.WalkScale * (perks != null ? perks.WalkScale : 1f) * (works != null ? works.WalkScale : 1f) * Commute.SpeedScale;
 
@@ -356,6 +352,7 @@ namespace APC.Staff
             interactor.Accuracy = Mathf.Clamp(rules.GetAccuracy(Stats.accuracy) + Traits.AccuracyBonus, 50, 100); // 단계 1 ~ 5 → 80 ~ 100% (M46-9)
             interactor.WorkSpeed = Traits.StationSpeed;
             interactor.TheftChance = Traits.TheftChance;
+            interactor.Configure(rules.PickInterval / Traits.HandScale, rules.InteractionDelay);
             mover.Speed = WalkSpeed;
             ApplyCarry();
         }
@@ -367,12 +364,11 @@ namespace APC.Staff
             ApplyRide();
         }
 
-        /// <summary>맵에서 사라진다: 해고면 지우고, 퇴근이면 다음 근무까지 꺼 둔다 (M26-2). 대포 퇴근이면 다음 교대 시각도.</summary>
+        /// <summary>맵에서 사라진다: 해고면 지우고, 퇴근이면 다음 근무까지 꺼 둔다 (M26-2).</summary>
         internal void Vanish()
         {
             leaving = false;
             Enter(StaffState.Idle);
-            Commute.Vanished(Commutes);
             if (Fired)
             {
                 Destroy(gameObject);
@@ -613,7 +609,7 @@ namespace APC.Staff
                     strandedSince = -1f;
                     WorkTripState.Go(this, dropZone, drop: true);
                 }
-                else if ((Fired || OffDuty) && !Commutes && Stranded()) // 성 맵은 상자를 버리지 않는다 — 자리가 날 때까지 기다린다
+                else if ((Fired || OffDuty) && !ByCannon && Stranded()) // 성 맵은 상자를 버리지 않는다 — 자리가 날 때까지 기다린다
                 {
                     // 퇴근 · 해고인데 받아 줄 곳이 없으면 버리고 간다 — 기다리기만 해서 퇴근을 못 했다 (2026-12-02)
                     Cargo cargo;

@@ -36,6 +36,7 @@ namespace APC.Workshop
         [SerializeField, Tooltip("작업 중 들썩이는 몸통 (기계)")] Transform shaker;
         [SerializeField, Min(0.3f), Tooltip("칸 하나의 앞뒤 길이 (m) — 물건 깊이에 맞춰 줄을 나눈다")] float slotDepth = 1.14f;
         [SerializeField, Min(0.1f), Tooltip("칸 하나에 쌓여 보이는 높이 (m) — 넘으면 개수 글자만")] float slotHeight = 1.15f;
+        [SerializeField, Tooltip("이름 · 게이지 · 막힌 까닭이 뜨는 자리 (로컬)")] Vector3 viewSpot = new(0f, 2.9f, 0f);
 
         const float UsageSeconds = 20f; // 가동률을 재는 시간 (초)
 
@@ -62,6 +63,7 @@ namespace APC.Workshop
         StationInfo info;
         StationRecipe current;
         StationView view;
+        StationWeb web;
         bool built;
         float progress;
 
@@ -72,6 +74,13 @@ namespace APC.Workshop
         public StationOutputZone OutputZone => outputZone;
         public Transform WorkPoint => workPoint;
         public bool NeedsWorker => Info == null || Info.needsWorker;
+        internal Vector3 ViewSpot => viewSpot;
+
+        /// <summary>이 작업대가 달린 거미줄 (성 맵). 없으면 null.</summary>
+        public StationWeb Web { get { Build(); return web; } }
+
+        /// <summary>그 라인 일을 하는 작업대인가 — 거미줄은 자기 라인만.</summary>
+        internal bool Serves(MaterialLine line) => Web == null || web.Line == line;
 
         /// <summary>지금 막힌 까닭과 모자란 재료.</summary>
         public StationBlock Block { get; private set; }
@@ -92,10 +101,11 @@ namespace APC.Workshop
         {
             if (built || workshop == null || database == null || database.Workshop == null) return;
             built = true;
+            web = GetComponentInParent<StationWeb>(true);
             var at = 0;
             foreach (var recipe in database.Workshop.Recipes)
             {
-                if (recipe.kind != kind) continue;
+                if (recipe.kind != kind || web != null && !web.Makes(recipe)) continue;
                 foreach (var input in recipe.inputs)
                 {
                     var root = inputRoots[Mathf.Min(at++, inputRoots.Length - 1)];
@@ -247,6 +257,28 @@ namespace APC.Workshop
         {
             incoming.TryGetValue(item, out var n);
             incoming[item] = Mathf.Max(0, n + delta);
+        }
+
+        // ── 공급칸 (거미줄 가운데) ─────────────────────────────
+
+        // 재료가 없는 레시피의 출력칸 = 상자를 뜯어 나온 재료를 두는 칸 (`Ready`가 늘 0이라 스스로 만들지 않는다)
+        Tray SupplyTray(ItemDefinition item)
+        {
+            Build();
+            foreach (var tray in trays) if (tray.Recipe.inputs.Length == 0 && tray.Recipe.output == item) return tray;
+            return null;
+        }
+
+        /// <summary>그 재료를 공급칸에 더 둘 수 있는 수.</summary>
+        internal int SupplyRoom(ItemDefinition item) => SupplyTray(item) is { } tray ? tray.Recipe.outputCapacity - tray.Pile.Count : 0;
+
+        /// <summary>재료 1개를 공급칸에 내놓는다.</summary>
+        internal void Supply(ItemDefinition item)
+        {
+            if (SupplyTray(item) is not { } tray) return;
+            var cargo = cargoPool.Spawn(item, CargoState.Normal, null, workPoint.position);
+            cargo.Origin = CargoOrigin.Material;
+            tray.Pile.Add(cargo);
         }
 
         // ── 출력칸 ─────────────────────────────
@@ -475,6 +507,8 @@ namespace APC.Workshop
             }
             progress = 0f;
             var made = recipe.outputCount;
+            var extra = 0; // 덤 장인 특성
+            if (kind == StationKind.Pack) foreach (var who in workers) if (who.TryGetComponent<Staff.StaffWorker>(out var worker) && worker.Traits.RollExtra()) extra = 1;
             foreach (var bin in bins)
             {
                 if (bin.Recipe != recipe) continue;
@@ -482,6 +516,7 @@ namespace APC.Workshop
                 if (recipe.partialBatch) made = Mathf.Min(made, take);
                 for (var i = 0; i < take; i++) Consume(bin.Pile.RemoveAt(bin.Pile.Count - 1));
             }
+            made += extra;
             for (var i = 0; i < made; i++)
             {
                 var cargo = cargoPool.Spawn(recipe.output, CargoState.Normal, null, workPoint.position);

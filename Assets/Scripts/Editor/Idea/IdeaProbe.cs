@@ -644,7 +644,7 @@ namespace APC.EditorTools
             Check(Convert.ToInt32(Read(alert, "Traits.MoveSteps")) == 3, $"야행성: 새벽 이동 +{Read(alert, "Traits.MoveSteps")}단계");
         }
 
-        static bool portrait;
+        internal static bool portrait;
 
         static IdeaHud Hud => Object.FindFirstObjectByType<IdeaHud>();
 
@@ -670,9 +670,10 @@ namespace APC.EditorTools
         }
 
         /// <summary>지금 화면을 1920 × 1080 PNG로 (겹쳐 그리는 캔버스는 잠깐 카메라에 붙인다).</summary>
-        static async Awaitable Shot(string name)
+        static Awaitable Shot(string name) => Shot(name, SessionState.GetString(ShotKey, ""));
+
+        internal static async Awaitable Shot(string name, string folder)
         {
-            var folder = SessionState.GetString(ShotKey, "");
             if (folder.Length == 0) return;
             var camera = Camera.main;
             if (camera == null) return;

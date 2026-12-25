@@ -12,7 +12,7 @@ namespace APC.Site
 {
     /// <summary>
     /// 대방출 (성 맵, 2026-12-24 사용자): 출고한 상자로 게이지가 차면 [대방출!]을 눌러 임시 알바를 쏟아낸다. 공짜.
-    /// 임시 알바(`StaffCommute.Temp`)는 명단 · 정원 · 저장에 없고, 급한 직무를 골라 일하다 시간이 되면 해고처럼 대포로 떠난다. 값은 `CannonShow` Inspector.
+    /// 임시 알바(`StaffCommute.Temp`)는 명단 · 정원 · 저장에 없고, 급한 직무를 골라 일하다 시간이 되면 든 상자를 놓고 연기와 함께 사라진다 (2026-12-25, 옛: 대포로 퇴근). 값은 `CannonShow` Inspector.
     /// R15: CannonShow가 만든 뒤 주입한다 (원본 정적 StaffService · OrderService · Warehouse · All 목록). Update는 Ticker로.
     /// </summary>
     public sealed class MassLaunch : MonoBehaviour, IUpdate
@@ -34,7 +34,7 @@ namespace APC.Site
         RectTransform button;
         float charge, nextThink;
 
-        /// <summary>쏟아내는 중 — 평소 출퇴근 발사와 플레이어 탑승을 멈춘다.</summary>
+        /// <summary>쏟아내는 중 — 평소 발사와 플레이어 탑승을 멈춘다.</summary>
         public bool Firing { get; private set; }
 
         /// <summary>쏜 임시 알바가 아직 일하는 중.</summary>
@@ -80,7 +80,7 @@ namespace APC.Site
             }
             Firing = false;
             yield return new WaitForSeconds(show.ReleaseSeconds);
-            foreach (var worker in crew) if (worker != null) worker.Fire(); // 든 상자를 마저 놓고 대포로
+            foreach (var worker in crew) if (worker != null) worker.Fire(); // 든 상자를 마저 놓고 사라진다
             crew.Clear();
         }
 

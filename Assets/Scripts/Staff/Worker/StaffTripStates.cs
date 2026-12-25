@@ -59,8 +59,7 @@ namespace APC.Staff
     sealed class LeaveTripState : StaffState
     {
         const float GiveUp = 30f; // `임시`
-        const float CommuteGiveUp = 60f; // 성 맵: 10 × 10칸 끝에서 가운데 대포까지 `임시`
-        const float CannonReach = 3.2f;  // 대포 가운데에서 올라타는 자리까지 (m)
+        const float FarGiveUp = 60f; // 성 맵: 10 × 10칸 끝에서 가운데 성까지 `임시`
 
         public override StaffWorker.Phase Phase => StaffWorker.Phase.Moving;
 
@@ -69,34 +68,24 @@ namespace APC.Staff
             w.ReleaseAll();
             w.leaving = true;
             w.leaveStartedAt = Time.time;
-            if (w.Commutes) // 온 쪽에서 올라탄다 — 한 자리에 몰리지 않게
+            if (w.Commute.Temp) // 대방출 임시 알바는 일이 끝나면 그 자리에서 연기와 함께 사라진다
             {
-                var foot = w.cannonShow.Foot;
-                var side = w.transform.position - foot;
-                side.y = 0f;
-                w.mover.SetPath(ShowWalker.Ground(w.siteGrid, foot + side.normalized * CannonReach));
-                w.cannonShow.Talk(w, false);
+                w.cannonShow.Smoke(w.transform.position + Vector3.up * 0.6f, 1f);
+                w.Vanish();
+                return;
             }
-            else
-            {
-                var spawn = StaffSpawnPoint.Current;
-                w.mover.SetPath(spawn != null ? spawn.transform.position : w.transform.position);
-            }
+            if (w.ByCannon) w.cannonShow.SayGoodbye(w);
+            var spawn = StaffSpawnPoint.Current;
+            w.mover.SetPath(spawn != null ? spawn.transform.position : w.transform.position);
             w.Enter(LeaveTrip);
         }
 
         public override void Tick(StaffWorker w, float deltaTime, bool think)
         {
             // 출구까지 길이 없거나(벽에 갇힘) 너무 오래 걸리면 그 자리에서 사라진다 — 길 없음 → Hold → 다시 Leave를 끝없이 돌았다 (2026-12-02)
-            var giveUp = w.mover.PathFailed || !w.mover.OnNav || Time.time - w.leaveStartedAt > (w.Commutes ? CommuteGiveUp : GiveUp);
+            var giveUp = w.mover.PathFailed || !w.mover.OnNav || Time.time - w.leaveStartedAt > (w.ByCannon ? FarGiveUp : GiveUp);
             if (!giveUp && !w.Arrived()) return;
-            if (!giveUp && w.Commutes)
-            {
-                w.leaving = false;
-                w.Enter(Idle);
-                w.Commute.Board();
-            }
-            else w.Vanish(); // 해고면 지우고, 퇴근(M26-2)이면 다음 근무 파트까지 꺼 둔다
+            w.Vanish(); // 해고면 지우고, 퇴근(M26-2)이면 다음 근무 파트까지 꺼 둔다
         }
     }
 

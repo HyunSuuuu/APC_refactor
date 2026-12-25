@@ -478,6 +478,19 @@ namespace APC.Logistics
             return cargo;
         }
 
+        /// <summary>기계가 씹고 난 상자 1개 (거미줄 작업장, `StationWeb.Unpack`). 없으면 null.</summary>
+        internal Cargo TakeChewed()
+        {
+            for (var i = 0; i < pile.Count; i++)
+            {
+                if (Time.time < pile[i].LandedAt + ChewSeconds) continue;
+                var cargo = Take(i);
+                count.Value = pile.Count;
+                return cargo;
+            }
+            return null;
+        }
+
         /// <summary>벨트 끝 자리에서 GameObject로 만들어 더미로 날린다 (R9-1).</summary>
         public void ReceiveFromBelt(ConveyorBelt from, in CargoInfo cargo) => Store(from.Spawn(in cargo, from.Length));
 

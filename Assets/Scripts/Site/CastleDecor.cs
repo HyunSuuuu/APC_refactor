@@ -4,7 +4,7 @@ using UnityEngine;
 namespace APC.Site
 {
     /// <summary>
-    /// 성 맵의 모습만 있는 것 (2026-12-23, 최종 형태 그림): 구역 테두리 띠.
+    /// 성 맵의 모습만 있는 것 (2026-12-23, 최종 형태 그림): 구역 테두리 띠. 큰 냉장고 · 온장고 · 교육장은 제 바닥이 있어 뺀다.
     /// R15: 메시만 만든다 — 오브젝트는 <see cref="CastleArranger"/>가 들고 바꾼다 (원본 정적 오브젝트 · SiteGrid · FullMap.Instance).
     /// </summary>
     public static class CastleDecor
@@ -30,7 +30,7 @@ namespace APC.Site
                 }
                 var color = spot.Id switch
                 {
-                    CastleStages.Sorter => 6, CastleStages.Cold => 4, CastleStages.Warm => 11, CastleStages.Rest => 13, CastleStages.Training => 7, CastleStages.Workshop => 3, _ => -1,
+                    CastleStages.Sorter => 6, CastleStages.Rest => 13, CastleStages.Workshop => 3, _ => -1,
                 };
                 if (color >= 0) yield return (new Rect(spot.X - 6f, spot.Z - 6f, 12f, 12f), color);
             }

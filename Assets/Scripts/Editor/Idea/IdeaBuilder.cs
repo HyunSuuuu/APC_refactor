@@ -158,7 +158,7 @@ namespace APC.EditorTools
             return asset;
         }
 
-        static T Set<T>(T target, params (string field, object value)[] values) where T : Object
+        internal static T Set<T>(T target, params (string field, object value)[] values) where T : Object
         {
             foreach (var (field, value) in values)
             {
@@ -272,15 +272,15 @@ namespace APC.EditorTools
             Database(parts, workshop, traits, growth, freshCompany, warmCompany, giftCompany);
         }
 
-        static RecipeInput In(string label, int count, int capacity, params ItemDefinition[] items) => new() { label = label, count = count, capacity = capacity, items = items };
+        internal static RecipeInput In(string label, int count, int capacity, params ItemDefinition[] items) => new() { label = label, count = count, capacity = capacity, items = items };
 
-        static StationRecipe Recipe(string id, StationKind kind, float seconds, int level, ItemDefinition output, int count, int capacity, bool partial, params RecipeInput[] inputs)
+        internal static StationRecipe Recipe(string id, StationKind kind, float seconds, int level, ItemDefinition output, int count, int capacity, bool partial, params RecipeInput[] inputs)
             => new() { id = id, kind = kind, seconds = seconds, unlockLevel = level, output = output, outputCount = count, outputCapacity = capacity, partialBatch = partial, inputs = inputs };
 
-        static TraitDefinition Trait(TraitId id, string name, string text, string badge, string place, float silver, float gold, float platinum, float threshold = 0f, bool conditional = false)
+        internal static TraitDefinition Trait(TraitId id, string name, string text, string badge, string place, float silver, float gold, float platinum, float threshold = 0f, bool conditional = false)
             => new() { id = id, displayName = name, description = text, badge = badge, bestPlace = place, values = new[] { silver, gold, platinum }, threshold = threshold, conditional = conditional || threshold > 0f };
 
-        static PerkDefinition Perk(PerkKind kind, string name, string text, string badge, Color color, float value, int max)
+        internal static PerkDefinition Perk(PerkKind kind, string name, string text, string badge, Color color, float value, int max)
             => new() { kind = kind, displayName = name, description = text, badge = badge, color = color, value = value, maxStack = max };
 
         // 기존 목록은 사본에 더한다 — 원본 에셋은 그대로 (RulesTests가 원본을 검사)
@@ -351,15 +351,19 @@ namespace APC.EditorTools
             save.FindProperty("writeSave").boolValue = false;
             save.ApplyModifiedPropertiesWithoutUndo();
 
-            var root = new GameObject("IdeaDemo");
-            var demo = root.AddComponent<IdeaDemo>();
-            var hud = new GameObject("IdeaHud").AddComponent<IdeaHud>();
-            hud.transform.SetParent(root.transform, false);
-            BuildKit.SetRef(hud, "demo", demo);
-            BuildKit.SetRef(hud, "titleFont", AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/Fonts/TmoneyRoundWindExtraBold SDF.asset"));
-            BuildKit.SetRef(hud, "bodyFont", AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/Fonts/SUITE-Medium SDF.asset"));
+            PlaceHud(new GameObject("IdeaDemo").AddComponent<IdeaDemo>());
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+        }
+
+        /// <summary>아이디어 화면을 그 씬 규칙(`stage`) 밑에 놓는다.</summary>
+        internal static void PlaceHud(IdeaStage stage)
+        {
+            var hud = new GameObject("IdeaHud").AddComponent<IdeaHud>();
+            hud.transform.SetParent(stage.transform, false);
+            BuildKit.SetRef(hud, "demo", stage);
+            BuildKit.SetRef(hud, "titleFont", AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/Fonts/TmoneyRoundWindExtraBold SDF.asset"));
+            BuildKit.SetRef(hud, "bodyFont", AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/Fonts/SUITE-Medium SDF.asset"));
         }
     }
 }

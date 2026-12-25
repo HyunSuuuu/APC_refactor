@@ -21,15 +21,19 @@ namespace APC.UI
         [Inject] Wallet wallet;
         [Inject] GameDatabase database;
 
-        static readonly (StaffRole role, string name, string job)[] Rows =
+        [Inject] Registry<Workshop.StationWeb> webs; // 큰 냉장고 · 온장고 — 열린 것만 들어 있다
+
+        static readonly (StaffRole role, string name, string job, Workshop.StationWeb web)[] Always =
         {
-            (StaffRole.Unload, "하차", "트럭에서 분류기로"), (StaffRole.Sort, "보관", "분류기에서 선반으로"), (StaffRole.Pick, "상차", "선반에서 트럭으로"),
+            (StaffRole.Unload, "하차", "트럭에서 분류기로", null), (StaffRole.Sort, "보관", "분류기에서 선반으로", null), (StaffRole.Pick, "상차", "선반에서 트럭으로", null),
         };
+        readonly System.Collections.Generic.List<(StaffRole role, string name, string job, Workshop.StationWeb web)> rows = new();
+        Vector2 page;
         static readonly Color Ink = new Color32(84, 62, 66, 255), Teal = new Color32(40, 128, 130, 255), Red = new Color32(236, 92, 88, 255), Cream = new Color32(255, 240, 216, 255);
 
-        readonly int[] wanted = new int[Rows.Length];
-        readonly TMP_InputField[] inputs = new TMP_InputField[Rows.Length];
-        readonly TMP_Text[] limits = new TMP_Text[Rows.Length];
+        int[] wanted;
+        TMP_InputField[] inputs;
+        TMP_Text[] limits;
         TMP_Text total, summary, applyLabel;
         Button apply;
         TMP_FontAsset font;
@@ -53,27 +57,39 @@ namespace APC.UI
             var panel = go.AddComponent<HeadcountPanel>();
             (panel.font, panel.sprite) = (font, sprite);
             Spawn.Inject(go); // 꺼진 채 — OnEnable 전에
-            panel.Build(((RectTransform)rosterPage.transform).rect.size);
+            panel.page = ((RectTransform)rosterPage.transform).rect.size;
             go.SetActive(true);
         }
 
-        void Build(Vector2 page)
+        int Now((StaffRole role, string name, string job, Workshop.StationWeb web) row) => row.web != null ? staff.CountWeb(row.web) : staff.CountRole(row.role);
+        int Most((StaffRole role, string name, string job, Workshop.StationWeb web) row) => row.web != null ? staff.WebSlots : staff.SlotCount(row.role);
+
+        void Build()
         {
+            for (var i = transform.childCount - 1; i >= 0; i--) Destroy(transform.GetChild(i).gameObject);
+            rows.Clear();
+            rows.AddRange(Always);
+            foreach (var web in webs) rows.Add((StaffRole.Fresh, web.DisplayName, "뜯고 얼리고 합치기", web));
+            (wanted, inputs, limits) = (new int[rows.Count], new TMP_InputField[rows.Count], new TMP_Text[rows.Count]);
             var portrait = page.y > page.x;
-            var width = Mathf.Min(page.x - 130f, 1240f);
+            // 줄이 늘면 화면째 줄인다 (3줄이 딱 맞는 크기)
+            var fit = Mathf.Min(1f, page.y / ((portrait ? 520f : 450f) + (portrait ? 230f : 150f) * rows.Count));
+            transform.localScale = Vector3.one * fit;
+            ((RectTransform)transform).pivot = new Vector2(0.5f, 1f);
+            var width = Mathf.Min((page.x - 130f) / fit, 1240f);
             var rowHeight = portrait ? 230f : 150f;
             var top = portrait ? -190f : -150f;
             total = Text(transform, "Total", new Vector2(0f, top), new Vector2(width, 60f), 40f, TextAlignmentOptions.Center);
-            for (var i = 0; i < Rows.Length; i++)
+            for (var i = 0; i < rows.Count; i++)
             {
                 var index = i;
-                var row = Box(transform, Rows[i].role.ToString(), new Vector2(0f, top - 70f - rowHeight * (i + 0.5f)), new Vector2(width, rowHeight - 18f), Cream);
+                var row = Box(transform, rows[i].name, new Vector2(0f, top - 70f - rowHeight * (i + 0.5f)), new Vector2(width, rowHeight - 18f), Cream);
                 var half = width * 0.5f;
-                var bar = Box(row, "Color", new Vector2(-half + 16f, 0f), new Vector2(16f, rowHeight - 50f), database.Staff.GetRoleColor(Rows[i].role), true);
+                var bar = Box(row, "Color", new Vector2(-half + 16f, 0f), new Vector2(16f, rowHeight - 50f), database.Staff.GetRoleColor(rows[i].role), true);
                 bar.GetComponent<Image>().raycastTarget = false;
                 var textY = portrait ? 52f : 0f;
-                Text(row, "Name", new Vector2(portrait ? -half + 200f : -half + 190f, textY + (portrait ? 0f : 22f)), new Vector2(300f, 60f), 46f, TextAlignmentOptions.Left, true).text = $"<b>{Rows[i].name}</b>";
-                Text(row, "Job", new Vector2(portrait ? half - 290f : -half + 190f, textY + (portrait ? 0f : -30f)), new Vector2(portrait ? 520f : 300f, 44f), 28f, portrait ? TextAlignmentOptions.Right : TextAlignmentOptions.Left, true).text = Rows[i].job;
+                Text(row, "Name", new Vector2(portrait ? -half + 200f : -half + 190f, textY + (portrait ? 0f : 22f)), new Vector2(300f, 60f), 46f, TextAlignmentOptions.Left, true).text = $"<b>{rows[i].name}</b>";
+                Text(row, "Job", new Vector2(portrait ? half - 290f : -half + 190f, textY + (portrait ? 0f : -30f)), new Vector2(portrait ? 520f : 300f, 44f), 28f, portrait ? TextAlignmentOptions.Right : TextAlignmentOptions.Left, true).text = rows[i].job;
                 // [−10] [−1] 입력 [+1] [+10]
                 var y = portrait ? -42f : 0f;
                 var center = portrait ? 0f : half - 420f;
@@ -85,7 +101,7 @@ namespace APC.UI
                 Step(row, "+1", index, 1, new Vector2(center + 225f, y));
                 Step(row, "+10", index, 10, new Vector2(center + 350f, y));
             }
-            var bottom = top - 70f - rowHeight * Rows.Length;
+            var bottom = top - 70f - rowHeight * rows.Count;
             summary = Text(transform, "Summary", new Vector2(0f, bottom - (portrait ? 60f : 36f)), new Vector2(width, 60f), 36f, TextAlignmentOptions.Center);
             var buttons = bottom - (portrait ? 170f : 118f);
             Button(transform, "모두 0", new Vector2(-width * 0.36f, buttons), new Vector2(width * 0.24f, 100f), Red, () => WantAll(false));
@@ -102,32 +118,33 @@ namespace APC.UI
 
         void OnEnable()
         {
-            for (var i = 0; i < Rows.Length; i++) wanted[i] = staff.CountRole(Rows[i].role);
+            if (rows.Count != Always.Length + webs.Count) Build();
+            for (var i = 0; i < rows.Count; i++) wanted[i] = Now(rows[i]);
             Refresh();
         }
 
         void Want(int i, int count)
         {
-            wanted[i] = Mathf.Clamp(count, 0, staff.SlotCount(Rows[i].role));
+            wanted[i] = Mathf.Clamp(count, 0, Most(rows[i]));
             Refresh();
         }
 
         void WantAll(bool most)
         {
-            for (var i = 0; i < Rows.Length; i++) wanted[i] = most ? staff.SlotCount(Rows[i].role) : 0;
+            for (var i = 0; i < rows.Count; i++) wanted[i] = most ? Most(rows[i]) : 0;
             Refresh();
         }
 
         void Refresh()
         {
             int hire = 0, fire = 0;
-            for (var i = 0; i < Rows.Length; i++)
+            for (var i = 0; i < rows.Count; i++)
             {
-                var change = wanted[i] - staff.CountRole(Rows[i].role);
+                var change = wanted[i] - Now(rows[i]);
                 if (change > 0) hire += change;
                 else fire -= change;
                 inputs[i].SetTextWithoutNotify(wanted[i].ToString());
-                limits[i].text = $"/ {staff.SlotCount(Rows[i].role)}";
+                limits[i].text = $"/ {Most(rows[i])}";
             }
             total.text = $"지금 일하는 알바 {staff.Workers.Count}명";
             var cost = hire * staff.BulkHireCost;
@@ -141,7 +158,7 @@ namespace APC.UI
         void Apply()
         {
             var goal = (int[])wanted.Clone(); // 고용 · 해고마다 Refresh가 불린다
-            for (var i = 0; i < Rows.Length; i++) staff.SetHeadcount(Rows[i].role, goal[i]);
+            for (var i = 0; i < goal.Length; i++) staff.SetHeadcount(rows[i].role, goal[i], rows[i].web);
             OnEnable();
         }
 

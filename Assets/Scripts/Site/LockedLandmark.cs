@@ -72,7 +72,7 @@ namespace APC.Site
 
         protected virtual void Maxed() { }
 
-        internal void Unlock()
+        public void Unlock()
         {
             if (Unlocked) return;
             Unlocked = true;

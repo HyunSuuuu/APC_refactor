@@ -29,7 +29,8 @@ namespace APC.Site
 
         const float Cell = 12f, Piece = 8f; // 퍼즐 한 개
         static readonly string[] Loads = { "LoadBrown", "LoadBlue", "LoadGreen", "LoadPurple" };
-        static readonly string[] BigLoads = { "LoadBrown", "LoadBlue", "LoadCold", "LoadCold", "LoadBrown", "LoadPurple", "LoadWarm", "LoadWarm", "LoadGreen" }; // 3단계: 들어오는 비율대로
+        static readonly string[] MiddleLoads = { "LoadBrown", "LoadCold", "LoadBlue", "LoadGreen", "LoadPurple" }; // 2단계: 큰 냉장고 옆에 냉동 상차
+        static readonly string[] BigLoads = { "LoadBrown", "LoadCold", "LoadCold", "LoadBlue", "LoadBrown", "LoadPurple", "LoadWarm", "LoadWarm", "LoadGreen" }; // 3단계: 냉동 · 온기 상차는 자기 거미줄 옆
         static readonly string[] Shelves = { "ShelfBrown", "ShelfBlue", "ShelfGreen", "ShelfPurple" };
 
         /// <summary>그 단계 땅 (x = 열, y = 행).</summary>
@@ -54,18 +55,21 @@ namespace APC.Site
         /// <summary>문이 안쪽(북쪽)을 보게.</summary>
         public const int RoomYaw = 180;
 
-        /// <summary>기차 고리 모서리 (3단계).</summary>
-        public static readonly Vector2Int[] Rail = { new(33, -9), new(87, -9), new(87, -60), new(99, -60), new(99, -99), new(57, -99), new(57, -78), new(33, -78) };
+        /// <summary>거미줄 작업장 반지름 (m) — 가운데(큰 냉장고 · 온장고)에서 갈래 끝 작업대 바깥 모서리까지.</summary>
+        public const float WebRadius = 10.5f;
 
-        /// <summary>역 6곳 (그림의 정차 지점): 분류 · 냉동 · 휴식 · 보관–보온 · 보관–교육 · 아래 보관.</summary>
+        /// <summary>기차 고리 모서리 (3단계): 분류기 · 적재함을 감싸고 동쪽 변이 두 거미줄 앞을 지난다.</summary>
+        public static readonly Vector2Int[] Rail = { new(33, -9), new(80, -9), new(80, -99), new(33, -99) };
+
+        /// <summary>역 5곳: 분류 · 위 보관 · 큰 냉장고 · 큰 온장고 · 아래 보관.</summary>
         public static readonly Spot[] Stations =
         {
-            new(APC.Rail.RailStation.Id, 35f, -56f, 270f), new(APC.Rail.RailStation.Id, 31f, -14f, 90f), new(APC.Rail.RailStation.Id, 85f, -15f, 90f),
-            new(APC.Rail.RailStation.Id, 89f, -30f, 270f), new(APC.Rail.RailStation.Id, 97f, -80f, 90f), new(APC.Rail.RailStation.Id, 76f, -101f, 180f),
+            new(APC.Rail.RailStation.Id, 35f, -56f, 270f), new(APC.Rail.RailStation.Id, 58f, -11f, 180f), new(APC.Rail.RailStation.Id, 82f, -26f, 270f),
+            new(APC.Rail.RailStation.Id, 82f, -82f, 270f), new(APC.Rail.RailStation.Id, 58f, -97f, 0f),
         };
 
         /// <summary>`Stations`와 같은 차례로, 역이 맡은 구역.</summary>
-        public static readonly WorkZone[] StationZones = { WorkZone.Sorter, WorkZone.Cold, WorkZone.Middle, WorkZone.Warm, WorkZone.Lower, WorkZone.Lower };
+        public static readonly WorkZone[] StationZones = { WorkZone.Sorter, WorkZone.Middle, WorkZone.Cold, WorkZone.Warm, WorkZone.Lower };
 
         public static Vector3 PlayerStart => new(63f, 0.1f, -59f);
 
@@ -75,12 +79,13 @@ namespace APC.Site
             var list = new List<Spot>();
             var cells = Cells(stage);
             float west = cells.xMin * Cell - 6f, east = (cells.xMax - 1) * Cell + 6f;
+            var loads = stage switch { 1 => Loads, 2 => MiddleLoads, _ => BigLoads };
             var n = 0;
             for (var row = cells.yMin; row < cells.yMax; row++)
             {
                 var z = -(row - 1) * Cell;
                 if (stage > 1 || row is 5 or 6) list.Add(new Spot("Unload", west + 3f, z, 0f)); // 1단계는 두 곳만
-                if (row < cells.yMax - 1 && (stage > 1 || row is 5 or 6)) list.Add(new Spot((stage == Count ? BigLoads : Loads)[n++ % (stage == Count ? BigLoads : Loads).Length], east - 2f, z, 180f)); // 맨 아래 줄은 사장실
+                if (row < cells.yMax - 1 && (stage > 1 || row is 5 or 6)) list.Add(new Spot(loads[n++ % loads.Length], east - 2f, z, 180f)); // 맨 아래 줄은 사장실
             }
             switch (stage)
             {
@@ -92,34 +97,35 @@ namespace APC.Site
                 case 2:
                     list.Add(new Spot(Castle, 66f, -54f));
                     list.Add(new Spot(Sorter, 48f, -56f, 270f));
-                    list.Add(new Spot(Rest, 88f, -28f));
+                    list.Add(new Spot(Cold, 82f, -34f));
+                    list.Add(new Spot(Rest, 46f, -28f));
                     list.Add(new Spot(Training, 88f, -60f));
                     list.Add(new Spot(Workshop, 48f, -80f));
-                    Storage(list, 66f, -28f, Shelves[0], Shelves[1], Shelves[2]);
-                    Storage(list, 66f, -68f, Shelves[0], Shelves[1], Shelves[2]);
+                    Storage(list, 62f, -30f, 2, Shelves[0], Shelves[1], Shelves[2], Shelves[3]);
+                    Storage(list, 66f, -68f, 3, Shelves[0], Shelves[1], Shelves[2]);
                     break;
                 default:
                     list.Add(new Spot(Castle, 66f, -54f));
                     list.Add(new Spot(Sorter, 44f, -56f, 270f));
-                    list.Add(new Spot(Cold, 24f, -12f));
-                    list.Add(new Spot(Warm, 96f, -28f));
-                    list.Add(new Spot(Rest, 96f, -8f));
-                    list.Add(new Spot(Training, 108f, -76f));
-                    list.Add(new Spot(Workshop, 28f, -88f));
+                    list.Add(new Spot(Cold, 100f, -26f));
+                    list.Add(new Spot(Warm, 100f, -82f));
+                    list.Add(new Spot(Rest, 24f, -12f));
+                    list.Add(new Spot(Training, 100f, -54f));
+                    list.Add(new Spot(Workshop, 24f, -88f));
                     list.Add(new Spot(Train, 24f, -68f));
-                    Storage(list, 66f, -30f, "ShelfBrown", "ShelfBrown", "ShelfBlue", "ShelfPurple", "ShelfCold", "ShelfCold");
-                    Storage(list, 82f, -78f, "ShelfBrown", "ShelfBlue", "ShelfPurple", "ShelfGreen", "ShelfWarm", "ShelfWarm");
+                    Storage(list, 58f, -24f, 3, "ShelfBrown", "ShelfBrown", "ShelfBlue", "ShelfPurple");
+                    Storage(list, 58f, -86f, 3, "ShelfBrown", "ShelfBlue", "ShelfPurple", "ShelfGreen");
                     break;
             }
             return list;
         }
 
-        /// <summary>보관 구역: 3열, 북쪽 줄부터 줄마다 한 가지. 퍼즐 하나에 두 줄.</summary>
-        static void Storage(List<Spot> list, float x, float z, params string[] rows)
+        /// <summary>보관 구역: `columns`열, 북쪽 줄부터 줄마다 한 가지. 퍼즐 하나에 두 줄.</summary>
+        static void Storage(List<Spot> list, float x, float z, int columns, params string[] rows)
         {
             for (var row = 0; row < rows.Length; row++)
-                for (var column = -1; column <= 1; column++)
-                    list.Add(new Spot(rows[row], x + column * Piece, z + ((rows.Length - 1) * 0.5f - row) * 4f));
+                for (var column = 0; column < columns; column++)
+                    list.Add(new Spot(rows[row], x + (column - (columns - 1) * 0.5f) * Piece, z + ((rows.Length - 1) * 0.5f - row) * 4f));
         }
     }
 }

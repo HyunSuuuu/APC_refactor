@@ -107,6 +107,16 @@ namespace APC.Data
             return item != null ? item : null; // 비운 직렬화 필드는 C# null이 아니다
         }
 
+        [Header("거미줄 작업장 (성 맵 냉장고 · 온장고) `임시`")]
+        [SerializeField, Min(0), Tooltip("작업장마다 작업대 알바 최대 (0 = 거미줄 작업장이 없는 맵)")] int webStaff;
+        [SerializeField, Tooltip("작업장을 열 때 함께 서는 갈래 수 (개봉대 1 · 조합대 1)")] int webFreeSpokes = 2;
+        [SerializeField, Tooltip("갈래 하나를 더 뻗는 값 (공짜 다음부터 차례로, 넘으면 마지막 값)")] int[] webSpokePrices = { 600, 1000, 1500, 2200, 3000 };
+        [SerializeField, Tooltip("가운데와 갈래를 벨트로 잇는 값")] int webBeltPrice = 800;
+        public int WebStaff => webStaff;
+        public int WebFreeSpokes => webFreeSpokes;
+        public int WebBeltPrice => webBeltPrice;
+        public int WebSpokePrice(int index) => webSpokePrices[Mathf.Clamp(index - webFreeSpokes, 0, webSpokePrices.Length - 1)];
+
         public float AnnexBonus => annexBonus;
         public int AnnexPrice(CargoBranch branch) => branch == CargoBranch.Cold ? coldPrice : greenPrice;
         public GameObject BoxModel(CargoBranch branch) => branch == CargoBranch.Cold ? coldBox : greenBox;
@@ -139,6 +149,7 @@ namespace APC.Data
         {
             StaffRole.Unload => mainStaff + (green ? lateUnloadStaff : 0),
             StaffRole.Sort or StaffRole.Pick => mainStaff + (cold ? annexStaff : 0) + (green ? annexStaff : 0),
+            StaffRole.Fresh => (cold ? webStaff : 0) + (green ? webStaff : 0), // 거미줄 작업장마다
             _ => 0,
         };
     }

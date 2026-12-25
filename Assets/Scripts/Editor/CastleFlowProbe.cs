@@ -35,10 +35,10 @@ namespace APC.EditorTools
         static Registry<T> All<T>() where T : class => DebugServices.Get<Registry<T>>();
 
         [MenuItem("APC/Test/성 물류 측정 (4배속 5분)")]
-        static void Full() => Run(300f);
+        static void Full() => _ = Run(300f);
 
         [MenuItem("APC/Test/성 물류 훑어보기 (4배속 1분)")]
-        static void Quick() => Run(60f);
+        static void Quick() => _ = Run(60f);
 
         [MenuItem("APC/Test/성 물류 적은 인원 (보관 1명 · 4배속 1분)")]
         static void One() => Few(1, false);
@@ -88,9 +88,9 @@ namespace APC.EditorTools
         }
 
         /// <summary>짧게 돌리면 출고 수 · 첫 출고는 실패로 나온다 — 막힌 곳을 찾을 때만.</summary>
-        static async void Run(float seconds)
+        internal static async Awaitable<string> Run(float seconds)
         {
-            if (!await Ready()) return;
+            if (!await Ready()) return null;
             var (departed, wrong, firstAt) = (0, 0, -1f);
             var sent = new Dictionary<string, int>();
             var began = Time.time;
@@ -107,6 +107,7 @@ namespace APC.EditorTools
             Application.logMessageReceived += Watch;
 
             var (startCount, taken, loaded, over) = (Everywhere(), InboundTruck.TakenCount, OutboundTruck.LoadedCount, Trains.OverTwoLaps);
+            var (unpacked, made) = (Unpacked(), Made());
             var idle = new Dictionary<string, (float share, int samples, int people, float train, int total)>();
             var (frames, worst) = (0, 0f);
             var start = Time.realtimeSinceStartup;
@@ -135,7 +136,7 @@ namespace APC.EditorTools
                 }
             }
             Application.logMessageReceived -= Watch;
-            if (!EditorApplication.isPlaying) return;
+            if (!EditorApplication.isPlaying) return null;
             Time.timeScale = 1f;
 
             var failed = 0;
@@ -151,12 +152,13 @@ namespace APC.EditorTools
             Line(over == 0, $"두 바퀴 넘게 돈 상자 {over}개");
             foreach (var pair in idle.OrderBy(p => p.Key))
                 if (pair.Value.people > 2) Line(pair.Value.share / pair.Value.samples <= 0.5f, $"{pair.Key} 평균 {(float)pair.Value.total / pair.Value.samples:0.0}명 · 최대 {pair.Value.people}명 노는 비율 {pair.Value.share / pair.Value.samples:P0} (50% 이하, 그중 기차 기다림 {pair.Value.train / pair.Value.samples:P0})");
-            var expected = startCount + InboundTruck.TakenCount - taken - (OutboundTruck.LoadedCount - loaded);
-            Line(Everywhere() == expected, $"상자 총수 {Everywhere()} / {expected} (내림 {InboundTruck.TakenCount - taken}, 실음 {OutboundTruck.LoadedCount - loaded})");
+            var expected = startCount + InboundTruck.TakenCount - taken - (OutboundTruck.LoadedCount - loaded) - (Unpacked() - unpacked) + Made() - made; // 거미줄 작업장: 뜯은 상자는 없어지고 만든 상자가 생긴다
+            Line(Everywhere() == expected, $"상자 총수 {Everywhere()} / {expected} (내림 {InboundTruck.TakenCount - taken}, 실음 {OutboundTruck.LoadedCount - loaded}, 뜯음 {Unpacked() - unpacked}, 만듦 {Made() - made})");
             Line(sent.GetValueOrDefault("E") > 0 && sent.GetValueOrDefault("F") > 0, $"나간 상자 {string.Join(" ", sent.OrderBy(p => p.Key).Select(p => $"{p.Key}{p.Value}"))} (E · F 1개 이상)");
             Line(wrong == 0, $"잘못 실은 상자 · 에러 {wrong}건");
             text.AppendLine($"기록 · 프레임 평균 {seconds * 1000f / frames:0.0}ms · 최대 {worst * 1000f:0}ms · {Snapshot()}");
             Debug.Log($"[물류] 측정 끝 — {(failed == 0 ? "모두 통과" : $"{failed}건 실패")}\n{text}");
+            return text.ToString();
         }
 
         /// <summary>저장을 막고 [최종 형태]로 만든다.</summary>
@@ -174,7 +176,7 @@ namespace APC.EditorTools
             var build = (IEnumerator)typeof(DebugMenu).GetMethod("FinalForm", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(menu, new object[] { gm });
             menu.StartCoroutine(build);
             var giveUp = Time.realtimeSinceStartup + 20f;
-            while ((Staff.Workers.Count < 60 || All<RailStation>().Count < 6) && Time.realtimeSinceStartup < giveUp) await Awaitable.NextFrameAsync();
+            while ((Staff.Workers.Count < 60 || All<RailStation>().Count < CastleStages.Stations.Length) && Time.realtimeSinceStartup < giveUp) await Awaitable.NextFrameAsync();
             await Awaitable.WaitForSecondsAsync(1f);
             DebugServices.Get<Wallet>().Add(5000); // 지금 일당 규칙으로 멈추지 않게
             return true;
@@ -189,11 +191,16 @@ namespace APC.EditorTools
         static bool AwaitsTrain(StaffWorker worker)
             => worker.State == StaffWorker.Phase.Working && worker.GetComponentInChildren<Interactor>().CurrentZone is PlatformZone platform && !Trains.StoppedAt(platform.Station);
 
-        /// <summary>더미 + 선반 + 손 + 기차의 상자 수.</summary>
+        static IEnumerable<ItemDefinition> Products => DebugServices.Get<Workshop.WorkshopService>().Config.Lines.Select(l => l.product);
+        static int Unpacked() => Object.FindObjectsByType<Workshop.StationWeb>(FindObjectsSortMode.None).Sum(w => w.Unpacked);
+        static int Made() => Products.Sum(p => DebugServices.Get<Workshop.WorkshopService>().MadeTotal(p));
+
+        /// <summary>더미 + 선반 + 손 + 기차 + 조합대에 놓인 완성품의 상자 수 (작업대 재료는 뺌).</summary>
         static int Everywhere()
         {
             var n = Object.FindObjectsByType<SharedStorage>(FindObjectsSortMode.None).Sum(s => s.Stored) + Store.Shelves.Sum(s => s.Count.CurrentValue);
-            foreach (var who in All<Interactor>()) if (who.Stack != null) n += who.Stack.Count.CurrentValue;
+            foreach (var who in All<Interactor>()) if (who.Stack != null) n += who.Stack.Items.Count(c => !c.Item.IsMaterial);
+            foreach (var product in Products) foreach (var station in All<Workshop.Workstation>()) n += station.Stock(product);
             Trains.ForEachCargo(_ => n++);
             return n;
         }

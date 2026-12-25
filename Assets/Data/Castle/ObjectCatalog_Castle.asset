@@ -35,9 +35,9 @@ MonoBehaviour:
     prefab: {fileID: 991097569170538817, guid: 22787bcc4f5bdae46ab661dd114f1501, type: 3}
     icon: {fileID: 0}
   - id: LandmarkGreen
-    displayName: "\uBCF4\uC628 \uCC3D\uACE0"
+    displayName: "\uD070 \uC628\uC7A5\uACE0"
     kind: 0
-    body: {x: 12, y: 12}
+    body: {x: 21, y: 21}
     snap: 0.5
     walk: 0
     zones: 8
@@ -53,12 +53,12 @@ MonoBehaviour:
     startCount: 0
     capacity: 0
     company: {fileID: 0}
-    prefab: {fileID: 6678376528771249379, guid: 69f7f364e87bc5349aeb47c6337973b8, type: 3}
+    prefab: {fileID: 4150064681194333359, guid: ff60f1a1967b16b45a6e3f56b4a3a7eb, type: 3}
     icon: {fileID: 0}
   - id: LandmarkCold
-    displayName: "\uB0C9\uB3D9 \uCC3D\uACE0"
+    displayName: "\uD070 \uB0C9\uC7A5\uACE0"
     kind: 0
-    body: {x: 12, y: 12}
+    body: {x: 21, y: 21}
     snap: 0.5
     walk: 0
     zones: 8
@@ -74,7 +74,7 @@ MonoBehaviour:
     startCount: 0
     capacity: 0
     company: {fileID: 0}
-    prefab: {fileID: 7471865334163923441, guid: 2d912f3c6f3a82649bade6debb070686, type: 3}
+    prefab: {fileID: 749624490049196064, guid: ded9a080acfbd6f42aff1762253a690f, type: 3}
     icon: {fileID: 0}
   - id: LandmarkTrain
     displayName: "\uAE30\uCC28\uC5ED"
@@ -854,7 +854,7 @@ MonoBehaviour:
     prefab: {fileID: 8405947104922676398, guid: 4a2c21c8c4c9cd347b98bc20d1db0fba, type: 3}
     icon: {fileID: 0}
   - id: LandmarkTraining
-    displayName: "\uC54C\uBC14 \uAD50\uC721\uC7A5"
+    displayName: "\uAD50\uC721\uC7A5"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
@@ -872,7 +872,7 @@ MonoBehaviour:
     startCount: 0
     capacity: 0
     company: {fileID: 0}
-    prefab: {fileID: 570854511474079766, guid: 29f8e3dcd978c3941b107b510e58d236, type: 3}
+    prefab: {fileID: 1193312356697792661, guid: 33d6e88b854288a46a78adb5230cb8fd, type: 3}
     icon: {fileID: 0}
   - id: LandmarkWorkshop
     displayName: "\uC124\uBE44 \uC218\uB9AC\uC18C"

@@ -128,6 +128,12 @@ namespace APC.Staff
         /// <summary>개봉 · 조합 속도 배율 (신선 담당).</summary>
         internal float StationSpeed => 1f + Value(TraitId.FreshHand) * 0.01f;
 
+        /// <summary>싣고 내리는 속도 배율 (빠른 손).</summary>
+        internal float HandScale => 1f + Value(TraitId.QuickHands) * 0.01f;
+
+        /// <summary>이번 조합에서 하나 더 나오나 (덤 장인).</summary>
+        internal bool RollExtra() => Value(TraitId.Extra) is var chance and > 0f && Random.value * 100f < chance;
+
         /// <summary>직접 수리 시간 (뚝딱이). 없으면 기본값 그대로.</summary>
         public float RepairSeconds(float normal) => Value(TraitId.Handy) is var seconds and > 0f ? Mathf.Min(normal, seconds) : normal;
 
@@ -162,6 +168,7 @@ namespace APC.Staff
             foreach (var slot in slots)
             {
                 var trait = Config.Get(slot.Id);
+                if (slot.Id == TraitId.Guide && !owner.Carrying) conditionWalk += trait.Value(slot.Grade) * 0.01f; // 오갈 때마다 바뀌어 머리 위에는 안 띄운다
                 if (trait == null || !trait.conditional || !IsOn(trait)) continue;
                 Active = trait;
                 if (slot.Id is TraitId.LastSpurt or TraitId.Alert) conditionWalk += trait.Value(slot.Grade) * 0.01f;
@@ -185,11 +192,12 @@ namespace APC.Staff
                         if (total > 0 && loaded < total && loaded >= total * trait.threshold) return true;
                     }
                     return false;
-                case TraitId.Alert: // 하차 팔레트가 넘치기 직전 — 용량 기준(넘침 한도 1.5배 기준이면 그 전에 터져 거의 안 켜진다)
+                case TraitId.Alert: // 하차 팔레트(성 맵 = 분류기 투입구)가 넘치기 직전 — 용량 기준(넘침 한도 1.5배 기준이면 그 전에 터져 거의 안 켜진다)
                     foreach (var storage in owner.sharedStorages)
-                        if (storage.Kind == StorageKind.Pallet && storage.Capacity > 0 && storage.Stored >= storage.Capacity * trait.threshold) return true;
+                        if (storage.Kind == (owner.ByCannon ? StorageKind.Scan : StorageKind.Pallet) && storage.Capacity > 0 && storage.Stored >= storage.Capacity * trait.threshold) return true;
                     return false;
                 case TraitId.FreshHand:
+                case TraitId.Extra:
                     return owner.job.Scanning && owner.job.ScanStation is Workshop.StationInputZone && owner.State == StaffWorker.Phase.Working;
                 case TraitId.Lecturer:
                     return owner.training != null && owner.training.IsTeacher(owner);

@@ -61,14 +61,24 @@ namespace APC.Interaction
                 rectsFrame = Time.frameCount;
                 rectsOf = all;
                 Rects.Clear();
-                foreach (var zone in all) Rects.Add(zone.WorldRect); // = Contains (회전은 90° 단위)
+                foreach (var zone in all) Rects.Add(zone.WorldRect); // = Contains (비스듬히 놓인 존은 둘러싼 사각형)
             }
             var point = new Vector2(worldPosition.x, worldPosition.z);
             for (var i = 0; i < all.Count; i++)
             {
-                if (Rects[i].Contains(point)) return all[i];
+                if (Rects[i].Contains(point) && (!all[i].Tilted || all[i].Contains(worldPosition))) return all[i];
             }
             return null;
+        }
+
+        /// <summary>90° 단위가 아니게 돌아가 있는가 (거미줄 작업장의 대각선 갈래).</summary>
+        bool Tilted
+        {
+            get
+            {
+                var forward = transform.forward;
+                return Mathf.Abs(forward.x * forward.z) > 0.01f;
+            }
         }
 
         /// <summary>바닥에서 차지하는 사각형 (x = 월드 x, y = 월드 z).</summary>
@@ -84,12 +94,12 @@ namespace APC.Interaction
             return false;
         }
 
-        /// <summary>로컬 XZ 사각형(중심 0, 반 크기 half)을 월드 사각형으로. 회전은 90° 단위라고 본다.</summary>
+        /// <summary>로컬 XZ 사각형(중심 0, 반 크기 half)을 월드 사각형으로. 비스듬히 돌아가 있으면 그것을 둘러싼 사각형.</summary>
         public static Rect FootprintRect(Transform t, Vector2 half)
         {
-            var a = t.TransformPoint(new Vector3(-half.x, 0f, -half.y));
-            var b = t.TransformPoint(new Vector3(half.x, 0f, half.y));
-            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.x, b.x), Mathf.Max(a.z, b.z));
+            var m = t.localToWorldMatrix;
+            float x = Mathf.Abs(m.m00) * half.x + Mathf.Abs(m.m02) * half.y, z = Mathf.Abs(m.m20) * half.x + Mathf.Abs(m.m22) * half.y;
+            return Rect.MinMaxRect(m.m03 - x, m.m23 - z, m.m03 + x, m.m23 + z);
         }
 
         public bool Contains(Vector3 worldPosition)

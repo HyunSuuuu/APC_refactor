@@ -17,6 +17,9 @@ namespace APC.Data
         Lecturer = 8,    // 명강사: 가르칠 때 골드 이상 확률 +%
         Thrifty = 9,     // 짠돌이: 일급 −%
         Handy = 10,      // 뚝딱이: 직접 수리 n초
+        Extra = 11,      // 덤 장인: 조합할 때 n% 확률로 하나 더
+        Guide = 12,      // 길잡이: 빈손일 때 이동 +%
+        QuickHands = 13, // 빠른 손: 싣고 내리는 속도 +%
     }
 
     /// <summary>특성 등급 (테두리 색). 숫자가 클수록 높다.</summary>

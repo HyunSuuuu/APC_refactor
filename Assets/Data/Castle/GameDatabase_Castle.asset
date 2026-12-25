@@ -36,3 +36,6 @@ MonoBehaviour:
   navGrid: {fileID: 0}
   objects: {fileID: 11400000, guid: 9182853d1b0ae9bc16e96ce134df29d4, type: 2}
   placementCamera: {fileID: 11400000, guid: 845315a8b9724094ba629db92ad8248d, type: 2}
+  workshop: {fileID: 11400000, guid: 6cacce2e59203c94785bfc0e471864ff, type: 2}
+  traits: {fileID: 11400000, guid: 9a9946fc3d5d52b4d8a898790914dbe6, type: 2}
+  growth: {fileID: 11400000, guid: b3c94ddd05f7a4f4a8fad88e49dc9252, type: 2}

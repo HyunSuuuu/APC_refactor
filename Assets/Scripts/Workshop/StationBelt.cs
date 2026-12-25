@@ -33,6 +33,7 @@ namespace APC.Workshop
         readonly List<Rider> riders = new();
         readonly Vector3[] path = new Vector3[3];
         float length, firstLeg, nextSend;
+        Transform origin; // 거미줄이 옮겨지면 벨트도 함께 (길 = 이 자리 기준)
 
         public Workstation From { get; private set; }
         public Workstation To { get; private set; }
@@ -46,11 +47,25 @@ namespace APC.Workshop
             foreach (var belt in belts) if (belt.From == from && belt.To == to) return null;
             var path = PathOf(from, to);
             if (Vector3.Distance(path[0], path[1]) + Vector3.Distance(path[1], path[2]) > database.Workshop.BeltMaxLength) return null;
+            return Make(from, to, database, path, null);
+        }
+
+        /// <summary>정해진 길(꺾이는 곳까지 3점, `origin` 기준)로 잇는다 — 거미줄 갈래. 이미 이어졌으면 null.</summary>
+        internal static StationBelt Connect(Workstation from, Workstation to, Registry<StationBelt> belts, GameDatabase database, Vector3[] path, Transform origin)
+        {
+            foreach (var belt in belts) if (belt.From == from && belt.To == to) return null;
+            return Make(from, to, database, path, origin);
+        }
+
+        static StationBelt Make(Workstation from, Workstation to, GameDatabase database, Vector3[] path, Transform origin)
+        {
             var go = new GameObject($"StationBelt_{from.DisplayName}_{to.DisplayName}");
             go.SetActive(false);
+            if (origin != null) go.transform.SetParent(origin, false);
             var made = go.AddComponent<StationBelt>();
             made.From = from;
             made.To = to;
+            made.origin = origin;
             path.CopyTo(made.path, 0);
             made.firstLeg = Vector3.Distance(path[0], path[1]);
             made.length = made.firstLeg + Vector3.Distance(path[1], path[2]);
@@ -101,7 +116,7 @@ namespace APC.Workshop
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Destroy(go.GetComponent<Collider>());
             go.transform.SetParent(transform, false);
-            go.transform.SetPositionAndRotation(position, rotation);
+            go.transform.SetLocalPositionAndRotation(position, rotation);
             go.transform.localScale = scale;
             var renderer = go.GetComponent<Renderer>();
             if (material != null) renderer.sharedMaterial = material;
@@ -173,7 +188,9 @@ namespace APC.Workshop
             }
         }
 
-        Vector3 PointAt(float at) => at <= firstLeg
+        Vector3 PointAt(float at) => origin != null ? origin.TransformPoint(OnPath(at)) : OnPath(at);
+
+        Vector3 OnPath(float at) => at <= firstLeg
             ? Vector3.Lerp(path[0], path[1], firstLeg > 0f ? at / firstLeg : 1f)
             : Vector3.Lerp(path[1], path[2], (at - firstLeg) / Mathf.Max(0.01f, length - firstLeg));
     }

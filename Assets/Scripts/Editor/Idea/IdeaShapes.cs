@@ -131,6 +131,63 @@ namespace APC.EditorTools
             for (var k = 0; k < sides; k++) t.AddRange(new[] { i, i + 1 + k, i + 2 + k });
         }
 
+        // ── 거미줄 작업장 바닥 · 줄 (가운데 = 원점, 각도 0° = +z · 시계 방향) ──
+
+        static Vector3 Polar(float degrees, float r, float y) => Quaternion.Euler(0f, degrees, 0f) * new Vector3(0f, y, r);
+
+        /// <summary>바닥 부채꼴 (r0 ~ r1). 바깥 가장자리는 teeth개 삐죽삐죽(서리 · 불꽃), 깊이 bite.</summary>
+        public IdeaShapes Sector(float from, float to, float r0, float r1, float y, Tint color, int teeth = 0, float bite = 0f)
+        {
+            var steps = Mathf.Max(6, teeth * 2);
+            for (var i = 0; i < steps; i++)
+            {
+                float a = Mathf.Lerp(from, to, (float)i / steps), b = Mathf.Lerp(from, to, (i + 1f) / steps);
+                float ra = r1 - (teeth > 0 && i % 2 == 0 ? bite : 0f), rb = r1 - (teeth > 0 && i % 2 == 1 ? bite : 0f);
+                Quad(Polar(a, r0, y), Polar(a, ra, y), Polar(b, rb, y), Polar(b, r0, y), Vector3.up, color);
+            }
+            return this;
+        }
+
+        /// <summary>가운데에서 바깥으로 곧게 뻗는 바닥 띠.</summary>
+        public IdeaShapes Ribbon(float degrees, float r0, float r1, float side, float width, float y, Tint color)
+        {
+            var q = Quaternion.Euler(0f, degrees, 0f);
+            Quad(q * new Vector3(side - width * 0.5f, y, r0), q * new Vector3(side - width * 0.5f, y, r1), q * new Vector3(side + width * 0.5f, y, r1), q * new Vector3(side + width * 0.5f, y, r0), Vector3.up, color);
+            return this;
+        }
+
+        /// <summary>바닥 화살표 (바깥 · 안쪽을 가리킴).</summary>
+        public IdeaShapes Chevron(float degrees, float r, float size, bool outward, float y, Tint color)
+        {
+            var q = Quaternion.Euler(0f, degrees, 0f);
+            var s = outward ? 1f : -1f;
+            foreach (var side in new[] { -1f, 1f })
+            {
+                Vector3 tip = q * new Vector3(0f, y, r + s * size * 0.5f), tail = q * new Vector3(side * size * 0.5f, y, r), back = q * new Vector3(0f, 0f, -s * size * 0.3f);
+                Quad(tip, tail, tail + back, tip + back, Vector3.up, color);
+            }
+            return this;
+        }
+
+        /// <summary>두 점을 잇는 늘어진 줄: 가운데가 sag만큼 처지고(아래로) pull만큼 원점 쪽으로 당겨진다. beads = 매단 방울 수.</summary>
+        public IdeaShapes Cable(Vector3 a, Vector3 b, float sag, float pull, float r, Tint color, int beads = 0, Tint bead = Tint.White, float beadSize = 0.1f)
+        {
+            const int steps = 9;
+            Vector3 At(float k)
+            {
+                var bend = 4f * k * (1f - k);
+                var p = Vector3.Lerp(a, b, k);
+                return p - new Vector3(p.x, 0f, p.z).normalized * (pull * bend) + Vector3.down * (sag * bend);
+            }
+            for (var i = 0; i < steps; i++)
+            {
+                Vector3 p = At((float)i / steps), d = At((i + 1f) / steps) - p;
+                Tube(p, r, r, d.magnitude + r * 0.5f, 6, color, Quaternion.FromToRotation(Vector3.up, d));
+            }
+            for (var i = 1; i <= beads; i++) Ball(At(i / (beads + 1f)) + Vector3.down * beadSize, Vector3.one * beadSize, bead, 8);
+            return this;
+        }
+
         public IdeaShapes Ball(Vector3 c, Vector3 r, Tint color, int sides = 12, Quaternion? turn = null)
         {
             var q = turn ?? Quaternion.identity;

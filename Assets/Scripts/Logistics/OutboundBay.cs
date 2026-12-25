@@ -34,6 +34,7 @@ namespace APC.Logistics
         [Inject] Visuals.CashFlyEffect cashFly; // R2-5
         [Inject] APC.Site.Areas areas; // R4-1
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 대기 트럭을 아이콘 줄로
+        [Inject] APC.Workshop.WorkshopService workshop; // 작업대가 있는 씬에만 — 냉동 · 온기 전용 트럭
         [Inject] APC.Site.CannonShow cannonShow; // 성 맵에만 (R15) — 출하를 대방출 게이지에 · 큰 주문
         APC.Orders.BigOrder BigOrder => cannonShow != null ? cannonShow.BigOrder : null; // 대포를 세울 때 생긴다 (원본 정적 BigOrder.Instance)
         const float AppearDuration = 0.25f;
@@ -111,9 +112,13 @@ namespace APC.Logistics
                 if (bays == 0 || index < 0) return 0;
                 var perDock = upgrades.LoadTrucksPerDock;
                 var total = Mathf.Min(upgrades.LoadTrucks, bays * perDock);
-                return Mathf.Min(perDock, total / bays + (index < total % bays ? 1 : 0));
+                return Mathf.Max(HasOwnTruck ? 1 : 0, Mathf.Min(perDock, total / bays + (index < total % bays ? 1 : 0)));
             }
         }
+
+        /// <summary>성 맵 냉동 · 온기 상차장: 산 트럭이 모자라도 전용 트럭 1대는 늘 온다 `임시` — 앞 칸부터 나눠 주면 큰 냉장고를 연 뒤에도 만든 것을 실을 트럭이 한참 안 온다.</summary>
+        bool HasOwnTruck => fullMap != null && workshop != null && Company != null && workshop.Makes(Company.Items[0]);
+
         TMPro.TextMeshPro queueLabel; // 대기 n대
         GameObject queueIcons; // 전체 맵: 글자 대신 트럭 아이콘 n개
 
