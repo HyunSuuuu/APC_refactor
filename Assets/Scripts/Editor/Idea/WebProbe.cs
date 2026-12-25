@@ -81,7 +81,7 @@ namespace APC.EditorTools
                 GameSave.DebugBlockSave = true;
                 await Awaitable.WaitForSecondsAsync(3f); // 시작 배치 · 대포가 선 뒤
                 Get<Wallet>().Add(200000);
-                await (name switch { "Shots" => Shots(), "Final" => Final(), "Stay" => Stay(), "Grow" => GrowTest(), "Train" => Train(), "Hud" => Hud(), "Cycle" => Cycle(), _ => Flow() });
+                await (name switch { "Shots" => Shots(), "Final" => Final(), "Stay" => Stay(), "Grow" => GrowTest(), "Train" => Train(), "Hud" => Hud(), "Cycle" => Cycle(), "Report" => Report(), "Hand" => Hand(), "Rate" => Rate(), _ => Flow() });
             }
             catch (Exception e)
             {
@@ -196,7 +196,7 @@ namespace APC.EditorTools
             var began = Time.time;
             float first = -1f;
             Workstation open = web.Spokes[0].station, pack = web.Spokes[1].station;
-            for (var i = 0; i < 5 && (i < 3 || sent == 0); i++)
+            for (var i = 0; i < 10 && (i < 3 || sent == 0); i++) // 트럭은 10개를 채워야 떠난다 — 기본 트럭으로는 분당 3개쯤이라 4분 넘게 걸리기도 한다
             {
                 await Pass(45f, () => { if (first < 0f && pack.Made > 0) first = Time.time - began; });
                 Note($"{Time.time - began:0}초 · 보냄 {sent} · {State(web)}");
@@ -204,7 +204,7 @@ namespace APC.EditorTools
             Check(open.Made > 0, $"개봉대가 뜯은 팩 {open.Made}개");
             Check(web.Hub.Made > 0, $"큰 냉장고가 얼린 팩 {web.Hub.Made}개");
             Check(pack.Made > 0, $"조합대가 만든 {product.DisplayName} {pack.Made}개 (첫 것 {first:0}초)");
-            Check(sent > 0, $"트럭에 실어 보낸 {product.DisplayName} {sent}개");
+            Check(sent > 0, $"트럭에 실어 보낸 {product.DisplayName} {sent}개 ({Time.time - began:0}초)");
             Check(Staff.Workers.Where(w => w.Web == web).All(w => (w.transform.position - web.transform.position).magnitude < 14f || w.Web == null), "작업대 알바는 거미줄 안에 있다");
             await Shot("flow-cold");
         }
@@ -357,12 +357,31 @@ namespace APC.EditorTools
             await Pass(1f);
             await Shot("hud-perks");
             HudCall("ClosePopup");
+            var perks = Get<GrowthPerks>();
+            var hands = moved.GetComponentInChildren<Interactor>().Stack.Capacity;
+            var (carry, walk) = (hands.CurrentValue, Walk(moved));
+            Take(PerkKind.StaffCarry);
+            Take(PerkKind.StaffWalk);
+            Check(hands.CurrentValue == carry + perks.CarryBonus && Walk(moved) > walk * 1.05f, $"성장 카드가 일하는 알바에게 바로: 드는 상자 {carry} → {hands.CurrentValue}, 이동 {walk:0.00} → {Walk(moved):0.00}");
             var popup = Object.FindFirstObjectByType<ContractPopup>(FindObjectsInactive.Include);
             popup.Open(APC.Contracts.Desk.Hr);
             await Pass(1.5f);
             Check(popup.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text.Contains(web.DisplayName)), "인사 책상 알바 수 화면에 냉장고 줄");
             await Shot("hud-headcount");
 
+            float Walk(StaffWorker worker) // mover는 다른 어셈블리에서 안 보인다
+            {
+                var mover = typeof(StaffWorker).GetField("mover", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(worker);
+                return (float)mover.GetType().GetProperty("Speed", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(mover);
+            }
+            void Take(PerkKind kind) // 그 카드가 나올 때까지 뽑는다
+            {
+                for (var n = 0; n < 40 && perks.Taken(kind) == 0; n++)
+                {
+                    if (perks.Pending == 0) perks.Grant();
+                    perks.Pick(perks.Offer.FirstOrDefault(p => p.kind == kind) ?? perks.Offer[0]);
+                }
+            }
             object HudCall(string method, params object[] args) => typeof(IdeaHud).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(hud, args);
             void OpenTab(string tab)
             {
@@ -423,7 +442,185 @@ namespace APC.EditorTools
             Check(text != null && !text.Contains("실패 ·"), $"성 물류 측정\n{text}");
         }
 
+        // ── 손으로 한 바퀴 ─────────────────────────────
+
+        static int Held(params ItemDefinition[] items) => Hands.Stack.Items.Count(c => items.Contains(c.Item));
+
+        static void Go(InteractionZone zone)
+        {
+            var slot = zone.GetComponentInChildren<WorkSlot>();
+            var at = slot != null ? slot.transform.position : zone.transform.position;
+            at.y = Player.transform.position.y;
+            Player.Teleport(at, Player.transform.rotation);
+        }
+
+        static async Awaitable<bool> PickAt(InteractionZone zone, float seconds, params ItemDefinition[] items)
+        {
+            Go(zone);
+            return await Until(() => Held(items) > 0 && Hands.StillTime > 1.2f, seconds);
+        }
+
+        static async Awaitable<bool> DropAt(InteractionZone zone, float seconds, params ItemDefinition[] items)
+        {
+            Go(zone);
+            return await Until(() => Held(items) == 0, seconds);
+        }
+
+        /// <summary>작업대 알바 없이 사장 혼자: 진열대 → 개봉대 → 가운데 → 조합대 → 냉동 상차 트럭.</summary>
+        static async Awaitable Hand()
+        {
+            speed = 2f;
+            await Stage(2);
+            Annex(CargoBranch.Cold).Unlock();
+            await Pass(2f);
+            SorterPart(3);
+            await Hire(Staff.SlotCount(StaffRole.Unload), Staff.SlotCount(StaffRole.Sort), 0);
+            var web = Web(CargoBranch.Cold);
+            var line = web.Line;
+            Workstation hub = web.Hub, open = web.Spokes[0].station, pack = web.Spokes[1].station;
+            ItemDefinition cold = line.packs[0], frozen = line.packs[1];
+            Check(await Until(() => Workshop.Stock(line.packBox) > 0 && line.goods.Any(g => Workshop.Stock(g) > 0), 90f), "진열대에 냉팩 상자와 상품이 나옴");
+            var began = Time.time;
+            Check(await PickAt(hub.OutputZone, 15f, line.packBox), $"진열대에서 냉팩 상자 집기 ({Held(line.packBox)}개, 상품 {Held(line.goods)}개)");
+            Check(await DropAt(open.InputZone, 10f, line.packBox), "개봉대에 놓기");
+            Check(await Until(() => open.Made >= 4, 15f), $"개봉대: 냉팩 {open.Made}개");
+            Check(await PickAt(open.OutputZone, 10f, cold), $"냉팩 집기 ({Held(cold)}개)");
+            Check(await DropAt(hub.InputZone, 10f, cold), "가운데에 넣기");
+            Check(await Until(() => Workshop.Stock(frozen) > 0, 15f), "사람 없이 얼림");
+            Check(await PickAt(hub.OutputZone, 15f, frozen), $"진열대에서 얼린 냉팩 집기 ({Held(frozen)}개, 상품 {Held(line.goods)}개)");
+            if (Held(line.goods) == 0) Check(await PickAt(hub.OutputZone, 15f, line.goods), $"상품 집기 ({Held(line.goods)}개)");
+            await DropAt(pack.InputZone, 10f, frozen, line.goods[0], line.goods[1]);
+            Check(await Until(() => pack.Made >= 1, 20f), $"조합대: 냉동 상자 {pack.Made}개");
+            await Until(() => pack.Block != StationBlock.None, 20f);
+            Check(await PickAt(pack.OutputZone, 10f, line.product), $"냉동 상자 집기 ({Held(line.product)}개)");
+            var market = Get<MarketService>();
+            var loaded = market.CraftedLoaded;
+            TruckLoadZone truck = null;
+            Check(await Until(() => (truck = IdeaProbe.LoadZone(line.product)) != null, 60f), "냉동 상차 트럭이 옴");
+            if (truck == null) return;
+            Go(truck);
+            Check(await Until(() => market.CraftedLoaded > loaded, 15f), $"냉동 트럭에 싣기 — 갓 만든 보너스 {market.JustMadeCount}개");
+            Note($"손으로 한 바퀴 게임 시간 {Time.time - began:0}초");
+        }
+
+        // ── 생산량 ─────────────────────────────
+
+        static void SorterPart(int level) => typeof(CastleWorks).GetMethod("Raise", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(Get<CastleWorks>(), new object[] { ZoneBuilding.Kind.Workshop, level });
+
+        /// <summary>2단계 큰 냉장고가 1분에 몇 개 만드나: 하차 트럭 · 갈래 수를 바꿔 가며 게임 시간 2분씩 (보고서 수치).</summary>
+        static async Awaitable Rate()
+        {
+            speed = 4f;
+            await Stage(2);
+            Annex(CargoBranch.Cold).Unlock();
+            await Pass(1f);
+            var web = Web(CargoBranch.Cold);
+            await Hire(Staff.SlotCount(StaffRole.Unload), Staff.SlotCount(StaffRole.Sort), Staff.SlotCount(StaffRole.Pick), web);
+            await Measure("기본 트럭 · 갈래 2", 1);
+            var upgrades = Get<PlayerUpgrades>();
+            while (upgrades.TryBuyUnloadTruck()) { }
+            while (upgrades.TryUpgradeUnloadTrucks()) { }
+            while (upgrades.TryBuyLoadTruck()) { }
+            while (upgrades.TryUpgradeLoadTrucks()) { }
+            Note($"하차 트럭 {upgrades.UnloadTrucks}대 {upgrades.UnloadStage}단계 · 상차 트럭 {upgrades.LoadTrucks}대 {upgrades.LoadStage}단계");
+            await Measure("트럭 최대 · 갈래 2", 3);
+            for (var i = 2; i < 4; i++) web.GrowNext(i);
+            for (var i = 0; i < 4; i++) web.AddBelt(i);
+            await Measure("트럭 최대 · 갈래 4 · 벨트", 3);
+
+            async Awaitable Measure(string name, int part)
+            {
+                SorterPart(part);
+                await Pass(40f);
+                var (made, boxes, began, idle, samples) = (Workshop.MadeTotal(web.Line.product), web.Unpacked, Time.time, 0f, 0);
+                await Pass(120f, () =>
+                {
+                    samples++;
+                    idle += Staff.Workers.Count(w => w.Web == web && w.State is StaffWorker.Phase.Idle or StaffWorker.Phase.Parked or StaffWorker.Phase.Waiting) / (float)Staff.WebSlots;
+                });
+                var minutes = (Time.time - began) / 60f;
+                Note($"[{name}] 분당 {(Workshop.MadeTotal(web.Line.product) - made) / minutes:0.0}개 · 들어온 상자 분당 {(web.Unpacked - boxes) / minutes:0.0}개 · 이론 {Workshop.MaxPerMinute(web.Line, out var stuck):0} ({stuck}) · 노는 비율 {idle / samples:P0} · {State(web)}");
+                Check(Workshop.MadeTotal(web.Line.product) > made, $"[{name}] 만든 것이 있다");
+            }
+        }
+
         // ── 사진 ─────────────────────────────
+
+        /// <summary>보고서(`IdeaReport.html`) 그림: 맵만 찍은 것(r-*)과 화면까지 찍은 것(rh-*).</summary>
+        static async Awaitable Report()
+        {
+            const float Wide = 12.5f; // 거미줄 하나가 다 들어오는 넓이
+            speed = 1f;
+            await Stage(2);
+            var cold = Web(CargoBranch.Cold);
+            var at = cold.transform.position;
+            await Look("r-1-closed", at, 34f, 52f, Wide, false);
+            Annex(CargoBranch.Cold).Unlock();
+            await Pass(3f);
+            await Look("r-2-open", at, 34f, 52f, Wide, false);
+            for (var i = 2; i < 4; i++) cold.GrowNext(i);
+            await Pass(3f);
+            await Look("r-3-stage2", at, 34f, 52f, Wide, false);
+
+            SorterPart(3);
+            Staff.SetHeadcount(StaffRole.Unload, 6);
+            Staff.SetHeadcount(StaffRole.Sort, 6);
+            Staff.SetHeadcount(StaffRole.Pick, 4);
+            Staff.SetHeadcount(StaffRole.Fresh, 8, cold);
+            for (var i = 0; i < 12; i++)
+            {
+                await Pass(0.35f);
+                await Look($"r-cannon-{i:00}", new Vector3(64f, 5f, -50f), 34f, 40f, 11f, false);
+            }
+            speed = 4f;
+            await Until(() => Staff.Workers.All(w => w.gameObject.activeInHierarchy && !w.OffDuty), 60f);
+
+            var traits = Get<TraitService>();
+            var people = Staff.Workers.Take(6).ToArray();
+            people[0].Traits.Set(new[] { new TraitSlot(TraitId.QuickHands, TraitGrade.Gold), new TraitSlot(TraitId.Lecturer, TraitGrade.Silver) });
+            people[1].Traits.Set(new[] { new TraitSlot(TraitId.FreshHand, TraitGrade.Gold), new TraitSlot(TraitId.Extra, TraitGrade.Silver) });
+            for (var i = 2; i < 6; i++) people[i].Traits.Set(Array.Empty<TraitSlot>());
+            var room = traits.FreeRoom();
+            Check(traits.TryStart(room, people.Take(2).ToArray(), people.Skip(2).ToArray()) == null, "교육 시작");
+            await Until(() => room.Session is { Elapsed: > 6f }, 40f);
+            speed = 1f;
+            await Pass(0.5f);
+            await Look("r-class", room.transform.position, 34f, 52f, 8f, false);
+            speed = 4f;
+            await Until(() => room.Session == null, 40f);
+            speed = 1f;
+            await Pass(1f);
+            foreach (var card in Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None).Where(b => b.GetComponentInChildren<TMPro.TMP_Text>() is { text: "?" })) card.onClick.Invoke();
+            await Pass(2f);
+            await Shot("rh-certificate");
+            var hud = Object.FindFirstObjectByType<IdeaHud>();
+            HudCall("ClosePopup");
+            traits.Certificates.Clear();
+
+            speed = 4f;
+            await Build();
+            await Until(() => Staff.Workers.All(w => w.gameObject.activeInHierarchy), 60f);
+            await Pass(150f);
+            speed = 1f;
+            await Pass(1f);
+            traits.Certificates.Clear();
+            await Look("r-4-full", Web(CargoBranch.Cold).transform.position, 34f, 52f, Wide, false);
+            await Look("r-warm", Web(CargoBranch.Green).transform.position, 34f, 52f, Wide, false);
+            await Look("r-map", new Vector3(66f, 0f, -54f), 330f, 75f, 64f, false);
+            HudCall("Show", Enum.Parse(typeof(IdeaHud).GetNestedType("Tab", BindingFlags.NonPublic), "Places"));
+            await Pass(1f);
+            await Shot("rh-places");
+            HudCall("Show", Enum.Parse(typeof(IdeaHud).GetNestedType("Tab", BindingFlags.NonPublic), "Staff"));
+            await Pass(1f);
+            await Shot("rh-staff");
+            HudCall("Show", Enum.Parse(typeof(IdeaHud).GetNestedType("Tab", BindingFlags.NonPublic), "None"));
+            Player.Teleport(Web(CargoBranch.Cold).transform.position + new Vector3(-3f, 0.1f, -6.5f), Player.transform.rotation);
+            await Pass(2f);
+            await Shot("rh-play");
+
+            object HudCall(string method, params object[] args) => typeof(IdeaHud).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(hud, args);
+        }
+
 
         static async Awaitable Shots()
         {
@@ -456,7 +653,7 @@ namespace APC.EditorTools
         }
 
         /// <summary>카메라를 그 자리로 옮겨 한 장 (플레이어를 안 따라가게 잠깐 멈춤).</summary>
-        static async Awaitable Look(string name, Vector3 at, float distance, float pitch = 52f, float size = 0f)
+        static async Awaitable Look(string name, Vector3 at, float distance, float pitch = 52f, float size = 0f, bool hud = true)
         {
             var rig = Camera.main.GetComponent<Cameras.CameraRig>();
             rig.enabled = false;
@@ -466,11 +663,11 @@ namespace APC.EditorTools
             Camera.main.farClipPlane = 900f;
             Camera.main.transform.SetPositionAndRotation(at - turn * Vector3.forward * distance, turn);
             await Awaitable.NextFrameAsync();
-            await Shot(name);
+            await Shot(name, hud);
             (Camera.main.farClipPlane, Camera.main.orthographicSize) = (far, normal);
             rig.enabled = true;
         }
 
-        static Awaitable Shot(string name) => IdeaProbe.Shot(name, SessionState.GetString(ShotKey, ""));
+        static Awaitable Shot(string name, bool hud = true) => IdeaProbe.Shot(name, SessionState.GetString(ShotKey, ""), hud);
     }
 }

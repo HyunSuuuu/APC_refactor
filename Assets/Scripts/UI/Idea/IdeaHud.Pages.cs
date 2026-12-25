@@ -289,7 +289,7 @@ namespace APC.UI
                 IdeaUi.Button(row, $"잊기 ₩{price}", IdeaUi.Red, () => Tell(traits.TryForget(worker, id) ? null : "돈이 모자라요"), 42f, 130f, 19f, Affordable(price));
             }
             var stress = IdeaUi.Text(card, "", 21f, IdeaUi.Dim);
-            live.Add(stress, () => worker == null ? "" : $"스트레스 {worker.Stress.Value:0} / {worker.Stress.Max:0}   일급 ₩{staff.GetDayWage(worker)}{(worker.Mentor != null ? $"   {worker.Mentor.DisplayName} 따라다니는 중 {worker.ShadowProgress * 100f:0}%" : "")}");
+            live.Add(stress, () => worker == null ? "" : $"{(tour != null ? $"스트레스 {worker.Stress.Value:0} / {worker.Stress.Max:0}   " : "")}일급 ₩{staff.GetDayWage(worker)}{(worker.Mentor != null ? $"   {worker.Mentor.DisplayName} 따라다니는 중 {worker.ShadowProgress * 100f:0}%" : "")}");
 
             var move = IdeaUi.Row(card, 6f, 50f);
             foreach (var place in demo.Places)

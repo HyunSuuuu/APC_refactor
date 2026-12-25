@@ -290,6 +290,9 @@ namespace APC.Workshop
             if (Usage(StationKind.Pack, StationBlock.NoMaterial, line) > Often)
             {
                 if (bottleneck != StationKind.Pack && Usage(bottleneck, StationBlock.None, line) > 0.6f) return Advice();
+                var goods = 0;
+                foreach (var good in line.goods) goods += Stock(good);
+                if (Config.MaterialShare <= 0f && (goods == 0 || Stock(line.packBox) == 0)) return "들어오는 상자가 모자라요 → 하차 트럭 · 하차 알바 늘리기"; // 거미줄 작업장: 가운데에 풀 상자가 없다
                 return "조합대가 재료를 기다려요 → 나를 알바 더 두기 · 벨트 잇기";
             }
             if (Usage(StationKind.Pack, StationBlock.None, line) > 0.6f) return Advice();

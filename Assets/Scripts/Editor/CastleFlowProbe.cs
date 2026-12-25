@@ -178,7 +178,7 @@ namespace APC.EditorTools
             var giveUp = Time.realtimeSinceStartup + 20f;
             while ((Staff.Workers.Count < 60 || All<RailStation>().Count < CastleStages.Stations.Length) && Time.realtimeSinceStartup < giveUp) await Awaitable.NextFrameAsync();
             await Awaitable.WaitForSecondsAsync(1f);
-            DebugServices.Get<Wallet>().Add(5000); // 지금 일당 규칙으로 멈추지 않게
+            DebugServices.Get<Wallet>().Add(5000); // 일급이 밀려 멈추지 않게
             return true;
         }
 

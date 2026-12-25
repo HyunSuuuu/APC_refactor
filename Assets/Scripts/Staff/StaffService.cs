@@ -55,7 +55,7 @@ namespace APC.Staff
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 교대 없음 · 창고별 알바 수
         [Inject] APC.Core.Registry<Logistics.LandmarkSorter> sorters; // R14: 원본 LandmarkSorter.Of
-        [Inject] APC.Site.CannonShow cannonShow; // 성 맵 대포 출퇴근에만 (R15)
+        [Inject] APC.Site.CannonShow cannonShow; // 성 맵에만 (R15) — 새 알바는 대포로 온다
         [Inject] StaffZones zones; // 성 맵 구역 담당제에만 (R15, 원본 정적 StaffZones)
         [Inject] TraitService traitService; // 아이디어 시연 씬에만 — 성격 · 특성
         [SerializeField] StaffWorker workerPrefab;

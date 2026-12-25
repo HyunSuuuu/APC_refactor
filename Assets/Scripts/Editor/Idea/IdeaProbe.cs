@@ -236,7 +236,7 @@ namespace APC.EditorTools
             Note($"손으로 한 바퀴 게임 시간 {Time.time - began:0}초");
         }
 
-        static TruckLoadZone LoadZone(ItemDefinition item)
+        internal static TruckLoadZone LoadZone(ItemDefinition item)
             => Object.FindObjectsByType<TruckLoadZone>(FindObjectsSortMode.None).FirstOrDefault(z => z.isActiveAndEnabled && z.Bay.DockedTruck != null && z.Bay.DockedTruck.ReadyToLoad && z.Bay.DockedTruck.Order.GetRemaining(item) > 0);
 
         // ── 알바 자동 생산 ─────────────────────────────
@@ -672,7 +672,8 @@ namespace APC.EditorTools
         /// <summary>지금 화면을 1920 × 1080 PNG로 (겹쳐 그리는 캔버스는 잠깐 카메라에 붙인다).</summary>
         static Awaitable Shot(string name) => Shot(name, SessionState.GetString(ShotKey, ""));
 
-        internal static async Awaitable Shot(string name, string folder)
+        /// <param name="hud">false = 화면 글씨 · 버튼 없이 맵만.</param>
+        internal static async Awaitable Shot(string name, string folder, bool hud = true)
         {
             if (folder.Length == 0) return;
             var camera = Camera.main;
@@ -683,7 +684,7 @@ namespace APC.EditorTools
             var moved = new List<Canvas>(); // 상자는 프레임마다 따로 그린다(CargoRenderer) — 카메라를 직접 부르지 않고 게임이 그리게 둔다
             foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
             {
-                if (!canvas.isRootCanvas || canvas.renderMode != RenderMode.ScreenSpaceOverlay) continue;
+                if (!hud || !canvas.isRootCanvas || canvas.renderMode != RenderMode.ScreenSpaceOverlay) continue;
                 (canvas.renderMode, canvas.worldCamera, canvas.planeDistance) = (RenderMode.ScreenSpaceCamera, camera, camera.nearClipPlane + 0.5f);
                 canvas.sortingOrder += 1000; // 월드 말풍선보다 위
                 moved.Add(canvas);

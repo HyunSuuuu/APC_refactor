@@ -50,7 +50,7 @@ namespace APC.Staff
         [Inject] internal Site.CapsuleMap capsuleMap; // 캡슐 맵에만 (R14) — 구 캡슐은 2개씩
         [Inject] internal Rail.RailTrack railTrack; // 전체 맵에만 (R14) — 레일 위에 서지 않음
         [Inject] internal Registry<LandmarkSorter> sorters; // R14: 원본 LandmarkSorter.Of
-        [Inject] internal Site.CannonShow cannonShow; // 성 맵에만 (R15) — 대포 출퇴근
+        [Inject] internal Site.CannonShow cannonShow; // 성 맵에만 (R15) — 대포로 처음 오기
         [Inject] internal Site.CastleWorks works; // 성 맵에만 (R15) — 휴식 공간 · 교육장 강화
         [Inject] internal Rail.RailNetwork network; // 전체 맵에만 (R15) — 기차에 태울 승강장
         [Inject] internal Rail.TrainService trains; // 전체 맵에만 (R15)
@@ -342,7 +342,6 @@ namespace APC.Staff
             Visuals.SkinnedCombine.Combine(models[pick]); // 스킨 메시 6개 → 재질별 하나 (드로 절반, 2026-11-27)
         }
 
-
         float WalkSpeed => rules.GetMoveSpeed(Stats.moveSpeed, Traits.MoveSteps) * Traits.WalkScale * (perks != null ? perks.WalkScale : 1f) * (works != null ? works.WalkScale : 1f) * Commute.SpeedScale;
 
         /// <summary>성격 · 특성 · 성장 카드가 바뀜: 이동 속도 · 드는 수 · 정확도 · 작업대 속도를 다시.</summary>
@@ -357,9 +356,10 @@ namespace APC.Staff
             ApplyCarry();
         }
 
-        /// <summary>휴식 공간 · 교육장을 강화했다 (성 맵 `CastleWorks`): 이동 속도와 드는 수를 다시.</summary>
+        /// <summary>휴식 공간 · 교육장을 강화했거나(성 맵 `CastleWorks`) 성장 카드를 골랐다: 이동 속도와 드는 수를 다시.</summary>
         internal void ApplyZoneBoost()
         {
+            if (rules == null) return; // Setup 전
             mover.Speed = WalkSpeed;
             ApplyRide();
         }
@@ -439,6 +439,7 @@ namespace APC.Staff
         void Start()
         {
             if (siteGrid != null) siteGrid.OnMoved.Subscribe(_ => Repath()).AddTo(this);
+            if (perks != null) perks.Changed.Subscribe(_ => ApplyZoneBoost()).AddTo(this); // 성장 카드(이동 · 드는 수)는 이미 일하는 알바에게도 바로
         }
 
         /// <summary>모듈 재배치 알림 (GDD 4.3). 옮긴 모듈은 팝 연출(크기 0 → 1) 중이라 바로 계산하지 않고, 연출이 끝난 뒤 판단 때 <see cref="ApplyRepath"/>.</summary>
