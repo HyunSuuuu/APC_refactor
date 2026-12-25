@@ -94,14 +94,14 @@ graph TD
 | `Rail` | 전체 맵 기차 (레일 · 역 · 역원 · 기차) |
 | `Visuals` | 툰 · 외곽선 · 그림자 · 월드 글자 · 돈 날리기 연출 |
 | `BrokeCash` | 저금통 깨기 연출 R&D (별도 씬, 게임 흐름에 연결 안 됨) |
-| `Workshop` | 신선 작업장 (작업대 · 재료 유입 · 날씨 · 급한 주문 · 작업대 사이 벨트 · 거미줄 작업장) — 시연 씬 `IdeaDemo`와 성 맵 `NewGame`에만 |
+| `Workshop` | 신선 작업장 (작업대 · 재료 유입 · 날씨 · 급한 주문 · 작업대 사이 벨트 · 냉장고 · 온장고 작업장) — 시연 씬 `IdeaDemo`와 성 맵 `NewGame`에만 |
 
 ### 1.3 씬
 
 | 씬 | 스코프 | 내용 |
 |---|---|---|
 | `Scenes/Game.unity` | `GameLifetimeScope` | 본 게임. 세이브 · 부재중 정산 있음 |
-| `Scenes/NewGame.unity` | `CastleLifetimeScope` | 장난감 성 맵 (R15: 성 3단계 · 하차 서 / 상차 동 · 승강장 기차 · 대포 첫 배치 · 큰 냉장고 · 온장고 거미줄 작업장 · 알바 특성 · 부품 · 큰 주문 · 대방출). `GameDatabase_Castle` · `FullMapConfig_Castle`, 1단계는 `CastleSiteBaker`로 구워 둠. 세이브 없음 |
+| `Scenes/NewGame.unity` | `CastleLifetimeScope` | 장난감 성 맵 (R15: 성 3단계 · 하차 서 / 상차 동 · 승강장 기차 · 대포 첫 배치 · 큰 냉장고 · 온장고 작업장(작업대 자율 배치) · 알바 특성 · 부품 · 큰 주문 · 대방출). `GameDatabase_Castle` · `FullMapConfig_Castle`, 1단계는 `CastleSiteBaker`로 구워 둠. 세이브 없음 |
 | `Scenes/NewGame_Teams.unity` | `TeamShowLifetimeScope` | 옛 전체 맵(북 하차 · 남 상차) + 조별 출동 시안 |
 | `Lab/ToyLook/ToyLook_Test.unity` | `CapsuleLifetimeScope` | 캡슐토이 2층 맵 시안 |
 | `Scenes/TycoonTest.unity` | `GameLifetimeScope` | 15 × 15 부지 시험 |
@@ -444,7 +444,7 @@ FullMapStart → CastleArranger.Arrange(1) (1단계 땅 · 방 · 분류기 · �
 - 성 단계 = 3 × 4 → 6 × 6 → 10 × 10칸. 놓는 자리는 표(`CastleStages`)로 정해져 있다.
 - 3단계 기차 = `TrainLandmark` → `CastleArranger.LayRail`(역 5곳). 상자의 내릴 곳은 구역(`District`)이고 `RailNetwork`가 고른다. 역 앞 더미는 없다 — 사람이 든 채 서 있는 기차에 바로 싣고 내린다.
 - 휴식 · 교육 · 설비 건물(`ZoneBuilding`)과 부품(`MachinePart`) 단계는 `CastleWorks`에 있다.
-- 거미줄 작업장(`StationWeb`) = 큰 냉장고 · 온장고가 가운데, 45°마다 갈래 하나. 여는 것 · 갈래 · 벨트는 `AnnexLandmark`가 발판으로 판다. 재료가 없는 레시피(`inputs` 빈 것)는 가운데의 공급칸이고 `StationWeb.Unpack`이 채운다 — 하차 팔레트에는 재료가 섞이지 않는다(`materialShare` 0).
+- 냉장고 · 온장고 작업장(`StationWeb`) = 큰 건물이 가운데, 플레이어가 둘레 땅에 개봉대 · 조합대를 자유롭게 놓는다. 여는 것 · 작업대 · 벨트는 `AnnexLandmark`가 발판으로 팔고, 산 작업대는 `IObjectPlacing.OpenWorkshop`이 연 배치 화면에서 놓는다. 재료가 없는 레시피(`inputs` 빈 것)는 가운데의 공급칸이고 `StationWeb.Unpack`이 채운다 — 하차 팔레트에는 재료가 섞이지 않는다(`materialShare` 0).
 - 옛 전체 맵(북 하차 · 남 상차 · 저금통)은 `NewGame_Teams`에 남는다 (`FullMapConfig.Castle` 꺼짐).
 
 ### 3.9 신선 작업장 한 바퀴 (IdeaDemo)
@@ -1519,7 +1519,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
   - **출근 나눠 켜기** (최적화 2차 4.5): `ApplyDuty`는 꺼져 있던(출근할) 알바를 `arrivals` 줄에 넣고, `Update` 첫머리 `TickArrivals`가 프레임마다 `ArrivalsPerFrame`(2 `임시`)명씩 지금 파트로 `ApplyPart` — 한 프레임에 20명 켜면 에디터 4.8ms(명당 0.24ms)였다. 이미 켜진 알바 · 퇴근은 바로. 줄이 비면 `OnWorkersChanged`.
 
-- **성 맵** (R15 · 2026-12-25): `ByCannon`이면 `Spawn`은 알바를 숨겨 두고(대포가 첫 배치), `ApplyPart`는 아직 안 온 알바를 켜지 않는다. 일급은 보통 알바와 같다. `SetHeadcount(role, n, web)`(특성 적은 알바부터 해고) · `CountWeb(web)` · `MoveTo(worker, role, web)` = 거미줄 작업장마다 따로 센 알바 · `BulkHireCost` = 인사 책상 `알바 수` 화면(`HeadcountPanel`)의 한 번에 고용 · 해고. `SpawnTemp` = 대방출 임시 알바(명단 밖, `ShowWalker.Ground`로 대포 옆 바닥에).
+- **성 맵** (R15 · 2026-12-25): `ByCannon`이면 `Spawn`은 알바를 숨겨 두고(대포가 첫 배치), `ApplyPart`는 아직 안 온 알바를 켜지 않는다. 일급은 보통 알바와 같다. `SetHeadcount(role, n, web)`(특성 적은 알바부터 해고) · `CountWeb(web)` · `MoveTo(worker, role, web)` = 냉장고 · 온장고 작업장마다 따로 센 알바 · `BulkHireCost` = 인사 책상 `알바 수` 화면(`HeadcountPanel`)의 한 번에 고용 · 해고. `SpawnTemp` = 대방출 임시 알바(명단 밖, `ShowWalker.Ground`로 대포 옆 바닥에).
 - **연결**: `StaffSpawnPoint.Current`, `StaffRules`, `PartService`(후보 교체), `HirePanel`(고용 탭), `RosterPanel`(배치 탭), 디버그 메뉴 `Staff` 절.
 - **주의**: 네비메시가 없으면 `Spawn`은 null이고 고용도 실패한다 (돈은 나가지 않음).
 
@@ -1875,14 +1875,14 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Site/CastleWorks.cs](../Scripts/Site/CastleWorks.cs) · [Site/CastleArranger.cs](../Scripts/Site/CastleArranger.cs)
 
 - **역할**: 성 맵 씬 서비스 2개 (R15 — 원본의 정적 단계 · 목록 · `Arrange`를 옮김). `CastleWorks` = 구역 건물 단계 · 분류기에 끼운 부품 · 떨어진 / 든 부품 · 화살표가 가리킬 곳(`Pointing`), `CastleArranger` = 단계 배치를 실제로 놓기.
-- **동작**: `CastleArranger.Arrange(stage)`가 방을 구석으로 옮기고 → 있던 것은 표(`CastleStages`) 자리로(`IObjectPlacing.MoveTo`), 없는 것은 새로(`Make`), 남는 것은 보관함으로 → 구역 테두리(`CastleDecor.FrameMesh`) → 벽 · 길찾기를 다시 한다. `LayRail()`은 기차를 열 때 역 6곳과 고리를 놓는다. `CastleWorks.WalkScale` · `StaffCarry` · `SorterScale`은 건물 단계에서 계산.
+- **동작**: `CastleArranger.Arrange(stage)`가 방을 구석으로 옮기고 → 있던 것은 표(`CastleStages`) 자리로(`IObjectPlacing.MoveTo`), 없는 것은 새로(`Make`), 남는 것은 보관함으로(건물에 딸린 작업대는 그대로 따라감) → 구역 테두리(`CastleDecor.FrameMesh`) → 벽 · 길찾기를 다시 한다. `LayRail()`은 기차를 열 때 역 6곳과 고리를 놓는다. `CastleWorks.WalkScale` · `StaffCarry` · `SorterScale`은 건물 단계에서 계산.
 - **연결**: 둘 다 `FullMapLifetimeScope` 함수 등록, Game · 다른 시안 씬은 `Prototypes.RegisterNoCastle`로 null — 부르는 쪽이 null이면 강화 · 배치 없음. 쓰는 곳 `FullMapStart` · `SiteExpansion` · `TrainLandmark` · `FullMapFinalForm` · `StaffWorker` · `LandmarkSorter` · `ZoneBuilding` · `MachinePart` · `UI.GuideArrow`(`Pointing`).
 - **주의**: 게임 층이라 UI를 모른다 — 화살표는 `GuideArrow`가 `Pointing`을 읽는다(원본은 부품이 `GuideArrow.TutorialTarget`을 직접 씀).
 
 #### CastleStages · CastleView · CastleDecor
 [Site/CastleStages.cs](../Scripts/Site/CastleStages.cs) · [Site/CastleView.cs](../Scripts/Site/CastleView.cs) · [Site/CastleDecor.cs](../Scripts/Site/CastleDecor.cs)
 
-- **역할**: `CastleStages` = 단계별 땅 · 방 · 건물 · 레일 자리 표(자료만, R15), `CastleView` = 성 모델 3개 바꾸기, `CastleDecor` = 구역 테두리 메시 만들기(`FrameMesh`). 거미줄 작업장 반지름은 `WebRadius`(10.5m).
+- **역할**: `CastleStages` = 단계별 땅 · 방 · 건물 · 레일 자리 표(자료만, R15), `CastleView` = 성 모델 3개 바꾸기, `CastleDecor` = 구역 테두리 메시 만들기(`FrameMesh`) · 작업장 땅 테두리(`LandMesh`). 냉장고 · 온장고 작업장 땅은 `WebLand(stage)`, 비워 둘 발판 자리는 `WebPads`(건물 기준).
 - **연결**: `CastleView`는 `SiteExpansion` · `GameDatabase` · `VfxPool` 주입. 에디터는 [Editor/CastleBuilder.cs](../Scripts/Editor/CastleBuilder.cs)(모델) · [Editor/CastleSiteBaker.cs](../Scripts/Editor/CastleSiteBaker.cs)(1단계 굽기).
 - **주의**: 표를 고치면 `APC/Setup/Bake Castle Site` → 씬 저장 → `APC/Test/전체 맵 자가 점검`. 고용한 알바는 성 프리팹의 `StaffSpawn`에서 나온다(1단계에는 사무실이 없다).
 
@@ -1903,7 +1903,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### LockedLandmark · AnnexLandmark
 [Site/LockedLandmark.cs](../Scripts/Site/LockedLandmark.cs) · [Site/AnnexLandmark.cs](../Scripts/Site/AnnexLandmark.cs)
 
-- **역할**: 돈을 내고 여는 랜드마크 (전체 맵: 기차역 · 냉동 · 온실). 처음엔 회색, 차례가 되면 앞에 발판이 나온다. `AnnexLandmark` = 냉동 · 온실 창고 — 열리면 자기 분류기가 켜지고, 메인 분류기 옆에 창고행 자리가 생기고, 트럭에 그 상자가 섞여 온다. 창고에서 나뉜 상자는 값을 더 받는다. 성 맵에서는 큰 냉장고 · 온장고(`StationWeb`이 붙음)의 열기 · 갈래 · 벨트 발판을 판다(`SellSpokes` · `SellBelts`).
+- **역할**: 돈을 내고 여는 랜드마크 (전체 맵: 기차역 · 냉동 · 온실). 처음엔 회색, 차례가 되면 앞에 발판이 나온다. `AnnexLandmark` = 냉동 · 온실 창고 — 열리면 자기 분류기가 켜지고, 메인 분류기 옆에 창고행 자리가 생기고, 트럭에 그 상자가 섞여 온다. 창고에서 나뉜 상자는 값을 더 받는다. 성 맵에서는 큰 냉장고 · 온장고(`StationWeb`이 붙음)의 열기 · 작업대 · 벨트 발판을 판다(`SellBench` · `SellBelt`). 산 작업대는 보관함(`ObjectInventory`)에 넣고 배치 화면을 연다.
 - **동작**: 열 차례 = 기차 → 냉동 → 온실 (성 맵은 냉장고 → 온장고, 기차 없이). 발판은 `Spawn.Instantiate`로 만들어 `PlayerMover`가 서 있으면 돈을 채운다.
 - **연결**: `FullMap` · `SiteGrid` · `PlayerMover` · `GameDatabase` 주입, `Registry<LandmarkSorter>`. 기차역은 `TrainLandmark`.
 - **주의**: `DebugMax`는 디버그 [최종 형태]용 — 모두 연 상태로.
@@ -1918,8 +1918,8 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### IObjectPlacing
 [Site/IObjectPlacing.cs](../Scripts/Site/IObjectPlacing.cs)
 
-- **역할**: 게임 층이 오브젝트를 정해진 자리에 놓거나 옮기는 포트. `PlaceAt(id, point, yaw, out why)` = 배치 화면 규칙 그대로(검사 · 동선), `MoveTo` = 검사 없이(디버그 최종 형태).
-- **연결**: 구현 `UI.ObjectPlacer`(→ `ObjectAutoFill`). 쓰는 곳 `FullMapStart` · `TrainLandmark`(역 놓기).
+- **역할**: 게임 층이 오브젝트를 정해진 자리에 놓거나 옮기는 포트. `PlaceAt(id, point, yaw, out why)` = 배치 화면 규칙 그대로(검사 · 동선), `MoveTo` = 검사 없이(디버그 최종 형태), `OpenWorkshop(web, id)` = 냉장고 · 온장고 작업장의 배치 화면을 열고 id 작업대를 바로 든다(null이면 다시 배치).
+- **연결**: 구현 `UI.ObjectPlacer`(→ `ObjectAutoFill`). 쓰는 곳 `FullMapStart` · `TrainLandmark`(역 놓기) · `AnnexLandmark` · `StationWeb` · `IdeaHud`(작업대).
 
 ### 7.14 Rail — 전체 맵 기차
 
@@ -2212,10 +2212,10 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### StationWeb
 [Workshop/StationWeb.cs](../Scripts/Workshop/StationWeb.cs)
 
-- **역할**: 성 맵 거미줄 작업장 하나 — 가운데 허브(`Hub` = 큰 냉장고 · 온장고 `Workstation`)와 갈래(`Spoke`: 45° 칸 · 작업대 · 열리는 성 단계).
-- **동작**: `Open(free)`가 입구 길과 공짜 갈래를 뻗고, `GrowNext(i)`는 갈래 하나, `AddBelt(i)`는 가운데와 그 작업대를 잇는다(개봉대는 가는 것 · 오는 것 둘). `Unpack()`은 투입구 상자 1개를 팩 · 상품 중 모자란 재료로 바꿔 `Hub.Supply`에 넣고, 자리가 없으면 상자를 그대로 둔다.
-- **연결**: `Registry<StationWeb>`에는 **열린 것만** 들어 있다. `AnnexLandmark`(사기) · `LandmarkSorter`(`Unpack` 박자) · `StaffWorker.Web` · `StaffTargeting`(작업대 알바는 제 작업장 안에서만) · `CastleIdea` · `HeadcountPanel`.
-- **주의**: 모델 · 자리는 `Editor/Idea/WebModels`가 만든다. 갈래 거리 · 반지름을 바꾸면 `CastleStages.WebRadius`와 카탈로그 몸체도 고치고 `APC/Test/전체 맵 자가 점검`을 돌린다. 갈래는 저장하지 않는다(성 맵은 세이브 없음).
+- **역할**: 성 맵 냉장고 · 온장고 작업장 하나 — 가운데 허브(`Hub` = 큰 냉장고 · 온장고 `Workstation`), 둘레 땅(`Land`), 플레이어가 놓은 작업대(`Benches` = 이 건물의 자식).
+- **동작**: `Open()`이 땅 테두리를 켜고 성 단계가 바뀌면 넓힌다. 어떤 작업대가 이 건물 것인지는 카탈로그 `ObjectDefinition.home`(건물 ID)으로 안다. 벨트는 산 수(`Belts`)만 세고 `Rewire()`가 잇는다 — 이은 작업대는 옮겨도 그대로, 남는 벨트는 건물에서 먼 작업대부터(개봉대는 가는 것 · 오는 것 둘). `AutoPlace(kind)` = 화면 없이 가까운 빈자리에(디버그 [최종 형태] · 검사). `Unpack()`은 투입구 상자 1개를 팩 · 상품 중 모자란 재료로 바꿔 `Hub.Supply`에 넣고, 자리가 없으면 상자를 그대로 둔다.
+- **연결**: `Registry<StationWeb>`에는 **열린 것만** 들어 있다. `AnnexLandmark`(사기) · `ObjectPlacer`(놓기, 바꾼 뒤 `Rewire`) · `LandmarkSorter`(`Unpack` 박자) · `StaffWorker.Web` · `StaffTargeting`(작업대 알바는 제 작업장 안에서만) · `CastleIdea` · `HeadcountPanel`.
+- **주의**: 땅 크기(`CastleStages.WebLand`) · 발판 자리(`WebPads`)를 바꾸면 `APC/Test/전체 맵 자가 점검`을 돌린다. 3단계 땅은 2단계 땅을 품어야 한다(놓은 작업대가 밖으로 나가지 않게). 배치는 저장하지 않는다(성 맵은 세이브 없음).
 
 #### StationBelt
 [Workshop/StationBelt.cs](../Scripts/Workshop/StationBelt.cs)
@@ -2635,7 +2635,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/Objects/ObjectPlacer.cs](../Scripts/UI/Objects/ObjectPlacer.cs)
 
 - **역할**: 오브젝트 배치 화면 (GDD 4.3). 사장실 [배치] 탭의 [오브젝트] → 팝업을 닫고 3D 부지를 비스듬히 위에서(`PlacementCameraConfig`) 본다. 게임은 멈춘다. 이 클래스 = 열기 · 닫기 · 확인창 · 카드 줄(보관함, 테두리 = 강화 단계) · 안내 토스트 · 화살표, 나머지는 부품([9.2](#92-uiobjects--오브젝트-배치-화면)).
-- **동작**: `Begin` = `CameraRig.BeginTopDown` + 격자 · 카드 줄, `BeginWith(id, onEnd)` = 그 물건을 바로 놓기로 열고 닫은 뒤 돌아감(전화기). 고른 오브젝트 위 [확인] · [돌리기] · [빼기], 오른쪽 아래 [시점 회전] · [되돌리기]. 적용 안 한 변경이 있으면 [닫기]에서 확인창 → [버리기]면 되돌리고 나간다. 열 때 장 확장 팝(`FacilityPop`)이 돌던 모듈은 멈춘 시간에도 다시 재생.
+- **동작**: `Begin` = `CameraRig.BeginTopDown` + 격자 · 카드 줄, `BeginWith(id, onEnd)` = 그 물건을 바로 놓기로 열고 닫은 뒤 돌아감(전화기). 고른 오브젝트 위 [확인] · [돌리기] · [빼기], 오른쪽 아래 [시점 회전] · [되돌리기]. 적용 안 한 변경이 있으면 [닫기]에서 확인창 → [버리기]면 되돌리고 나간다. 열 때 장 확장 팝(`FacilityPop`)이 돌던 모듈은 멈춘 시간에도 다시 재생. 성 맵 작업장(`OpenWorkshop`)이면 그 땅 전체가 보이게 열고, 카드 줄 · 고르기 · 판정이 그 건물의 작업대로만 좁아진다(`ObjectRules.Yard`).
 - **연결**: `IObjectPlacing` 구현(`PlaceAt` → `ObjectAutoFill`, `MoveTo`) — `GameLifetimeScope`가 `Scene<ObjectPlacer>` + 포트 등록. 디버그 `DebugFill` · `DebugPlaceAt` · `DebugMoveTo`. 튜토리얼은 정적 `HintId`(그 오브젝트 카드 → 자리를 가리킴, 몸체 자리 고정).
 - **주의**: 씬 `HUD Canvas/ObjectPlacer` 하이어라키(버튼 · 카드 템플릿 · 선택 패널 `SelectPanel`의 Confirm · Rotate · Remove)가 빠지면 Awake에서 예외 — 시험 씬도 같은 구성을 갖춘다.
 
@@ -2645,13 +2645,13 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **역할**: `ObjectPlacer`(화면 · 버튼)가 쓰는 부품.
   - `ObjectEditor` = 편집 동작: 고르기 · 끌기 · 보관함에서 꺼내기 · [확인] · 돌리기 · 빼기. 실제 오브젝트를 바로 움직인다(게임은 멈춤).
   - `ObjectEdits` = 건드린 오브젝트의 원래 상태 + [적용](필수 오브젝트 · 동선 확인 → 뺀 것 지우기 · A* 다시 굽기 · 알바 다시 판단) · [되돌리기].
-  - `ObjectRules` = 놓기 판정: 칸 0.5m, 뿌리 = 몸체 가운데, 못 놓음 = 모듈 밖 · 경계 넘음 · 허용 구역 아님 · 몸체 겹침 · 벨트 칸 · 다른 작업 존 덮음 · 레일 위. 벽에 붙는 오브젝트(`mount`)는 그 벽에 붙어야 한다. 걸린 상대는 `HasConflict` · `ConflictRect`.
-  - `ObjectRoutes` = 동선 검사: 0.5m 격자에서 사람이 설 수 있는 가장 큰 덩어리에 작업 존이 닿는가 — 열 때 닿던 존(`Before`)이 안 닿게 되면 막힘.
+  - `ObjectRules` = 놓기 판정: 칸 0.5m, 뿌리 = 몸체 가운데, 못 놓음 = 모듈 밖 · 경계 넘음 · 허용 구역 아님 · 몸체 겹침 · 벨트 칸 · 다른 작업 존 덮음 · 레일 위. 벽에 붙는 오브젝트(`mount`)는 그 벽에 붙어야 한다. 걸린 상대는 `HasConflict` · `ConflictRect`. 카탈로그 `home`이 채워진 작업대는 그 건물의 작업장 땅 안(서는 자리까지) · 발판 자리 밖이어야 하고, 놓이면 그 건물의 자식이 된다(`ParentAt` — 건물이 옮겨지면 같이 간다).
+  - `ObjectRoutes` = 동선 검사: 0.5m 격자에서 사람이 설 수 있는 가장 큰 덩어리에 작업 존이 닿는가 — 열 때 닿던 존(`Before`)이 안 닿게 되면 막힘. 화면이 게임을 멈춰 충돌체가 옮기기 전 자리에 남으므로 재기 전에 `Physics.SyncTransforms`를 부른다.
   - `ObjectPointer` = 손가락 · 마우스: 오브젝트 위면 고르고 끌기, 빈 곳이면 카메라 이동, 두 손가락 · 휠 = 줌.
-  - `ObjectOverlay` = 바닥 그림: 0.5m 격자 + 작업 자리 + 몸체 칸(초록 · 빨강) + 걸린 상대 테두리.
+  - `ObjectOverlay` = 바닥 그림: 0.5m 격자 + 작업 자리 + 몸체 칸(초록 · 빨강) + 걸린 상대 테두리. 작업장 배치면 놓을 수 있는 땅을 칠하고 발판 자리는 빨갛게.
   - `ObjectWallGeometry` · `ObjectWallPusher` = 벽(부지 바깥 벽 · 사무실 방 벽)과 모델의 겹침 판정, 겹치면 벽 안쪽 가장 바깥 1m 격자로 밀고 그래도 안 되면 가까운 놓을 수 있는 칸. 모듈 이동 · 회전 · 해금 · 배치 화면을 나간 뒤 팝 연출이 끝나면 한 번.
   - `ObjectAutoFill` = 정해진 자리에 자동 놓기(`PlaceAt(id, point, yaw, out why)` — 못 놓으면 이유: "목록에 없음" · "열린 구역 밖" · 판정 이유 · "작업 자리가 다른 존과 겹침"). 디버그 [최종 형태] · `IObjectPlacing`.
-- **연결**: 판정은 `IPlacementSpace`(몸체 · 벨트 겹침) · `Areas`(구역 · 방) · `RailTrack`. 칸 크기는 `ObjectCatalog`의 `body`(m) · `snap` · `walk`.
+- **연결**: 판정은 `IPlacementSpace`(몸체 · 벨트 겹침) · `Areas`(구역 · 방) · `RailTrack`. 칸 크기는 `ObjectCatalog`의 `body`(m) · `snap` · `walk`, 딸린 건물은 `home`.
 
 ### 9.3 UI/Belt — 벨트 설치 화면
 
@@ -3020,9 +3020,9 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### WebBuilder · WebModels · WebProbe
 [Editor/Idea/WebBuilder.cs](../Scripts/Editor/Idea/WebBuilder.cs) · [Editor/Idea/WebModels.cs](../Scripts/Editor/Idea/WebModels.cs) · [Editor/Idea/WebProbe.cs](../Scripts/Editor/Idea/WebProbe.cs)
 
-- **역할**: 성 맵 거미줄 작업장 도구. `WebBuilder` = 메뉴 `APC/Idea/Build Castle Web`(모델 · `Prefabs/Castle/Hub_*` · `Castle_Academy` · `Data/Castle/*_Castle` · 카탈로그 · `NewGame` 씬, 끝에 배치 자가 점검) · `Build Castle Scene`(씬만). `WebModels` = 가운데 건물 · 갈래 · 교육장 모델과 갈래 여는 순서.
-- **동작**: `WebProbe`는 `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest Flow,Grow,Stay,Train,Hud,Hand,Final,Shots -ideaShots <폴더>` — 쉼표로 이은 검사를 Play를 새로 켜며 차례로 돌리고 실패 수를 종료 코드로 돌려준다. `Hand` = 사장 혼자 한 바퀴, `Rate` = 트럭 · 갈래 수별 분당 생산량 측정, `Report` = 보고서 사진(`r-*` · `rh-*`).
-- **주의**: `Build Castle Web`은 위 데이터의 값을 코드 값으로 되돌린다. 갈래 메시는 `Art/Idea/Meshes/Web_*`에 다시 저장된다.
+- **역할**: 성 맵 냉장고 · 온장고 작업장 도구. `WebBuilder` = 메뉴 `APC/Idea/Build Castle Web`(모델 · `Prefabs/Castle/Hub_*` · 작업대 4종 · `Castle_Academy` · `Data/Castle/*_Castle` · 카탈로그 · `NewGame` 씬, 끝에 배치 자가 점검) · `Build Castle Scene`(씬만). `WebModels` = 가운데 건물 · 작업대 · 교육장 모델.
+- **동작**: `WebProbe`는 `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest Place,Flow,Grow,Stay,Train,Hud,Hand,Final,Shots -ideaShots <폴더>` — 쉼표로 이은 검사를 Play를 새로 켜며 차례로 돌리고 실패 수를 종료 코드로 돌려준다. `Place` = 배치 화면(끌어 놓기 · 돌리기 · 옮기기 · 빼기 · 성이 자랄 때), `Hand` = 사장 혼자 한 바퀴, `Rate` = 트럭 · 작업대 수별 분당 생산량 측정, `Report` = 보고서 사진(`r-*` · `rh-*`).
+- **주의**: `Build Castle Web`은 위 데이터의 값을 코드 값으로 되돌린다. 배치 화면은 게임 시간을 멈추므로 검사에서 기다릴 때는 `Pass`(게임 시간)가 아니라 `Real` · `Until`(실제 시간)을 쓴다.
 
 ---
 

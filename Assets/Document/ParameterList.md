@@ -105,13 +105,16 @@
 
 시연 씬의 특성 · 성격 · 성장 카드 전체 값은 `feature/idea-fresh-traits` 브랜치의 `IdeaReport.html`(`567efc0b`).
 
-### 2.6 성 맵 거미줄 작업장 — `Data/Castle` (`NewGame` 씬만, 모두 `임시`)
+### 2.6 성 맵 냉장고 · 온장고 작업장 — `Data/Castle` (`NewGame` 씬만, 모두 `임시`)
 
 | 값 | 지금 | 파일 · 항목 |
 |---|---|---|
 | 큰 냉장고 · 온장고 열기 | ₩6,000 · ₩12,000 | `FullMapConfig_Castle` `coldPrice` · `greenPrice` |
-| 공짜 갈래 · 다음 갈래 | 2개 · ₩600 → 1,000 → 1,500 → 2,200 → 3,000 | `webFreeSpokes` · `webSpokePrices` |
-| 갈래 벨트 | ₩800 | `webBeltPrice` |
+| 공짜 작업대 | 개봉대 1 · 조합대 1 | `AnnexLandmark` (열 때 종류마다 하나) |
+| 개봉대 더 사기 | ₩1,500 · 최대 2 (2단계부터) | `webBenches` 첫째 `prices` · `most` |
+| 조합대 더 사기 | ₩600 → 1,000 → 2,200 → 3,000 · 최대 2단계 3, 3단계 5 | `webBenches` 둘째 `prices` · `most` |
+| 작업장 땅 | 2단계 20 × 32m · 3단계 30 × 36m | 코드 `CastleStages.WebLand` |
+| 벨트 (작업대 하나 잇기) | ₩800 | `webBeltPrice` |
 | 작업대 알바 최대 (작업장마다) | 8명 | `webStaff` |
 | 그쪽으로 가는 하차 상자 | 열린 작업장마다 20% | `annexShare` |
 | 개봉대 · 냉장고 / 온장고 · 조합대 | 4초(상자 1 → 팩 4) · 3초(4개씩, 사람 없음) · 3초(1개) | `WorkshopConfig_Castle` `recipes` |
