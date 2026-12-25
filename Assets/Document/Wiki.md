@@ -64,7 +64,7 @@ graph TD
 | `APC.Navigation` | `Navigation` | 없음 | 방 단위 2층 A* 길찾기 코어 |
 | `APC.Vfx` | `Vfx` | VContainer | 한 번 터지는 파티클 풀 |
 | `ithappy.ClawMachine` | `ClawMachine` | UGUI | 외부 에셋 인형 뽑기 기계 (손대지 않음) |
-| `APC.Game` | `Core`(asmdef) + asmref 폴더 15개 | Rules · Data · Navigation · Vfx | 게임 상태 · 월드 오브젝트 · 알바 · 물류 · 부지 · 기차 · 월드 표시 |
+| `APC.Game` | `Core`(asmdef) + asmref 폴더 16개 | Rules · Data · Navigation · Vfx | 게임 상태 · 월드 오브젝트 · 알바 · 물류 · 부지 · 기차 · 월드 표시 |
 | `APC.Services` | `Server`(asmdef) + asmref `Ads` | Rules · Data | 서버(뒤끝 · Firebase) · 지표 · 광고. 게임 코드를 모르고 Rules 포트를 구현 |
 | `APC.UI` | `UI` | Game · Rules · Data · Navigation | HUD · 팝업 · 배치 화면(오브젝트 · 벨트 · 레일) |
 | `APC.Debug` | `Debugging` | Game · UI | 디버그 메뉴 · 성능 패널 · 최종 형태 |
@@ -94,6 +94,7 @@ graph TD
 | `Rail` | 전체 맵 기차 (레일 · 역 · 역원 · 기차) |
 | `Visuals` | 툰 · 외곽선 · 그림자 · 월드 글자 · 돈 날리기 연출 |
 | `BrokeCash` | 저금통 깨기 연출 R&D (별도 씬, 게임 흐름에 연결 안 됨) |
+| `Workshop` | 신선 작업장 (작업대 · 재료 유입 · 날씨 · 급한 주문 · 작업대 사이 벨트) — 시연 씬 `IdeaDemo`에만 |
 
 ### 1.3 씬
 
@@ -105,6 +106,7 @@ graph TD
 | `Lab/ToyLook/ToyLook_Test.unity` | `CapsuleLifetimeScope` | 캡슐토이 2층 맵 시안 |
 | `Scenes/TycoonTest.unity` | `GameLifetimeScope` | 15 × 15 부지 시험 |
 | `Scenes/BrokeCashScene.unity` | 없음 | 저금통 깨기 R&D |
+| `Scenes/IdeaDemo.unity` | `IdeaLifetimeScope` | 아이디어 시연 ([IdeaProposal.md](IdeaProposal.md)) — 신선 작업장 · 장소 배치 · 알바 특성 · 교육 · 성장 카드. `GameDatabase_Idea`, 3장 · Lv.5로 시작, 세이브 없음 |
 
 `Game.unity`의 주요 오브젝트:
 
@@ -156,6 +158,7 @@ graph TD
 | 엔트리 포인트 | 매 프레임 도는 것 | `Ticker` · `Billboards` · `VfxPool` · `CargoRenderer` |
 | 포트 구현 | 위 층 구현을 아래 층 인터페이스로 | `IObjectPlacing` = `ObjectPlacer`, `IDeskScreen` = `ContractPopup`, `IRailDrawing` = `RailPlacer` |
 | 프로토타입 | `Prototypes.RegisterNone` = 모두 null | `FullMap` · `CapsuleMap` · `CannonShow` · `TeamShow` · `RailTrack` · `TrainService` · `RailNetwork` · `IRailDrawing` |
+| 아이디어 시연 | `Prototypes.RegisterNoIdea` = 모두 null, `IdeaDemo`만 진짜 | `WorkshopService` · `MarketService` · `TraitService` · `GrowthPerks` |
 
 - 씬 서비스는 `RegisterInstance`가 아닌 함수 등록(`Register<T>(_ => found)`) — 서로 `[Inject]`로 가리켜도 순환 검사에 안 걸린다.
 - **null 등록**은 "이 씬엔 없다"는 뜻이다. VContainer엔 선택 주입이 없어서, 받는 쪽은 null이면 그 기능 없이 동작한다 (`fullMap != null`이면 전체 맵 규칙).
@@ -226,6 +229,8 @@ void OnDisable() => registration.Disable(this);
 | `CapsuleMap` | null | null | null | 씬 것 |
 | 세이브 · 부재중 정산 | 있음 | 없음 (`Saves => false`) | 없음 | 있음 |
 | 미니맵 | 없음 | 빌드 콜백이 만듦 | 만듦 | 없음 |
+
+`IdeaDemo`는 Game과 같은 등록에 `WorkshopService` · `MarketService` · `TraitService` · `GrowthPerks`만 더한다(`GameLifetimeScope.ConfigureIdea`를 바꿔 씀). 나머지 씬은 넷 다 null이라 옛 규칙 그대로다.
 
 새 프로토타입 기능을 넣으면 `App/Prototypes.cs`(null 자리)와 그 씬 스코프(진짜) 두 곳에 적는다. 성 맵 서비스는 `Prototypes.RegisterNoCastle`(`RegisterNoRail`이 부름)이 null 자리다. 씬 컴포넌트가 아닌 일반 서비스는 `Register(r => new X(…))` 함수 등록으로 넣어 VContainer 순환 검사를 피한다.
 
@@ -439,6 +444,23 @@ FullMapStart → CastleArranger.Arrange(1) (1단계 땅 · 방 · 분류기 · �
 - 휴식 · 교육 · 설비 건물(`ZoneBuilding`)과 부품(`MachinePart`) 단계는 `CastleWorks`에 있다.
 - 옛 전체 맵(북 하차 · 남 상차 · 저금통)은 `NewGame_Teams`에 남는다 (`FullMapConfig.Castle` 꺼짐).
 
+### 3.9 신선 작업장 한 바퀴 (IdeaDemo)
+
+```
+하차 트럭 (InboundTruck.TryTake) ── WorkshopService.PickMaterial: 작업대가 모자란 재료만 섞음 ──▶ 하차 팔레트
+   ▼  신선 작업장 알바(StaffRole.Fresh) · 사장이 집음 (CargoOrigin.Material — 색 상자와 섞어 들지 않음)
+개봉대 (냉팩 상자 1 → 냉팩 4) → 냉장고 (사람 없이 8초, 4개씩) → 조합대 (얼린 냉팩 1 + 냉동 상품 1 → 신선 상자 1)
+   ▼  Workstation: StationInputZone에 놓기 → 서 있으면 진행 → 출력칸 → StationOutputZone에서 집기
+상차 알바 · 사장이 출력칸에서 완성품을 집음 → 신선 상차 트럭 → MarketService.OnLoaded: 날씨 · 갓 만든 · 급한 주문 보너스
+```
+
+- 온기 라인(온장고, Lv.9)과 선물 포장대(신선 + 온기, Lv.13)도 같은 작업대 코드에 레시피만 다르다 (`WorkshopConfig`).
+- 신선 작업장 알바의 판단 순서: 서서 할 작업대(완성에 가까운 것부터) → 재료 나르기(거리 + `PickPenalty`: 짝이 기다리는 · 비어 있는 작업대 재료부터, 3개보다 적으면 나중에) → 대기. 놓을 작업대는 거리 + `DropPenalty` — 가까운 곳에만 놓으면 상품과 냉팩이 서로 다른 조합대에 쌓여 둘 다 멈춘다. 예약은 `WorkshopService.Reserve`(품목별).
+- 하차 팔레트의 재료는 선반 · 분류로 가지 않는다 (`SharedStorage.IsMaterial`).
+- 교육: `TraitService.TryStart` → `TrainingTripState` → `TrainingState` → 다 모이면 시간이 흐름 → `TraitInheritance.Teach` → `TrainingCertificate`.
+
+---
+
 ## 4. APC.Rules — 순수 계산 · 포트
 
 Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부르고, Services 층이 구현할 포트 인터페이스도 여기 있다.
@@ -463,6 +485,13 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: `Pick(items, weight, roll01)` — 합 × roll01에서 앞부터 가중치를 빼 0 아래가 된 것, 못 고르면 마지막.
 - **연결**: `OrderService`가 `Random.value`를 넘긴다(상차 주문 색, 옛 `StockBalancer.PickByWeight`).
+
+#### TraitInheritance · WorkshopMath
+[Rules/TraitInheritance.cs](../Scripts/Rules/TraitInheritance.cs) · [Rules/WorkshopMath.cs](../Scripts/Rules/WorkshopMath.cs)
+
+- **역할**: 아이디어 시연 계산. `TraitInheritance.Teach` = 두 교육자 → 교육생이 얻는 특성(받을 개수 · 교육자 특성 확률 · 등급 상승 · 무작위). `WorkshopMath` = 작업대 수로 라인의 분당 처리량과 막히는 곳(`Throughput`), 트럭에 섞을 재료 고르기, 칸이 얼마나 넉넉한가(`Fullness` — 짝 재료보다 적으면 급함).
+- **연결**: `TraitService` · `WorkshopService`가 설정값과 난수를 넘긴다. 테스트 `IdeaRulesTests`.
+- **주의**: 특성 · 등급은 숫자로만 다룬다(이름은 `TraitConfig`). 엔진 형을 쓰지 않는다.
 
 #### LevelTable
 [Rules/LevelTable.cs](../Scripts/Rules/LevelTable.cs)
@@ -552,6 +581,13 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 전체 맵 시안(`NewGame`) 값 — 땅 단계(6 × 6 → 8 × 8 → 10 × 10) · 단계별 상하차 최대 수(`DockCap`) · 최대 레벨(`Level`) · 랜드마크 값 · 기차 · 역원 · 알바 운반 수(`StaffCarry`) · 상자 모델(`BoxModel`).
 - **연결**: `FullMap.Config`로 읽는다. `GameLifetimeScope`의 `ObjectInventory` 상한 · `LevelProgress` 최대 레벨, `TrainLandmark` · `LockedLandmark` · `StationCrew` · `StaffWorker`.
 - **주의**: 값은 대부분 `임시`. 설계 GDD 13.1.
+
+#### WorkshopConfig · TraitConfig · GrowthConfig
+[Data/WorkshopConfig.cs](../Scripts/Data/WorkshopConfig.cs) · [Data/TraitConfig.cs](../Scripts/Data/TraitConfig.cs) · [Data/GrowthConfig.cs](../Scripts/Data/GrowthConfig.cs)
+
+- **역할**: 아이디어 시연 값. `WorkshopConfig` = 작업대 종류 · 레시피(재료 · 시간 · 열리는 레벨) · 라인 · 날씨 · 급한 주문 · 갓 만든 보너스 · 벨트. `TraitConfig` = 성격 5 · 특성 10(등급별 값) · 교육 확률 · 값. `GrowthConfig` = 성장 카드 9종.
+- **연결**: `GameDatabase`의 `Workshop` · `Traits` · `Growth` — **비어 있으면 null이고 기능이 꺼진다**. 채운 것은 `Data/Idea/GameDatabase_Idea`뿐.
+- **주의**: 값은 모두 `임시`. 메뉴 `APC/Idea/Build All`을 돌리면 `Data/Idea` 값이 `IdeaBuilder` 코드 값으로 돌아간다 — 값을 손으로 바꿨으면 `Build Scene`만 쓴다.
 
 ### 5.2 세이브 버전
 
@@ -721,6 +757,13 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: "뿅" 하고 나타나는 연출 (크기 0 → 1, OutBack). 선반 생성과 모듈 해금이 같이 쓴다.
 - **동작**: `FacilityPop.Play(transform)` 한 줄. 시간은 `LogisticsConfig.facilityPopDuration`.
 - **주의**: 팝 동안(크기 0 → 1) 대상 아래 켜진 `MeshCollider`를 끄고 끝나면 다시 켠다 — 크기 0에서 켜지면 PhysX가 메시를 못 구워 `cleaning the mesh failed` 에러 · Error Pause (방 배치 때 SiteWalls가 모서리 막기를 켬).
+
+#### GrowthPerks
+[Core/GrowthPerks.cs](../Scripts/Core/GrowthPerks.cs)
+
+- **역할**: 레벨업마다 셋 중 하나 고르는 성장 카드 (`IdeaDemo`에만, 다른 씬은 null).
+- **동작**: 레벨이 오르면 `Pending` +1, `Offer` = 카드 3장, `Pick(카드)`. 효과는 `StationSpeed` · `WalkScale` · `StressScale` 같은 배율이고 쓰는 쪽이 곱한다.
+- **연결**: `Wallet` · `LevelProgress`. 읽는 곳 `Workstation` · `StaffWorker` · `StaffStress` · `TraitService` · `MarketService`.
 
 #### DebugServices
 [Core/DebugServices.cs](../Scripts/Core/DebugServices.cs)
@@ -1514,6 +1557,16 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: `StaffFlight` = 대포로 출퇴근하는 알바 한 명의 포물선 · 꼬리 · 착지(`Landing`: 보통 · 낙하산 · 머리부터 처박힘). `SpeechBubble` = 퇴근하는 알바의 한마디(한 번에 최대 3개 · 2.5초 · 줌아웃하면 숨김).
 - **연결**: 둘 다 `CannonShow`가 쓴다. `StaffFlight`는 알바의 `cannonShow`에서 색(`Paint`) · 연기(`Smoke`)를 받는다. `SpeechBubble.Showing`(떠 있는 말풍선 목록 + `CameraRig` · `LogisticsConfig`)은 `CannonShow`가 하나 들고 `Say(showing, …)`로 넘긴다 (R15, 원본 정적 목록 · `CameraRig.Instance`).
 
+#### TraitService · StaffTraits · TraitBadge · TrainingRoom
+[Staff/TraitService.cs](../Scripts/Staff/TraitService.cs) · [Staff/StaffTraits.cs](../Scripts/Staff/StaffTraits.cs) · [Staff/TraitBadge.cs](../Scripts/Staff/TraitBadge.cs) · [Staff/TrainingRoom.cs](../Scripts/Staff/TrainingRoom.cs)
+
+- **역할**: 알바 성격 1칸 + 특성 3칸과 교육 (`IdeaDemo`에만).
+  - `StaffTraits`(`worker.Traits`) = 한 알바의 성격 · 특성과 그 효과 숫자(이동 · 적재 · 스트레스 · 일급 · 작업 속도 · 수리 시간 · 도벽). 조건 특성(막판 스퍼트 · 위기 감지 …)은 0.5초마다 켜짐을 본다.
+  - `TraitService` = 후보 특성 뽑기 · 교육 시작 / 결과 · 특성 잊기 · 사수 따라다니기 · 도망 직전 붙잡기.
+  - `TrainingRoom` = 교육자 2 · 교육생 4 자리와 진행 표시. `TraitBadge` = 조건 특성이 켜진 알바 머리 위 표시.
+- **연결**: `StaffService`(후보 · 일급), `StaffStress`, `StorageRepair`, `Interactor`(`WorkSpeed` · `TheftChance`)가 값을 읽는다. 화면은 `IdeaHud`.
+- **주의**: `GameDatabase.Traits`가 비면 모든 효과가 0 · 1배다. 특성은 **저장하지 않는다**(시연 씬은 세이브 없음) — 본 게임에 넣으려면 세이브 `personalities` 칸에 등급이 필요하다. 위기 감지는 팔레트 **용량**의 90% 기준이다(넘침 한도 1.5배 기준이면 그 전에 터진다).
+
 ### 7.12 Staff/Worker — 알바 한 명
 
 #### StaffWorker
@@ -1551,10 +1604,10 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
   - 프리팹에 충돌체가 없고 회피를 끈다 (`StaffWorkerPrefab`, 머리 위 `UnpaidIcon` 꺼진 채). 플레이어 · 알바와 겹쳐 지나간다.
 
 #### StaffState · 상태들
-[Staff/Worker/StaffState.cs](../Scripts/Staff/Worker/StaffState.cs) · [Staff/Worker/StaffWorkStates.cs](../Scripts/Staff/Worker/StaffWorkStates.cs) · [Staff/Worker/StaffTripStates.cs](../Scripts/Staff/Worker/StaffTripStates.cs) · [Staff/Worker/StaffRestStates.cs](../Scripts/Staff/Worker/StaffRestStates.cs)
+[Staff/Worker/StaffState.cs](../Scripts/Staff/Worker/StaffState.cs) · [Staff/Worker/StaffWorkStates.cs](../Scripts/Staff/Worker/StaffWorkStates.cs) · [Staff/Worker/StaffTripStates.cs](../Scripts/Staff/Worker/StaffTripStates.cs) · [Staff/Worker/StaffRestStates.cs](../Scripts/Staff/Worker/StaffRestStates.cs) · [Staff/Worker/StaffTrainingStates.cs](../Scripts/Staff/Worker/StaffTrainingStates.cs)
 
 - **역할**: 알바 상태 (State 패턴). 상태 객체는 데이터 없이 하나씩만 있고(공유), 알바별 데이터는 `StaffWorker`의 부품에 있다. 화면에 보이는 단계는 `StaffWorker.Phase`(Idle · Moving · Working · Parked · Waiting · Resting).
-- **동작**: `Idle` · `Waiting` · `Parked` = 판단(`ThinkState`). `WorkTrip` · `Work` = 일하러 가기 · 일하기(가는 중 대상이 사라지면 예약을 풀고 다시 고름). `ParkTrip` = 대기 위치로, `LeaveTrip` = 퇴근, `YardTrip` = 지게차 주차. `RestTrip` → `RestQueue` → `QueueWaiting` → `Rest` = 휴게실(정원 · 빈 의자 · 간식, 자리가 없으면 화난 채 기다리다 `RestRunawaySeconds` 뒤 도망).
+- **동작**: `Idle` · `Waiting` · `Parked` = 판단(`ThinkState`). `WorkTrip` · `Work` = 일하러 가기 · 일하기(가는 중 대상이 사라지면 예약을 풀고 다시 고름). `ParkTrip` = 대기 위치로, `LeaveTrip` = 퇴근, `YardTrip` = 지게차 주차. `RestTrip` → `RestQueue` → `QueueWaiting` → `Rest` = 휴게실(정원 · 빈 의자 · 간식, 자리가 없으면 화난 채 기다리다 `RestRunawaySeconds` 뒤 도망). `TrainingTrip` → `Training` = 교육장 자리, `Shadow` = 사수 따라다니기 (`IdeaDemo`).
 - **주의**: 상태 클래스에 알바별 필드를 두지 않는다 — 모든 알바가 같은 객체를 쓴다.
 
 #### StaffJob · StaffDuty · StaffMover · StaffStress · StaffWaitSpot · StaffTargeting · StaffThinkBudget
@@ -2130,6 +2183,37 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 ---
 
+### 7.17 Workshop — 신선 작업장 (IdeaDemo)
+
+#### Workstation · StationInputZone · StationOutputZone · StationView
+[Workshop/Workstation.cs](../Scripts/Workshop/Workstation.cs) · [Workshop/StationInputZone.cs](../Scripts/Workshop/StationInputZone.cs) · [Workshop/StationOutputZone.cs](../Scripts/Workshop/StationOutputZone.cs) · [Workshop/StationView.cs](../Scripts/Workshop/StationView.cs)
+
+- **역할**: 작업대 1대. 입력칸에 재료가 다 있으면 사람이 앞에 서 있는 동안(냉장고 · 온장고는 혼자) 진행하고, 결과물이 출력칸에 쌓인다.
+- **동작**: 만들 것은 고르지 않는다 — 놓인 재료에 맞는 열린 레시피를 찾는다. 멈춘 까닭은 `Block`(재료 없음 · 사람 없음 · 출력칸 가득) 하나. 쌓인 물건은 `CargoPile`이라 `CargoRenderer`가 그린다. `StationView` = 진행 원형 게이지 · 막힘 말풍선 · 칸마다 개수.
+- **연결**: 알바는 분류 작업대와 같은 길(`IScanStation` · `Interactor.AllowScan`)로 와서 일한다. 알바 자리는 작업대 1대마다 1(`StaffSeat`, 직무 `Fresh` — 냉장고 · 온장고도 나를 사람 몫으로 1).
+- **주의**: 출력칸은 가득 차면 멈춘다 — 선반처럼 터지지 않는다.
+
+#### WorkshopService
+[Workshop/WorkshopService.cs](../Scripts/Workshop/WorkshopService.cs)
+
+- **역할**: 신선 작업장 전체. 트럭에 섞을 재료(`PickMaterial` — 작업대가 쓸 만큼만), 품목마다 더 보낼 수 있는 수(`AllowanceFor` · `Reserve` — 생선 · 아이스크림처럼 같은 칸을 쓰는 것은 함께 셈), 알바가 집을 곳 · 놓을 곳 벌점(`PickPenalty` · `DropPenalty`), 라인 진단 한 줄(`Diagnose`), 분당 최대(`MaxPerMinute`).
+- **연결**: `Registry<Workstation>` · `WorkshopConfig` · `GrowthPerks`. 읽는 곳 `InboundTruck` · `SharedStorage` · `StaffJob` · `StaffTargeting` · `IdeaHud`.
+
+#### MarketService
+[Workshop/MarketService.cs](../Scripts/Workshop/MarketService.cs)
+
+- **역할**: 완성품 값의 변화 — 하루마다 뽑는 날씨, 가끔 뜨는 급한 주문, 갓 만든 보너스. 놓쳐도 벌은 없다.
+- **연결**: `OutboundTruck.Receive`가 상자마다 `OnLoaded`를 불러 보너스 비율을 받는다. 화면은 `IdeaHud` 위쪽 띠.
+- **주의**: 급한 주문이 떠 있는 동안 그 상자는 선물 포장 재료로 쓰지 않는다(`WorkshopService.Rushing`).
+
+#### StationBelt
+[Workshop/StationBelt.cs](../Scripts/Workshop/StationBelt.cs)
+
+- **역할**: 작업대 출력칸 → 다음 작업대 입력칸을 머리 위로 잇는 벨트. 바닥 벨트(`ConveyorBelt`)와 따로다.
+- **주의**: `임시` — 놓는 화면 없이 가장 가까운 짝을 자동으로 잇는다(`IdeaDemo.NextBelt`). 정식으로 넣으면 `BeltSiteMap` 끝점으로 합친다.
+
+---
+
 ## 8. APC.Services — 서버 · 광고
 
 게임 코드를 모르고 Rules 포트(`ISaveStore` · `IServerClock` · `IMetrics` · `IAds`)를 구현한다. 루트 `ProjectLifetimeScope`가 만들어 등록한다.
@@ -2586,6 +2670,17 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 ---
 
+### 9.5 UI/Idea — 아이디어 시연 화면
+
+#### IdeaHud · IdeaDemo · IdeaUi
+[UI/Idea/IdeaHud.cs](../Scripts/UI/Idea/IdeaHud.cs) · [UI/Idea/IdeaHud.Pages.cs](../Scripts/UI/Idea/IdeaHud.Pages.cs) · [UI/Idea/IdeaHud.Popups.cs](../Scripts/UI/Idea/IdeaHud.Popups.cs) · [UI/Idea/IdeaDemo.cs](../Scripts/UI/Idea/IdeaDemo.cs) · [UI/Idea/IdeaUi.cs](../Scripts/UI/Idea/IdeaUi.cs)
+
+- **역할**: `IdeaDemo` 씬 전용. `IdeaDemo` = 시작 배치(부지 · 작업대 · 알바 10명 · 본보기 특성)와 시연 조작(작업대 더하기 · 벨트 · 레벨 올리기). `IdeaHud` = 왼쪽 탭(순서 · 장소 · 알바 · 교육 · 성장 카드 · 시연 도구), 위쪽 날씨 · 급한 주문, 붙잡기 버튼, 수료증 · 성장 카드 팝업. `IdeaUi` = 코드로 만드는 카드 · 버튼 부품.
+- **동작**: 캔버스를 실행 중에 만든다(프리팹 없음). 화면 방향은 캔버스 크기로 본다. 컴퓨터 창이 열리면 숨는다.
+- **주의**: 기능을 보여 주기 위한 화면이라 정식 UI가 아니다. 인사 책상의 '배치' 탭에는 아직 신선 작업장 칸이 없다.
+
+---
+
 ## 10. APC.Debug — 치트 · 측정
 
 디버그 메뉴 · 성능 패널 · 최종 형태. Game · UI를 안다. 디버그 메뉴는 일반 빌드에서도 켜져 있다(`DebugMenu.releaseBuild`).
@@ -2691,6 +2786,14 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **역할**: 프로토타입 씬 컨테이너. `GameLifetimeScope`를 물려받아 `ConfigurePrototypes`만 바꾼다. `Prototypes.RegisterNone` = Game 씬용 null 자리(`FullMap` · `CapsuleMap` · `CannonShow` · `TeamShow` + `RegisterNoRail`: `RailTrack` · `TrainService` · `RailNetwork` · `IRailDrawing` + `RegisterNoCastle`: `CastleWorks` · `CastleArranger` · `StaffZones`).
 - **동작**: `FullMapLifetimeScope`(`NewGame`) = `FullMap` · `CannonShow` · 레일 · 기차 · `RailNetwork` · `RailPlacer`(+ `IRailDrawing`) 등록, 성 맵 서비스 `CastleWorks` · `CastleArranger` · `StaffZones`는 함수 등록(R15), `Saves => false`(세이브 · 부재중 정산 없음), 빌드 콜백에서 `MiniMap.Create`. `TeamShowLifetimeScope`(`NewGame_Teams`) = 그 위에 `ConfigureShow`로 진짜 `TeamShow`. `CapsuleLifetimeScope`(`ToyLook_Test`) = `CapsuleMap`만, 세이브는 있음.
 - **주의**: 새 프로토타입 기능은 `Prototypes`(null)와 씬 스코프(진짜) 두 곳에 적는다 ([14.6](#146-새-프로토타입-기능)).
+
+---
+
+#### IdeaLifetimeScope
+[App/IdeaLifetimeScope.cs](../Scripts/App/IdeaLifetimeScope.cs)
+
+- **역할**: `IdeaDemo` 씬 컨테이너. `GameLifetimeScope`를 물려받아 `ConfigureIdea`에서 시연 서비스 4개를 등록하고 세이브를 끈다(`Saves => false`).
+- **주의**: 다른 씬의 null 자리는 `Prototypes.RegisterNoIdea`. 본 게임에 넣기로 하면 등록을 `GameLifetimeScope`로 옮기고 `GameDatabase`의 세 칸을 채운다.
 
 ---
 
@@ -2896,6 +2999,15 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **연결**: 서비스는 `DebugServices.Get<T>()`, 목록은 `Registry<T>`(R15 — 원본 `Instance` · `All`). 상자 수는 `SharedStorage.Stored`.
 - **주의**: 표(`CastleStages` · `SiteLayout_Castle`)를 고치면 다시 굽고 `APC/Test/전체 맵 자가 점검`.
 
+#### IdeaBuilder · IdeaModels · IdeaShapes · IdeaProbe
+[Editor/Idea/IdeaBuilder.cs](../Scripts/Editor/Idea/IdeaBuilder.cs) · [Editor/Idea/IdeaModels.cs](../Scripts/Editor/Idea/IdeaModels.cs) · [Editor/Idea/IdeaShapes.cs](../Scripts/Editor/Idea/IdeaShapes.cs) · [Editor/Idea/IdeaProbe.cs](../Scripts/Editor/Idea/IdeaProbe.cs)
+
+- **역할**: 아이디어 시연 도구. `IdeaBuilder` = 메뉴 `APC/Idea/Build All`(모델 · 아이콘 · 프리팹 · 데이터 · 씬 전부) · `Build Scene`(씬만). `IdeaModels` · `IdeaShapes` = 코드로 만든 임시 모델. `IdeaProbe` = 메뉴 `APC/Idea/Test/…`, `IdeaDemo` Play 중 자동 검사.
+- **동작**: 배치 실행은 `-executeMethod APC.EditorTools.IdeaProbe.Batch -ideaTest Hand|Auto|Train|Lines|Effects|Staff|Shots -ideaShots <폴더>`(그래픽 켬, `-quit` 없이). 끝나면 스스로 닫고 실패 수를 종료 코드로 돌려준다.
+- **주의**: `Build All`은 `Data/Idea` 값과 `IdeaDemo` 씬을 덮어쓴다. 배치에서는 `Awaitable.EndOfFrameAsync`가 돌아오지 않는다.
+
+---
+
 ## 13. 테스트
 
 `Assets/Tests/EditMode` (어셈블리 `APC.Tests`, Rules · Data · Game 참조, 에디터 전용). Test Runner → EditMode, 또는 배치 모드 `-runTests -testPlatform EditMode`.
@@ -2908,7 +3020,8 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 | `CargoMaterialTests` | 상자 모델 재질이 GPU 인스턴싱을 켰는지 |
 | `NumberTextTests` | 문자열 없는 숫자 글자가 `ToString("N0")`와 같은지 |
 | `TickerTests` | `Ticker` 드나들기 · 순서 · 예외 |
-| `SceneSmokeTests` | **Explicit** (Category `SceneSmoke`) — 씬 5개(`Game` · `NewGame` · `NewGame_Teams` · `ToyLook_Test` · `TycoonTest`)를 10초씩 Play, 에러 · 예외 로그 0 |
+| `IdeaRulesTests` | 특성 물려받기 확률 · 라인 처리량 · 재료 섞기 |
+| `SceneSmokeTests` | **Explicit** (Category `SceneSmoke`) — 씬 6개(`Game` · `NewGame` · `NewGame_Teams` · `ToyLook_Test` · `TycoonTest` · `IdeaDemo`)를 10초씩 Play, 에러 · 예외 로그 0 |
 
 - `SceneSmokeTests`는 Play를 돌리므로 따로 고른 때만 돈다. `Game` 씬은 **사용자 세이브를 덮어쓴다** — 세이브 폴더(`%USERPROFILE%/AppData/LocalLow/DefaultCompany/<제품>`)와 PlayerPrefs를 백업한 뒤 돌린다.
 - 에러는 `[InitializeOnLoadMethod]` 훅이 `SessionState`에 모은다 — Play 진입 때 도메인이 다시 읽혀도 남게.

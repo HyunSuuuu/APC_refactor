@@ -4,7 +4,9 @@
 > 이 문서는 **지금 상태와 남은 일만** 적는다. 지난 작업 이력(M0 ~ M59, 2026-11 ~ 12-23)은 git `551d60e3`의 이 파일과 커밋 기록에 있다.
 > 체크 방법: 작업이 끝나면 `- [ ]` → `- [x]` + 들여쓴 메모 1 ~ 3줄. 사람 손 테스트를 안 했으면 결과 줄에 "아직".
 
-## 인수인계 (2026-12-24)
+## 인수인계 (2026-12-25)
+
+- **아이디어 시연 (브랜치 `feature/idea-fresh-traits`, main에 안 합침)**: [IdeaProposal.md](IdeaProposal.md)의 중간물류 · 알바 특성을 시연 씬 `Scenes/IdeaDemo`에 전부 만들었다. 본 게임 규칙 · 세이브는 그대로(기능은 `GameDatabase_Idea`가 있는 씬에서만). 만든 것 · 값 · 손 테스트 목록은 [IdeaReport.html](IdeaReport.html). **사람 손 테스트 아직** → I-2, 그다음 기획 결정 I-3.
 
 - **지금 상태**: 리팩터 구조(VContainer 주입 · 어셈블리 층 · CSV 표 · 세이브 버전) 위에 원본 `APC_proto`의 기능이 전부 들어왔다(원본 `5560c7a3` = PR #85까지, RefactorCheckList R14 · R15). 저장소 `HyunSuuuu/APC_refactor` main.
 - **R15로 바뀐 것**: `NewGame`이 장난감 성 맵이 됐다(GDD 13.1 · 13.2) — 성 3단계 · 하차 서 / 상차 동 · 구역 담당제(`StaffZones`) · 승강장 기차(역 앞 파레트 없음) · 대포 출퇴근(`StaffCommute`) · 부품 끼우기 · 큰 주문 · 대방출. 실시간 그림자(`SunShadows`, 기본 켬) · `APC/SoftTone` 재질은 Game에도 들어간다.
@@ -21,7 +23,8 @@
 | S. 시안 씬 | 6 | 0 |
 | A. 아트 | 2 | 0 |
 | C. 코드 구조 (RefactorCheckList) | 4 | 0 |
-| **합계** | **20** | **0** |
+| I. 아이디어 시연 (브랜치) | 3 | 1 |
+| **합계** | **23** | **1** |
 
 ## 2. 들어간 기능 (Game 씬)
 
@@ -83,6 +86,14 @@
 - [ ] **C-3 정리** — R12 안 쓰는 에셋 · `Resources` · 패키지 · 옛 필드 · 디버그 도구 개발 빌드만
 - [ ] **C-4 출시 점검** — R13 기기 실측 · 앱 업데이트 세이브 왕복 · 사람 손 Lv.15
 
+### I. 아이디어 시연 (IdeaProposal, 브랜치 `feature/idea-fresh-traits`)
+
+- [x] **I-1 구현 · 자동 검사** — 신선 · 온기 · 선물 라인, 장소 배치, 날씨 · 급한 주문 · 벨트, 성격 5 · 특성 10 · 교육 · 사수 · 붙잡기, 성장 카드 9
+  - 핵심 클래스: `WorkshopService` · `Workstation` · `MarketService` · `TraitService` · `StaffTraits` · `GrowthPerks` · `IdeaHud` · `IdeaProbe` (Wiki 3.9 · 7.17)
+  - 값 · 배치는 모두 `임시` (`Data/Idea/*`). 모델은 코드로 만든 임시
+- [ ] **I-2 사람 손 테스트** — [IdeaReport.html](IdeaReport.html)의 손 테스트 목록
+- [ ] **I-3 기획 결정** — IdeaProposal 7장 6가지. 채택하면 세이브(특성 등급) · 인사 책상 '배치' 탭 · 정식 모델 · UI가 남는다
+
 ## 4. 테스트 결과
 
 | 무엇 | 결과 | 날짜 |
@@ -92,6 +103,9 @@
 | 최종 형태 (`FinalFormTests`) | 2/2 · Game 333개 · NewGame 성 10 × 10 알바 80명 (R15 원본 A/B 아직) | 2026-12-24 |
 | 전체 맵 자가 점검 (`FullMapSelfTest`) | 통과 | 2026-12-24 |
 | 세이브 왕복 | 같음 | 2026-12-24 |
+| 아이디어 시연 (브랜치 `feature/idea-fresh-traits`) — EditMode | 총 70 · 통과 62 · 실패 0 · 건너뜀 8(Explicit) | 2026-12-25 |
+| 아이디어 시연 — `SceneSmokeTests` 씬 6개 | 6/6 에러 0 | 2026-12-25 |
+| 아이디어 시연 — `IdeaProbe` 7종 (Hand 2번 · Auto 5번) | 모두 통과. 신선 상자 분당 평균 9.3 → 작업대 1:2:3 · 알바 6명 19.8 (14.0 ~ 22.8, 이론 60) | 2026-12-25 |
 | 사람 손 통플레이 | 아직 | — |
 | 기기 성능 (G7) | 아직 | — |
 

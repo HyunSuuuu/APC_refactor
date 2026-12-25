@@ -89,6 +89,22 @@
 | 열림 안내 조건 | `Tables/TutorialGuide.csv` | 열림 · 가짐 조건 칸 |
 | 알바 말풍선 · 알림 문구 | `Tables/AlbaMessage.csv` | — |
 
+**아이디어 시연 씬(`IdeaDemo`)** — `Assets/Data/Idea` 아래. 본 게임에는 영향이 없다.
+
+| 바꾸고 싶은 것 | 곳 | 항목 |
+|---|---|---|
+| 작업대 시간 · 재료 수 · 칸 크기 · 열리는 레벨 | `Idea/WorkshopConfig` | Recipes |
+| 재료가 트럭에 섞이는 양 | `Idea/WorkshopConfig` | Material Share (0.6) · Stock Per Pack (14) |
+| 날씨 · 급한 주문 · 갓 만든 보너스 · 벨트 | `Idea/WorkshopConfig` | Weathers · Rush … · Just Made … · Belt … |
+| 특성 · 성격 효과 | `Idea/TraitConfig` | Traits · Personalities |
+| 교육 시간 · 값 · 확률 · 붙잡기 | `Idea/TraitConfig` | Train Seconds (30) · Train Price (60) · Count Weights · Teacher Chance … |
+| 성장 카드 | `Idea/GrowthConfig` | Perks |
+| 완성품 단가 · 트럭 싣는 수 | `Idea/Company_Fresh` · `_Warm` · `_Gift` | 본 게임 `Companies`와 같은 항목 |
+| 작업대 · 교육장 값 | `Idea/ObjectCatalog_Idea` | 그 ID의 가격 · 열리는 레벨 |
+| 시작 배치 · 인원 · 돈 | `IdeaDemo` 씬의 `IdeaDemo` 물체 | Stage · Start Level · Start Cash · Crew (자리는 코드) |
+
+> 메뉴 `APC/Idea/Build All`은 이 값들을 코드의 처음 값으로 되돌린다. 값을 바꾼 뒤에는 쓰지 않는다.
+
 ## 3. 파일 목록
 
 | 파일 | 내용 |

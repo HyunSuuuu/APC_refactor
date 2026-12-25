@@ -90,6 +90,21 @@
 | 카메라 각도 · 줌 범위 | 인스펙터 | `ControlsConfig` `pitch` · `yaw` · `minDistance` · `maxDistance` (최대 줌아웃 GDD 17 #11) |
 | 튜토리얼 줌인 | 인스펙터 | `ControlsConfig` `spotlight*` |
 
+### 2.5 아이디어 시연 — `Data/Idea` (`IdeaDemo` 씬만, 모두 `임시`)
+
+| 값 | 지금 | 파일 · 항목 |
+|---|---|---|
+| 개봉대 · 냉장고 / 온장고 · 조합대 · 선물 포장대 | 4초(상자 1 → 팩 4) · 8초(4개씩, 사람 없음) · 3초(1개) · 5초(1개) | `WorkshopConfig` `recipes` |
+| 열리는 레벨 (신선 · 온기 · 선물) | Lv.5 · 9 · 13 | `WorkshopConfig` `recipes` `unlockLevel` |
+| 단가 (신선 · 온기 · 선물) | ₩45 · 60 · 140 | `Company_Fresh` · `_Warm` · `_Gift` |
+| 급한 주문 | 6개 · 90초, 간격 100초, 보너스 = 단가 × 수 | `WorkshopConfig` `rush*` |
+| 갓 만든 보너스 | 30초 안 +20% | `WorkshopConfig` `justMade*` |
+| 교육 | 30초 · 교육생 1명 ₩60 · 받을 개수 1 ~ 4개 40 / 30 / 20 / 10% · 교육자 특성 75% | `TraitConfig` |
+| 특성 일급 (실버 · 골드 · 플래티넘) | +1 · 3 · 6 | `TraitConfig` |
+| 도망 직전 붙잡기 | ₩40, 남은 15초부터, 알바마다 1번 | `TraitConfig` `hold*` |
+
+특성 · 성격 · 성장 카드 전체 값은 [IdeaReport.html](IdeaReport.html).
+
 ## 3. 공식
 
 | 무엇 | 공식 | 값 위치 |
