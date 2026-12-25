@@ -8,6 +8,11 @@ namespace APC.Staff
         public override StaffWorker.Phase Phase => StaffWorker.Phase.Moving;
         public override StaffState Released => WorkTrip;
 
+        internal static void Sit(StaffWorker w, bool on)
+        {
+            if (w.TryGetComponent<Characters.CharacterAnimator>(out var animator)) animator.UseSitting = on;
+        }
+
         internal static void Begin(StaffWorker w)
         {
             if (w.state == TrainingTrip || w.state == Training) return;
@@ -26,6 +31,7 @@ namespace APC.Staff
             if (seat == null) { w.training = null; w.Abort(); return; }
             w.mover.Stop();
             w.transform.rotation = seat.rotation;
+            Sit(w, !w.training.IsTeacher(w)); // 교육생은 의자에 앉는다
             w.Enter(Training);
         }
     }

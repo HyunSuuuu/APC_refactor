@@ -50,7 +50,6 @@ namespace APC.Data
     public sealed class MaterialLine
     {
         public string displayName;
-        [Min(1)] public int unlockLevel = 1;
         [Tooltip("트럭에 섞여 오는 팩 상자")] public ItemDefinition packBox;
         [Tooltip("팩 상자 1개에서 나오는 팩 수"), Min(1)] public int packPerBox = 4;
         [Tooltip("팩 · 준비된 팩 (얼린 냉팩 …) — 재고를 셀 때")] public ItemDefinition[] packs = Array.Empty<ItemDefinition>();

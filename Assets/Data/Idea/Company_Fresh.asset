@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d51e98bdfb837a4596fa41d5cf3973f, type: 3}
+  m_Name: Company_Fresh
+  m_EditorClassIdentifier: APC.Data::APC.Data.CompanyDefinition
+  id: Fresh
+  displayName: "\uC2E0\uC120"
+  unlockLevel: 5
+  weight: 0
+  isLarge: 0
+  items:
+  - {fileID: 11400000, guid: 506f76639676de441a7a0f45d24d85f5, type: 2}
+  inboundTruckCapacity: 8
+  inboundTruckCapacityStage2: 15
+  inboundTruckCapacityStage3: 20
+  truckModels:
+  - {fileID: 5749240261104233722, guid: 99e69a95d5b9bf043a77964e691c8f6c, type: 3}
+  - {fileID: 5749240261104233722, guid: 99e69a95d5b9bf043a77964e691c8f6c, type: 3}
+  - {fileID: 5749240261104233722, guid: 99e69a95d5b9bf043a77964e691c8f6c, type: 3}
+  - {fileID: 5749240261104233722, guid: 99e69a95d5b9bf043a77964e691c8f6c, type: 3}
+  contractUnitPrice: 45
+  outboundCapacity: 0c000000100000001800000020000000
+  outboundReturnSeconds:
+  - 20
+  - 16
+  - 12
+  - 10
+  shelfAreaId: 

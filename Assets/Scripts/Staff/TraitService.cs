@@ -167,6 +167,7 @@ namespace APC.Staff
             {
                 if (worker == null) continue;
                 worker.training = null;
+                TrainingTripState.Sit(worker, false);
                 worker.Replan();
             }
             changed.OnNext(Unit.Default);
@@ -253,6 +254,9 @@ namespace APC.Staff
             changed.OnNext(Unit.Default);
             return null;
         }
+
+        /// <summary>지금 이 사수를 따라다니며 배울 것이 있나 (화면 단추).</summary>
+        public bool CanShadow(StaffWorker student, StaffWorker mentor) => student != mentor && Available(student) && Available(mentor) && Learnable(student, mentor);
 
         static bool Learnable(StaffWorker student, StaffWorker mentor)
         {

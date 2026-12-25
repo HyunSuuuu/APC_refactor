@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0cbd23430e444b479981304223e8ac7, type: 3}
+  m_Name: GrowthConfig
+  m_EditorClassIdentifier: APC.Data::APC.Data.GrowthConfig
+  perks:
+  - kind: 1
+    displayName: "\uC190\uBC1C \uCC99\uCC99"
+    description: "\uBAA8\uB4E0 \uC791\uC5C5\uB300 \uC18D\uB3C4 +{0}%"
+    badge: "\uC791\uC5C5"
+    color: {r: 0.15686275, g: 0.54901963, b: 0.5568628, a: 1}
+    value: 0.15
+    maxStack: 3
+  - kind: 2
+    displayName: "\uC0C8 \uC6B4\uB3D9\uD654"
+    description: "\uBAA8\uB4E0 \uC54C\uBC14 \uC774\uB3D9 \uC18D\uB3C4 +{0}%"
+    badge: "\uC774\uB3D9"
+    color: {r: 0.32156864, g: 0.5882353, b: 0.8627451, a: 1}
+    value: 0.1
+    maxStack: 3
+  - kind: 3
+    displayName: "\uD070 \uC55E\uCE58\uB9C8"
+    description: "\uBAA8\uB4E0 \uC54C\uBC14\uAC00 {0}\uAC1C \uB354 \uB4E0\uB2E4"
+    badge: "\uC801\uC7AC"
+    color: {r: 0.76862746, g: 0.47058824, b: 0.23529412, a: 1}
+    value: 1
+    maxStack: 2
+  - kind: 4
+    displayName: "\uB2E8\uACE8 \uC2DD\uB2F9"
+    description: "\uC791\uC5C5\uC7A5 \uC644\uC131\uD488 \uAC12 +{0}%"
+    badge: "\uC2E0\uC120"
+    color: {r: 0.23529412, g: 0.45490196, b: 0.74509805, a: 1}
+    value: 0.1
+    maxStack: 3
+  - kind: 5
+    displayName: "\uACC4\uC57D \uAC31\uC2E0"
+    description: "\uC77C\uBC18 \uC0C1\uC790 \uAC12 +{0}%"
+    badge: "\uC0C1\uC790"
+    color: {r: 0.8392157, g: 0.27450982, b: 0.25882354, a: 1}
+    value: 0.1
+    maxStack: 3
+  - kind: 6
+    displayName: "\uC18D\uC131 \uACFC\uC815"
+    description: "\uAD50\uC721 \uC2DC\uAC04 -{0}%"
+    badge: "\uAD50\uC721"
+    color: {r: 0.49411765, g: 0.34509805, b: 0.74509805, a: 1}
+    value: 0.25
+    maxStack: 2
+  - kind: 7
+    displayName: "\uC5EC\uC720 \uC788\uB294 \uC190\uB2D8"
+    description: "\uAE09\uD55C \uC8FC\uBB38 \uC2DC\uAC04 +{0}%"
+    badge: "\uC8FC\uBB38"
+    color: {r: 0.9098039, g: 0.4392157, b: 0.1882353, a: 1}
+    value: 0.25
+    maxStack: 2
+  - kind: 8
+    displayName: "\uAC04\uC2DD \uC0C1\uC790"
+    description: "\uC2A4\uD2B8\uB808\uC2A4\uAC00 {0}% \uB35C \uC313\uC778\uB2E4"
+    badge: "\uD734\uC2DD"
+    color: {r: 0.27450982, g: 0.6117647, b: 0.36078432, a: 1}
+    value: 0.1
+    maxStack: 3
+  - kind: 9
+    displayName: "\uD22C\uC790 \uC720\uCE58"
+    description: "\uBC14\uB85C \uD604\uAE08 (\u20A9{0} \xD7 \uB808\uBCA8)"
+    badge: "\uD604\uAE08"
+    color: {r: 0.78431374, g: 0.5882353, b: 0.11764706, a: 1}
+    value: 60
+    maxStack: 99
+  choices: 3

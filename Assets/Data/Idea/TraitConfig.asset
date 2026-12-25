@@ -1,0 +1,209 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3356068703d5b4845a862687828997ac, type: 3}
+  m_Name: TraitConfig
+  m_EditorClassIdentifier: APC.Data::APC.Data.TraitConfig
+  traits:
+  - id: 1
+    displayName: "\uADFC\uC721\uB9E8"
+    description: "\uD55C \uBC88\uC5D0 {0}\uAC1C \uB354 \uB4E0\uB2E4"
+    badge: "\uADFC"
+    values:
+    - 1
+    - 2
+    - 4
+    conditional: 0
+    threshold: 0
+    bestPlace: "\uD558\uCC28 \xB7 \uC0C1\uCC28"
+  - id: 2
+    displayName: "\uBE60\uB978 \uBC1C"
+    description: "\uC774\uB3D9 \uC18D\uB3C4 +{0}%"
+    badge: "\uBC1C"
+    values:
+    - 10
+    - 20
+    - 35
+    conditional: 0
+    threshold: 0
+    bestPlace: "\uBAA8\uB4E0 \uC7A5\uC18C"
+  - id: 3
+    displayName: "\uAC15\uCCA0 \uBA58\uD0C8"
+    description: "\uC2A4\uD2B8\uB808\uC2A4 \uD55C\uB3C4 +{0}"
+    badge: "\uBA58"
+    values:
+    - 20
+    - 40
+    - 80
+    conditional: 0
+    threshold: 0
+    bestPlace: "\uBAA8\uB4E0 \uC7A5\uC18C"
+  - id: 4
+    displayName: "\uBB34\uB150\uBB34\uC0C1"
+    description: "\uC77C\uD574\uB3C4 {0}% \uD655\uB960\uB85C \uC2A4\uD2B8\uB808\uC2A4\uAC00
+      \uC548 \uC313\uC778\uB2E4"
+    badge: "\uBB34"
+    values:
+    - 10
+    - 20
+    - 35
+    conditional: 0
+    threshold: 0
+    bestPlace: "\uBAA8\uB4E0 \uC7A5\uC18C"
+  - id: 5
+    displayName: "\uB9C9\uD310 \uC2A4\uD37C\uD2B8"
+    description: "\uD2B8\uB7ED\uC774 80% \uB118\uAC8C \uCC28\uBA74 \uC774\uB3D9 \uC18D\uB3C4
+      +{0}%"
+    badge: "\uB9C9"
+    values:
+    - 20
+    - 35
+    - 50
+    conditional: 1
+    threshold: 0.8
+    bestPlace: "\uC0C1\uCC28"
+  - id: 6
+    displayName: "\uC704\uAE30 \uAC10\uC9C0"
+    description: "\uD558\uCC28 \uD314\uB808\uD2B8\uAC00 90% \uB118\uAC8C \uCC28\uBA74
+      \uC774\uB3D9 \uC18D\uB3C4 +{0}%"
+    badge: "\uC704"
+    values:
+    - 20
+    - 35
+    - 50
+    conditional: 1
+    threshold: 0.9
+    bestPlace: "\uD558\uCC28"
+  - id: 7
+    displayName: "\uC2E0\uC120 \uB2F4\uB2F9"
+    description: "\uAC1C\uBD09 \xB7 \uC870\uD569 \uC18D\uB3C4 +{0}%"
+    badge: "\uC2E0"
+    values:
+    - 20
+    - 40
+    - 70
+    conditional: 1
+    threshold: 0
+    bestPlace: "\uC2E0\uC120 \uC791\uC5C5\uC7A5"
+  - id: 8
+    displayName: "\uBA85\uAC15\uC0AC"
+    description: "\uAC00\uB974\uCE60 \uB54C \uC0C8 \uD2B9\uC131\uC774 \uACE8\uB4DC
+      \uC774\uC0C1\uC77C \uD655\uB960 +{0}%"
+    badge: "\uAC15"
+    values:
+    - 5
+    - 10
+    - 20
+    conditional: 1
+    threshold: 0
+    bestPlace: "\uAD50\uC721\uC7A5"
+  - id: 9
+    displayName: "\uC9E0\uB3CC\uC774"
+    description: "\uC77C\uAE09 -{0}%"
+    badge: "\uC9E0"
+    values:
+    - 10
+    - 20
+    - 30
+    conditional: 0
+    threshold: 0
+    bestPlace: "\uBAA8\uB4E0 \uC7A5\uC18C"
+  - id: 10
+    displayName: "\uB69D\uB531\uC774"
+    description: "\uACE0\uC7A5 \uB09C \uAC83\uC744 \uC9C1\uC811 {0}\uCD08 \uB9CC\uC5D0
+      \uACE0\uCE5C\uB2E4"
+    badge: "\uB69D"
+    values:
+    - 45
+    - 30
+    - 15
+    conditional: 1
+    threshold: 0
+    bestPlace: "\uBAA8\uB4E0 \uC7A5\uC18C"
+  personalities:
+  - id: 1
+    displayName: "\uC131\uAE09\uD568"
+    description: "\uC774\uB3D9 \uB2E8\uACC4 +2 / \uC815\uD655\uB3C4 -5%"
+    moveSteps: 2
+    accuracy: -5
+    machineAccuracy: 0
+    stressMax: 0
+    nightSteps: 0
+    daySteps: 0
+    theftChance: 0
+    wageRate: 0
+  - id: 2
+    displayName: "\uB290\uAE0B\uD568"
+    description: "\uC2A4\uD2B8\uB808\uC2A4 \uD55C\uB3C4 +20 / \uC774\uB3D9 \uB2E8\uACC4
+      -1"
+    moveSteps: -1
+    accuracy: 0
+    machineAccuracy: 0
+    stressMax: 20
+    nightSteps: 0
+    daySteps: 0
+    theftChance: 0
+    wageRate: 0
+  - id: 0
+    displayName: "\uAE30\uACC4\uCE58"
+    description: "\uC77C\uAE09 -15% / \uBD84\uB958 \xB7 \uC9C0\uAC8C\uCC28 \uC815\uD655\uB3C4
+      -10%"
+    moveSteps: 0
+    accuracy: 0
+    machineAccuracy: -10
+    stressMax: 0
+    nightSteps: 0
+    daySteps: 0
+    theftChance: 0
+    wageRate: -0.15
+  - id: 3
+    displayName: "\uC57C\uD589\uC131"
+    description: "\uC0C8\uBCBD \uC774\uB3D9 \uB2E8\uACC4 +3 / \uC624\uC804 \xB7 \uC624\uD6C4
+      -1"
+    moveSteps: 0
+    accuracy: 0
+    machineAccuracy: 0
+    stressMax: 0
+    nightSteps: 3
+    daySteps: -1
+    theftChance: 0
+    wageRate: 0
+  - id: 4
+    displayName: "\uB3C4\uBCBD"
+    description: "\uC774\uB3D9 \uB2E8\uACC4 +1 \xB7 \uC77C\uAE09 -20% / 2% \uD655\uB960\uB85C
+      \uC2AC\uCA4D (\uC0C1\uC790 \uAC12 \uC808\uBC18)"
+    moveSteps: 1
+    accuracy: 0
+    machineAccuracy: 0
+    stressMax: 0
+    nightSteps: 0
+    daySteps: 0
+    theftChance: 0.02
+    wageRate: -0.2
+  countWeights:
+  - 0.4
+  - 0.3
+  - 0.2
+  - 0.1
+  teacherChance: 0.75
+  gradeUpChance: 0.1
+  randomGoldChance: 0.1
+  trainSeconds: 30
+  trainPrice: 60
+  forgetPrice: 80
+  shadowSeconds: 60
+  hireTraitChance: 0.35
+  wageByGrade: 010000000300000006000000
+  holdWarningSeconds: 15
+  holdPrice: 40
+  silver: {r: 0.75, g: 0.8, b: 0.86, a: 1}
+  gold: {r: 1, g: 0.78, b: 0.2, a: 1}
+  platinum: {r: 0.55, g: 0.95, b: 0.95, a: 1}

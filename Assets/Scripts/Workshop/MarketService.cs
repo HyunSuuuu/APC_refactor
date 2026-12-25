@@ -58,6 +58,9 @@ namespace APC.Workshop
         public int JustMadeCount { get; private set; }
         public int BonusEarned { get; private set; }
 
+        /// <summary>트럭에 실은 완성품 수.</summary>
+        public int CraftedLoaded { get; private set; }
+
         public void Tick()
         {
             var part = parts();
@@ -137,6 +140,7 @@ namespace APC.Workshop
             var bonus = perks != null ? perks.PriceBonus(crafted) : 0f;
             if (crafted)
             {
+                CraftedLoaded++;
                 if (Weather != null && System.Array.IndexOf(Weather.favored, item) >= 0) bonus += Weather.bonus;
                 if (cargo.MadeAt > 0f && Time.time - cargo.MadeAt <= Config.JustMadeSeconds)
                 {

@@ -24,11 +24,14 @@ namespace APC.Data
     {
         public PerkKind kind;
         public string displayName;
-        [Tooltip("{0} = 값")] public string description;
+        [Tooltip("{0} = 값 (비율은 %)")] public string description;
         public string badge;
         public Color color = Color.white;
         [Tooltip("한 장의 효과 (0.15 = +15%, 드는 상자는 개수, 현금은 ₩ × 레벨)")] public float value = 0.1f;
         [Tooltip("모을 수 있는 최대 장 수"), Min(1)] public int maxStack = 3;
+
+        /// <summary>카드 글 — 비율은 %로 ({0} = 15), 1 이상은 그대로.</summary>
+        public string Describe() => string.Format(description, value < 1f ? value * 100f : value);
     }
 
     /// <summary>레벨업마다 셋 중 하나 고르기 (IdeaProposal 5장 추가안, 수치 `임시`). GameDatabase.Growth가 비면 없음.</summary>

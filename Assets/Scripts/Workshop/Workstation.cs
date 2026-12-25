@@ -34,9 +34,9 @@ namespace APC.Workshop
         [SerializeField, Tooltip("출력칸 자리 (레시피 순서)")] Transform[] outputRoots;
         [SerializeField, Tooltip("재료가 모이고 결과물이 튀어나오는 곳")] Transform workPoint;
         [SerializeField, Tooltip("작업 중 들썩이는 몸통 (기계)")] Transform shaker;
-        [SerializeField] CargoGridLayout layout = new(2, 2, 0.42f, 0.32f);
+        [SerializeField, Min(0.3f), Tooltip("칸 하나의 앞뒤 길이 (m) — 물건 깊이에 맞춰 줄을 나눈다")] float slotDepth = 1.14f;
+        [SerializeField, Min(0.1f), Tooltip("칸 하나에 쌓여 보이는 높이 (m) — 넘으면 개수 글자만")] float slotHeight = 1.15f;
 
-        const int Rows = 3; // 칸 하나에 보이는 층 — 넘으면 개수만
         const float UsageSeconds = 20f; // 가동률을 재는 시간 (초)
 
         /// <summary>입력칸 하나 = 레시피 재료 하나.</summary>
@@ -99,22 +99,63 @@ namespace APC.Workshop
                 foreach (var input in recipe.inputs)
                 {
                     var root = inputRoots[Mathf.Min(at++, inputRoots.Length - 1)];
-                    bins.Add(new Bin { Recipe = recipe, Input = input, Pile = NewPile(root) });
+                    bins.Add(new Bin { Recipe = recipe, Input = input, Pile = NewPile(root, input.items) });
                 }
-                trays.Add(new Tray { Recipe = recipe, Pile = NewPile(outputRoots[Mathf.Min(trays.Count, outputRoots.Length - 1)]) });
+                trays.Add(new Tray { Recipe = recipe, Pile = NewPile(outputRoots[Mathf.Min(trays.Count, outputRoots.Length - 1)], recipe.output) });
             }
         }
 
-        CargoPile NewPile(Transform root) => new(root, i => layout.GetLocalPosition(i), () => database.Carry, () => cargoPool)
+        // 물건 모델 크기로 줄 수 · 층 높이를 정한다 (납작한 냉팩은 촘촘히, 상자는 두 줄)
+        CargoPile NewPile(Transform root, params ItemDefinition[] items)
         {
-            VisibleMax = layout.columns * layout.rows * Rows,
-            Shown = isActiveAndEnabled,
-        };
+            var size = new Vector3(0f, 0.05f, 0.05f);
+            foreach (var item in items)
+                if (item != null && item.BoxModel != null && item.BoxModel.TryGetComponent<MeshFilter>(out var filter) && filter.sharedMesh != null)
+                    size = Vector3.Max(size, filter.sharedMesh.bounds.size * item.ModelScale);
+            var rows = Mathf.Max(1, Mathf.FloorToInt(slotDepth / (size.z + 0.02f)));
+            var layout = new CargoGridLayout(1, rows, slotDepth / rows, size.y);
+            return new CargoPile(root, i => layout.GetLocalPosition(i), () => database.Carry, () => cargoPool)
+            {
+                VisibleMax = rows * Mathf.Max(1, Mathf.FloorToInt(slotHeight / size.y)),
+                Shown = isActiveAndEnabled,
+            };
+        }
+
+        /// <summary>칸 하나 (화면 표시용): 자리 · 놓을 물건 · 지금 수 · 최대 · 열렸나.</summary>
+        internal readonly struct SlotInfo
+        {
+            public readonly Transform Root;
+            public readonly ItemDefinition Item;
+            public readonly StationRecipe Recipe;
+            public readonly bool Input;
+            readonly CargoPile pile;
+            public readonly int Capacity;
+            public int Count => pile.Count;
+
+            public SlotInfo(CargoPile pile, ItemDefinition item, StationRecipe recipe, int capacity, bool input)
+            {
+                this.pile = pile;
+                Root = pile.Root;
+                Item = item;
+                Recipe = recipe;
+                Capacity = capacity;
+                Input = input;
+            }
+        }
+
+        internal List<SlotInfo> SlotInfos()
+        {
+            Build();
+            var list = new List<SlotInfo>();
+            foreach (var bin in bins) list.Add(new SlotInfo(bin.Pile, bin.Input.items[0], bin.Recipe, bin.Input.capacity, true));
+            foreach (var tray in trays) list.Add(new SlotInfo(tray.Pile, tray.Recipe.output, tray.Recipe, tray.Recipe.outputCapacity, false));
+            return list;
+        }
 
         void Start()
         {
             Build();
-            view = StationView.Create(this, database);
+            view = StationView.Create(this, database, workshop);
         }
 
         void OnEnable()

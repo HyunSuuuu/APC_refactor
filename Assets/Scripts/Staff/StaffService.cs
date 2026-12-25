@@ -627,6 +627,27 @@ namespace APC.Staff
                 if (workers[i].Role == role) Fire(workers[i]);
         }
 
+        /// <summary>장소 채우기 (IdeaProposal 3.5): 새 알바를 뽑아 그 장소 빈자리에 바로 둔다 — 대기 명단을 거치지 않는다. 자리 · 돈이 없으면 null.</summary>
+        /// <param name="allDay">세 파트 모두 (시연 — 교대마다 다시 채우지 않게). 아니면 지금 파트만.</param>
+        public StaffWorker HireInto(StaffRole role, bool allDay)
+        {
+            if (HireFull || !HasSlot(role, Mathf.Max(1, CurrentPart)) || wallet.Cash.CurrentValue < BulkHireCost) return null;
+            var stats = traitService != null ? traitService.WithPersonality(BulkStats) : BulkStats;
+            var worker = Spawn(role, stats, database.Staff.RollCostume());
+            if (worker == null) return null;
+            wallet.TrySpend(BulkHireCost);
+            if (traitService != null) worker.Traits.Set(traitService.RollHireTraits());
+            if (allDay) KeepAllDay(worker, role);
+            return worker;
+        }
+
+        /// <summary>세 파트 모두 그 직무 (시연).</summary>
+        public void KeepAllDay(StaffWorker worker, StaffRole role)
+        {
+            for (var p = 1; p <= PartService.PartsPerDay; p++) worker.Duty.SetRoleForPart(p, role);
+            workersChanged.OnNext(Unit.Default);
+        }
+
         /// <summary>해고할 수 있다 = 밀린 일급을 낼 재화가 있다 (M50-12, 해고 버튼 회색).</summary>
         public bool CanFire(StaffWorker worker)
             => worker != null && (worker.Duty.UnpaidWage <= 0 || wallet.Cash.CurrentValue >= worker.Duty.UnpaidWage);

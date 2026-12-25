@@ -39,6 +39,10 @@ namespace APC.Staff
 
         public IReadOnlyList<TraitSlot> Slots => slots;
         public int FreeSlots => TraitConfig.Slots - slots.Count;
+
+        /// <summary>교육으로 더 좋아질 수 있나 — 빈칸이 있거나 플래티넘이 아닌 특성이 있다.</summary>
+        public bool CanImprove => FreeSlots > 0 || slots.Exists(s => s.Grade < TraitGrade.Platinum);
+
         public PersonalityDefinition Personality { get; private set; }
 
         /// <summary>도망 직전에 한 번 붙잡았다 — 다음엔 못 붙잡는다.</summary>

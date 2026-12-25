@@ -26,8 +26,10 @@ namespace APC.Workshop
         StationBlock shown = (StationBlock)(-1);
         RecipeInput shownMissing;
         float blockedSince;
+        readonly System.Collections.Generic.List<(Workstation.SlotInfo info, SpriteRenderer picture, TextMeshPro count, int shown)> slots = new();
+        WorkshopService workshop;
 
-        public static StationView Create(Workstation station, GameDatabase database)
+        public static StationView Create(Workstation station, GameDatabase database, WorkshopService workshop)
         {
             var go = new GameObject("StationView", typeof(RectTransform), typeof(Canvas));
             go.transform.SetParent(station.transform, false);
@@ -39,6 +41,7 @@ namespace APC.Workshop
             ((RectTransform)go.transform).sizeDelta = new Vector2(260f, 160f);
             var view = go.AddComponent<StationView>();
             view.station = station;
+            view.workshop = workshop;
             var config = database.Logistics;
             var font = config.ScanFont;
 
@@ -64,10 +67,52 @@ namespace APC.Workshop
             view.text = Label(view.bubble.transform, font, 25f, Ink, new Vector2(30f, 0f), new Vector2(112f, 64f));
             view.text.fontStyle = FontStyles.Bold;
 
+            foreach (var slot in station.SlotInfos()) view.AddSlot(slot, font);
+
             Visuals.Billboard.AddTo(go).PullToCamera = 5f;
             view.bubble.SetActive(false);
             view.ringRoot.SetActive(false);
             return view;
+        }
+
+        // 칸 바닥에 놓을 물건 그림 (비었을 때만) + 앞쪽에 개수
+        void AddSlot(Workstation.SlotInfo slot, TMP_FontAsset font)
+        {
+            var picture = new GameObject("SlotPicture").AddComponent<SpriteRenderer>();
+            picture.transform.SetParent(slot.Root, false);
+            picture.transform.SetLocalPositionAndRotation(new Vector3(0f, 0.012f, 0f), Quaternion.Euler(90f, 0f, 0f));
+            picture.sprite = slot.Item != null ? slot.Item.Icon : null;
+            picture.color = new Color(1f, 1f, 1f, 0.55f);
+            if (picture.sprite != null) picture.transform.localScale = Vector3.one * (0.46f / Mathf.Max(0.01f, picture.sprite.bounds.size.x));
+
+            var count = new GameObject("SlotCount").AddComponent<TextMeshPro>();
+            count.transform.SetParent(slot.Root, false);
+            count.transform.SetLocalPositionAndRotation(new Vector3(0f, -0.12f, -0.74f), Quaternion.identity); // 작업대 앞면
+            if (font != null) count.font = font;
+            count.fontSize = 3.6f;
+            count.fontStyle = FontStyles.Bold;
+            count.alignment = TextAlignmentOptions.Center;
+            count.textWrappingMode = TextWrappingModes.NoWrap;
+            count.rectTransform.sizeDelta = new Vector2(0.9f, 0.4f);
+            count.color = Ink;
+            slots.Add((slot, picture, count, -1));
+        }
+
+        void RefreshSlots()
+        {
+            for (var i = 0; i < slots.Count; i++)
+            {
+                var (info, picture, count, shownKey) = slots[i];
+                var open = workshop.IsOpen(info.Recipe);
+                var n = info.Count;
+                var key = open ? n : -2;
+                if (key == shownKey) continue;
+                slots[i] = (info, picture, count, key);
+                picture.enabled = open && n == 0;
+                count.enabled = open;
+                count.text = info.Input ? $"{n}/{info.Capacity}" : n.ToString();
+                count.color = n >= info.Capacity ? new Color(0.85f, 0.25f, 0.2f) : Ink;
+            }
         }
 
         static Image Picture(Transform parent, Sprite sprite, Color color, Vector2 position, Vector2 size)
@@ -100,6 +145,7 @@ namespace APC.Workshop
 
         internal void Refresh()
         {
+            RefreshSlots();
             var block = station.Block;
             if (block == StationBlock.None) ring.fillAmount = station.Progress;
             if (block == shown && station.Missing == shownMissing)

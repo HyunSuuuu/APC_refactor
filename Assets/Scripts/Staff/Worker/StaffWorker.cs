@@ -138,6 +138,7 @@ namespace APC.Staff
 
         /// <summary>교육 · 따라다니기 중인가 (화면 표시).</summary>
         public bool Learning => training != null || mentor != null;
+        public StaffWorker Mentor => mentor;
         public float ShadowProgress => mentor != null ? Mathf.Clamp01(shadowTime / database.Traits.ShadowSeconds) : 0f;
 
         internal bool Carrying => stack.Count.CurrentValue > 0;

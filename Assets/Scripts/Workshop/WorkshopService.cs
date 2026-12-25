@@ -23,8 +23,8 @@ namespace APC.Workshop
         readonly LevelProgress level;
         readonly GrowthPerks perks;
         readonly Dictionary<ItemDefinition, int> reserved = new(); // 알바가 가지러 가는 중인 수
-        readonly HashSet<string> unlocked = new(); // 시연: 레벨 전에 연 레시피
         readonly Queue<(float time, ItemDefinition item, int count)> made = new();
+        readonly Dictionary<ItemDefinition, int> total = new();
         readonly Subject<(Workstation station, ItemDefinition item, int count)> crafted = new();
 
         public WorkshopService(GameDatabase database, Registry<Workstation> stations, Registry<SharedStorage> storages, CarriedIndex carried, LevelProgress level, GrowthPerks perks)
@@ -46,18 +46,12 @@ namespace APC.Workshop
 
         // ── 열림 ─────────────────────────────
 
-        public bool IsOpen(StationRecipe recipe) => level.Level.CurrentValue >= recipe.unlockLevel || unlocked.Contains(recipe.id);
+        public bool IsOpen(StationRecipe recipe) => level.Level.CurrentValue >= recipe.unlockLevel;
 
         public bool IsOpen(MaterialLine line)
         {
             foreach (var recipe in Config.Recipes) if (recipe.output == line.product) return IsOpen(recipe);
             return false;
-        }
-
-        /// <summary>시연용: 레벨과 상관없이 그 레벨까지의 레시피를 연다.</summary>
-        public void UnlockUpTo(int recipeLevel)
-        {
-            foreach (var recipe in Config.Recipes) if (recipe.unlockLevel <= recipeLevel) unlocked.Add(recipe.id);
         }
 
         public int Count(StationKind kind)
@@ -185,8 +179,12 @@ namespace APC.Workshop
         internal void NotifyMade(Workstation station, ItemDefinition item, int count)
         {
             made.Enqueue((Time.time, item, count));
+            total[item] = MadeTotal(item) + count;
             crafted.OnNext((station, item, count));
         }
+
+        /// <summary>지금까지 만든 수.</summary>
+        public int MadeTotal(ItemDefinition item) => total.TryGetValue(item, out var n) ? n : 0;
 
         /// <summary>최근 1분 동안 만든 수.</summary>
         public int MadePerMinute(ItemDefinition item)
