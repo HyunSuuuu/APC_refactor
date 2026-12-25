@@ -19,6 +19,7 @@ namespace APC.Logistics
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 별관 보너스 · 아이콘 말풍선
+        [Inject] APC.Workshop.MarketService market; // 아이디어 시연 씬에만 — 날씨 · 급한 주문 · 갓 만든 보너스
         [SerializeField, Tooltip("상자가 들어가는 위치 (뒷문)")] Transform cargoEntry;
         [SerializeField] TMP_Text orderLabel;
         [SerializeField, Tooltip("모델 갈아 끼우기 · 문 · 바퀴 (M36-2). 상차 트럭 = 무작위 색 × 트럭 단계")] TruckRig rig;
@@ -78,12 +79,13 @@ namespace APC.Logistics
         static void ResetStatics() => LoadedCount = 0;
 
         /// <summary>상자 1개를 싣는다: 주문에 기록하고, 상자는 뒷문으로 날아 들어가 풀로 돌아간다.</summary>
-        public void Receive(Cargo cargo)
+        /// <param name="cut">값에서 빠지는 비율 (도벽 알바가 슬쩍함).</param>
+        public void Receive(Cargo cargo, float cut = 0f)
         {
             LoadedCount++;
             var gm = gameManager;
             nextLoadAt = Time.time + gm.Database.Logistics.GetOutboundLoadSeconds(stage);
-            if (!Order.TryLoad(cargo.Item, cargo.Premium && fullMap != null ? fullMap.Config.AnnexBonus : 0f))
+            if (!Order.TryLoad(cargo.Item, (cargo.Premium && fullMap != null ? fullMap.Config.AnnexBonus : 0f) + MarketBonus(cargo) - cut))
             {
                 GameLog.Warn($"[OutboundTruck] 주문 #{Order.Number}에 필요 없는 {cargo.Item.Id}가 들어왔습니다.", this);
             }
@@ -97,6 +99,15 @@ namespace APC.Logistics
             t.DOScale(0.6f, config.FlyDuration).SetEase(Ease.InQuad);
 
             Bubble.Punch();
+        }
+
+        /// <summary>날씨 · 갓 만든 · 성장 카드 보너스 비율. 갓 만든 상자면 트럭 위에 알린다.</summary>
+        float MarketBonus(Cargo cargo)
+        {
+            if (market == null) return 0f;
+            var bonus = market.OnLoaded(cargo.Info, out var justMade);
+            if (justMade) APC.Visuals.FloatingNotice.Show(orderLabel, cargoEntry.position + Vector3.up * 2.4f, "갓 만든 상자!", database.Carry.NoticeMaterial);
+            return bonus;
         }
 
         /// <summary>주문 말풍선 (GDD 11.2): 모든 줄 합 `실은 / 필요` + 막대. 색 = 아직 덜 실은 첫 줄의 테이프 색, 다 실으면 초록.</summary>

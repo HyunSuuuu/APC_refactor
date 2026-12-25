@@ -37,5 +37,8 @@ namespace APC.Logistics
 
         /// <summary>기차에 실을 때 정한 내릴 구역 (`RailStation.District`, 0 = 없음). 놓이면 지운다.</summary>
         public int District;
+
+        /// <summary>작업대에서 만들어진 게임 시각 (0 = 만든 것이 아님) — 갓 만든 보너스 (IdeaProposal 추가안).</summary>
+        public float MadeAt;
     }
 }

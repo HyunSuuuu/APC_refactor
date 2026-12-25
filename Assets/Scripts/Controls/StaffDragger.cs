@@ -397,6 +397,9 @@ namespace APC.Controls
                         StorageKind.Sorted => StaffRole.Sort,
                         _ => null,
                     };
+                case Workshop.StationInputZone:
+                case Workshop.StationOutputZone:
+                    return StaffRole.Fresh; // 신선 작업장 (IdeaProposal 3.5 — 장소에 놓기)
                 case ShelfZone:
                     return StaffRole.Pick; // 선반 = 상차 (2026-12-11 — 선반 → 트럭 바로, 옛 운반 M45-2)
                 case TruckLoadZone:

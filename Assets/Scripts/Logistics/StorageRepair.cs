@@ -301,6 +301,7 @@ namespace APC.Logistics
                 return;
             }
             var seconds = database.Logistics.RepairSeconds;
+            if (repairer.TryGetComponent<Staff.StaffWorker>(out var fixer)) seconds = fixer.Traits.RepairSeconds(seconds); // 뚝딱이 (IdeaProposal 4.4)
             progress += Time.deltaTime;
             knockTimer -= Time.deltaTime;
             if (knockTimer <= 0f)

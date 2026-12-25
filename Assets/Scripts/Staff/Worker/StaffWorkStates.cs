@@ -48,7 +48,7 @@ namespace APC.Staff
                 job.PickBudget = PickBudget(w.stack, sortZone.Storage); // 출발할 때 선반에 갈 상자만 (GDD 7.3)
                 if (sortZone.Storage.Stored >= sortZone.Storage.Capacity * StaffWorker.OnFootFill) w.onFoot = true; // 많이 밀렸으면 기차를 기다리지 않고 직접 나른다 (원본 R15)
             }
-            if (!drop) job.Reservation.Reserve(target, w.stack, w.siteWarehouse, w.orderService);
+            if (!drop) job.Reservation.Reserve(target, w.stack, w.siteWarehouse, w.orderService, w.interactor, w.workshop);
             Depart(w);
         }
 
@@ -64,6 +64,20 @@ namespace APC.Staff
             w.job.SetStand(best, w.targeting.ChooseStand(best));
             w.job.Dropping = false;
             w.job.Scanning = true; // 화물 예약 없음
+            Depart(w);
+            return true;
+        }
+
+        /// <summary>신선 작업장 알바: 재료가 모인 작업대에 서서 만든다 — 분류와 같은 길(ScanStation · AllowScan)을 쓴다 (IdeaProposal 3.5).</summary>
+        internal static bool TryStation(StaffWorker w, int minBatch)
+        {
+            var best = w.targeting.NearestStation(minBatch);
+            if (best == null) return false;
+            w.ReleaseAll();
+            w.job.ScanStation = best;
+            w.job.SetStand(best, w.targeting.ChooseStand(best));
+            w.job.Dropping = false;
+            w.job.Scanning = true;
             Depart(w);
             return true;
         }

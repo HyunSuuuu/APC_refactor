@@ -41,6 +41,9 @@ namespace APC.Logistics
         /// <summary>메인 분류기를 거친 냉동 · 온실 상자 (전체 맵, 아직 분류 전) → 그 창고 분류기 입구와 역만 받는다.</summary>
         Cold = 8,
         Green = 9,
+
+        /// <summary>작업대 재료 (하차 팔레트의 냉팩 상자 · 상품, 작업대가 만든 냉팩 …) → 작업대 입력칸만 받는다 (IdeaProposal 3.4).</summary>
+        Material = 10,
     }
 
     /// <summary>
@@ -95,6 +98,9 @@ namespace APC.Logistics
 
         /// <summary>마지막으로 꺼낸 더미 · 선반 (SharedStorage · Shelf). 플레이어가 같은 곳에 되돌려 놓을 수 있다 (2026-12-02).</summary>
         public UnityEngine.Object TakenFrom { get => info.TakenFrom; set => info.TakenFrom = value; }
+
+        /// <summary>작업대에서 만들어진 게임 시각 (0 = 만든 것이 아님) — 갓 만든 보너스.</summary>
+        public float MadeAt { get => info.MadeAt; set => info.MadeAt = value; }
 
         public Transform Visual => visual;
 

@@ -27,6 +27,11 @@ namespace APC.Data
         [SerializeField, Tooltip("오브젝트 목록 (M31-1 — 기능 · 꾸미기)")] ObjectCatalog objects;
         [SerializeField, Tooltip("배치 화면 카메라 (M31-1). 비면 기본값")] PlacementCameraConfig placementCamera;
 
+        [Header("아이디어 시연 (IdeaProposal) — 비면 기능 없음")]
+        [SerializeField, Tooltip("신선 작업장: 작업대 레시피 · 라인 · 날씨 · 급한 주문")] WorkshopConfig workshop;
+        [SerializeField, Tooltip("알바 성격 · 특성 · 교육")] TraitConfig traits;
+        [SerializeField, Tooltip("레벨업마다 고르는 성장 카드")] GrowthConfig growth;
+
         public List<CompanyDefinition> Companies => companies; // 읽기만 한다 — 구체 타입은 foreach 박싱 방지 (스캔 색 찾기, 2026-11-26)
 
         public LogisticsConfig Logistics => logistics;
@@ -37,6 +42,15 @@ namespace APC.Data
         public WallFadeConfig WallFade => wallFade;
         public NavGridConfig NavGrid => NavGridConfig.OrDefault(navGrid);
         public ObjectCatalog Objects => objects;
+
+        /// <summary>신선 작업장 설정 (시연 씬만). 없으면 null.</summary>
+        public WorkshopConfig Workshop => workshop != null ? workshop : null;
+
+        /// <summary>알바 성격 · 특성 설정 (시연 씬만). 없으면 null.</summary>
+        public TraitConfig Traits => traits != null ? traits : null;
+
+        /// <summary>레벨업 카드 (IdeaProposal 5장). 비어 있으면 기능 없음.</summary>
+        public GrowthConfig Growth => growth != null ? growth : null;
         public PlacementCameraConfig PlacementCamera => PlacementCameraConfig.OrDefault(placementCamera);
 
         /// <summary>품목이 속한 회사. 없으면 null.</summary>

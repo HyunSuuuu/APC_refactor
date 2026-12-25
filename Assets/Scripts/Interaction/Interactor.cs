@@ -73,6 +73,15 @@ namespace APC.Interaction
         /// <summary>내려놓기 / 집기 허용 (알바가 작업 종류에 맞춰 끈다 — 예: 하차 알바는 팔레트에서 집지 않음). 기본 둘 다 true.</summary>
         public bool AllowDrop { get; set; } = true;
 
+        /// <summary>신선 작업장 알바 (IdeaProposal 3.5): 작업대 재료를 나른다. 다른 알바는 재료를 안 집고, 이 알바는 색 상자를 안 집는다.</summary>
+        public bool Materials { get; set; }
+
+        /// <summary>작업대 속도 배율 (신선 담당 특성). 플레이어 = 1.</summary>
+        public float WorkSpeed { get; set; } = 1f;
+
+        /// <summary>트럭에 실을 때 슬쩍할 확률 (도벽 성격). 플레이어 = 0.</summary>
+        public float TheftChance { get; set; }
+
         /// <summary>지게차 알바 (M11-8): 모든 색 · 적재량 힘 × 배수. D도 누구나 다룸 (2026-12-10).</summary>
         public bool Forklift { get; set; }
         public bool AllowPick { get; set; } = true;

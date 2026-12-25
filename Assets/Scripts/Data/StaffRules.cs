@@ -5,7 +5,7 @@ namespace APC.Data
 {
     /// <summary>알바 직무 (GDD 10.3). 하차(Unload) = 트럭 → 하차 팔레트, 분류(Scan) = 하차 팔레트 → 분류 작업대, 보관(Sort) = 색 라인(작업대가 없으면 하차 팔레트) → 선반, 상차(Pick) = 선반 → 상차 트럭. Forklift = 지게차 열쇠 칸(보관 · 상차 알바가 받음). 숫자 고정 — 끝에만 더한다.</summary>
     // Sort = 운반 · Pick = 상차 (이름은 옛 그대로, M24-4). 3 = 옛 반품 (M23-1 삭제) — 저장된 숫자를 지키려고 비워 둠
-    public enum StaffRole { Unload, Sort, Pick, Forklift = 4, Scan = 5, Idle = 7 } // 6 = 옛 검수 (M25-2, M45-2에서 없앰 — 세이브는 운반으로 바꿔 읽음), 7 = 대기실 (M35-1: 일 안 함, 인사실 근처에서 쉼)
+    public enum StaffRole { Unload, Sort, Pick, Forklift = 4, Scan = 5, Idle = 7, Fresh = 8 } // 6 = 옛 검수 (M25-2, M45-2에서 없앰 — 세이브는 운반으로 바꿔 읽음), 7 = 대기실 (M35-1: 일 안 함, 인사실 근처에서 쉼), 8 = 신선 작업장 (IdeaProposal 3.5 — 한 장소에서 재료 가져오기 · 개봉 · 조합)
 
     /// <summary>알바 성격. 2026-12-10 자리만 — 효과 없음. 숫자 고정 — 끝에만 더한다.</summary>
     public enum Personality { MachineInept = 0, Hasty = 1, Relaxed = 2, Nocturnal = 3, Kleptomaniac = 4 } // 기계치 · 성급함 · 느긋함 · 야행성 · 도벽
@@ -52,6 +52,17 @@ namespace APC.Data
     [CreateAssetMenu(menuName = "APC/Data/Staff Rules", fileName = "StaffRules")]
     public sealed class StaffRules : ScriptableObject
     {
+        /// <summary>그 직무가 일하는 장소 이름 (IdeaProposal 3.5 — 장소 카드).</summary>
+        public static string PlaceName(StaffRole role) => role switch
+        {
+            StaffRole.Unload => "하차장",
+            StaffRole.Scan => "분류장",
+            StaffRole.Sort => "보관소",
+            StaffRole.Pick => "상차장",
+            StaffRole.Fresh => "신선 작업장",
+            _ => RoleName(role),
+        };
+
         /// <summary>직무 이름 (GDD 10.3). R5-2: 옛 `UI.HireCard.RoleName` — 입력(StaffDragger)과 UI가 같이 쓴다.</summary>
         public static string RoleName(StaffRole role) => role switch
         {
@@ -60,6 +71,7 @@ namespace APC.Data
             StaffRole.Pick => "상차",
             StaffRole.Scan => "분류", // M45-1 (옛 스캔)
             StaffRole.Idle => "대기 명단",
+            StaffRole.Fresh => "신선 작업",
             _ => "지게차",
         };
 
@@ -121,6 +133,7 @@ namespace APC.Data
         [SerializeField, Tooltip("Forklift 직무 (지게차)")] Color forkliftColor = new(0.95f, 0.8f, 0.15f);
         [SerializeField, Tooltip("Scan 직무 (스캔)")] Color scanColor = new(0.3f, 0.6f, 0.95f);
         [SerializeField, Tooltip("대기실 알바 (M35-1)")] Color idleColor = new(0.6f, 0.6f, 0.6f);
+        [SerializeField, Tooltip("신선 작업장 알바 (IdeaProposal 3.5)")] Color freshColor = new(0.45f, 0.85f, 0.95f);
 
         public float StressPerTrip => stressPerTrip;
         public int SortsPerStress => sortsPerStress;
@@ -166,6 +179,9 @@ namespace APC.Data
         /// <summary>이동 속도 단계 1 ~ 5 → m/s: 2.5 · 2.75 · 3 · 3.25 · 3.5.</summary>
         public float GetMoveSpeed(int moveSpeed) => Mathf.Lerp(baseMoveSpeed, maxMoveSpeed, (moveSpeed - 1) / (float)Mathf.Max(1, statMax - 1));
 
+        /// <summary>성격으로 단계가 더해진 이동 속도 — 5단계를 넘거나 1단계보다 느려질 수 있다 (한 단계 = 1 ~ 5 사이 간격, IdeaProposal 4.4).</summary>
+        public float GetMoveSpeed(int moveSpeed, int extraSteps) => Mathf.Max(baseMoveSpeed * 0.6f, GetMoveSpeed(moveSpeed) + extraSteps * (maxMoveSpeed - baseMoveSpeed) / Mathf.Max(1, statMax - 1));
+
         /// <summary>그 직무의 최대 적재 수: 지게차는 고정, 나머지는 적재량 스탯 (GDD 10.2 · 11.3).
         /// 맵마다 상한(전체 맵 5개 · 캡슐 2개)은 알바가 자기 맵 설정으로 깎는다 (StaffWorker.ApplyRide).</summary>
         public int GetCarry(StaffRole role, int carry) => role == StaffRole.Forklift ? GetCarryCapacity(carry) * forkliftCarryMultiplier : GetCarryCapacity(carry);
@@ -181,6 +197,7 @@ namespace APC.Data
             StaffRole.Pick => pickColor,
             StaffRole.Scan => scanColor,
             StaffRole.Idle => idleColor,
+            StaffRole.Fresh => freshColor,
             _ => forkliftColor,
         };
 

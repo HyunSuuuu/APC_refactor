@@ -29,6 +29,9 @@ namespace APC.Staff
         /// <summary>코스튬 알바 (아니면 물류 유니폼, GDD 10.1).</summary>
         public bool Costume { get; }
         public bool Hired { get; internal set; }
+
+        /// <summary>타고 나온 특성 (아이디어 시연 씬에만, IdeaProposal 4.4 — 가끔 실버 1개).</summary>
+        public IReadOnlyList<TraitSlot> Traits { get; internal set; } = System.Array.Empty<TraitSlot>();
     }
 
     /// <summary>고용할 수 없는 이유.</summary>
@@ -54,6 +57,7 @@ namespace APC.Staff
         [Inject] APC.Core.Registry<Logistics.LandmarkSorter> sorters; // R14: 원본 LandmarkSorter.Of
         [Inject] APC.Site.CannonShow cannonShow; // 성 맵 대포 출퇴근에만 (R15)
         [Inject] StaffZones zones; // 성 맵 구역 담당제에만 (R15, 원본 정적 StaffZones)
+        [Inject] TraitService traitService; // 아이디어 시연 씬에만 — 성격 · 특성
         [SerializeField] StaffWorker workerPrefab;
 
         readonly List<StaffWorker> workers = new(); // 고용 순서
@@ -168,7 +172,7 @@ namespace APC.Staff
         /// <summary>그 파트에 그 직무 빈자리가 있는가.</summary>
         public bool HasSlot(StaffRole role, int part) => CountRoleForPart(role, part) < SlotCount(role);
 
-        static readonly StaffRole[] SlotRoles = { StaffRole.Unload, StaffRole.Scan, StaffRole.Sort, StaffRole.Pick };
+        static readonly StaffRole[] SlotRoles = { StaffRole.Unload, StaffRole.Scan, StaffRole.Sort, StaffRole.Pick, StaffRole.Fresh }; // Fresh = 작업대마다 1 (작업대가 없는 씬은 0)
 
         /// <summary>자리보다 많이 놓인 직무는 뒤에 뽑은 알바부터 그 파트에서 뺀다 (모듈 · 선반을 치움 · 분류 자리가 줄어듦). 열쇠도 지게차 수까지.</summary>
         void EnforceSlots()
@@ -249,7 +253,8 @@ namespace APC.Staff
             {
                 var worker = arrivals.Dequeue();
                 // 일급이 밀렸으면 파트 시작 출근 때 도망 (M50-11) — 밀린 일급은 사라짐. 세이브 불러오기 · 대기 명단에서 놓기는 굴리지 않음
-                if (worker != null && !worker.Fired && worker.Duty.GetRoleForPart(part) != null && !worker.Duty.StartsTomorrow && worker.Duty.RollUnpaidRunaway(database.Staff))
+                if (worker != null && !worker.Fired && worker.Duty.GetRoleForPart(part) != null && !worker.Duty.StartsTomorrow && worker.Duty.RollUnpaidRunaway(database.Staff)
+                    && !(traitService != null && traitService.Excuse(worker))) // 특성 알바는 한 번 참는다 (IdeaProposal 문제 8)
                 {
                     toasts.Show(APC.Core.ToastKind.Runaway, Msg("msg_runaway", $"{worker.Number}번", Msg("msg_runaway_unpaid")), StaffSpawnPoint.Current != null ? StaffSpawnPoint.Current.transform.position : (Vector3?)null, $"{worker.Number}번"); // M50-15
                     worker.Quit();
@@ -315,7 +320,13 @@ namespace APC.Staff
             var rules = database.Staff;
             candidates.Clear();
             // 고정 직무 없음 (2026-12-02): 후보는 직무 없음(고용금 계산용 Unload), 고용하면 대기실 → 명부에서 배치 (M35-1)
-            for (var i = 0; i < rules.CandidateCount; i++) candidates.Add(new StaffCandidate(StaffRole.Unload, rules.RollStats(), rules.RollCostume()));
+            for (var i = 0; i < rules.CandidateCount; i++)
+            {
+                var stats = traitService != null ? traitService.WithPersonality(rules.RollStats()) : rules.RollStats();
+                var candidate = new StaffCandidate(StaffRole.Unload, stats, rules.RollCostume());
+                if (traitService != null) candidate.Traits = traitService.RollHireTraits();
+                candidates.Add(candidate);
+            }
             candidatesChanged.OnNext(Unit.Default);
         }
 
@@ -352,6 +363,7 @@ namespace APC.Staff
             var gm = gameManager;
             var worker = Spawn(StaffRole.Idle, candidate.Stats, candidate.Costume); // 새 알바는 대기 명단으로 → 배치 (M35-1 → M50-4)
             if (worker == null) return false;
+            worker.Traits.Set(candidate.Traits);
             worker.gameObject.SetActive(false); // 대기 명단 = 맵에 없음 (M50-4) — 놓으면 생성 지점에서 나온다
             ApplyPart(worker, CurrentPart);
 
@@ -540,7 +552,7 @@ namespace APC.Staff
         public StaffWorker Spawn(StaffRole role)
         {
             var rules = database.Staff;
-            return Spawn(role, rules.RollStats(), rules.RollCostume());
+            return Spawn(role, traitService != null ? traitService.WithPersonality(rules.RollStats()) : rules.RollStats(), rules.RollCostume());
         }
 
         /// <summary>사무실 생성 지점(PC 책상 건너편)에 알바 1명을 만든다. 근처에 걸을 수 있는 A* 격자 칸이 없으면 null (2026-11-26, 예전 네비메시).</summary>
@@ -622,7 +634,7 @@ namespace APC.Staff
         /// <summary>오늘 알바비 = 일급 × (오늘 일했으면 1) (M50-3, 옛 M26-4: 파트 수 × 남은 시간 비율). 밀린 일급(`UnpaidWage`)은 따로.</summary>
         public int GetDayWage(StaffWorker worker)
             => Commutes ? 0 // 출근할 때 일당으로 냈다
-                : Mathf.CeilToInt(database.Staff.GetWage(worker.Stats.Total) * worker.Duty.DayShare - 0.001f);
+                : Mathf.CeilToInt(worker.Traits.ApplyWage(database.Staff.GetWage(worker.Stats.Total)) * worker.Duty.DayShare - 0.001f);
 
         /// <summary>파트가 끝날 때 (PartService): 근무 중인 알바는 이 파트 몫을 오늘 근무에 더한다.</summary>
         public void CountPartWorked()

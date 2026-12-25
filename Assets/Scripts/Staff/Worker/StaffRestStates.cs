@@ -67,6 +67,7 @@ namespace APC.Staff
         internal static void WaitAngry(StaffWorker w, RestArea area)
         {
             w.Stress.MarkBlocked();
+            if (w.traitService != null && w.Stress.RunawayRemaining <= w.traitService.Config.HoldWarningSeconds) w.traitService.WarnLeaving(w); // 특성 알바는 붙잡을 기회 한 번 (IdeaProposal 문제 8)
             if (w.Stress.RunawayRemaining <= 0f)
             {
                 w.toasts.Show(APC.Core.ToastKind.Runaway, w.database.AlbaMessage("msg_runaway", $"{w.Number}번", w.database.AlbaMessage("msg_runaway_no_rest")), w.transform.position, $"{w.Number}번"); // M50-15

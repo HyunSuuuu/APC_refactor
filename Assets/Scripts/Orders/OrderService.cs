@@ -21,6 +21,7 @@ namespace APC.Orders
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] Contracts.ContractService contractService; // R2-5
+        [Inject] APC.Workshop.WorkshopService workshop; // 아이디어 시연 씬에만 — 선반 없이 조합대에서 나오는 완성품
         readonly List<Order> orders = new(); // 상차 칸에 붙은 주문
         readonly Dictionary<ItemDefinition, int> reserved = new();
         readonly Subject<Order> removed = new();
@@ -172,6 +173,6 @@ namespace APC.Orders
         /// 새 주문에 그 색을 몇 개까지 넣을 수 있나: **선반 재고와 상관없이** 선반이 있는 색이면 주문 수량 전부 (2026-12-02 —
         /// 선반에 있을 때만 트럭이 와서 시스템이 답을 아는 것처럼 보였다). 튜토리얼 첫 주문도 같다 (M46-11 — 트럭을 사면 바로 옴).
         /// </summary>
-        int Free(ItemDefinition item, int total) => warehouse.HasShelf(item) ? total : 0;
+        int Free(ItemDefinition item, int total) => warehouse.HasShelf(item) || (workshop != null && workshop.Makes(item)) ? total : 0;
     }
 }

@@ -58,22 +58,56 @@ namespace APC.Staff
     /// </summary>
     internal sealed class StaffReservation
     {
-        enum Kind { None, Truck, ShelfSpace, Demand }
+        enum Kind { None, Truck, ShelfSpace, Demand, Material }
 
         Kind kind;
         InboundTruck truck;
+        Workshop.WorkshopService workshop; // 작업대 재료 예약 (Kind.Material)
         SharedStorage storage; // 분류: 상자를 예약한 더미 (plan = 선반 빈자리 = 그 더미 상자, 품목별)
         ItemDefinition item;
         int count;
         readonly Dictionary<ItemDefinition, int> plan = new(); // 선반 빈자리 예약 (품목별)
 
-        public void Reserve(CargoZone zone, CarryStack stack, Warehouse warehouse, OrderService orders)
+        public void Reserve(CargoZone zone, CarryStack stack, Warehouse warehouse, OrderService orders, Interactor who, Workshop.WorkshopService shop)
         {
             var room = stack.Capacity.CurrentValue - stack.Count.CurrentValue;
             if (room <= 0) return;
 
             switch (zone)
             {
+                // 작업대 재료 (IdeaProposal 3.5): 다음 작업대 빈자리를 품목별로 잡는다
+                case StorageZone palletZone when who.Materials && shop != null:
+                {
+                    storage = palletZone.Storage;
+                    storage.PlanMaterials(who, room, plan);
+                    foreach (var pair in plan)
+                    {
+                        shop.Reserve(pair.Key, pair.Value);
+                        storage.ReserveBoxes(pair.Key, pair.Value);
+                    }
+                    workshop = shop;
+                    kind = Kind.Material;
+                    break;
+                }
+                case Workshop.StationOutputZone tray when who.Materials && shop != null:
+                {
+                    tray.PlanMaterials(who, room, plan);
+                    foreach (var pair in plan) shop.Reserve(pair.Key, pair.Value);
+                    workshop = shop;
+                    kind = Kind.Material;
+                    break;
+                }
+                case Workshop.StationOutputZone tray when orders != null: // 상차 알바: 완성품 = 선반과 같은 수요 예약
+                {
+                    var wanted = tray.WantedProduct(who);
+                    var n = wanted != null ? Mathf.Min(room, orders.GetDemand(wanted)) : 0;
+                    if (n <= 0) return;
+                    orders.Reserve(wanted, n);
+                    kind = Kind.Demand;
+                    item = wanted;
+                    count = n;
+                    break;
+                }
                 case TruckPickupZone pickup when pickup.Bay.DockedTruck != null:
                 {
                     var docked = pickup.Bay.DockedTruck;
@@ -116,7 +150,7 @@ namespace APC.Staff
         {
             Kind.Truck => count,
             Kind.Demand => wanted == item ? count : 0,
-            Kind.ShelfSpace => wanted != null && plan.TryGetValue(wanted, out var n) ? n : 0,
+            Kind.ShelfSpace or Kind.Material => wanted != null && plan.TryGetValue(wanted, out var n) ? n : 0,
             _ => 0,
         };
 
@@ -136,6 +170,11 @@ namespace APC.Staff
                     case Kind.Demand when count > 0 && items[i].Item == item:
                         if (orders != null) orders.Unreserve(item, 1);
                         count--;
+                        break;
+                    case Kind.Material when items[i].Item != null && plan.TryGetValue(items[i].Item, out var m) && m > 0:
+                        workshop.Unreserve(items[i].Item, 1);
+                        if (storage != null) storage.UnreserveBoxes(items[i].Item, 1);
+                        plan[items[i].Item] = m - 1;
                         break;
                     case Kind.ShelfSpace when items[i].State == CargoState.Normal && items[i].Item != null && plan.TryGetValue(items[i].Item, out var n) && n > 0:
                         if (warehouse != null) warehouse.UnreserveShelfSpace(items[i].Item, 1);
@@ -169,8 +208,17 @@ namespace APC.Staff
                 case Kind.Demand:
                     if (orders != null) orders.Unreserve(item, count);
                     break;
+                case Kind.Material:
+                    foreach (var pair in plan)
+                    {
+                        workshop.Unreserve(pair.Key, pair.Value);
+                        if (storage != null) storage.UnreserveBoxes(pair.Key, pair.Value);
+                    }
+                    plan.Clear();
+                    break;
             }
             truck = null;
+            workshop = null;
             storage = null;
             item = null;
         }

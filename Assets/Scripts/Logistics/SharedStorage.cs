@@ -51,6 +51,7 @@ namespace APC.Logistics
         [Inject] APC.Site.FullMap fullMap; // 전체 맵 프로토타입 씬에만 (R14)
         [Inject] APC.Rail.RailNetwork rail; // 역 · 기차의 상자 수 (R14, 옛 RailStation 정적) — 기차 없는 씬은 null
         [Inject] APC.Orders.OrderService orderService; // 역 내리는 자리의 상차 몫 (R14)
+        [Inject] APC.Workshop.WorkshopService workshop; // 아이디어 시연 씬에만 — 하차 팔레트의 작업대 재료
         [SerializeField] StorageKind kind = StorageKind.Pallet;
         [SerializeField, Tooltip("색 라인(Sorted)이 받는 색 품목 (M24-2). 다른 종류는 비워 둔다")] ItemDefinition item;
         [SerializeField] Transform pileRoot;
@@ -519,7 +520,29 @@ namespace APC.Logistics
             return cargo;
         }
 
-        CargoOrigin OriginOnTake(in CargoInfo cargo) => cargo.Unsorted ? kind == StorageKind.Transfer ? IntakeOrigin : CargoOrigin.Unscanned : CargoOrigin.Storage;
+        /// <summary>작업대 재료 (분류 · 선반 없이 신선 작업장으로, IdeaProposal 3.4).</summary>
+        static bool IsMaterial(in CargoInfo cargo) => !cargo.Unsorted && cargo.State == CargoState.Normal && cargo.Item != null && cargo.Item.IsMaterial;
+
+        /// <summary>신선 작업장 알바가 이번에 집을 재료를 품목별로 최대 max개 (작업대 빈자리만큼, 최근 것부터). 결과는 plan에 비우고 채운다.</summary>
+        internal int PlanMaterials(APC.Interaction.Interactor who, int max, Dictionary<ItemDefinition, int> plan)
+        {
+            plan.Clear();
+            if (workshop == null || kind != StorageKind.Pallet) return 0;
+            FillSkip(null, null);
+            var total = 0;
+            for (var i = pile.Count - 1; i >= 0 && total < max; i--)
+            {
+                ref readonly var cargo = ref pile[i];
+                if (!IsMaterial(in cargo) || SkipPlanned(cargo.Item)) continue;
+                plan.TryGetValue(cargo.Item, out var taken);
+                if (workshop.AllowanceFor(who, null, cargo.Item) - taken <= 0) continue;
+                plan[cargo.Item] = taken + 1;
+                total++;
+            }
+            return total;
+        }
+
+        CargoOrigin OriginOnTake(in CargoInfo cargo) => IsMaterial(in cargo) ? CargoOrigin.Material : cargo.Unsorted ? kind == StorageKind.Transfer ? IntakeOrigin : CargoOrigin.Unscanned : CargoOrigin.Storage;
 
         /// <summary>TakeForShelves로 꺼낼 화물이 있는가 (꺼내지 않음, 분류 알바용).</summary>
         public bool HasCargoForShelves(APC.Interaction.Interactor who = null, APC.Interaction.InteractionZone at = null) => FindForShelves(who, at) >= 0;
@@ -538,6 +561,7 @@ namespace APC.Logistics
             {
                 ref readonly var cargo = ref pile[i];
                 var item = cargo.Item;
+                if (IsMaterial(in cargo)) continue; // 작업대 재료는 선반으로 안 간다
                 if (cargo.State != CargoState.Normal || (cargo.Unsorted && (kind != StorageKind.Pallet || HasSortTable(Storages)))) continue; // 분류 전 상자는 분류해야 집는다 — 분류 테이블이 없으면 하차 칸에서 바로 (M45-3)
                 if (SkipPlanned(item)) continue; // 다른 분류 알바가 이미 계획한 상자
                 plan.TryGetValue(item, out var taken);
@@ -907,6 +931,10 @@ namespace APC.Logistics
         {
             // 플레이어가 이미 든 수는 한도에서 뺀다 — 놓을 곳 없는 상자를 들지 않게 (CarriedIndex.HeldByPlayer, 2026-12-02)
             // 플레이어는 분류를 건너뛰고 선반으로 가져갈 수도 있다 — 그 색 선반에 자리가 있으면 (M45-2). 분류 테이블이 없으면 알바도 (M45-3, 운반 알바)
+            // 작업대 재료 (IdeaProposal 3.4): 신선 작업장 알바 · 플레이어만, 작업대가 받을 수 있는 만큼. 플레이어는 들고 있는 것과 같은 종류(재료 · 색 상자)만
+            StorageKind.Pallet when IsMaterial(in candidate) => workshop != null && who != null && (who.Materials || (!who.RestrictToTarget && who.CanPickOrigin(CargoOrigin.Material)))
+                                                               && workshop.AllowanceFor(who, at, candidate.Item) > 0,
+            StorageKind.Pallet when who != null && (who.Materials || (workshop != null && !who.RestrictToTarget && !who.CanPickOrigin(CargoOrigin.Unscanned))) => false,
             StorageKind.Pallet => candidate.Unsorted
                                   && (ScanAllowance() - CarriedIndex.HeldByPlayer(who, null, default, unsortedOnly: true) > 0
                                       || (who != null && (!who.RestrictToTarget || !HasSortTable(Storages)) && Warehouse.CanHandle(who, candidate.Item) && ShelfAllowanceFor(who, candidate.Item) - CarriedIndex.HeldByPlayer(who, candidate.Item, CargoOrigin.Unscanned) > 0)),

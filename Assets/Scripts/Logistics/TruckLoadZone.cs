@@ -27,7 +27,7 @@ namespace APC.Logistics
                    && truck.Order.GetRemaining(cargo.Item) > 0;
         }
 
-        protected override void Receive(Cargo cargo, Interactor who) => bay.DockedTruck.Receive(cargo);
+        protected override void Receive(Cargo cargo, Interactor who) => bay.DockedTruck.Receive(cargo, who.TheftChance > 0f && Random.value < who.TheftChance ? 0.5f : 0f); // 도벽: 값의 절반을 슬쩍 (IdeaProposal 4.4)
 
         protected override bool ReadyToReceive => bay.DockedTruck == null || bay.DockedTruck.ReadyToLoad;
 

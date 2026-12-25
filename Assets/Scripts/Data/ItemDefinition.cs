@@ -12,6 +12,8 @@ namespace APC.Data
         [SerializeField, Tooltip("색약 대응용 상자 옆면 아이콘 (없어도 됨)")] Sprite icon;
         [SerializeField, Min(0), Tooltip("주문 보상 = Σ(단가 × 수량)")] int unitPrice = 10;
 
+        [SerializeField, Tooltip("작업대 재료 (신선 작업장 시연): 선반에 안 들어가고 개봉대 · 냉장고 · 조합대만 받는다")] bool material;
+
         [Header("상자 모델 (M15-2)")]
         [SerializeField, Min(0.1f), Tooltip("모델 크기 배율. 색 상자 0.3m × 1.667 = 옛 상자 0.5m (2026-11-19 사용자 요청 '크게')")] float modelScale = 1.667f;
         [SerializeField, Tooltip("일반 상자 (예: Brown_Box)")] GameObject boxModel;
@@ -22,6 +24,8 @@ namespace APC.Data
         public Color TapeColor => tapeColor;
         public Sprite Icon => icon;
         public int UnitPrice => unitPrice;
+        /// <summary>작업대 재료 — 하차 팔레트에서 작업대로만 간다 (분류 · 선반 없음).</summary>
+        public bool IsMaterial => material;
         public float ModelScale => modelScale;
         public GameObject BoxModel => boxModel;
         public Material BoxMaterial => boxMaterial;

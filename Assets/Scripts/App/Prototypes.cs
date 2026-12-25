@@ -1,3 +1,4 @@
+using APC.Core;
 using VContainer;
 
 namespace APC.App
@@ -16,6 +17,15 @@ namespace APC.App
             builder.Register<Site.CannonShow>(_ => null, Lifetime.Scoped);
             builder.Register<Site.TeamShow>(_ => null, Lifetime.Scoped);
             RegisterNoRail(builder);
+        }
+
+        /// <summary>아이디어 시연 기능 (IdeaProposal — 신선 작업장 · 특성 · 성장 카드): `IdeaLifetimeScope`만 진짜로 등록한다.</summary>
+        public static void RegisterNoIdea(IContainerBuilder builder)
+        {
+            builder.Register<GrowthPerks>(_ => null, Lifetime.Scoped);
+            builder.Register<Workshop.WorkshopService>(_ => null, Lifetime.Scoped);
+            builder.Register<Workshop.MarketService>(_ => null, Lifetime.Scoped);
+            builder.Register<Staff.TraitService>(_ => null, Lifetime.Scoped);
         }
 
         public static void RegisterNoRail(IContainerBuilder builder)

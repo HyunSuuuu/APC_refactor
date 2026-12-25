@@ -18,9 +18,13 @@ namespace APC.App
         /// <summary>프로토타입 기능 등록. Game = 모두 빈 자리.</summary>
         protected virtual void ConfigurePrototypes(IContainerBuilder builder) => Prototypes.RegisterNone(builder);
 
+        /// <summary>아이디어 시연 기능 (IdeaProposal) 등록. 시연 씬만 진짜, 나머지는 모두 빈 자리.</summary>
+        protected virtual void ConfigureIdea(IContainerBuilder builder) => Prototypes.RegisterNoIdea(builder);
+
         protected override void Configure(IContainerBuilder builder)
         {
             ConfigurePrototypes(builder);
+            ConfigureIdea(builder);
             // 씬 설정: 이 씬 GameManager의 GameDatabase가 루트 기본값을 덮는다 (R14: 전체 맵 · 캡슐 · 타이쿤 씬은 자기 설정 — 원본은 늘 GameManager.Database를 읽음)
             if (Find<GameManager>() is { Database: { } sceneDatabase }) builder.RegisterInstance(sceneDatabase);
             // 상태 서비스 (R2-2): 컨테이너가 만들고 씬이 닫힐 때 Dispose한다. 설정은 루트의 GameDatabase에서

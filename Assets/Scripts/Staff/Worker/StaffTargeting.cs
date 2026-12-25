@@ -21,7 +21,7 @@ namespace APC.Staff
         // 직무별로 볼 존을 미리 나눠 둔다 (2026-11-27). 판단마다 존 전체(TycoonTest 약 190개)를 돌며 직무와 상관없는 존까지 확인하던 것.
         // 종류(타입 · 보관 종류)만으로 나눈다 — IsRoleZone은 상태와 무관해 목록 안이면 그대로 맞다 (R6-1: 옛 IsRoleZone · CouldBeRoleZone 둘을 하나로)
         internal static readonly List<CargoZone> DropZones = new();
-        static readonly List<CargoZone>[] RoleZones = { new(), new(), new(), new(), new(), new(), new(), new() }; // StaffRole 값 순서 (3 = 옛 반품 · 5 = 스캔 · 6 = 검수 · 7 = 대기실, 비어 있음 — TryScan · M35-1)
+        static readonly List<CargoZone>[] RoleZones = { new(), new(), new(), new(), new(), new(), new(), new(), new() }; // StaffRole 값 순서 (8 = 신선 작업장, 3 = 옛 반품 · 5 = 스캔 · 6 = 검수 · 7 = 대기실, 비어 있음 — TryScan · M35-1)
         static int zoneListVersion = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -61,6 +61,7 @@ namespace APC.Staff
 
                 var score = NearestSlotDistance(cargoZone, from) + CountSameRoleAt(cargoZone, drop) * (drop ? w.rules.CrowdPenalty : w.rules.WorkCrowdPenalty);
                 if (drop && zones != null && cargoZone is TruckLoadZone truck) score += truck.RemainingFor(w.stack.Items[^1].Item) * 2f; // 같은 색 트럭을 반반 채우면 둘 다 늦게 떠난다. 남은 1개 = 2m `임시`
+                if (!drop && w.Role == StaffRole.Fresh && w.workshop != null) score += w.workshop.FillPenalty(cargoZone); // 비어 있는 작업대 재료부터
                 if (score >= bestScore) continue;
                 bestZone = cargoZone;
                 bestScore = score;
@@ -119,7 +120,7 @@ namespace APC.Staff
         /// </summary>
         bool Wants(CargoZone zone)
         {
-            if (zone is not StorageZone { Storage: { Kind: StorageKind.Pallet } }) return true;
+            if (w.Role == StaffRole.Fresh || zone is not StorageZone { Storage: { Kind: StorageKind.Pallet } }) return true;
             var hasTable = SharedStorage.HasSortTable(w.sharedStorages);
             return w.Role == StaffRole.Scan ? hasTable : !hasTable;
         }
@@ -174,12 +175,33 @@ namespace APC.Staff
             var from = w.transform.position;
             foreach (var candidate in w.interactionZones)
             {
-                if (candidate is not IScanStation station || candidate.Slots.Length == 0 || !IsSettled(candidate)) continue;
+                if (candidate is not IScanStation station || candidate is Workshop.StationInputZone || candidate.Slots.Length == 0 || !IsSettled(candidate)) continue;
                 if (!station.StaffScanWanted || !station.HasScanRoom(w.interactor) || ScanTakersOther(candidate) >= StaffPerSortStation) continue;
                 var distance = NearestSlotDistance(candidate, from) + ScanTakersOther(candidate) * w.rules.WorkCrowdPenalty;
                 if (distance >= bestDistance) continue;
                 best = candidate;
                 bestDistance = distance;
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// 신선 작업장 알바가 설 작업대 (IdeaProposal 3.5): 재료가 minBatch번 만들 만큼 있고 아무도 안 맡은 곳 중 완성에 가까운 종류(`StationInfo.staffOrder`) 먼저, 같으면 가까운 곳.
+        /// </summary>
+        public Workshop.StationInputZone NearestStation(int minBatch)
+        {
+            if (w.workshop == null) return null;
+            Workshop.StationInputZone best = null;
+            var bestScore = float.MaxValue;
+            var from = w.transform.position;
+            foreach (var station in w.workshop.Stations)
+            {
+                var zone = station.InputZone;
+                if (!station.NeedsWorker || station.ReadyCrafts < minBatch || !IsSettled(zone) || !zone.HasScanRoom(w.interactor) || ScanTakersOther(zone) > 0) continue;
+                var score = station.Info.staffOrder * 1000f + NearestSlotDistance(zone, from);
+                if (score >= bestScore) continue;
+                best = zone;
+                bestScore = score;
             }
             return best;
         }
@@ -304,7 +326,8 @@ namespace APC.Staff
             StaffRole.Unload => zone is TruckPickupZone, // 하차 = 트럭 → 하차 팔레트만 (M58)
             StaffRole.Scan => zone is StorageZone pallet && pallet.Storage.Kind == StorageKind.Pallet, // 분류 = 하차 팔레트 → 분류 작업대 (+ TryScan, M58)
             StaffRole.Sort => zone is Rail.PlatformZone or StorageZone { Storage: { Kind: StorageKind.Sorted or StorageKind.Pallet or StorageKind.Transfer } }, // 운반 = 색 라인 · 승강장 → 선반, 작업대가 없으면 하차 팔레트 → 선반도 (M58)
-            StaffRole.Pick => zone is ShelfZone, // 상차 = 선반 → 트럭 바로 (2026-12-11, 옛 M24-3 중간 공간 삭제)
+            StaffRole.Fresh => zone is Workshop.StationOutputZone or StorageZone { Storage: { Kind: StorageKind.Pallet } }, // 신선 작업장 = 하차 팔레트 · 작업대 출력칸 → 다음 작업대 (IdeaProposal 3.5)
+            StaffRole.Pick => zone is ShelfZone or Workshop.StationOutputZone, // 조합대 완성품도 (IdeaProposal 3.5 — 받는 쪽이 가져온다). 상차 = 선반 → 트럭 바로 (2026-12-11, 옛 M24-3 중간 공간 삭제)
             _ => false,
         };
 

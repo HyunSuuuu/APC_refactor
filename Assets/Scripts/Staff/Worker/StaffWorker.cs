@@ -55,6 +55,9 @@ namespace APC.Staff
         [Inject] internal Rail.RailNetwork network; // 전체 맵에만 (R15) — 기차에 태울 승강장
         [Inject] internal Rail.TrainService trains; // 전체 맵에만 (R15)
         [Inject] internal StaffZones zones; // 성 맵에만 (R15) — 보관 알바 구역 담당
+        [Inject] internal Workshop.WorkshopService workshop; // 아이디어 시연 씬에만 (IdeaProposal A) — 신선 작업장
+        [Inject] internal TraitService traitService; // 아이디어 시연 씬에만 (IdeaProposal B) — 특성 · 교육
+        [Inject] internal GrowthPerks perks; // 아이디어 시연 씬에만 — 레벨업 카드
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Registry<StaffWorker> None = new(); // 컨테이너 없는 씬 = 빈 목록
         internal Registry<StaffWorker> Workers => registration.Registry ?? None; // 켜진 알바 전부 (R3-1, 옛 정적 Workers)
@@ -124,6 +127,18 @@ namespace APC.Staff
 
         /// <summary>성 맵 보관 알바의 담당 구역 (`StaffZones`). 다른 직무 · 다른 맵은 None.</summary>
         public Site.WorkZone WorkZone { get; internal set; }
+
+        /// <summary>타고난 성격 · 배운 특성 (IdeaProposal 4.4). 설정이 없는 씬은 효과 없음.</summary>
+        public StaffTraits Traits { get; private set; }
+
+        internal TrainingSession training; // 교육장에 가 있다 (교육자 · 교육생)
+        internal StaffWorker mentor; // 이 사수를 따라다니며 배우는 중
+        internal float shadowTime;
+        internal float shadowRepath;
+
+        /// <summary>교육 · 따라다니기 중인가 (화면 표시).</summary>
+        public bool Learning => training != null || mentor != null;
+        public float ShadowProgress => mentor != null ? Mathf.Clamp01(shadowTime / database.Traits.ShadowSeconds) : 0f;
 
         internal bool Carrying => stack.Count.CurrentValue > 0;
 
@@ -261,6 +276,7 @@ namespace APC.Staff
             wait = new StaffWaitSpot(this);
             Stress = new StaffStress(this);
             Commute = new StaffCommute(this);
+            Traits = new StaffTraits(this);
             interactor.RestrictToTarget = true; // 목표 존에서만 상호작용
             interactor.OwnReservation = (at, item) => at != null && at == job.Zone ? job.Reservation.Own(item) : 0; // 존이 내줄 때 더해 볼 자기 예약
             interactor.AllowScan = false; // 하차 알바가 스캔하러 갔을 때만 켠다 (GDD 7.3)
@@ -308,8 +324,8 @@ namespace APC.Staff
             if (models != null && models.Length > 0) Wear(costume && models.Length > 1 ? Random.Range(1, models.Length) : 0);
             rules = database.Staff;
             Stats = stats;
-            interactor.Accuracy = rules.GetAccuracy(stats.accuracy); // 스캔 오분류 (M25-1). 단계 1 ~ 5 → 80 ~ 100% (M46-9)
-            mover.Speed = WalkSpeed;
+            Traits.SetPersonality(stats.personalities);
+            ApplyTraits();
             interactor.Configure(rules.PickInterval, rules.InteractionDelay);
             thinkTimer = Random.value * ThinkInterval; // 같은 프레임에 고용한 알바가 매번 같은 프레임에 판단하지 않게 (100명 = 90ms 끊김, 2026-11-25)
             for (var p = 1; p <= StaffDuty.Parts; p++) Duty.SetRoleForPart(p, role); // 대기(Idle)면 셋 다 비어 보관함 (M37)
@@ -330,7 +346,18 @@ namespace APC.Staff
             Wear((System.Array.FindIndex(models, m => m.activeSelf) + Random.Range(1, models.Length)) % models.Length);
         }
 
-        float WalkSpeed => rules.GetMoveSpeed(Stats.moveSpeed) * (works != null ? works.WalkScale : 1f) * Commute.SpeedScale;
+        float WalkSpeed => rules.GetMoveSpeed(Stats.moveSpeed, Traits.MoveSteps) * Traits.WalkScale * (perks != null ? perks.WalkScale : 1f) * (works != null ? works.WalkScale : 1f) * Commute.SpeedScale;
+
+        /// <summary>성격 · 특성 · 성장 카드가 바뀜: 이동 속도 · 드는 수 · 정확도 · 작업대 속도를 다시.</summary>
+        internal void ApplyTraits()
+        {
+            if (rules == null) return; // Setup 전
+            interactor.Accuracy = Mathf.Clamp(rules.GetAccuracy(Stats.accuracy) + Traits.AccuracyBonus, 50, 100); // 단계 1 ~ 5 → 80 ~ 100% (M46-9)
+            interactor.WorkSpeed = Traits.StationSpeed;
+            interactor.TheftChance = Traits.TheftChance;
+            mover.Speed = WalkSpeed;
+            ApplyCarry();
+        }
 
         /// <summary>휴식 공간 · 교육장을 강화했다 (성 맵 `CastleWorks`): 이동 속도와 드는 수를 다시.</summary>
         internal void ApplyZoneBoost()
@@ -358,7 +385,9 @@ namespace APC.Staff
         {
             Role = role;
             SetColor(rules.GetRoleColor(role));
+            interactor.Materials = role == StaffRole.Fresh; // 하차 팔레트 · 작업대의 재료는 신선 작업장 알바만 나른다
             ApplyRide();
+            ApplyTraits(); // 기계치 = 분류 · 지게차 정확도
         }
 
         /// <summary>지게차를 타고 있다 (ForkliftYard가 서 있는 지게차 수를 셀 때).</summary>
@@ -375,16 +404,22 @@ namespace APC.Staff
         /// <summary>탄 모습 · 적재량 · 상자 자리 · 그림자를 riding에 맞춘다.</summary>
         internal void ApplyRide()
         {
-            var carry = rules.GetCarry(riding ? StaffRole.Forklift : StaffRole.Idle, Stats.carry); // 지게차 = 힘 적재량 × 4 (2026-12-09 `임시`) — 열쇠만 있고 안 탔으면 맨손
-            if (!riding && fullMap != null) carry = Mathf.Min(carry, works != null ? works.StaffCarry : fullMap.Config.StaffCarryAt(0)); // 전체 맵은 최대 5개 (2026-12-22 사용자), 성 맵은 교육장 단계만큼
-            if (!riding && Role is StaffRole.Unload or StaffRole.Scan && capsuleMap != null) carry = Mathf.Min(carry, capsuleMap.StaffCapsuleCarry); // 캡슐 맵: 구 모양 캡슐은 2개씩
-            stack.SetCapacity(carry);
+            ApplyCarry();
             interactor.Forklift = riding;
             if (forklift != null) forklift.SetActive(riding);
             if (riding && forkliftAnchor != null) stack.UseAnchor(forkliftAnchor, forkliftGrid, forkliftSpacing);
             else stack.UseAnchor(null); // 지게차에서 내리면 머리 위로
             if (TryGetComponent<Characters.CharacterAnimator>(out var animator)) animator.UseRiding = riding; // riding 애니
             Visuals.BlobShadow.Attach(gameObject, riding ? ForkliftYard.ShadowSize : 1.1f); // 메인 라이트 그림자 대신 (2026-11-26)
+        }
+
+        void ApplyCarry()
+        {
+            var carry = rules.GetCarry(riding ? StaffRole.Forklift : StaffRole.Idle, Stats.carry); // 지게차 = 힘 적재량 × 4 (2026-12-09 `임시`) — 열쇠만 있고 안 탔으면 맨손
+            if (!riding && fullMap != null) carry = Mathf.Min(carry, works != null ? works.StaffCarry : fullMap.Config.StaffCarryAt(0)); // 전체 맵은 최대 5개 (2026-12-22 사용자), 성 맵은 교육장 단계만큼
+            if (!riding && Role is StaffRole.Unload or StaffRole.Scan && capsuleMap != null) carry = Mathf.Min(carry, capsuleMap.StaffCapsuleCarry); // 캡슐 맵: 구 모양 캡슐은 2개씩
+            if (!riding) carry += Traits.CarryBonus + (perks != null ? perks.CarryBonus : 0); // 근육맨은 맨손만 — 지게차 배수에 안 곱한다 (IdeaProposal 문제 4)
+            stack.SetCapacity(carry);
         }
 
         /// <summary>
@@ -522,6 +557,7 @@ namespace APC.Staff
             YardTripState.UpdateWaitBubble(this);
             var deltaTime = Time.deltaTime;
             if (rules == null || deltaTime <= 0f || Dragged || Commute.Flying) return;
+            Traits.Tick(deltaTime);
 
             thinkTimer -= deltaTime;
             var think = thinkTimer <= 0f && !leaving; // 퇴근 중엔 길만 따라간다 — 판단 예산을 일하는 알바 몫으로 (최적화 2차 4.5)
@@ -546,6 +582,11 @@ namespace APC.Staff
                 return;
             }
             var carrying = stack.Count.CurrentValue;
+            if (training != null && carrying == 0 && !Fired) // 교육장으로 — 파트가 바뀌어도 끝까지 (IdeaProposal 4.4)
+            {
+                TrainingTripState.Begin(this);
+                return;
+            }
             if ((Fired || OffDuty) && carrying == 0)
             {
                 LeaveTripState.Begin(this);
@@ -555,6 +596,11 @@ namespace APC.Staff
             if (Stress.Full && carrying == 0) // 배달을 끝낸 뒤 휴게실로 (M27-2)
             {
                 RestTripState.Begin(this);
+                return;
+            }
+            if (mentor != null && carrying == 0)
+            {
+                ShadowState.Begin(this);
                 return;
             }
             if (carrying == 0) onFoot = interactor.PutsBack = false;
@@ -584,11 +630,14 @@ namespace APC.Staff
             if (WorkTripState.TryRepair(this)) return; // 고장 난 보관함은 아무 직무나 한 명이 고친다 (2026-12-10)
             if (Role == StaffRole.Scan && WorkTripState.TryScan(this)) return; // 분류할 것이 있으면 분류부터, 없으면 아래에서 하차 팔레트 → 작업대로 나른다 (M58)
 
+            if (Role == StaffRole.Fresh && WorkTripState.TryStation(this, workshop != null ? workshop.Config.StaffMinBatch : 1)) return; // 완성에 가까운 일부터: 조합 → 개봉 → 재료 가져오기 (IdeaProposal 3.5)
+
             if (targeting.Find(drop: false, out var pickTarget))
             {
                 WorkTripState.Go(this, pickTarget, drop: false);
                 return;
             }
+            if (Role == StaffRole.Fresh && WorkTripState.TryStation(this, 1)) return; // 가져올 것이 없으면 재료가 1개분이라도
             if (state == StaffState.Parked || state == StaffState.ParkTrip)
             {
                 IdleBackoff(); // 이미 기다리는 중 — 일이 없으니 판단을 늦춘다

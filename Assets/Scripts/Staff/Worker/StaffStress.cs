@@ -19,7 +19,7 @@ namespace APC.Staff
         public float Value => value;
 
         /// <summary>스트레스 최대치 = 스탯 (옛 저장 0이면 100).</summary>
-        public float Max => owner.database.Staff.GetStressMax(owner.Stats.stressMax); // 단계 1 ~ 5 → 60 ~ 100 (M46-9)
+        public float Max => Mathf.Max(10f, owner.database.Staff.GetStressMax(owner.Stats.stressMax) + owner.Traits.StressMaxBonus); // 단계 1 ~ 5 → 60 ~ 100 (M46-9)
 
         /// <summary>가득 차서 쉬어야 한다.</summary>
         public bool Full => value >= Max;
@@ -31,6 +31,8 @@ namespace APC.Staff
         internal void Add(float amount)
         {
             if (owner.Fired || owner.rules == null || amount <= 0f || !RestArea.AnyOpen(owner.restAreas, owner.restSeats) || owner.fullMap != null) return; // 전체 맵은 스트레스 없음 (원본 R14)
+            if (owner.Traits.RollNoStress()) return; // 무념무상
+            if (owner.perks != null) amount *= owner.perks.StressScale;
             value = Mathf.Min(Max, value + amount);
         }
 
