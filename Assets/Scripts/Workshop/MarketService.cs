@@ -47,7 +47,7 @@ namespace APC.Workshop
         public WeatherDefinition Weather { get; private set; }
 
         // ── 급한 신선 주문 ──
-        public ItemDefinition RushItem { get; private set; }
+        public ItemDefinition RushItem { get => workshop.Rushing; private set => workshop.Rushing = value; }
         public int RushLoaded { get; private set; }
         public int RushCount => Config.RushCount;
         public float RushRemaining => RushItem != null ? Mathf.Max(0f, rushEnds - Time.time) : 0f;

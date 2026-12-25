@@ -41,8 +41,9 @@ namespace APC.UI
         const float PanelWidth = 640f;
         const float CheckInterval = 0.25f;
 
+        Canvas canvas;
         CanvasScaler scaler;
-        RectTransform root, panel, content, tabs, top;
+        RectTransform root, panel, content, tabs, top, hold;
         ScrollRect scroll;
         TMP_Text title;
         readonly LiveTexts live = new();
@@ -62,7 +63,7 @@ namespace APC.UI
         {
             var go = new GameObject("IdeaCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             go.transform.SetParent(transform, false);
-            var canvas = go.GetComponent<Canvas>();
+            canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 40; // 기존 HUD 위, 토스트 아래
             scaler = go.GetComponent<CanvasScaler>();
@@ -113,16 +114,21 @@ namespace APC.UI
             (line.childControlWidth, line.childControlHeight, line.childForceExpandWidth, line.childForceExpandHeight) = (true, true, false, false);
             var fit = top.gameObject.AddComponent<ContentSizeFitter>();
             (fit.horizontalFit, fit.verticalFit) = (ContentSizeFitter.FitMode.PreferredSize, ContentSizeFitter.FitMode.PreferredSize);
+
+            hold = IdeaUi.Rect("Hold", root); // 빨간 알림(토스트)이 뜨는 자리보다 아래 — 겹치면 못 누른다
+            (hold.anchorMin, hold.anchorMax, hold.pivot) = (new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
             Arrange();
         }
 
         void Arrange()
         {
-            var landscape = Screen.width >= Screen.height;
+            var size = canvas.pixelRect.size; // 화면 방향은 캔버스 크기로 (회전 대응)
+            var landscape = size.x >= size.y;
             scaler.referenceResolution = landscape ? new Vector2(1920f, 1080f) : new Vector2(1080f, 1920f);
             scaler.matchWidthOrHeight = landscape ? 1f : 0f;
             (panel.offsetMin, panel.offsetMax) = landscape ? (new Vector2(150f, 40f), new Vector2(150f + PanelWidth, -150f)) : (new Vector2(150f, 420f), new Vector2(150f + PanelWidth + 100f, -330f));
             top.anchoredPosition = new Vector2(0f, landscape ? -150f : -300f);
+            hold.anchoredPosition = new Vector2(0f, landscape ? -262f : -430f);
         }
 
         void Show(Tab tab)
@@ -141,12 +147,14 @@ namespace APC.UI
         {
             if (root == null) return;
             Arrange();
-            root.gameObject.SetActive(demo.Ready);
-            if (!demo.Ready || Time.unscaledTime < nextCheck) return;
+            var visible = demo.Ready && !game.IsGameplayInputBlocked; // 컴퓨터 창을 열면 비킨다
+            root.gameObject.SetActive(visible);
+            if (!visible || Time.unscaledTime < nextCheck) return;
             nextCheck = Time.unscaledTime + CheckInterval;
             TickSteps();
             RefreshTabs();
             RefreshTop();
+            RefreshHold();
             RefreshPage();
             RefreshPopups();
             live.Refresh();
@@ -202,7 +210,7 @@ namespace APC.UI
 
         void RefreshTop()
         {
-            var key = $"{market.Weather?.displayName}|{market.RushItem?.DisplayName}|{(traits.Leaving != null ? traits.Leaving.Number : 0)}";
+            var key = $"{market.Weather?.displayName}|{market.RushItem?.DisplayName}";
             if (key != topShown)
             {
                 topShown = key;
@@ -219,10 +227,31 @@ namespace APC.UI
                     rushText = chip.GetComponentInChildren<TMP_Text>();
                     chip.DOPunchScale(Vector3.one * 0.15f, 0.4f, 5, 0.6f).SetUpdate(true).SetLink(chip.gameObject);
                 }
-                if (traits.Leaving != null)
-                    IdeaUi.Button(top, $"{traits.Leaving.DisplayName} 붙잡기  ₩{traits.Config.HoldPrice}", IdeaUi.Red, () => traits.TryHold(), 60f, 330f, 26f);
             }
             if (rushText != null && market.RushItem != null) rushText.text = $"급한 주문  {market.RushItem.DisplayName} {market.RushLoaded}/{market.RushCount}  ·  {market.RushRemaining:0}초  ·  +₩{market.RushReward}";
+        }
+
+        // ── 도망 직전 붙잡기 ─────────────────────────────
+
+        StaffWorker holding;
+        TMP_Text holdText;
+
+        void RefreshHold()
+        {
+            if (holding != traits.Leaving)
+            {
+                holding = traits.Leaving;
+                IdeaUi.Clear(hold);
+                holdText = null;
+                if (holding != null)
+                {
+                    var button = IdeaUi.Button(hold, " ", IdeaUi.Red, () => traits.TryHold(), 84f, 460f, 32f);
+                    var rect = (RectTransform)button.transform;
+                    (rect.anchorMin, rect.anchorMax, rect.pivot, rect.anchoredPosition, rect.sizeDelta) = (new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(460f, 84f));
+                    holdText = button.GetComponentInChildren<TMP_Text>();
+                }
+            }
+            if (holdText != null) holdText.text = $"{holding.DisplayName} 붙잡기  ₩{traits.Config.HoldPrice}  ·  {Mathf.Max(0f, holding.Stress.RunawayRemaining):0}초";
         }
 
         // ── 패널 내용 ─────────────────────────────

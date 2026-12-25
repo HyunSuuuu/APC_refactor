@@ -21,7 +21,7 @@ namespace APC.EditorTools
 {
     /// <summary>
     /// 아이디어 시연 자동 검사 (IdeaDemo Play): 손으로 한 바퀴 · 알바 자동 생산 · 교육과 특성 · 온기와 선물 라인을 하나씩 돌리고 항목마다 통과 / 실패를 적는다.
-    /// 배치 실행: `-executeMethod APC.EditorTools.IdeaProbe.Batch -ideaTest Hand|Auto|Train|Lines -ideaShots 폴더` (그래픽 켬, -quit 없이) — 끝나면 스스로 닫고 실패 수를 돌려준다.
+    /// 배치 실행: `-executeMethod APC.EditorTools.IdeaProbe.Batch -ideaTest Hand|Auto|Train|Lines|Effects|Staff|Shots -ideaShots 폴더` (그래픽 켬, -quit 없이) — 끝나면 스스로 닫고 실패 수를 돌려준다.
     /// </summary>
     static class IdeaProbe
     {
@@ -45,6 +45,7 @@ namespace APC.EditorTools
         [MenuItem("APC/Idea/Test/알바 자동 생산 (Play 중)")] static void Auto() => Run("Auto");
         [MenuItem("APC/Idea/Test/교육 · 특성 (Play 중)")] static void Train() => Run("Train");
         [MenuItem("APC/Idea/Test/온기 · 선물 라인 (Play 중)")] static void Lines() => Run("Lines");
+        [MenuItem("APC/Idea/Test/특성 · 성격 효과 · 붙잡기 · 끌어 놓기 (Play 중)")] static void Effects() => Run("Effects");
 
         static void Batch()
         {
@@ -84,7 +85,7 @@ namespace APC.EditorTools
                 Check(ready && Demo.Problem.Length == 0, $"시연 준비 (못 놓은 것: {(ready && Demo.Problem.Length > 0 ? Demo.Problem : "없음")})");
                 if (ready)
                 {
-                    await (name switch { "Auto" => AutoTest(), "Train" => TrainTest(), "Lines" => LinesTest(), "Shots" => ShotsTest(), _ => HandTest() });
+                    await (name switch { "Auto" => AutoTest(), "Train" => TrainTest(), "Lines" => LinesTest(), "Shots" => ShotsTest(), "Staff" => StaffTest(), "Effects" => EffectsTest(), _ => HandTest() });
                 }
             }
             catch (Exception e)
@@ -217,7 +218,8 @@ namespace APC.EditorTools
             await Pass(1.5f);
             Check(pack.Block is StationBlock.NoMaterial or StationBlock.NoWorker, $"떠나면 멈추고 까닭을 알림: {pack.Block} {pack.Missing?.label}");
             await Shot("hand-3-missing");
-            Check(await PickFrom(() => PalletWith(goods), 40f, goods), $"생선 · 아이스크림 집기 ({Held(goods)}개)");
+            if (pack.Block == StationBlock.NoMaterial) // 처음 팔레트에서 상품까지 같이 집었으면 이미 놓여 있다 (조합대가 차면 더 안 집힌다)
+                Check(await PickFrom(() => PalletWith(goods), 40f, goods), $"생선 · 아이스크림 집기 ({Held(goods)}개)");
             await DropTo(pack.InputZone, 10f, goods);
             Check(await Until(() => pack.Made >= 1, 15f), "조합대: 신선 상자가 나옴");
             await Until(() => pack.Block != StationBlock.None, 20f);
@@ -238,7 +240,7 @@ namespace APC.EditorTools
 
         // ── 알바 자동 생산 ─────────────────────────────
 
-        static void AwayPlayer() => Player.Teleport(new Vector3(17f, 0.1f, -33f), Player.transform.rotation);
+        static void AwayPlayer(float x = 34f, float z = -25.5f) => Player.Teleport(new Vector3(x, 0.1f, z), Player.transform.rotation); // 작업대 사이 빈 길 — 화면 가운데에 작업장이 오게
 
         static async Awaitable AutoTest()
         {
@@ -292,7 +294,7 @@ namespace APC.EditorTools
         static async Awaitable TrainTest()
         {
             Speed(3f);
-            AwayPlayer();
+            AwayPlayer(18f, -34f);
             var workers = Staff.Workers;
             Check(workers.All(w => w.Traits.Personality != null), "모든 알바가 성격 1개");
             var teachers = workers.Where(w => w.Traits.Slots.Any(s => s.Id == TraitId.FreshHand)).Take(2).ToList();
@@ -383,11 +385,14 @@ namespace APC.EditorTools
             var belts = 0;
             while (belts < 6 && Demo.AddBelt() == null) belts++;
             Check(belts > 0, $"벨트 {belts}줄");
+            Market.StartRush();
+            var rush = Market.RushItem;
             var before = (made: Workshop.MadeTotal(fresh) + Workshop.MadeTotal(warm), at: Time.time);
             await Pass(100f);
             Check(Workshop.MadeTotal(gift) > 0, $"선물 세트 {Workshop.MadeTotal(gift)}개");
             Note($"완성품 분당 {(Workshop.MadeTotal(fresh) + Workshop.MadeTotal(warm) - before.made) * 60f / (Time.time - before.at):0.0}개 (신선 + 온기, 벨트 {belts}줄)");
-            Note($"급한 주문 성공 {Market.RushWins}번 · 실은 완성품 {Market.CraftedLoaded} · 갓 만든 {Market.JustMadeCount} · 추가 ₩{Market.BonusEarned}");
+            Check(Market.RushWins > 0, $"급한 주문 성공 {Market.RushWins}번 (마지막: {rush?.DisplayName})");
+            Note($"급한 주문 {Market.RushCount}개 / {Workshop.Config.RushSeconds:0}초 · 실은 완성품 {Market.CraftedLoaded} · 갓 만든 {Market.JustMadeCount} · 추가 ₩{Market.BonusEarned}");
             foreach (var line in Workshop.Config.Lines) Note($"{line.displayName}: {Workshop.Diagnose(line, out _)}");
             NoteStations();
             await Shot("lines-3-belts");
@@ -408,6 +413,181 @@ namespace APC.EditorTools
             OpenTab("None");
         }
 
+        /// <summary>기존 인사 화면(공고 · 배치 · 목록 · 알바 명찰)에서 특성과 신선 작업장 알바가 문제없는지.</summary>
+        static async Awaitable StaffTest()
+        {
+            Speed(1f);
+            for (var i = 0; i < 2; i++) Demo.FillSeat(StaffRole.Fresh);
+            var popup = Object.FindFirstObjectByType<ContractPopup>(FindObjectsInactive.Include);
+            popup.Open(APC.Contracts.Desk.Hr);
+            Check(Staff.TryPost(), "공고 올리기");
+            await Pass(1f);
+            Check(Staff.Candidates.All(c => c.Stats.personalities is { Length: 1 }), "후보마다 성격 1개");
+            Check(Staff.Candidates.SelectMany(c => c.Traits).All(t => t.Grade == TraitGrade.Silver), "후보 특성은 실버까지");
+            await Shot("staff-1-hire");
+            var people = Staff.Workers.Count;
+            Check(Staff.TryHire(Staff.Candidates[0], out var block) && Staff.Workers.Count == people + 1, $"고용 ({block})");
+            var recruit = Staff.Workers[people];
+            Check(Demo.Move(recruit, StaffRole.Fresh), "대기 명단 → 신선 작업장");
+            foreach (var tab in new[] { ContractPopup.Tab.Roster, ContractPopup.Tab.List })
+            {
+                typeof(ContractPopup).GetMethod("SelectTab", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!.Invoke(popup, new object[] { tab, false });
+                await Pass(0.8f);
+                await Shot($"staff-2-{tab}");
+            }
+            popup.Close();
+            await Pass(1f);
+            StaffInfoSheet.Show(Staff.Workers.First(w => w.Role == StaffRole.Fresh && !w.OffDuty));
+            await Pass(1.5f);
+            await Shot("staff-3-sheet");
+            StaffInfoSheet.Hide();
+
+            // 세로 화면
+            portrait = true;
+            foreach (var tab in new[] { "Places", "Training" })
+            {
+                OpenTab(tab);
+                await Pass(1f);
+                await Shot($"portrait-{tab}");
+            }
+            OpenTab("None");
+            HudCall("OpenPerks");
+            await Pass(1f);
+            await Shot("portrait-perks");
+            Close();
+            portrait = false;
+        }
+
+        // ── 특성 · 성격 효과 하나씩, 끌어 놓기, 붙잡기 ─────────────────────────────
+
+        const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+
+        /// <summary>감춰진 값 읽기 (`mover.Speed`처럼 점으로 잇는다).</summary>
+        static object Read(object from, string path)
+        {
+            foreach (var name in path.Split('.'))
+            {
+                var type = from.GetType();
+                from = type.GetProperty(name, Any) is { } property ? property.GetValue(from) : type.GetField(name, Any)!.GetValue(from);
+            }
+            return from;
+        }
+
+        static object Call(object on, string method, params object[] args) => on.GetType().GetMethod(method, Any)!.Invoke(on, args);
+
+        static async Awaitable EffectsTest()
+        {
+            Speed(2f);
+            AwayPlayer(18f, -34f);
+            var workers = Staff.Workers;
+            var parts = Get<PartService>();
+
+            // 특성 하나씩 플래티넘으로 — 값이 진짜 바뀌나
+            var one = workers.First(w => w.Role == StaffRole.Sort);
+            Call(one.Traits, "SetPersonality", new object[] { Array.Empty<Personality>() });
+            void Give(params TraitId[] ids) => one.Traits.Set(ids.Select(i => new TraitSlot(i, TraitGrade.Platinum)).ToList());
+            float Now(string path) => Convert.ToSingle(Read(one, path));
+            Give();
+            float walk = Now("mover.Speed"), stress = one.Stress.Max, work = Now("interactor.WorkSpeed");
+            var wage = one.Traits.ApplyWage(100);
+            Give(TraitId.SwiftFoot);
+            Check(Mathf.Approximately(Now("mover.Speed"), walk * 1.35f), $"빠른 발: 이동 {walk:0.00} → {Now("mover.Speed"):0.00} m/s");
+            Give(TraitId.IronMental);
+            Check(Mathf.Approximately(one.Stress.Max, stress + 80f), $"강철 멘탈: 스트레스 최대 {stress} → {one.Stress.Max}");
+            Give(TraitId.FreshHand);
+            Check(Mathf.Approximately(Now("interactor.WorkSpeed"), work * 1.7f), $"신선 담당: 작업 속도 {work} → {Now("interactor.WorkSpeed")}배");
+            Give(TraitId.Handy);
+            Check(Mathf.Approximately(one.Traits.RepairSeconds(60f), 15f), $"뚝딱이: 수리 60 → {one.Traits.RepairSeconds(60f)}초");
+            Give(TraitId.Thrifty);
+            Check(one.Traits.ApplyWage(100) == Mathf.RoundToInt((100 + 6) * 0.7f) && wage == 100, $"짠돌이: 일급 100 → {one.Traits.ApplyWage(100)} (등급값 +6 뒤 −30%)");
+            Give(TraitId.Mindless);
+            var skipped = Enumerable.Range(0, 2000).Count(_ => (bool)Call(one.Traits, "RollNoStress")) / 2000f;
+            Check(Mathf.Abs(skipped - 0.35f) < 0.05f, $"무념무상: 스트레스 안 오름 {skipped:P0} (35%)");
+            Give();
+
+            // 성격: 야행성은 새벽에만 빠르다 · 도벽은 가끔 값의 절반을 슬쩍한다
+            Call(one.Traits, "SetPersonality", new object[] { new[] { Personality.Nocturnal } });
+            int day = Convert.ToInt32(Read(one, "Traits.MoveSteps")), dayPart = parts.Part.CurrentValue;
+            Check(day == -1, $"야행성: {dayPart}파트(낮) 이동 {day}단계");
+
+            Call(one.Traits, "SetPersonality", new object[] { new[] { Personality.Kleptomaniac } });
+            Check(Now("interactor.TheftChance") > 0f && one.Traits.ApplyWage(100) == 80, $"도벽: 슬쩍할 확률 {Now("interactor.TheftChance"):P0} · 일급 100 → {one.Traits.ApplyWage(100)}");
+            var red = workers.First(w => w.Role == StaffRole.Pick);
+            foreach (var worker in workers.Where(w => w.Role == StaffRole.Pick && w != red).ToList()) Staff.Fire(worker);
+            var hand = (Interactor)Read(red, "interactor");
+            Orders.Order order = null;
+            int count = 0, money = 0;
+            Check(await Until(() =>
+            {
+                hand.TheftChance = 1f; // 늘 슬쩍하게
+                foreach (var o in Get<Orders.OrderService>().Orders)
+                    if (order == null && o.State.CurrentValue == Orders.OrderState.Docked && o.LoadedCount == 0 && o.Lines.All(l => l.Company.name.Length == "Company_A".Length)) order = o;
+                if (order == null) return false;
+                (count, money) = (order.LoadedCount, order.GetReward());
+                return count >= 3;
+            }, 60f), $"도벽 알바가 트럭에 실음 ({count}개)");
+            var full = order == null ? 0 : order.Lines.Sum(l => l.Loaded * l.Company.ContractUnitPrice);
+            Check(money > 0 && Mathf.Abs(money - full * 0.5f) <= count, $"도벽(늘 슬쩍하게 바꾼 값): ₩{full} → ₩{money}");
+            Call(red.Traits, "SetPersonality", new object[] { Array.Empty<Personality>() });
+
+            // 끌어 놓기: 손가락 대신 놓는 순간부터 (놓은 자리 → 장소 바꾸기 → 그 작업대에서 일하기)
+            var dragger = Object.FindFirstObjectByType<Controls.StaffDragger>();
+            void DropAt(StaffWorker worker, Vector3 at)
+            {
+                Call(worker, "BeginDrag");
+                foreach (var (field, value) in new (string, object)[] { ("dragged", worker), ("startPosition", worker.transform.position), ("lastGround", at) })
+                    typeof(Controls.StaffDragger).GetField(field, Any)!.SetValue(dragger, value);
+                Call(dragger, "Drop");
+            }
+            var moved = workers.First(w => w.Role == StaffRole.Scan);
+            DropAt(moved, new Vector3(18f, 0f, -30f));
+            Check(moved.Role == StaffRole.Scan, "빈 바닥에 놓으면 장소가 그대로");
+            var open = Station(StationKind.Open);
+            DropAt(moved, open.InputZone.transform.position);
+            Check(moved.Role == StaffRole.Fresh, $"알바를 개봉대에 놓으면 신선 작업장으로 ({moved.Number}번)");
+            Check(await Until(() => (InteractionZone)Read(moved, "job.ScanStation") is StationInputZone || moved.GetComponentInChildren<Interactor>().Stack.Items.Any(), 60f), "놓은 알바가 신선 작업장 일을 시작");
+            await Shot("effects-1-drop");
+
+            // 조건 특성: 위기 감지 = 하차 팔레트 90%
+            var alert = workers.First(w => w.Traits.Grade(TraitId.Alert) > 0);
+            foreach (var worker in workers.Where(w => w.Role is StaffRole.Scan or StaffRole.Sort or StaffRole.Fresh).ToList()) Staff.Fire(worker);
+            Speed(6f);
+            var off = Convert.ToSingle(Read(alert, "mover.Speed"));
+            Check(await Until(() => alert.Traits.Active != null && alert.Traits.Active.id == TraitId.Alert, 60f), $"위기 감지가 켜짐 — 이동 {off:0.00} → {Convert.ToSingle(Read(alert, "mover.Speed")):0.00} m/s · {alert.Number}번 {alert.Role} {alert.State} 퇴근 {alert.OffDuty} · 팔레트 {string.Join(" ", Object.FindObjectsByType<SharedStorage>(FindObjectsSortMode.None).Where(p => p.Kind == StorageKind.Pallet).Select(p => $"{p.Stored}/{p.Limit}"))} · 하차 알바 {Staff.CountRole(StaffRole.Unload)}명");
+            await Shot("effects-2-alert");
+
+            // 붙잡기: 소파가 다 차 못 쉬는 특성 알바
+            Speed(2f);
+            foreach (var worker in workers.ToList()) if (worker != alert) Staff.Fire(worker);
+            var guests = new List<StaffWorker>();
+            for (var i = 0; i < 12; i++) if (Demo.FillSeat(i % 2 == 0 ? StaffRole.Pick : StaffRole.Sort) is { } guest) guests.Add(guest);
+            foreach (var guest in guests) guest.Traits.Set(new[] { new TraitSlot(TraitId.IronMental, TraitGrade.Silver) });
+            StaffWorker leaving = null;
+            void Tire(StaffWorker worker) => Call(worker.Stress, "Restore", 999f);
+            foreach (var guest in guests) Tire(guest);
+            Check(await Until(() =>
+            {
+                foreach (var guest in guests) if (!guest.Fired && guest.State == StaffWorker.Phase.Resting) Tire(guest); // 쉬는 알바가 자리를 안 비우게
+                return (leaving = Traits.Leaving) != null;
+            }, 60f), $"쉴 자리가 다 차서 특성 알바가 그만두려 함 ({leaving?.Number}번 · {string.Join(",", guests.Where(g => !g.Fired).GroupBy(g => g.State).Select(g => $"{g.Key} {g.Count()}명"))})");
+            if (leaving == null) return;
+            await Shot("effects-3-leaving");
+            var cash = Get<Wallet>().Cash.CurrentValue;
+            Click("붙잡기", false); // 화면 단추로
+            Check(leaving.Traits.Held && !leaving.Stress.Full, $"붙잡기: ₩{cash - Get<Wallet>().Cash.CurrentValue} · 스트레스 {leaving.Stress.Value:0}/{leaving.Stress.Max:0}");
+            await Pass(3f);
+            Check(!leaving.Fired && Traits.Leaving != leaving, "붙잡은 알바가 남아 있음"); // 줄에 있던 다음 알바가 이어서 뜰 수 있다
+            Check(!(bool)Call(Traits, "Excuse", leaving) && (bool)Call(Traits, "Excuse", guests.First(g => !g.Fired && !g.Traits.Held)), "일급이 밀려도 특성 알바는 한 번만 참음");
+
+            // 야행성: 새벽 파트까지 흘린다
+            Speed(8f);
+            Call(alert.Traits, "SetPersonality", new object[] { new[] { Personality.Nocturnal } });
+            Check(await Until(() => parts.Part.CurrentValue == 3, 80f), "새벽 파트가 됨");
+            Check(Convert.ToInt32(Read(alert, "Traits.MoveSteps")) == 3, $"야행성: 새벽 이동 +{Read(alert, "Traits.MoveSteps")}단계");
+        }
+
+        static bool portrait;
+
         static IdeaHud Hud => Object.FindFirstObjectByType<IdeaHud>();
 
         static object HudCall(string method, params object[] args) => typeof(IdeaHud).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(Hud, args);
@@ -425,10 +605,10 @@ namespace APC.EditorTools
         }
 
         /// <summary>그 글자가 있는 버튼을 모두 누른다.</summary>
-        static void Click(string text)
+        static void Click(string text, bool whole = true)
         {
             foreach (var button in Hud.GetComponentsInChildren<UnityEngine.UI.Button>())
-                if (button.interactable && button.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text == text)) button.onClick.Invoke();
+                if (button.interactable && button.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => whole ? t.text == text : t.text.Contains(text))) button.onClick.Invoke();
         }
 
         /// <summary>지금 화면을 1920 × 1080 PNG로 (겹쳐 그리는 캔버스는 잠깐 카메라에 붙인다).</summary>
@@ -438,26 +618,26 @@ namespace APC.EditorTools
             if (folder.Length == 0) return;
             var camera = Camera.main;
             if (camera == null) return;
-            var target = new RenderTexture(1920, 1080, 24);
+            var (width, height) = portrait ? (1080, 1920) : (1920, 1080);
+            var target = new RenderTexture(width, height, 24);
             camera.targetTexture = target;
-            var moved = new List<Canvas>();
+            var moved = new List<Canvas>(); // 상자는 프레임마다 따로 그린다(CargoRenderer) — 카메라를 직접 부르지 않고 게임이 그리게 둔다
             foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
             {
                 if (!canvas.isRootCanvas || canvas.renderMode != RenderMode.ScreenSpaceOverlay) continue;
                 (canvas.renderMode, canvas.worldCamera, canvas.planeDistance) = (RenderMode.ScreenSpaceCamera, camera, camera.nearClipPlane + 0.5f);
+                canvas.sortingOrder += 1000; // 월드 말풍선보다 위
                 moved.Add(canvas);
             }
-            await Awaitable.NextFrameAsync();
-            await Awaitable.NextFrameAsync();
-            camera.Render();
+            for (var i = 0; i < 12; i++) await Awaitable.NextFrameAsync(); // 배치가 새 크기에 맞을 때까지
             var active = RenderTexture.active;
             RenderTexture.active = target;
-            var picture = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
-            picture.ReadPixels(new Rect(0f, 0f, 1920f, 1080f), 0, 0);
+            var picture = new Texture2D(width, height, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
             RenderTexture.active = active;
             Directory.CreateDirectory(folder);
             File.WriteAllBytes($"{folder}/{name}.png", picture.EncodeToPNG());
-            foreach (var canvas in moved) if (canvas != null) canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            foreach (var canvas in moved) if (canvas != null) (canvas.renderMode, canvas.sortingOrder) = (RenderMode.ScreenSpaceOverlay, canvas.sortingOrder - 1000);
             camera.targetTexture = null;
             Object.Destroy(picture);
             Object.Destroy(target);

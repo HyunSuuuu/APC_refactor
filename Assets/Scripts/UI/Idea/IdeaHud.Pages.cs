@@ -85,7 +85,7 @@ namespace APC.UI
                 new() { Title = "냉팩 상자 뜯기", How = "하차장 팔레트에서 파란 눈꽃 상자를 집어 개봉대 앞에 선다 → 냉팩 4개", Check = () => MadeBy(StationKind.Open) > 0 },
                 new() { Title = "냉팩 얼리기", How = "개봉대 옆에서 냉팩을 집어 냉장고 앞에 선다. 사람이 없어도 8초 뒤 4개가 언다", Check = () => MadeBy(StationKind.Chill) > 0 },
                 new() { Title = "합쳐서 신선 상자 만들기", How = "생선 양동이나 아이스크림 1개 + 얼린 냉팩 1개를 조합대에", Check = () => MadeBy(StationKind.Pack) > 0 },
-                new() { Title = "신선 상자 싣기", How = "조합대 옆에서 완성품을 집어 신선 상차장 트럭으로. 만든 지 45초 안이면 +20%", Check = () => ShippedFresh },
+                new() { Title = "신선 상자 싣기", How = "조합대 옆에서 완성품을 집어 신선 상차장 트럭으로. 갓 만든 것(30초 안)은 +20%", Check = () => ShippedFresh },
                 new() { Title = "신선 작업장에 알바 채우기", How = "[장소] → 신선 작업장 [채우기] 3번. 알바가 빈자리를 찾아 재료 나르기 · 개봉 · 조합을 알아서 한다", Check = () => staff.CountRole(StaffRole.Fresh) >= startFresh + 3 },
                 new() { Title = "막힌 곳을 보고 작업대 늘리기", How = "[장소] 아래 진단 한 줄이 무엇을 늘릴지 알려 준다", Check = () => workshop.Stations.Count > startStations },
                 new() { Title = "교육으로 특성 물려주기", How = "[교육] → 교육자 2명 · 교육생을 고르고 시작 → 수료증 뒤집기", Check = () => traits.Taught > 0 },

@@ -44,6 +44,7 @@ namespace APC.UI
             Candidate = candidate;
             var stats = candidate.Stats;
             titleLabel.text = candidate.Costume ? $"후보 {number}  <size=70%><color=#D9662B>코스튬</color></size>" : $"후보 {number}";
+            if (StaffTraits.Summarize(database.Traits, stats, candidate.Traits, false) is { Length: > 0 } traits) titleLabel.text += $"  <size=55%><color=#28757A>{traits}</color></size>"; // 특성 시연 씬만 (IdeaProposal 4.4)
             if (roleIcon != null) roleIcon.gameObject.SetActive(false);
             avatar.color = new Color(0.55f, 0.45f, 0.35f);
             avatarLabel.text = "알";

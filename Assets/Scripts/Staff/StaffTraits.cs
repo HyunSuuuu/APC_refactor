@@ -84,6 +84,16 @@ namespace APC.Staff
             return 0;
         }
 
+        /// <summary>화면용 한 줄: 성격 · 특성(등급). 고용 후보는 늘 실버라 등급을 뺀다. 기능이 없는 씬은 빈 글자.</summary>
+        public static string Summarize(TraitConfig config, StaffStats stats, IReadOnlyList<TraitSlot> slots, bool grades = true)
+        {
+            if (config == null) return "";
+            var text = stats.personalities is { Length: > 0 } && config.Get(stats.personalities[0]) is { } personality ? personality.displayName : "";
+            foreach (var slot in slots)
+                if (config.Get(slot.Id) is { } trait) text += $"{(text.Length > 0 ? " · " : "")}{trait.displayName}{(grades ? $"({TraitConfig.GradeName(slot.Grade)})" : "")}";
+            return text;
+        }
+
         float Value(TraitId id) => Grade(id) is var grade and > 0 ? Config.Get(id).Value(grade) : 0f;
 
         void Changed()
@@ -130,7 +140,7 @@ namespace APC.Staff
         internal float TheftChance => Personality != null ? Personality.theftChance : 0f;
 
         /// <summary>특성 점수만큼 일급이 오른다 (좋은 알바만 모으는 부담), 짠돌이 · 성격은 비율로.</summary>
-        internal int ApplyWage(int wage)
+        public int ApplyWage(int wage)
         {
             if (Config == null) return wage;
             foreach (var slot in slots) wage += Config.WageFor(slot.Grade);
@@ -175,9 +185,9 @@ namespace APC.Staff
                         if (total > 0 && loaded < total && loaded >= total * trait.threshold) return true;
                     }
                     return false;
-                case TraitId.Alert: // 하차 팔레트가 넘치기 직전
+                case TraitId.Alert: // 하차 팔레트가 넘치기 직전 — 용량 기준(넘침 한도 1.5배 기준이면 그 전에 터져 거의 안 켜진다)
                     foreach (var storage in owner.sharedStorages)
-                        if (storage.Kind == StorageKind.Pallet && storage.Capacity > 0 && storage.Stored >= storage.Limit * trait.threshold) return true;
+                        if (storage.Kind == StorageKind.Pallet && storage.Capacity > 0 && storage.Stored >= storage.Capacity * trait.threshold) return true;
                     return false;
                 case TraitId.FreshHand:
                     return owner.job.Scanning && owner.job.ScanStation is Workshop.StationInputZone && owner.State == StaffWorker.Phase.Working;

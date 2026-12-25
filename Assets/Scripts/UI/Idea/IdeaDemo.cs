@@ -26,6 +26,7 @@ namespace APC.UI
         [Inject] PlayerUpgrades upgrades;
         [Inject] TutorialProgress tutorial;
         [Inject] Wallet wallet;
+        [Inject] Toasts toasts;
         [Inject] Economy.PartService parts;
         [Inject] ObjectPlacer placer;
         [Inject] StaffService staff;
@@ -35,12 +36,13 @@ namespace APC.UI
         [Inject] GrowthPerks perks;
         [Inject] Registry<StationBelt> belts;
         [Inject] Registry<TrainingRoom> rooms;
+        [Inject] LevelUpBanner banner;
 
         [SerializeField, Tooltip("부지 장 수 (3 = 4 × 4칸)")] int stage = 3;
         [SerializeField] int startLevel = 5;
         [SerializeField, Min(0), Tooltip("시작 돈 (₩) — 작업대를 바로 늘려 볼 수 있게 넉넉히")] int startCash = 6000;
         [SerializeField] Vector3 playerStart = new(21f, 0.1f, -28.5f);
-        [SerializeField, Tooltip("기존 길 알바 수: 하차 · 분류 · 보관 · 상차")] int[] crew = { 3, 1, 3, 4 };
+        [SerializeField, Tooltip("기존 길 알바 수: 하차 · 분류 · 보관 · 상차")] int[] crew = { 2, 1, 3, 4 };
 
         /// <summary>작업대 자리 — 놓는 순서대로. 앞의 하나씩이 시작 배치.</summary>
         static readonly (StationKind kind, Vector3 at)[] Spots =
@@ -78,6 +80,7 @@ namespace APC.UI
             tutorial.SkipAll();
             foreach (var zone in expansion.Catalog) if (zone.stage <= stage && !grid.IsUnlocked(zone.id)) grid.Unlock(zone.id);
             foreach (var entry in grid.Entries) if (entry.instance != null) DG.Tweening.ShortcutExtensions.DOKill(entry.instance.transform, true); // 구역 팝 중에 놓으면 자리가 틀어진다
+            banner.Dismiss(); // 준비하며 올린 레벨의 축하는 건너뛴다
             ClearStarter();
             yield return null;
 
@@ -145,15 +148,17 @@ namespace APC.UI
                     var worker = staff.Spawn(roles[r]);
                     if (worker != null) staff.KeepAllDay(worker, roles[r]);
                 }
-            // 본보기 특성: 교육자로 쓸 두 명 (명강사 · 신선 담당 골드) + 현장에서 바로 보이는 특성 두 명
-            Teach(0, new TraitSlot(TraitId.LastSpurt, TraitGrade.Silver), new TraitSlot(TraitId.SwiftFoot, TraitGrade.Silver));
-            Teach(3, new TraitSlot(TraitId.Lecturer, TraitGrade.Silver), new TraitSlot(TraitId.FreshHand, TraitGrade.Gold));
-            Teach(4, new TraitSlot(TraitId.FreshHand, TraitGrade.Gold), new TraitSlot(TraitId.Mindless, TraitGrade.Silver));
-            Teach(7, new TraitSlot(TraitId.Muscle, TraitGrade.Gold));
+            // 본보기 특성: 교육자로 쓸 두 명 (신선 담당 골드 — 같은 특성이라 가끔 플래티넘) + 자기 장소에서 바로 보이는 특성 셋
+            Teach(StaffRole.Scan, 0, new TraitSlot(TraitId.Lecturer, TraitGrade.Silver), new TraitSlot(TraitId.FreshHand, TraitGrade.Gold));
+            Teach(StaffRole.Sort, 0, new TraitSlot(TraitId.FreshHand, TraitGrade.Gold), new TraitSlot(TraitId.Mindless, TraitGrade.Silver));
+            Teach(StaffRole.Unload, 0, new TraitSlot(TraitId.Alert, TraitGrade.Silver));
+            Teach(StaffRole.Pick, 0, new TraitSlot(TraitId.Muscle, TraitGrade.Gold));
+            Teach(StaffRole.Pick, 1, new TraitSlot(TraitId.LastSpurt, TraitGrade.Silver), new TraitSlot(TraitId.SwiftFoot, TraitGrade.Silver));
 
-            void Teach(int index, params TraitSlot[] slots)
+            void Teach(StaffRole role, int index, params TraitSlot[] slots)
             {
-                if (index < staff.Workers.Count) staff.Workers[index].Traits.Set(slots);
+                foreach (var worker in staff.Workers)
+                    if (worker.Role == role && index-- == 0) worker.Traits.Set(slots);
             }
         }
 
@@ -228,7 +233,12 @@ namespace APC.UI
         }
 
         /// <summary>시연: 그 레벨까지 바로 올린다 (레시피 · 상차가 함께 열리고, 오른 만큼 성장 카드가 쌓인다).</summary>
-        public void ReachLevel(int to) => level.ReachLevel(to);
+        public void ReachLevel(int to)
+        {
+            level.ReachLevel(to);
+            banner.Dismiss(); // 레벨마다 하나씩 8번 뜨지 않게
+            toasts.Show(ToastKind.Info, $"Lv.{to} — 성장 카드 {perks.Pending}장을 고를 수 있어요");
+        }
 
         /// <summary>그 장소의 지금 파트 빈자리.</summary>
         public int FreeSeats(StaffRole role)

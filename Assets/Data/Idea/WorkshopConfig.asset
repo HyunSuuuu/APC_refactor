@@ -182,7 +182,7 @@ MonoBehaviour:
   startDelay: 0.3
   staffMinBatch: 3
   mistakeKeeps: 0.5
-  justMadeSeconds: 45
+  justMadeSeconds: 30
   justMadeBonus: 0.2
   weathers:
   - displayName: "\uB9D1\uC740 \uB0A0"
@@ -216,8 +216,8 @@ MonoBehaviour:
     message: "\uC624\uB298\uC740 \uC120\uBB3C\uD558\uB294 \uB0A0! \uC120\uBB3C \uC138\uD2B8\uAC00
       \uBE44\uC2F8\uC694"
   rushInterval: 100
-  rushSeconds: 75
-  rushCount: 8
+  rushSeconds: 90
+  rushCount: 6
   rushBonus: 1
   beltInterval: 0.8
   beltSpeed: 2.5

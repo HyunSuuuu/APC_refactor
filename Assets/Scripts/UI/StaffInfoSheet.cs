@@ -195,7 +195,7 @@ namespace APC.UI
 
         // ── 글 (바뀔 때만) ──
 
-        (StaffWorker worker, Data.StaffRole? role, bool key, int unpaid, int days, int stress, bool rest) shownInfo;
+        (StaffWorker worker, Data.StaffRole? role, bool key, int unpaid, int days, int stress, bool rest, int traits) shownInfo;
 
         void Refresh()
         {
@@ -207,7 +207,7 @@ namespace APC.UI
             var duty = worker.Duty;
             var role = duty.GetRoleForPart(part);
             var stress = worker.Stress;
-            var info = (worker, role, role != null && duty.HasKeyForPart(part), duty.UnpaidWage, duty.UnpaidDays, Mathf.FloorToInt(stress.Value), stress.Full);
+            var info = (worker, role, role != null && duty.HasKeyForPart(part), duty.UnpaidWage, duty.UnpaidDays, Mathf.FloorToInt(stress.Value), stress.Full, worker.Traits.Version);
             if (info.Equals(shownInfo)) return;
             shownInfo = info;
 
@@ -215,10 +215,11 @@ namespace APC.UI
             codeLabel.text = $"STAFF #{worker.Number:00}";
             roleLabel.text = role is { } named ? APC.Data.StaffRules.RoleName(named) + (info.Item3 ? "  <color=#FFD75E>열쇠</color>" : "") : "대기 명단";
             nameLabel.text = worker.DisplayName;
-            wageLabel.text = $"일급 ₩{rules.GetWage(worker.Stats.Total):N0}";
+            wageLabel.text = $"일급 ₩{worker.Traits.ApplyWage(rules.GetWage(worker.Stats.Total)):N0}";
             var stressText = $"스트레스 {info.Item6}/{Mathf.RoundToInt(stress.Max)}";
             stateLabel.text = (stress.Full ? $"<color=#C8372D>{stressText}</color>" : stressText)
                 + (duty.UnpaidWage > 0 ? $"    <color=#C4551A>밀린 일급 ₩{duty.UnpaidWage:N0} · {duty.UnpaidDays}일</color>" : "");
+            if (StaffTraits.Summarize(database.Traits, worker.Stats, worker.Traits.Slots) is { Length: > 0 } traits) stateLabel.text += $"    <size=80%><color=#28757A>{traits}</color></size>"; // 특성 시연 씬만 (IdeaProposal 4.4)
 
             // 머리띠: 왼쪽 번호 · 직무, 오른쪽 일급 · ✕
             var x = 34f + codeLabel.preferredWidth + 18f;

@@ -90,7 +90,7 @@ namespace APC.Data
         [SerializeField, Range(0f, 1f), Tooltip("정확도가 낮은 알바가 실수하면 게이지가 이만큼 남는다 (재료는 안 잃음)")] float mistakeKeeps = 0.5f;
 
         [Header("갓 만든 보너스 (추가 아이디어)")]
-        [SerializeField, Min(0f), Tooltip("완성 뒤 이 시간(초) 안에 실으면 값이 더 붙는다. 0 = 끔")] float justMadeSeconds = 45f;
+        [SerializeField, Min(0f), Tooltip("완성 뒤 이 시간(초) 안에 실으면 값이 더 붙는다. 0 = 끔")] float justMadeSeconds = 30f;
         [SerializeField, Min(0f), Tooltip("더 붙는 비율")] float justMadeBonus = 0.2f;
 
         [Header("오늘의 날씨")]
@@ -98,8 +98,8 @@ namespace APC.Data
 
         [Header("급한 신선 주문")]
         [SerializeField, Min(0f), Tooltip("다음 급한 주문까지 (초)")] float rushInterval = 100f;
-        [SerializeField, Min(1f), Tooltip("제한 시간 (초)")] float rushSeconds = 75f;
-        [SerializeField, Min(1), Tooltip("실어야 하는 수")] int rushCount = 8;
+        [SerializeField, Min(1f), Tooltip("제한 시간 (초)")] float rushSeconds = 90f;
+        [SerializeField, Min(1), Tooltip("실어야 하는 수")] int rushCount = 6;
         [SerializeField, Min(0f), Tooltip("성공 보너스 = 단가 × 수 × 이 값. 실패해도 벌 없음")] float rushBonus = 1f;
 
         [Header("작업대 사이 벨트")]

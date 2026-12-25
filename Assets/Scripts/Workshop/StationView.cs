@@ -110,7 +110,7 @@ namespace APC.Workshop
                 slots[i] = (info, picture, count, key);
                 picture.enabled = open && n == 0;
                 count.enabled = open;
-                count.text = info.Input ? $"{n}/{info.Capacity}" : n.ToString();
+                count.text = n.ToString(); // 가득 차면 빨강
                 count.color = n >= info.Capacity ? new Color(0.85f, 0.25f, 0.2f) : Ink;
             }
         }

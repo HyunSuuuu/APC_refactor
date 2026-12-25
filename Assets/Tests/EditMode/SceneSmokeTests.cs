@@ -19,7 +19,7 @@ namespace APC.Tests
 
         [UnityTest]
         public IEnumerator Scene_PlaysWithoutErrors(
-            [Values("Assets/Scenes/NewGame.unity", "Assets/Scenes/NewGame_Teams.unity", "Assets/Lab/ToyLook/ToyLook_Test.unity", "Assets/Scenes/Game.unity", "Assets/Scenes/TycoonTest.unity")] string path)
+            [Values("Assets/Scenes/NewGame.unity", "Assets/Scenes/NewGame_Teams.unity", "Assets/Lab/ToyLook/ToyLook_Test.unity", "Assets/Scenes/Game.unity", "Assets/Scenes/TycoonTest.unity", "Assets/Scenes/IdeaDemo.unity")] string path)
         {
             EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
             ErrorCapture.Begin();

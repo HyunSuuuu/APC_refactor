@@ -131,11 +131,14 @@ namespace APC.Workshop
             return free - carried.Count(item, CargoOrigin.Material);
         }
 
+        /// <summary>급한 주문이 떠 있는 완성품 (MarketService) — 그동안 알바는 이것을 선물 재료로 쓰지 않고 트럭에 싣는다.</summary>
+        internal ItemDefinition Rushing { get; set; }
+
         /// <summary>그 사람이 그 물건을 더 집어도 되는 수. 알바는 남의 예약을 빼고, 플레이어는 자기 손을 뺀다.</summary>
         public int AllowanceFor(Interactor who, InteractionZone at, ItemDefinition item)
         {
             var free = FreeFor(item);
-            if (free <= 0 || who == null) return 0;
+            if (free <= 0 || who == null || who.RestrictToTarget && item == Rushing) return 0;
             if (!who.RestrictToTarget) return free - CarriedIndex.HeldByPlayer(who, item, CargoOrigin.Material) - (item.IsMaterial ? 0 : CarriedIndex.HeldByPlayer(who, item, CargoOrigin.Shelf));
             return free - Reserved(item) + who.Reserved(at, item);
         }
@@ -234,14 +237,15 @@ namespace APC.Workshop
             healthy = false;
             const float Often = 0.4f; // 이만큼 자주 멈추면 문제로 본다
             foreach (var kind in line.stations) if (Count(kind) == 0) return $"{Name(kind)}가 없어요 → 1대 놓기";
+            if (MadeTotal(line.product) == 0) return "아직 만든 것이 없어요 → 직접 만들거나 알바 채우기";
             for (var i = line.stations.Length - 1; i >= 0; i--)
-                if (Usage(line.stations[i], StationBlock.NoWorker) > Often) return $"{Name(line.stations[i])}에 일할 사람이 없어요 → 알바 더 두기";
+                if (Usage(line.stations[i], StationBlock.NoWorker) > Often) return $"{Name(line.stations[i])}에 일할 사람이 없어요 → 알바 더 두기 · 벨트로 나를 일 줄이기";
             if (Usage(StationKind.Pack, StationBlock.OutputFull) > Often) return "완성품이 안 빠져요 → 상차 알바 · 상차장 늘리기";
             var max = MaxPerMinute(line, out var bottleneck);
             if (Usage(StationKind.Pack, StationBlock.NoMaterial) > Often)
             {
                 if (bottleneck != StationKind.Pack && Usage(bottleneck, StationBlock.None) > 0.6f) return Advice();
-                return "조합대가 재료를 기다려요 → 재료 나를 알바 더 두기 · 작업대 붙이기";
+                return "조합대가 재료를 기다려요 → 나를 알바 더 두기 · 벨트 잇기";
             }
             if (Usage(StationKind.Pack, StationBlock.None) > 0.6f) return Advice();
             healthy = true;

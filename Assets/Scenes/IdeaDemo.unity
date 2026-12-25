@@ -50543,7 +50543,7 @@ MonoBehaviour:
   startLevel: 5
   startCash: 6000
   playerStart: {x: 21, y: 0.1, z: -28.5}
-  crew: 03000000010000000300000004000000
+  crew: 02000000010000000300000004000000
 --- !u!4 &868933659
 Transform:
   m_ObjectHideFlags: 0
