@@ -94,14 +94,14 @@ graph TD
 | `Rail` | 전체 맵 기차 (레일 · 역 · 역원 · 기차) |
 | `Visuals` | 툰 · 외곽선 · 그림자 · 월드 글자 · 돈 날리기 연출 |
 | `BrokeCash` | 저금통 깨기 연출 R&D (별도 씬, 게임 흐름에 연결 안 됨) |
-| `Workshop` | 신선 작업장 (작업대 · 재료 유입 · 날씨 · 급한 주문 · 작업대 사이 벨트) — 시연 씬 `IdeaDemo`에만 |
+| `Workshop` | 신선 작업장 (작업대 · 재료 유입 · 날씨 · 급한 주문 · 작업대 사이 벨트 · 거미줄 작업장) — 시연 씬 `IdeaDemo`와 성 맵 `NewGame`에만 |
 
 ### 1.3 씬
 
 | 씬 | 스코프 | 내용 |
 |---|---|---|
 | `Scenes/Game.unity` | `GameLifetimeScope` | 본 게임. 세이브 · 부재중 정산 있음 |
-| `Scenes/NewGame.unity` | `FullMapLifetimeScope` | 장난감 성 맵 (R15: 성 3단계 · 하차 서 / 상차 동 · 승강장 기차 · 대포 출퇴근 · 부품 · 큰 주문 · 대방출). `GameDatabase_Castle` · `FullMapConfig_Castle`, 1단계는 `CastleSiteBaker`로 구워 둠. 세이브 없음 |
+| `Scenes/NewGame.unity` | `CastleLifetimeScope` | 장난감 성 맵 (R15: 성 3단계 · 하차 서 / 상차 동 · 승강장 기차 · 대포 첫 배치 · 큰 냉장고 · 온장고 거미줄 작업장 · 알바 특성 · 부품 · 큰 주문 · 대방출). `GameDatabase_Castle` · `FullMapConfig_Castle`, 1단계는 `CastleSiteBaker`로 구워 둠. 세이브 없음 |
 | `Scenes/NewGame_Teams.unity` | `TeamShowLifetimeScope` | 옛 전체 맵(북 하차 · 남 상차) + 조별 출동 시안 |
 | `Lab/ToyLook/ToyLook_Test.unity` | `CapsuleLifetimeScope` | 캡슐토이 2층 맵 시안 |
 | `Scenes/TycoonTest.unity` | `GameLifetimeScope` | 15 × 15 부지 시험 |
@@ -158,7 +158,7 @@ graph TD
 | 엔트리 포인트 | 매 프레임 도는 것 | `Ticker` · `Billboards` · `VfxPool` · `CargoRenderer` |
 | 포트 구현 | 위 층 구현을 아래 층 인터페이스로 | `IObjectPlacing` = `ObjectPlacer`, `IDeskScreen` = `ContractPopup`, `IRailDrawing` = `RailPlacer` |
 | 프로토타입 | `Prototypes.RegisterNone` = 모두 null | `FullMap` · `CapsuleMap` · `CannonShow` · `TeamShow` · `RailTrack` · `TrainService` · `RailNetwork` · `IRailDrawing` |
-| 아이디어 시연 | `Prototypes.RegisterNoIdea` = 모두 null, `IdeaDemo`만 진짜 | `WorkshopService` · `MarketService` · `TraitService` · `GrowthPerks` |
+| 아이디어 시연 | `Prototypes.RegisterNoIdea` = 모두 null, `IdeaDemo` · `NewGame`만 진짜 | `WorkshopService` · `MarketService` · `TraitService` · `GrowthPerks` |
 
 - 씬 서비스는 `RegisterInstance`가 아닌 함수 등록(`Register<T>(_ => found)`) — 서로 `[Inject]`로 가리켜도 순환 검사에 안 걸린다.
 - **null 등록**은 "이 씬엔 없다"는 뜻이다. VContainer엔 선택 주입이 없어서, 받는 쪽은 null이면 그 기능 없이 동작한다 (`fullMap != null`이면 전체 맵 규칙).
@@ -230,7 +230,7 @@ void OnDisable() => registration.Disable(this);
 | 세이브 · 부재중 정산 | 있음 | 없음 (`Saves => false`) | 없음 | 있음 |
 | 미니맵 | 없음 | 빌드 콜백이 만듦 | 만듦 | 없음 |
 
-`IdeaDemo`는 Game과 같은 등록에 `WorkshopService` · `MarketService` · `TraitService` · `GrowthPerks`만 더한다(`GameLifetimeScope.ConfigureIdea`를 바꿔 씀). 나머지 씬은 넷 다 null이라 옛 규칙 그대로다.
+`IdeaDemo`는 Game과 같은 등록에 `WorkshopService` · `MarketService` · `TraitService` · `GrowthPerks`만 더한다(`GameLifetimeScope.ConfigureIdea`를 바꿔 씀). `NewGame`은 `CastleLifetimeScope`(= `FullMapLifetimeScope` + 같은 네 서비스, `IdeaLifetimeScope.Register`). 나머지 씬은 넷 다 null이라 옛 규칙 그대로다.
 
 새 프로토타입 기능을 넣으면 `App/Prototypes.cs`(null 자리)와 그 씬 스코프(진짜) 두 곳에 적는다. 성 맵 서비스는 `Prototypes.RegisterNoCastle`(`RegisterNoRail`이 부름)이 null 자리다. 씬 컴포넌트가 아닌 일반 서비스는 `Register(r => new X(…))` 함수 등록으로 넣어 VContainer 순환 검사를 피한다.
 
@@ -435,13 +435,16 @@ FullMapStart → CastleArranger.Arrange(1) (1단계 땅 · 방 · 분류기 · �
 색 자리 → 보관 알바(StaffZones 구역 담당) → 적재함 → 상차 알바 → 상차 트럭 (동쪽 벽) · 큰 주문 칸은 BigOrder가 맡음
 트럭이 떠남 → CannonShow.Shipped → MassLaunch 게이지
 
-알바: CannonShow가 꺼진 알바를 쏨(일당) → StaffFlight → Commute.Land → 배달마다 체력 −1 → 0이면 대포로 걸어가 Board → Vanish
+창고행 상자 → AnnexLandmark의 투입구 → LandmarkSorter → StationWeb.Unpack: 재료로 풀림 → 개봉대 → 큰 냉장고 · 온장고 → 조합대 → 상차 알바 → 냉동 · 온기 상차 트럭
+
+알바: 고용 → 꺼진 채 기다림 → CannonShow가 한 번 쏨 → StaffFlight → Commute.Land → 해고될 때까지 일함 (퇴근 없음, 일급은 하루 끝)
 성 발판(SiteExpansion) → CastleArranger.Arrange(stage) → CannonShow.Follow · 길찾기 다시 굽기
 ```
 
 - 성 단계 = 3 × 4 → 6 × 6 → 10 × 10칸. 놓는 자리는 표(`CastleStages`)로 정해져 있다.
-- 3단계 기차 = `TrainLandmark` → `CastleArranger.LayRail`(역 6곳). 상자의 내릴 곳은 구역(`District`)이고 `RailNetwork`가 고른다. 역 앞 더미는 없다 — 사람이 든 채 서 있는 기차에 바로 싣고 내린다.
+- 3단계 기차 = `TrainLandmark` → `CastleArranger.LayRail`(역 5곳). 상자의 내릴 곳은 구역(`District`)이고 `RailNetwork`가 고른다. 역 앞 더미는 없다 — 사람이 든 채 서 있는 기차에 바로 싣고 내린다.
 - 휴식 · 교육 · 설비 건물(`ZoneBuilding`)과 부품(`MachinePart`) 단계는 `CastleWorks`에 있다.
+- 거미줄 작업장(`StationWeb`) = 큰 냉장고 · 온장고가 가운데, 45°마다 갈래 하나. 여는 것 · 갈래 · 벨트는 `AnnexLandmark`가 발판으로 판다. 재료가 없는 레시피(`inputs` 빈 것)는 가운데의 공급칸이고 `StationWeb.Unpack`이 채운다 — 하차 팔레트에는 재료가 섞이지 않는다(`materialShare` 0).
 - 옛 전체 맵(북 하차 · 남 상차 · 저금통)은 `NewGame_Teams`에 남는다 (`FullMapConfig.Castle` 꺼짐).
 
 ### 3.9 신선 작업장 한 바퀴 (IdeaDemo)
@@ -761,7 +764,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### GrowthPerks
 [Core/GrowthPerks.cs](../Scripts/Core/GrowthPerks.cs)
 
-- **역할**: 레벨업마다 셋 중 하나 고르는 성장 카드 (`IdeaDemo`에만, 다른 씬은 null).
+- **역할**: 레벨업마다 셋 중 하나 고르는 성장 카드 (`IdeaDemo` · `NewGame`만, 다른 씬은 null). 성 맵은 레벨업이 없어 `UI.CastleIdea`가 성 단계 · 큰 주문 성공 때 `Grant`를 부른다.
 - **동작**: 레벨이 오르면 `Pending` +1, `Offer` = 카드 3장, `Pick(카드)`. 효과는 `StationSpeed` · `WalkScale` · `StressScale` 같은 배율이고 쓰는 쪽이 곱한다.
 - **연결**: `Wallet` · `LevelProgress`. 읽는 곳 `Workstation` · `StaffWorker` · `StaffStress` · `TraitService` · `MarketService`.
 
@@ -1516,7 +1519,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
   - **출근 나눠 켜기** (최적화 2차 4.5): `ApplyDuty`는 꺼져 있던(출근할) 알바를 `arrivals` 줄에 넣고, `Update` 첫머리 `TickArrivals`가 프레임마다 `ArrivalsPerFrame`(2 `임시`)명씩 지금 파트로 `ApplyPart` — 한 프레임에 20명 켜면 에디터 4.8ms(명당 0.24ms)였다. 이미 켜진 알바 · 퇴근은 바로. 줄이 비면 `OnWorkersChanged`.
 
-- **성 맵** (R15): `CannonShow.Commutes`가 참이면 `Spawn`은 알바를 숨겨 두고(대포가 출근시킴), `ApplyPart`는 출근시키지 않고, `GetDayWage`는 0(일당은 출근 때). `SetHeadcount(role, n)` · `BulkHireCost` = 인사 책상 `알바 수` 화면(`HeadcountPanel`)의 한 번에 고용 · 해고. `SpawnTemp` = 대방출 임시 알바(명단 밖, `ShowWalker.Ground`로 대포 옆 바닥에).
+- **성 맵** (R15 · 2026-12-25): `ByCannon`이면 `Spawn`은 알바를 숨겨 두고(대포가 첫 배치), `ApplyPart`는 아직 안 온 알바를 켜지 않는다. 일급은 보통 알바와 같다. `SetHeadcount(role, n, web)`(특성 적은 알바부터 해고) · `CountWeb(web)` · `MoveTo(worker, role, web)` = 거미줄 작업장마다 따로 센 알바 · `BulkHireCost` = 인사 책상 `알바 수` 화면(`HeadcountPanel`)의 한 번에 고용 · 해고. `SpawnTemp` = 대방출 임시 알바(명단 밖, `ShowWalker.Ground`로 대포 옆 바닥에).
 - **연결**: `StaffSpawnPoint.Current`, `StaffRules`, `PartService`(후보 교체), `HirePanel`(고용 탭), `RosterPanel`(배치 탭), 디버그 메뉴 `Staff` 절.
 - **주의**: 네비메시가 없으면 `Spawn`은 null이고 고용도 실패한다 (돈은 나가지 않음).
 
@@ -1554,13 +1557,13 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### StaffFlight · SpeechBubble
 [Staff/StaffFlight.cs](../Scripts/Staff/StaffFlight.cs) · [Staff/SpeechBubble.cs](../Scripts/Staff/SpeechBubble.cs)
 
-- **역할**: `StaffFlight` = 대포로 출퇴근하는 알바 한 명의 포물선 · 꼬리 · 착지(`Landing`: 보통 · 낙하산 · 머리부터 처박힘). `SpeechBubble` = 퇴근하는 알바의 한마디(한 번에 최대 3개 · 2.5초 · 줌아웃하면 숨김).
+- **역할**: `StaffFlight` = 대포로 처음 오는 알바(와 대방출 임시 알바) 한 명의 포물선 · 꼬리 · 착지(`Landing`: 보통 · 낙하산 · 머리부터 처박힘). `SpeechBubble` = 해고된 알바의 한마디(한 번에 최대 3개 · 2.5초 · 줌아웃하면 숨김).
 - **연결**: 둘 다 `CannonShow`가 쓴다. `StaffFlight`는 알바의 `cannonShow`에서 색(`Paint`) · 연기(`Smoke`)를 받는다. `SpeechBubble.Showing`(떠 있는 말풍선 목록 + `CameraRig` · `LogisticsConfig`)은 `CannonShow`가 하나 들고 `Say(showing, …)`로 넘긴다 (R15, 원본 정적 목록 · `CameraRig.Instance`).
 
 #### TraitService · StaffTraits · TraitBadge · TrainingRoom
 [Staff/TraitService.cs](../Scripts/Staff/TraitService.cs) · [Staff/StaffTraits.cs](../Scripts/Staff/StaffTraits.cs) · [Staff/TraitBadge.cs](../Scripts/Staff/TraitBadge.cs) · [Staff/TrainingRoom.cs](../Scripts/Staff/TrainingRoom.cs)
 
-- **역할**: 알바 성격 1칸 + 특성 3칸과 교육 (`IdeaDemo`에만).
+- **역할**: 알바 성격 1칸 + 특성 3칸과 교육 (`IdeaDemo` · `NewGame`만). 성 맵 값은 `TraitConfig_Castle` — 덤 장인(`RollExtra`) · 길잡이(`Guide`) · 빠른 손(`HandScale`)이 여기만 있다.
   - `StaffTraits`(`worker.Traits`) = 한 알바의 성격 · 특성과 그 효과 숫자(이동 · 적재 · 스트레스 · 일급 · 작업 속도 · 수리 시간 · 도벽). 조건 특성(막판 스퍼트 · 위기 감지 …)은 0.5초마다 켜짐을 본다.
   - `TraitService` = 후보 특성 뽑기 · 교육 시작 / 결과 · 특성 잊기 · 사수 따라다니기 · 도망 직전 붙잡기.
   - `TrainingRoom` = 교육자 2 · 교육생 4 자리와 진행 표시. `TraitBadge` = 조건 특성이 켜진 알바 머리 위 표시.
@@ -1621,7 +1624,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
   - `StaffWaitSpot` = 할 일 없을 때 대기 위치(기다리는 알바가 가장 적은 작업 구역 가장자리에서 `waitOffset` 비켜, 겹치면 `waitSpacing`씩 옆으로).
   - `StaffTargeting` = 갈 존 · 서는 위치 고르기(직무별 존 목록 · 몰림 세기 · 분류 · 수리 대상).
   - `StaffThinkBudget` = 한 프레임 판단 수를 `MaxThinksPerFrame`으로 묶고, 못 쓴 알바는 다음 프레임에 먼저.
-  - `StaffCommute` (R15, `worker.Commute`) = 대포 출퇴근 상태(성 맵): `Flying` · `Temp`(대방출, 이동 × 1.5) · 체력(`tripsLeft`) · `ReturnAt` · 첫 출근 빚(`ShiftOwed`). `BeginShift` → `Land` → `TripDone` … → `Board` → `Vanished`. 나는 동안 판단 · 길찾기를 멈춘다.
+  - `StaffCommute` (R15, `worker.Commute`) = 대포로 처음 오는 상태(성 맵): `Flying` · `Temp`(대방출, 이동 × 1.5). 포구에서 `Launch`, 내리면 `Land`로 한 번만 난다. 나는 동안 판단 · 길찾기를 멈춘다.
 - **성 맵 이동** (R15): `StaffMover`의 `GoAround`(역에 선 기차를 돌아감) · `Reached` · `BesideTrain`. 거의 다 찬 손(`OnFootFill` 80%)이나 기차를 30초 기다리면 걸어서 나른다(`onFoot`). `StaffTargeting.Find`가 `StaffZones.Covers` · `RideFrom`(어느 역에서 탈지) · 승강장 · `FreeDistrict`를 본다. 이동 속도 = 능력치 × `CastleWorks.WalkScale` × `Commute.SpeedScale`, 드는 수 = `CastleWorks.StaffCarry`.
 - **연결**: `StaffThinkBudget`만 Game 스코프 Scoped 등록(알바가 `[Inject]`), 나머지는 `StaffWorker`가 만든다.
 - **주의**: 대기 중엔 아무 존도 막지 않는다. 전체 맵에서는 레일 위(`RailTrack.OnTrack`) 자리를 대기 · 작업 자리에서 뺀다.
@@ -1836,8 +1839,8 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### CannonShow · CannonRide
 [Site/CannonShow.cs](../Scripts/Site/CannonShow.cs) · [Site/CannonRide.cs](../Scripts/Site/CannonRide.cs)
 
-- **역할**: 성 맵 대포 출퇴근(R15, GDD 13.2). `CannonShow` = 대포 · 발사 순서 · 일당 · 교대 · 말풍선 목록, `CannonRide` = 플레이어 타기. 정원제 — 명단(`StaffService.Workers`)은 그대로이고 퇴근해 꺼진 알바가 일당을 받고 다른 모습으로 다시 온다.
-- **동작**: 꺼진 알바를 `Commute.ReturnAt`이 이른 순서로 골라 일당을 받고 `Commute.BeginShift` → `StaffFlight` → `Commute.Land`. 체력(`tripsLeft`)이 0이면 `SetOffDuty(true)` → 대포까지 걸어가 `Commute.Board` → 담장 너머로 날아 `Vanish`. 출근과 퇴근을 번갈아 쏜다. 돈이 일당보다 적으면 첫 출근(고용금에 포함)만.
+- **역할**: 성 맵 대포 첫 배치(GDD 13.2, 2026-12-25 — 옛: 출퇴근). `CannonShow` = 대포 · 발사 순서 · 말풍선 목록, `CannonRide` = 플레이어 타기. 고용한 알바를 한 번씩만 쏜다.
+- **동작**: 아직 꺼져 있는 알바를 명단 순서로 골라 `StaffFlight` → `Commute.Land`. 내리는 자리 = 맡은 구역(`LandingFor`), 작업대 알바는 `StationWeb.LandingSpot`.
 - **연결**: `FullMapLifetimeScope`가 `Scene<CannonShow>`, Game 씬은 null. `FullMapStart`가 `Begin`, `CastleArranger.Arrange`가 `Follow`. 만든 뒤 `CannonRide` · `MassLaunch` · `BigOrder`를 `Spawn.Inject`로 붙인다. 플레이어 탑승은 `PlayerMover` · `CharacterController` · `Interactor`를 끄고 `CameraRig.Riding`으로 따라간다. 상자를 들고 있으면(`CarryStack`) 단추가 없다. `Paint` · `Smoke`는 꼬리 · 부품 · 큰 주문이 같이 쓴다.
 - **주의**: 나는 동안(`Commute.Flying`)은 길찾기에 등록되지 않는다 — `OnEnable` 전에 켠다. 기본 자리를 바꾸면 `FullMapSelfTest`의 대포 자리도 고친다.
 
@@ -1879,14 +1882,14 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### CastleStages · CastleView · CastleDecor
 [Site/CastleStages.cs](../Scripts/Site/CastleStages.cs) · [Site/CastleView.cs](../Scripts/Site/CastleView.cs) · [Site/CastleDecor.cs](../Scripts/Site/CastleDecor.cs)
 
-- **역할**: `CastleStages` = 단계별 땅 · 방 · 건물 · 레일 자리 표(자료만, R15), `CastleView` = 성 모델 3개 바꾸기, `CastleDecor` = 구역 테두리 메시 만들기(`FrameMesh`).
+- **역할**: `CastleStages` = 단계별 땅 · 방 · 건물 · 레일 자리 표(자료만, R15), `CastleView` = 성 모델 3개 바꾸기, `CastleDecor` = 구역 테두리 메시 만들기(`FrameMesh`). 거미줄 작업장 반지름은 `WebRadius`(10.5m).
 - **연결**: `CastleView`는 `SiteExpansion` · `GameDatabase` · `VfxPool` 주입. 에디터는 [Editor/CastleBuilder.cs](../Scripts/Editor/CastleBuilder.cs)(모델) · [Editor/CastleSiteBaker.cs](../Scripts/Editor/CastleSiteBaker.cs)(1단계 굽기).
 - **주의**: 표를 고치면 `APC/Setup/Bake Castle Site` → 씬 저장 → `APC/Test/전체 맵 자가 점검`. 고용한 알바는 성 프리팹의 `StaffSpawn`에서 나온다(1단계에는 사무실이 없다).
 
 #### ZoneBuilding · MachinePart
 [Site/ZoneBuilding.cs](../Scripts/Site/ZoneBuilding.cs) · [Site/MachinePart.cs](../Scripts/Site/MachinePart.cs)
 
-- **역할**: `ZoneBuilding` = 휴식 · 교육 · 설비 건물, 앞 발판에 돈을 내면 3단계까지. 설비는 바로 오르지 않고 부품이 나온다. `MachinePart` = 플레이어가 들고 가 끼우는 부품(톱니바퀴 · 엔진 · 로켓)과 그 모습.
+- **역할**: `ZoneBuilding` = 휴식 · 교육 · 설비 건물, 앞 발판에 돈을 내면 3단계까지. 성 맵 교육장(`Castle_Academy`)은 `TrainingRoom`도 함께 붙어 특성 교육을 한다. 설비는 바로 오르지 않고 부품이 나온다. `MachinePart` = 플레이어가 들고 가 끼우는 부품(톱니바퀴 · 엔진 · 로켓)과 그 모습.
 - **동작**: `CastleWorks.SpawnPart` → 빈손으로 닿으면 듦(`Interactor`를 꺼 상자 · 발판을 막음) → 기계 5m 안에 2초 서 있으면 끼움. 끼울 기계는 매번 다시 묻고, 성이 자라 기계가 옮겨지면 바닥의 부품도 따라간다.
 - **연결**: 단계 · 부품 상태는 `CastleWorks`. 분류기는 `CastleWorks.DropSorterPart`(첫 것은 `FullMapStart`), 기차는 `TrainLandmark` → `TrainService.AddPart`. 값은 `FullMapConfig_Castle`. 디버그 [최종 형태]는 `ZoneBuilding.DebugMax`.
 
@@ -1894,14 +1897,14 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Site/MassLaunch.cs](../Scripts/Site/MassLaunch.cs)
 
 - **역할**: 대방출 — 출고 상자로 게이지가 차면 [대방출!]로 임시 알바를 쏟아낸다(공짜, GDD 13.1).
-- **동작**: `StaffService.SpawnTemp`로 명단 밖 알바(`Commute.Temp`, 이동 1.5배)를 만들고 `CannonShow.FireIn`으로 쏜 뒤, 시간이 되면 대포로 내보낸다. 쏟아내는 동안 평소 발사 · 플레이어 탑승을 멈춘다. Ticker로 돈다.
+- **동작**: `StaffService.SpawnTemp`로 명단 밖 알바(`Commute.Temp`, 이동 1.5배)를 만들고 `CannonShow.FireIn`으로 쏜 뒤, 시간이 되면 든 상자를 놓고 연기와 함께 사라지게 한다. 쏟아내는 동안 평소 발사 · 플레이어 탑승을 멈춘다. Ticker로 돈다.
 - **연결**: `CannonShow`가 붙이고 주입(`StaffService` · `OrderService` · `Warehouse` · `Registry<StaffWorker>` · `Registry<SharedStorage>` · `Registry<InboundBay>`). 트럭이 떠날 때 `CannonShow.Shipped` → `Charge`. 값은 `CannonShow` Inspector.
 
 #### LockedLandmark · AnnexLandmark
 [Site/LockedLandmark.cs](../Scripts/Site/LockedLandmark.cs) · [Site/AnnexLandmark.cs](../Scripts/Site/AnnexLandmark.cs)
 
-- **역할**: 돈을 내고 여는 랜드마크 (전체 맵: 기차역 · 냉동 · 온실). 처음엔 회색, 차례가 되면 앞에 발판이 나온다. `AnnexLandmark` = 냉동 · 온실 창고 — 열리면 자기 분류기가 켜지고, 메인 분류기 옆에 창고행 자리가 생기고, 트럭에 그 상자가 섞여 온다. 창고에서 나뉜 상자는 값을 더 받는다.
-- **동작**: 열 차례 = 기차 → 냉동 → 온실. 발판은 `Spawn.Instantiate`로 만들어 `PlayerMover`가 서 있으면 돈을 채운다.
+- **역할**: 돈을 내고 여는 랜드마크 (전체 맵: 기차역 · 냉동 · 온실). 처음엔 회색, 차례가 되면 앞에 발판이 나온다. `AnnexLandmark` = 냉동 · 온실 창고 — 열리면 자기 분류기가 켜지고, 메인 분류기 옆에 창고행 자리가 생기고, 트럭에 그 상자가 섞여 온다. 창고에서 나뉜 상자는 값을 더 받는다. 성 맵에서는 큰 냉장고 · 온장고(`StationWeb`이 붙음)의 열기 · 갈래 · 벨트 발판을 판다(`SellSpokes` · `SellBelts`).
+- **동작**: 열 차례 = 기차 → 냉동 → 온실 (성 맵은 냉장고 → 온장고, 기차 없이). 발판은 `Spawn.Instantiate`로 만들어 `PlayerMover`가 서 있으면 돈을 채운다.
 - **연결**: `FullMap` · `SiteGrid` · `PlayerMover` · `GameDatabase` 주입, `Registry<LandmarkSorter>`. 기차역은 `TrainLandmark`.
 - **주의**: `DebugMax`는 디버그 [최종 형태]용 — 모두 연 상태로.
 
@@ -1965,7 +1968,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### TrainLandmark · RailDrawZone · IRailDrawing
 [Rail/TrainLandmark.cs](../Scripts/Rail/TrainLandmark.cs) · [Rail/RailDrawZone.cs](../Scripts/Rail/RailDrawZone.cs) · [Rail/IRailDrawing.cs](../Scripts/Rail/IRailDrawing.cs)
 
-- **역할**: `TrainLandmark` = 기차역 랜드마크 — 발판에 돈을 내면 기본 레일 · 역 3곳(성 맵은 `CastleArranger.LayRail` = 역 6곳) · 기차 1대가 생기고, 성 맵은 그 뒤 속도 부품(`CastleWorks.SpawnPart`)을 끼운다. 그 밖은 그 뒤로 짐칸 · 기차 · 속도 발판과 [레일 그리기] 자리가 나온다. `RailDrawZone` = 그 자리(게이지를 채우면 그리기 화면). `IRailDrawing` = 그리기 화면 포트.
+- **역할**: `TrainLandmark` = 기차역 랜드마크 — 발판에 돈을 내면 기본 레일 · 역 3곳(성 맵은 `CastleArranger.LayRail` = 역 5곳) · 기차 1대가 생기고, 성 맵은 그 뒤 속도 부품(`CastleWorks.SpawnPart`)을 끼운다. 그 밖은 그 뒤로 짐칸 · 기차 · 속도 발판과 [레일 그리기] 자리가 나온다. `RailDrawZone` = 그 자리(게이지를 채우면 그리기 화면). `IRailDrawing` = 그리기 화면 포트.
 - **연결**: 역 놓기 · 그리기 화면은 UI 층이라 포트(`IObjectPlacing` · `IRailDrawing`)로 부른다. 값은 `FullMapConfig` `임시`.
 
 ### 7.15 Visuals — 그림 · 월드 표시
@@ -2183,7 +2186,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 ---
 
-### 7.17 Workshop — 신선 작업장 (IdeaDemo)
+### 7.17 Workshop — 신선 작업장 (IdeaDemo · NewGame)
 
 #### Workstation · StationInputZone · StationOutputZone · StationView
 [Workshop/Workstation.cs](../Scripts/Workshop/Workstation.cs) · [Workshop/StationInputZone.cs](../Scripts/Workshop/StationInputZone.cs) · [Workshop/StationOutputZone.cs](../Scripts/Workshop/StationOutputZone.cs) · [Workshop/StationView.cs](../Scripts/Workshop/StationView.cs)
@@ -2205,6 +2208,14 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 완성품 값의 변화 — 하루마다 뽑는 날씨, 가끔 뜨는 급한 주문, 갓 만든 보너스. 놓쳐도 벌은 없다.
 - **연결**: `OutboundTruck.Receive`가 상자마다 `OnLoaded`를 불러 보너스 비율을 받는다. 화면은 `IdeaHud` 위쪽 띠.
 - **주의**: 급한 주문이 떠 있는 동안 그 상자는 선물 포장 재료로 쓰지 않는다(`WorkshopService.Rushing`).
+
+#### StationWeb
+[Workshop/StationWeb.cs](../Scripts/Workshop/StationWeb.cs)
+
+- **역할**: 성 맵 거미줄 작업장 하나 — 가운데 허브(`Hub` = 큰 냉장고 · 온장고 `Workstation`)와 갈래(`Spoke`: 45° 칸 · 작업대 · 열리는 성 단계).
+- **동작**: `Open(free)`가 입구 길과 공짜 갈래를 뻗고, `GrowNext(i)`는 갈래 하나, `AddBelt(i)`는 가운데와 그 작업대를 잇는다(개봉대는 가는 것 · 오는 것 둘). `Unpack()`은 투입구 상자 1개를 팩 · 상품 중 모자란 재료로 바꿔 `Hub.Supply`에 넣고, 자리가 없으면 상자를 그대로 둔다.
+- **연결**: `Registry<StationWeb>`에는 **열린 것만** 들어 있다. `AnnexLandmark`(사기) · `LandmarkSorter`(`Unpack` 박자) · `StaffWorker.Web` · `StaffTargeting`(작업대 알바는 제 작업장 안에서만) · `CastleIdea` · `HeadcountPanel`.
+- **주의**: 모델 · 자리는 `Editor/Idea/WebModels`가 만든다. 갈래 거리 · 반지름을 바꾸면 `CastleStages.WebRadius`와 카탈로그 몸체도 고치고 `APC/Test/전체 맵 자가 점검`을 돌린다. 갈래는 저장하지 않는다(성 맵은 세이브 없음).
 
 #### StationBelt
 [Workshop/StationBelt.cs](../Scripts/Workshop/StationBelt.cs)
@@ -2328,8 +2339,8 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### HeadcountPanel
 [UI/HeadcountPanel.cs](../Scripts/UI/HeadcountPanel.cs)
 
-- **역할**: 성 맵 인사 책상의 `알바 수` 화면 (R15). 하차 · 보관 · 상차 수를 누르거나 입력하고 [적용]하면 한 번에 고용 · 해고.
-- **동작**: `Replace`가 배치 페이지의 옛 내용을 끄고 같은 자리에 가로 · 세로 크기에 맞춰 코드로 짓는다. 돈이 모자라면 [적용]이 꺼진다.
+- **역할**: 성 맵 인사 책상의 `알바 수` 화면 (R15). 하차 · 보관 · 상차와 열린 큰 냉장고 · 온장고(`Registry<StationWeb>`) 수를 누르거나 입력하고 [적용]하면 한 번에 고용 · 해고.
+- **동작**: 열릴 때 작업장 수가 바뀌었으면 줄을 다시 짓고, 다 안 들어가면 화면째 줄인다. `Replace`가 배치 페이지의 옛 내용을 끄고 같은 자리에 가로 · 세로 크기에 맞춰 코드로 짓는다. 돈이 모자라면 [적용]이 꺼진다.
 - **연결**: `ContractPopup.ShowView`(성 맵일 때)가 만들고 `Spawn.Inject(go)` 뒤 Build. `StaffService.SetHeadcount` · `BulkHireCost`, `Wallet` · `GameDatabase` 주입.
 
 #### CapsuleFillBar
@@ -2672,10 +2683,10 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 ### 9.5 UI/Idea — 아이디어 시연 화면
 
-#### IdeaHud · IdeaDemo · IdeaUi
-[UI/Idea/IdeaHud.cs](../Scripts/UI/Idea/IdeaHud.cs) · [UI/Idea/IdeaHud.Pages.cs](../Scripts/UI/Idea/IdeaHud.Pages.cs) · [UI/Idea/IdeaHud.Popups.cs](../Scripts/UI/Idea/IdeaHud.Popups.cs) · [UI/Idea/IdeaDemo.cs](../Scripts/UI/Idea/IdeaDemo.cs) · [UI/Idea/IdeaUi.cs](../Scripts/UI/Idea/IdeaUi.cs)
+#### IdeaHud · IdeaStage · IdeaDemo · CastleIdea · IdeaUi
+[UI/Idea/IdeaStage.cs](../Scripts/UI/Idea/IdeaStage.cs) · [UI/Idea/CastleIdea.cs](../Scripts/UI/Idea/CastleIdea.cs) · [UI/Idea/IdeaHud.cs](../Scripts/UI/Idea/IdeaHud.cs) · [UI/Idea/IdeaHud.Pages.cs](../Scripts/UI/Idea/IdeaHud.Pages.cs) · [UI/Idea/IdeaHud.Popups.cs](../Scripts/UI/Idea/IdeaHud.Popups.cs) · [UI/Idea/IdeaDemo.cs](../Scripts/UI/Idea/IdeaDemo.cs) · [UI/Idea/IdeaUi.cs](../Scripts/UI/Idea/IdeaUi.cs)
 
-- **역할**: `IdeaDemo` 씬 전용. `IdeaDemo` = 시작 배치(부지 · 작업대 · 알바 10명 · 본보기 특성)와 시연 조작(작업대 더하기 · 벨트 · 레벨 올리기). `IdeaHud` = 왼쪽 탭(순서 · 장소 · 알바 · 교육 · 성장 카드 · 시연 도구), 위쪽 날씨 · 급한 주문, 붙잡기 버튼, 수료증 · 성장 카드 팝업. `IdeaUi` = 코드로 만드는 카드 · 버튼 부품.
+- **역할**: `IdeaHud`는 `IdeaDemo` · `NewGame` 씬이 같이 쓰고, 장소 · 자리 규칙은 `IdeaStage`(추상)로 묻는다. `CastleIdea` = 성 맵 규칙(장소 = 하차 · 보관 · 상차 + 열린 냉장고 · 온장고, 성장 카드 주는 때). `IdeaDemo` = 시연 씬 시작 배치(부지 · 작업대 · 알바 10명 · 본보기 특성)와 시연 조작(작업대 더하기 · 벨트 · 레벨 올리기). `IdeaHud` = 왼쪽 탭(순서 · 장소 · 알바 · 교육 · 성장 카드 · 시연 도구), 위쪽 날씨 · 급한 주문, 붙잡기 버튼, 수료증 · 성장 카드 팝업. `IdeaUi` = 코드로 만드는 카드 · 버튼 부품.
 - **동작**: 캔버스를 실행 중에 만든다(프리팹 없음). 화면 방향은 캔버스 크기로 본다. 컴퓨터 창이 열리면 숨는다.
 - **주의**: 기능을 보여 주기 위한 화면이라 정식 UI가 아니다. 인사 책상의 '배치' 탭에는 아직 신선 작업장 칸이 없다.
 
@@ -2789,10 +2800,10 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 ---
 
-#### IdeaLifetimeScope
-[App/IdeaLifetimeScope.cs](../Scripts/App/IdeaLifetimeScope.cs)
+#### IdeaLifetimeScope · CastleLifetimeScope
+[App/IdeaLifetimeScope.cs](../Scripts/App/IdeaLifetimeScope.cs) · [App/CastleLifetimeScope.cs](../Scripts/App/CastleLifetimeScope.cs)
 
-- **역할**: `IdeaDemo` 씬 컨테이너. `GameLifetimeScope`를 물려받아 `ConfigureIdea`에서 시연 서비스 4개를 등록하고 세이브를 끈다(`Saves => false`).
+- **역할**: `IdeaDemo` 씬 컨테이너. 서비스 4개 등록은 `Register`(성 맵 `CastleLifetimeScope`도 부름). `GameLifetimeScope`를 물려받아 `ConfigureIdea`에서 시연 서비스 4개를 등록하고 세이브를 끈다(`Saves => false`).
 - **주의**: 다른 씬의 null 자리는 `Prototypes.RegisterNoIdea`. 본 게임에 넣기로 하면 등록을 `GameLifetimeScope`로 옮기고 `GameDatabase`의 세 칸을 채운다.
 
 ---
@@ -3005,6 +3016,13 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **역할**: 아이디어 시연 도구. `IdeaBuilder` = 메뉴 `APC/Idea/Build All`(모델 · 아이콘 · 프리팹 · 데이터 · 씬 전부) · `Build Scene`(씬만). `IdeaModels` · `IdeaShapes` = 코드로 만든 임시 모델. `IdeaProbe` = 메뉴 `APC/Idea/Test/…`, `IdeaDemo` Play 중 자동 검사.
 - **동작**: 배치 실행은 `-executeMethod APC.EditorTools.IdeaProbe.Batch -ideaTest Hand|Auto|Train|Lines|Effects|Staff|Shots -ideaShots <폴더>`(그래픽 켬, `-quit` 없이). 끝나면 스스로 닫고 실패 수를 종료 코드로 돌려준다.
 - **주의**: `Build All`은 `Data/Idea` 값과 `IdeaDemo` 씬을 덮어쓴다. 배치에서는 `Awaitable.EndOfFrameAsync`가 돌아오지 않는다.
+
+#### WebBuilder · WebModels · WebProbe
+[Editor/Idea/WebBuilder.cs](../Scripts/Editor/Idea/WebBuilder.cs) · [Editor/Idea/WebModels.cs](../Scripts/Editor/Idea/WebModels.cs) · [Editor/Idea/WebProbe.cs](../Scripts/Editor/Idea/WebProbe.cs)
+
+- **역할**: 성 맵 거미줄 작업장 도구. `WebBuilder` = 메뉴 `APC/Idea/Build Castle Web`(모델 · `Prefabs/Castle/Hub_*` · `Castle_Academy` · `Data/Castle/*_Castle` · 카탈로그 · `NewGame` 씬, 끝에 배치 자가 점검) · `Build Castle Scene`(씬만). `WebModels` = 가운데 건물 · 갈래 · 교육장 모델과 갈래 여는 순서.
+- **동작**: `WebProbe`는 `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest Flow,Grow,Stay,Train,Hud,Final,Shots -ideaShots <폴더>` — 쉼표로 이은 검사를 Play를 새로 켜며 차례로 돌리고 실패 수를 종료 코드로 돌려준다.
+- **주의**: `Build Castle Web`은 위 데이터의 값을 코드 값으로 되돌린다. 갈래 메시는 `Art/Idea/Meshes/Web_*`에 다시 저장된다.
 
 ---
 

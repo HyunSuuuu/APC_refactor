@@ -105,6 +105,21 @@
 
 > 메뉴 `APC/Idea/Build All`은 이 값들을 코드의 처음 값으로 되돌린다. 값을 바꾼 뒤에는 쓰지 않는다.
 
+**성 맵(`NewGame`) 거미줄 작업장 · 특성** — `Assets/Data/Castle` 아래. 모두 `임시`.
+
+| 바꿀 것 | 파일 | 칸 |
+|---|---|---|
+| 큰 냉장고 · 온장고 여는 값 · 그쪽으로 가는 상자 비율 | `Castle/FullMapConfig_Castle` | Cold Price · Green Price · Annex Share |
+| 작업대 알바 최대 · 공짜 갈래 · 갈래 값 · 벨트 값 | `Castle/FullMapConfig_Castle` | Web Staff (8) · Web Free Spokes (2) · Web Spoke Prices · Web Belt Price (800) |
+| 작업 시간 · 칸 크기 · 날씨 | `Castle/WorkshopConfig_Castle` | Recipes · Weathers |
+| 특성 · 성격 · 교육 | `Castle/TraitConfig_Castle` | `Idea/TraitConfig`와 같은 항목 |
+| 성장 카드 | `Castle/GrowthConfig_Castle` | Perks |
+| 냉동 · 온기 상자 값 · 트럭 싣는 수 | `Castle/Company_E` · `Company_F` | Contract Unit Price (40 · 48) · Outbound Capacity |
+| 건물 · 역 · 적재함 자리 | 코드 `Site/CastleStages.cs` | 고친 뒤 `APC/Test/전체 맵 자가 점검` |
+| 갈래 방향 · 여는 순서 · 열리는 단계 | 코드 `Editor/Idea/WebModels.cs`의 `Order` | 고친 뒤 `APC/Idea/Build Castle Web` |
+
+> 메뉴 `APC/Idea/Build Castle Web`은 `*_Castle`의 작업대 · 특성 · 성장 카드 값과 `Company_E` · `F` 단가를 코드의 처음 값으로 되돌린다.
+
 ## 3. 파일 목록
 
 | 파일 | 내용 |

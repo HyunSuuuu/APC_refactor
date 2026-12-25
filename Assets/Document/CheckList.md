@@ -6,10 +6,11 @@
 
 ## 인수인계 (2026-12-25)
 
+- **성 맵 거미줄 작업장 (브랜치 `feature/idea-castle`, main에 안 합침)**: 아이디어 기능을 본 게임이 될 성 맵(`NewGame`)에 맞춰 다시 짰다 — 큰 냉장고 · 온장고에서 갈래가 뻗는 작업장, 대포는 첫 배치 연출만(알바 퇴근 없음), 특성 · 교육 · 성장 카드. 규칙은 GDD 13.1 · 13.2, 코드는 Wiki 3.8 · 7.17. **사람 손 테스트 아직.**
 - **아이디어 시연 (브랜치 `feature/idea-fresh-traits`, main에 안 합침)**: [IdeaProposal.md](IdeaProposal.md)의 중간물류 · 알바 특성을 시연 씬 `Scenes/IdeaDemo`에 전부 만들었다. 본 게임 규칙 · 세이브는 그대로(기능은 `GameDatabase_Idea`가 있는 씬에서만). 만든 것 · 값 · 손 테스트 목록은 [IdeaReport.html](IdeaReport.html). **사람 손 테스트 아직** → I-2, 그다음 기획 결정 I-3.
 
 - **지금 상태**: 리팩터 구조(VContainer 주입 · 어셈블리 층 · CSV 표 · 세이브 버전) 위에 원본 `APC_proto`의 기능이 전부 들어왔다(원본 `5560c7a3` = PR #85까지, RefactorCheckList R14 · R15). 저장소 `HyunSuuuu/APC_refactor` main.
-- **R15로 바뀐 것**: `NewGame`이 장난감 성 맵이 됐다(GDD 13.1 · 13.2) — 성 3단계 · 하차 서 / 상차 동 · 구역 담당제(`StaffZones`) · 승강장 기차(역 앞 파레트 없음) · 대포 출퇴근(`StaffCommute`) · 부품 끼우기 · 큰 주문 · 대방출. 실시간 그림자(`SunShadows`, 기본 켬) · `APC/SoftTone` 재질은 Game에도 들어간다.
+- **R15로 바뀐 것**: `NewGame`이 장난감 성 맵이 됐다(GDD 13.1 · 13.2) — 성 3단계 · 하차 서 / 상차 동 · 구역 담당제(`StaffZones`) · 승강장 기차(역 앞 파레트 없음) · 대포 출퇴근(`StaffCommute` — `feature/idea-castle`에서는 첫 배치 연출만) · 부품 끼우기 · 큰 주문 · 대방출. 실시간 그림자(`SunShadows`, 기본 켬) · `APC/SoftTone` 재질은 Game에도 들어간다.
 - **자동 확인** (R15 뒤): 컴파일 0 오류 · EditMode 41/41 · 씬 연기 테스트 5/5 · 최종 형태 2/2(Game 오브젝트 333개 · 다시 열어도 같음, NewGame 성 10 × 10: 하차 10 · 상차 9 · 적재함 36 · 역 6 · 알바 80명) · 전체 맵 자가 점검 통과. R15는 원본과 A/B를 아직 안 했다. **사람 손 테스트 아직.**
 - **다음 작업**: T-3 손 테스트에 성 맵(원본 `5560c7a3`과 나란히) 포함 → T-1 사람 손 통플레이 → D-1 분류 작업대 결정(노랑 · 초록 상자가 Game에서 안 들어옴) → T-4 기기 성능.
 - **문서**: 2026-12-24 GDD · CheckList · ParameterList · ConfigGuide · Optimization · Wiki 3장(흐름)을 지금 상태 기준으로 다시 씀. 끝난 시안 · 실험 · 계획 문서(Capsule · Full · LightBaking · ECS_준비 · ReceiptTear_기획 · WIP · docs/)는 삭제(git `551d60e3`에 있음).
@@ -23,8 +24,8 @@
 | S. 시안 씬 | 6 | 0 |
 | A. 아트 | 2 | 0 |
 | C. 코드 구조 (RefactorCheckList) | 4 | 0 |
-| I. 아이디어 시연 (브랜치) | 3 | 1 |
-| **합계** | **23** | **1** |
+| I. 아이디어 시연 (브랜치) | 4 | 2 |
+| **합계** | **24** | **2** |
 
 ## 2. 들어간 기능 (Game 씬)
 
@@ -91,8 +92,12 @@
 - [x] **I-1 구현 · 자동 검사** — 신선 · 온기 · 선물 라인, 장소 배치, 날씨 · 급한 주문 · 벨트, 성격 5 · 특성 10 · 교육 · 사수 · 붙잡기, 성장 카드 9
   - 핵심 클래스: `WorkshopService` · `Workstation` · `MarketService` · `TraitService` · `StaffTraits` · `GrowthPerks` · `IdeaHud` · `IdeaProbe` (Wiki 3.9 · 7.17)
   - 값 · 배치는 모두 `임시` (`Data/Idea/*`). 모델은 코드로 만든 임시
-- [ ] **I-2 사람 손 테스트** — [IdeaReport.html](IdeaReport.html)의 손 테스트 목록
+- [ ] **I-2 사람 손 테스트** — [IdeaReport.html](IdeaReport.html)의 손 테스트 목록 + 성 맵(`NewGame`): 2단계에서 냉장고 열기 → 갈래 · 벨트 사기 → 손으로 한 바퀴 → 알바 채우기 → 교육
 - [ ] **I-3 기획 결정** — IdeaProposal 7장 6가지. 채택하면 세이브(특성 등급) · 인사 책상 '배치' 탭 · 정식 모델 · UI가 남는다
+- [x] **I-4 성 맵에 맞춰 다시 짜기** (브랜치 `feature/idea-castle`)
+  - 핵심 클래스: `StationWeb` · `AnnexLandmark` · `CastleStages` · `CastleIdea` · `WebBuilder` · `WebProbe`. 값은 `Data/Castle/*_Castle` (모두 `임시`)
+  - **바뀜**: 대포 출퇴근 → 첫 배치 연출만, 일당 · 체력 → 보통 일급 (GDD 13.2 확정). 냉동 · 온실 창고와 전용 적재함 12개 → 거미줄 작업장 (GDD 13.1 확정)
+  - 뺀 것: 선물 세트. 성 맵은 세이브가 없어 특성 · 갈래도 저장 안 됨
 
 ## 4. 테스트 결과
 
@@ -106,6 +111,9 @@
 | 아이디어 시연 (브랜치 `feature/idea-fresh-traits`) — EditMode | 총 70 · 통과 62 · 실패 0 · 건너뜀 8(Explicit) | 2026-12-25 |
 | 아이디어 시연 — `SceneSmokeTests` 씬 6개 | 6/6 에러 0 | 2026-12-25 |
 | 아이디어 시연 — `IdeaProbe` 7종 (Hand 2번 · Auto 5번) | 모두 통과. 신선 상자 분당 평균 9.3 → 작업대 1:2:3 · 알바 6명 19.8 (14.0 ~ 22.8, 이론 60) | 2026-12-25 |
+| 성 맵 거미줄 작업장 (브랜치 `feature/idea-castle`) — EditMode | 총 70 · 통과 62 · 실패 0 · 건너뜀 8(Explicit) | 2026-12-25 |
+| 성 맵 — `WebProbe` 7종 (Flow · Grow · Stay · Train · Hud · Shots · Final) | 모두 통과. 첫 냉동 상자 41초, 2일 동안 퇴근 0명, 최종 형태 알바 96명 4분에 냉동 96 · 온기 64개 출고 (프레임 평균 33.4ms, 개발 PC 에디터) | 2026-12-25 |
+| 성 맵 — `FullMapSelfTest` (배치 겹침) | 통과 | 2026-12-25 |
 | 사람 손 통플레이 | 아직 | — |
 | 기기 성능 (G7) | 아직 | — |
 
