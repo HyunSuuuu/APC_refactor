@@ -204,6 +204,7 @@ namespace APC.EditorTools
             foreach (var worker in Staff.Workers.Where(w => w.Role == StaffRole.Pick).ToList()) Staff.Fire(worker); // 상차 알바가 완성품을 먼저 가져가지 않게 (사장 혼자 되는지 본다)
 
             Check(await PickFrom(() => PalletWith(coldBox), 60f, coldBox), $"하차 팔레트에서 냉팩 상자 집기 ({Time.time - began:0}초)");
+            Check(Hands.Stack.Items.All(c => c.Item.IsMaterial), "팔레트에 색 상자가 섞여 있어도 작업대 재료를 먼저 집음");
             await Shot("hand-1-pickup");
             Check(await DropTo(open.InputZone, 10f, coldBox), "개봉대에 놓기");
             Check(await Until(() => open.Made >= 4, 15f), $"개봉대: 냉팩 {open.Made}개");
@@ -251,11 +252,13 @@ namespace APC.EditorTools
             await Pass(100f);
             var line = Workshop.Config.Lines[0];
             var before = (made: Workshop.MadeTotal(fresh), loaded: Market.CraftedLoaded, at: Time.time);
-            await Pass(80f);
+            var flow = new Flow();
+            await Pass(150f, flow.Tick); // 완성품이 4개씩 묶여 나와 짧게 재면 들쭉날쭉하다
             var rate = (Workshop.MadeTotal(fresh) - before.made) * 60f / (Time.time - before.at);
             Check(rate >= 4f, $"작업대 1:1:1 · 알바 3명 — 분당 {rate:0.0}개 (4 이상)");
             Check(Market.CraftedLoaded > before.loaded, $"알바가 신선 상자를 트럭에 실음 ({Market.CraftedLoaded}개)");
             Note($"진단: {Workshop.Diagnose(line, out _)}");
+            Note(flow.ToString());
             NoteStations();
             await Shot("auto-1-basic");
 
@@ -272,14 +275,69 @@ namespace APC.EditorTools
             Check(!added.Any(a => a.Contains("실패")), $"진단이 짚은 작업대 늘리기: {string.Join(" → ", added)}");
             await Pass(60f);
             before = (Workshop.MadeTotal(fresh), Market.CraftedLoaded, Time.time);
-            await Pass(100f);
+            flow = new Flow();
+            await Pass(150f, flow.Tick);
             var more = (Workshop.MadeTotal(fresh) - before.made) * 60f / (Time.time - before.at);
             Check(more > rate * 1.3f, $"작업대를 늘린 뒤 분당 {more:0.0}개 (전보다 30% 이상 늘어야 함, 이론 최대 {Workshop.MaxPerMinute(line, out _):0})");
             Note($"진단: {Workshop.Diagnose(line, out _)}");
+            Note(flow.ToString());
             NoteStations();
             Note($"알바 {Staff.Workers.Count}명 · 신선 {Staff.CountRole(StaffRole.Fresh)}명 · 돈 ₩{Get<Wallet>().Cash.CurrentValue} · 색 상자도 계속 출고 {OutboundTruck.LoadedCount - Market.CraftedLoaded}개");
             Check(OutboundTruck.LoadedCount - Market.CraftedLoaded > 30, "기존 색 상자 길도 막히지 않음");
             await Shot("auto-2-grown");
+        }
+
+        /// <summary>재료가 어디서 끊기나: 1초마다 모아 평균 — 트럭에서 내린 수 · 팔레트에 있는 재료 · 신선 알바가 무엇을 하나.</summary>
+        sealed class Flow
+        {
+            readonly float began = Time.time;
+            readonly int taken = InboundTruck.TakenCount;
+            readonly Dictionary<string, int> doing = new();
+            readonly MaterialLine line = Workshop.Config.Lines[0];
+            readonly Dictionary<StaffWorker, int> peak = new();
+            readonly Dictionary<StaffWorker, string> carrying = new();
+            readonly Dictionary<string, (int trips, int items)> trips = new();
+            float next, goods, packs, color, stockGoods, stockPacks;
+            int samples, people;
+
+            public void Tick()
+            {
+                foreach (var worker in Staff.Workers.Where(w => w.Role == StaffRole.Fresh)) // 한 번에 몇 개씩 나르나
+                {
+                    var held = worker.Stack.Count.CurrentValue;
+                    if (held > peak.GetValueOrDefault(worker))
+                    {
+                        peak[worker] = held;
+                        carrying[worker] = worker.Stack.Items[0].Item.DisplayName;
+                    }
+                    if (held > 0 || peak.GetValueOrDefault(worker) == 0) continue;
+                    var trip = trips.GetValueOrDefault(carrying[worker]);
+                    trips[carrying[worker]] = (trip.trips + 1, trip.items + peak[worker]);
+                    peak[worker] = 0;
+                }
+                if (Time.time < next) return;
+                next = Time.time + 1f;
+                samples++;
+                foreach (var storage in Get<Registry<SharedStorage>>())
+                {
+                    if (storage.Kind != StorageKind.Pallet) continue;
+                    var g = line.goods.Sum(storage.CountOf);
+                    var p = storage.CountOf(line.packBox);
+                    goods += g;
+                    packs += p;
+                    color += storage.Stored - g - p;
+                }
+                stockGoods += line.goods.Sum(Workshop.Stock);
+                stockPacks += Workshop.Stock(line.packBox) * line.packPerBox + line.packs.Sum(Workshop.Stock);
+                foreach (var worker in Staff.Workers.Where(w => w.Role == StaffRole.Fresh))
+                {
+                    people++;
+                    var what = worker.State == StaffWorker.Phase.Moving ? worker.Stack.Count.CurrentValue > 0 ? "나르는 중" : "빈손 이동" : worker.State.ToString();
+                    doing[what] = doing.GetValueOrDefault(what) + 1;
+                }
+            }
+
+            public override string ToString() => $"하차 분당 {(InboundTruck.TakenCount - taken) * 60f / (Time.time - began):0.0}개 · 팔레트 평균 상품 {goods / samples:0.0} · 냉팩 상자 {packs / samples:0.0} · 색 {color / samples:0.0} · 라인 재고 상품 {stockGoods / samples:0} · 팩 {stockPacks / samples:0} · 신선 알바 {string.Join(" · ", doing.OrderByDescending(d => d.Value).Select(d => $"{d.Key} {(float)d.Value / people:P0}"))} · 한 번에 {string.Join(" · ", trips.Select(t => $"{t.Key} {(float)t.Value.items / t.Value.trips:0.0}개×{t.Value.trips}번"))}";
         }
 
         static void NoteStations()

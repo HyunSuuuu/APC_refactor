@@ -32,6 +32,15 @@ namespace APC.Tests
         public void PickMix_FillsTheShortSide(int goods, int packs, int target, WorkshopMath.Mix expected)
             => Assert.That(WorkshopMath.PickMix(goods, packs, target), Is.EqualTo(expected));
 
+        [TestCase(0, -1, 4, 0f)]   // 재료가 하나뿐: 찬 비율 그대로
+        [TestCase(3, -1, 4, 0.75f)]
+        [TestCase(0, 0, 8, 0f)]    // 둘 다 빔
+        [TestCase(0, 8, 8, -1f)]   // 짝이 가득 기다림 = 가장 급함
+        [TestCase(6, 0, 8, 1f)]    // 이것만 많음 = 더 가져올 필요 없음
+        [TestCase(4, 4, 8, 0.5f)]
+        public void Fullness_PrefersTheMissingPartner(int mine, int partner, int capacity, float expected)
+            => Assert.That(WorkshopMath.Fullness(mine, partner, capacity), Is.EqualTo(expected).Within(0.01f));
+
         static TraitInheritance.Settings Settings() => new() { Pool = Enumerable.Range(1, 10).ToArray() };
 
         static readonly Trait[] MasterA = { new(1, 3), new(2, 2), new(3, 1) };

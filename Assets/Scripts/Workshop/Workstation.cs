@@ -206,18 +206,21 @@ namespace APC.Workshop
             return false;
         }
 
-        /// <summary>그 물건 칸이 찬 비율 0 ~ 1 (받지 않으면 1) — 비어 있는 칸부터 채우게.</summary>
-        public float FillOf(ItemDefinition item)
+        /// <summary>그 물건이 얼마나 넉넉한가 −1 ~ 1 (`WorkshopMath.Fullness`, 받지 않으면 1) — 짝이 기다리는 칸 → 빈 칸 순서로 채우게. coming = 알바가 이리로 들고 오는 수.</summary>
+        public float FillOf(ItemDefinition item, int coming = 0)
         {
             Build();
-            int count = 0, capacity = 0;
+            if (incoming.TryGetValue(item, out var belt)) coming += belt;
+            var fill = 1f;
             foreach (var bin in bins)
             {
                 if (!workshop.IsOpen(bin.Recipe) || !bin.Input.Accepts(item)) continue;
-                count += bin.Pile.Count;
-                capacity += bin.Input.capacity;
+                var partner = -1;
+                foreach (var other in bins)
+                    if (other != bin && other.Recipe == bin.Recipe) partner = partner < 0 ? other.Pile.Count : Mathf.Min(partner, other.Pile.Count);
+                fill = Mathf.Min(fill, Rules.WorkshopMath.Fullness(bin.Pile.Count + coming, partner, bin.Input.capacity));
             }
-            return capacity > 0 ? Mathf.Clamp01((float)count / capacity) : 1f;
+            return fill;
         }
 
         public bool Accepts(Cargo cargo, Interactor who)

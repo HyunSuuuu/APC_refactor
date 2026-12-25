@@ -128,7 +128,25 @@ namespace APC.Workshop
         {
             var free = 0;
             foreach (var station in stations) free += station.Free(item);
-            return free - carried.Count(item, CargoOrigin.Material);
+            if (Goods(item) is not { } goods) return free - carried.Count(item, CargoOrigin.Material);
+            foreach (var other in goods) free -= carried.Count(other, CargoOrigin.Material);
+            return free;
+        }
+
+        // 생선 · 아이스크림처럼 조합대의 같은 칸에 들어가는 물건들 — 빈자리 · 예약을 함께 센다 (따로 세면 자리보다 많이 들고 와서 기다린다). 혼자 쓰는 칸이면 null
+        ItemDefinition[] Goods(ItemDefinition item)
+        {
+            foreach (var line in Config.Lines) if (System.Array.IndexOf(line.goods, item) >= 0) return line.goods;
+            return null;
+        }
+
+        /// <summary>이번에 집기로 한 것 중 그 물건과 같은 칸에 들어갈 수.</summary>
+        internal int Planned(Dictionary<ItemDefinition, int> plan, ItemDefinition item)
+        {
+            if (Goods(item) is not { } goods) return plan.TryGetValue(item, out var own) ? own : 0;
+            var n = 0;
+            foreach (var other in goods) if (plan.TryGetValue(other, out var count)) n += count;
+            return n;
         }
 
         /// <summary>급한 주문이 떠 있는 완성품 (MarketService) — 그동안 알바는 이것을 선물 재료로 쓰지 않고 트럭에 싣는다.</summary>
@@ -139,15 +157,23 @@ namespace APC.Workshop
         {
             var free = FreeFor(item);
             if (free <= 0 || who == null || who.RestrictToTarget && item == Rushing) return 0;
-            if (!who.RestrictToTarget) return free - CarriedIndex.HeldByPlayer(who, item, CargoOrigin.Material) - (item.IsMaterial ? 0 : CarriedIndex.HeldByPlayer(who, item, CargoOrigin.Shelf));
-            return free - Reserved(item) + who.Reserved(at, item);
+            var goods = Goods(item);
+            if (!who.RestrictToTarget)
+            {
+                if (goods == null) return free - CarriedIndex.HeldByPlayer(who, item, CargoOrigin.Material) - (item.IsMaterial ? 0 : CarriedIndex.HeldByPlayer(who, item, CargoOrigin.Shelf));
+                foreach (var other in goods) free -= CarriedIndex.HeldByPlayer(who, other, CargoOrigin.Material);
+                return free;
+            }
+            if (goods == null) return free - Reserved(item) + who.Reserved(at, item);
+            foreach (var other in goods) free += who.Reserved(at, other) - Reserved(other);
+            return free;
         }
 
         int Reserved(ItemDefinition item) => reserved.TryGetValue(item, out var n) ? n : 0;
         internal void Reserve(ItemDefinition item, int count) => reserved[item] = Reserved(item) + count;
         internal void Unreserve(ItemDefinition item, int count) => reserved[item] = Mathf.Max(0, Reserved(item) - count);
 
-        /// <summary>그 물건을 받는 작업대들이 찬 비율 (비어 있을수록 급하다).</summary>
+        /// <summary>그 물건을 받는 작업대 중 가장 급한 곳 (`Workstation.FillOf`, 낮을수록 급하다).</summary>
         public float FillOf(ItemDefinition item)
         {
             var fill = 1f;
@@ -155,26 +181,37 @@ namespace APC.Workshop
             return fill;
         }
 
-        const float Hunger = 20f; // 다음 작업대가 가득이면 이만큼(m) 멀게 본다 — 빈 칸부터 채우게 `임시`
+        const float Hunger = 20f;    // 다음 작업대가 가득이면 이만큼(m) 멀게 본다 — 빈 칸부터 채우게 `임시`
+        const float SmallBatch = 4f; // 한 번에 나를 것이 `StaffMinBatch`보다 1개 모자랄 때마다 이만큼(m) 멀게 본다 — 한 개 들고 오가지 않게 `임시`
+        readonly Dictionary<ItemDefinition, int> plan = new(); // 고르기 계산용
 
-        /// <summary>신선 작업장 알바가 가지러 갈 곳 고르기: 그곳 재료를 받는 작업대가 찰수록 큰 벌점 (m).</summary>
-        internal float FillPenalty(CargoZone zone)
+        /// <summary>신선 작업장 알바가 가지러 갈 곳 고르기 (m, 클수록 나중): 받는 작업대가 넉넉하거나 가져갈 것이 적으면 벌점.</summary>
+        internal float PickPenalty(CargoZone zone, Interactor who)
         {
-            var fill = 1f;
             switch (zone)
             {
-                case StationOutputZone { Station: { } station }:
-                    for (var i = 0; i < station.TrayCount; i++) if (station.TrayStock(i) > 0) fill = Mathf.Min(fill, FillOf(station.TrayItem(i)));
-                    break;
-                case StorageZone { Storage: { } storage }:
-                    foreach (var line in Config.Lines)
-                    {
-                        if (storage.CountOf(line.packBox) > 0) fill = Mathf.Min(fill, FillOf(line.packBox));
-                        foreach (var item in line.goods) if (storage.CountOf(item) > 0) fill = Mathf.Min(fill, FillOf(item));
-                    }
-                    break;
+                case StationOutputZone tray: tray.PlanMaterials(who, who.Stack.Capacity.CurrentValue, plan); break;
+                case StorageZone { Storage: { } storage }: storage.PlanMaterials(who, who.Stack.Capacity.CurrentValue, plan); break;
+                default: return 0f;
             }
-            return fill * Hunger;
+            var fill = 1f;
+            var batch = 0;
+            foreach (var (item, count) in plan)
+            {
+                fill = Mathf.Min(fill, FillOf(item));
+                batch += count * UnitsIn(item);
+            }
+            return fill * Hunger + Mathf.Max(0, Config.StaffMinBatch - batch) * SmallBatch;
+        }
+
+        /// <summary>신선 작업장 알바가 놓을 작업대 고르기 (m, 클수록 나중): 짝이 기다리는 곳부터. coming = 다른 알바가 그리로 들고 가는 수.</summary>
+        internal float DropPenalty(CargoZone zone, ItemDefinition item, int coming) => zone is StationInputZone { Station: { } station } ? station.FillOf(item, coming) * Hunger : 0f;
+
+        // 냉팩 상자 하나 = 냉팩 4개
+        int UnitsIn(ItemDefinition item)
+        {
+            foreach (var line in Config.Lines) if (line.packBox == item) return line.packPerBox;
+            return 1;
         }
 
         // ── 생산 기록 · 라인 진단 ─────────────────────────────

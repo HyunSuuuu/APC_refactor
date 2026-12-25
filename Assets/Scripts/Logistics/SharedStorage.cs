@@ -535,7 +535,7 @@ namespace APC.Logistics
                 ref readonly var cargo = ref pile[i];
                 if (!IsMaterial(in cargo) || SkipPlanned(cargo.Item)) continue;
                 plan.TryGetValue(cargo.Item, out var taken);
-                if (workshop.AllowanceFor(who, null, cargo.Item) - taken <= 0) continue;
+                if (workshop.AllowanceFor(who, null, cargo.Item) - workshop.Planned(plan, cargo.Item) <= 0) continue;
                 plan[cargo.Item] = taken + 1;
                 total++;
             }
@@ -575,6 +575,14 @@ namespace APC.Logistics
         int FindForShelves(APC.Interaction.Interactor who, APC.Interaction.InteractionZone at)
         {
             FillSkip(who, at);
+            if (kind == StorageKind.Pallet && workshop != null && who != null && !who.RestrictToTarget) // 플레이어: 작업대가 모자란 재료 먼저 — 맨 위 색 상자를 집으면 손이 차서 재료를 못 집는다 (IdeaProposal 3.4)
+            {
+                for (var i = pile.Count - 1; i >= 0; i--)
+                {
+                    ref readonly var material = ref pile[i];
+                    if (IsMaterial(in material) && Time.time >= material.LandedAt && CanGive(in material, who, at)) return i;
+                }
+            }
             var flying = -1; // 아직 날아오는 중인 상자는 쌓인 상자가 없을 때만 — 하차 트럭이 방금 쏟은 상자가 먼저 집혔다 (2026-12-02)
             for (var i = pile.Count - 1; i >= 0; i--)
             {

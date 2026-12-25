@@ -39,5 +39,17 @@ namespace APC.Rules
             if (needGoods <= 0 && needPacks <= 0) return Mix.None;
             return needGoods >= needPacks ? Mix.Goods : Mix.Pack;
         }
+
+        /// <summary>
+        /// 그 칸이 얼마나 급하지 않은가: −1 = 짝이 가득 기다리는데 이것만 없다, 0 = 비었다, 1 = 넉넉하다.
+        /// 짝(같은 레시피의 다른 재료)보다 많으면 덜 급하고 적으면 더 급하다 — 상품은 A대, 팩은 B대에 따로 쌓여 둘 다 멈추지 않게.
+        /// </summary>
+        /// <param name="partner">짝 재료 수. 재료가 하나뿐인 레시피는 −1.</param>
+        public static float Fullness(int mine, int partner, int capacity)
+        {
+            if (capacity <= 0) return 1f;
+            var lead = partner < 0 ? 0 : mine - partner;
+            return Math.Clamp((float)(mine + lead) / capacity, -1f, 1f);
+        }
     }
 }

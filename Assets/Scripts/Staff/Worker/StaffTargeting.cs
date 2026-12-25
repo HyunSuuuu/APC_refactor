@@ -61,7 +61,8 @@ namespace APC.Staff
 
                 var score = NearestSlotDistance(cargoZone, from) + CountSameRoleAt(cargoZone, drop) * (drop ? w.rules.CrowdPenalty : w.rules.WorkCrowdPenalty);
                 if (drop && zones != null && cargoZone is TruckLoadZone truck) score += truck.RemainingFor(w.stack.Items[^1].Item) * 2f; // 같은 색 트럭을 반반 채우면 둘 다 늦게 떠난다. 남은 1개 = 2m `임시`
-                if (!drop && w.Role == StaffRole.Fresh && w.workshop != null) score += w.workshop.FillPenalty(cargoZone); // 비어 있는 작업대 재료부터
+                if (w.Role == StaffRole.Fresh && w.workshop != null) // 짝이 기다리는 · 비어 있는 작업대 재료부터 (IdeaProposal 3.5)
+                    score += drop ? w.workshop.DropPenalty(cargoZone, w.stack.Items[^1].Item, CarriedTo(cargoZone, w.stack.Items[^1].Item)) : w.workshop.PickPenalty(cargoZone, w.interactor);
                 if (score >= bestScore) continue;
                 bestZone = cargoZone;
                 bestScore = score;
@@ -123,6 +124,18 @@ namespace APC.Staff
             if (w.Role == StaffRole.Fresh || zone is not StorageZone { Storage: { Kind: StorageKind.Pallet } }) return true;
             var hasTable = SharedStorage.HasSortTable(w.sharedStorages);
             return w.Role == StaffRole.Scan ? hasTable : !hasTable;
+        }
+
+        /// <summary>다른 알바가 그 존에 놓으려고 들고 있는 그 물건 수.</summary>
+        int CarriedTo(CargoZone target, ItemDefinition item)
+        {
+            var n = 0;
+            foreach (var other in w.Workers)
+            {
+                if (other == w || !other.job.Dropping || other.TargetZone != target) continue;
+                foreach (var cargo in other.stack.Items) if (cargo.Item == item) n++;
+            }
+            return n;
         }
 
         /// <summary>그 존에 가고 있거나 일하는 같은 직무 알바 수 (나 빼고). 집을 존이면 거기서 집어 나르는 중인 알바도 센다.</summary>
