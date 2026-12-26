@@ -95,6 +95,7 @@ graph TD
 | `Visuals` | 툰 · 외곽선 · 그림자 · 월드 글자 · 돈 날리기 연출 |
 | `BrokeCash` | 저금통 깨기 연출 R&D (별도 씬, 게임 흐름에 연결 안 됨) |
 | `Workshop` | 신선 작업장 (작업대 · 재료 유입 · 날씨 · 급한 주문 · 냉장고 · 온장고 작업장) — 시연 씬 `IdeaDemo`와 성 맵 `NewGame`에만 |
+| `Fun` | 성 맵 재미 기능 8가지 (경력 · 팀워크 · 방침 · 의뢰 · 황금 택배 · 너구리 · 콤보 · 알바왕) — `NewGame`에만 |
 
 ### 1.3 씬
 
@@ -159,6 +160,7 @@ graph TD
 | 포트 구현 | 위 층 구현을 아래 층 인터페이스로 | `IObjectPlacing` = `ObjectPlacer`, `IDeskScreen` = `ContractPopup`, `IRailDrawing` = `RailPlacer` |
 | 프로토타입 | `Prototypes.RegisterNone` = 모두 null | `FullMap` · `CapsuleMap` · `CannonShow` · `TeamShow` · `RailTrack` · `TrainService` · `RailNetwork` · `IRailDrawing` |
 | 아이디어 시연 | `Prototypes.RegisterNoIdea` = 모두 null, `IdeaDemo` · `NewGame`만 진짜 | `WorkshopService` · `MarketService` · `TraitService` · `GrowthPerks` |
+| 재미 기능 | `Prototypes.RegisterNoFun` = null, `NewGame`만 진짜 | `FunPack` |
 
 - 씬 서비스는 `RegisterInstance`가 아닌 함수 등록(`Register<T>(_ => found)`) — 서로 `[Inject]`로 가리켜도 순환 검사에 안 걸린다.
 - **null 등록**은 "이 씬엔 없다"는 뜻이다. VContainer엔 선택 주입이 없어서, 받는 쪽은 null이면 그 기능 없이 동작한다 (`fullMap != null`이면 전체 맵 규칙).
@@ -437,7 +439,9 @@ FullMapStart → CastleArranger.Arrange(1) (1단계 땅 · 방 · 분류기 · �
 
 창고행 상자 → AnnexLandmark의 투입구 → LandmarkSorter → StationWeb.Unpack: 재료로 풀림 → 개봉대 → 큰 냉장고 · 온장고 → 조합대 → 상차 알바 → 냉동 · 온기 상차 트럭
 
-알바: 고용 → 꺼진 채 기다림 → CannonShow가 한 번 쏨 → StaffFlight → Commute.Land → 해고될 때까지 일함 (퇴근 없음, 일급은 하루 끝)
+하루: 아침 DayPolicy 카드 3장 → 낮 의뢰 · 황금 택배 · 너구리 · 콤보 → 하루 끝 StaffAwards 후보 (모두 FunPack, 효과는 알바 배율로만)
+
+알바: 고용(FunPack.Vary = 능력치가 조금씩 다름) → 꺼진 채 기다림 → CannonShow가 한 번 쏨 → StaffFlight → Commute.Land → 해고될 때까지 일함 (퇴근 없음, 일급은 하루 끝)
 성 발판(SiteExpansion) → CastleArranger.Arrange(stage) → CannonShow.Follow · 길찾기 다시 굽기
 ```
 
@@ -584,6 +588,13 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 전체 맵 시안(`NewGame`) 값 — 땅 단계(6 × 6 → 8 × 8 → 10 × 10) · 단계별 상하차 최대 수(`DockCap`) · 최대 레벨(`Level`) · 랜드마크 값 · 기차 · 역원 · 알바 운반 수(`StaffCarry`) · 상자 모델(`BoxModel`).
 - **연결**: `FullMap.Config`로 읽는다. `GameLifetimeScope`의 `ObjectInventory` 상한 · `LevelProgress` 최대 레벨, `TrainLandmark` · `LockedLandmark` · `StationCrew` · `StaffWorker`.
 - **주의**: 값은 대부분 `임시`. 설계 GDD 13.1.
+
+#### FunConfig
+[Data/FunConfig.cs](../Scripts/Data/FunConfig.cs)
+
+- **역할**: 성 맵 재미 기능의 스위치 9개와 값 — 경력 · 팀워크(`TeamDefinition`) · 방침(`PolicyDefinition`) · 의뢰(`QuestDefinition`) · 황금 택배 효과(`BoostDefinition`) · 너구리 · 콤보 · 알바왕.
+- **연결**: `GameDatabase.Fun` → `FunPack`. 채운 것은 `Data/Castle/GameDatabase_Castle`뿐이고 다른 데이터베이스는 null.
+- **주의**: enum 숫자는 고정, 끝에만 더한다. 메뉴 `APC/Idea/Build Fun Config`(`FunBuilder`)는 목록 4개를 코드 값으로 되돌린다.
 
 #### WorkshopConfig · TraitConfig · GrowthConfig
 [Data/WorkshopConfig.cs](../Scripts/Data/WorkshopConfig.cs) · [Data/TraitConfig.cs](../Scripts/Data/TraitConfig.cs) · [Data/GrowthConfig.cs](../Scripts/Data/GrowthConfig.cs)
@@ -1610,7 +1621,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Staff/Worker/StaffState.cs](../Scripts/Staff/Worker/StaffState.cs) · [Staff/Worker/StaffWorkStates.cs](../Scripts/Staff/Worker/StaffWorkStates.cs) · [Staff/Worker/StaffTripStates.cs](../Scripts/Staff/Worker/StaffTripStates.cs) · [Staff/Worker/StaffRestStates.cs](../Scripts/Staff/Worker/StaffRestStates.cs) · [Staff/Worker/StaffTrainingStates.cs](../Scripts/Staff/Worker/StaffTrainingStates.cs)
 
 - **역할**: 알바 상태 (State 패턴). 상태 객체는 데이터 없이 하나씩만 있고(공유), 알바별 데이터는 `StaffWorker`의 부품에 있다. 화면에 보이는 단계는 `StaffWorker.Phase`(Idle · Moving · Working · Parked · Waiting · Resting).
-- **동작**: `Idle` · `Waiting` · `Parked` = 판단(`ThinkState`). `WorkTrip` · `Work` = 일하러 가기 · 일하기(가는 중 대상이 사라지면 예약을 풀고 다시 고름). `ParkTrip` = 대기 위치로, `LeaveTrip` = 퇴근, `YardTrip` = 지게차 주차. `RestTrip` → `RestQueue` → `QueueWaiting` → `Rest` = 휴게실(정원 · 빈 의자 · 간식, 자리가 없으면 화난 채 기다리다 `RestRunawaySeconds` 뒤 도망). `TrainingTrip` → `Training` = 교육장 자리, `Shadow` = 사수 따라다니기 (`IdeaDemo`).
+- **동작**: `Idle` · `Waiting` · `Parked` = 판단(`ThinkState`). `WorkTrip` · `Work` = 일하러 가기 · 일하기(가는 중 대상이 사라지면 예약을 풀고 다시 고름). `ParkTrip` = 대기 위치로, `LeaveTrip` = 퇴근, `YardTrip` = 지게차 주차. `RestTrip` → `RestQueue` → `QueueWaiting` → `Rest` = 휴게실(정원 · 빈 의자 · 간식, 자리가 없으면 화난 채 기다리다 `RestRunawaySeconds` 뒤 도망). `TrainingTrip` → `Training` = 교육장 자리, `Shadow` = 사수 따라다니기 (`IdeaDemo`). `Chase`([Staff/Worker/StaffChaseState.cs](../Scripts/Staff/Worker/StaffChaseState.cs)) = 너구리 쫓기(성 맵).
 - **주의**: 상태 클래스에 알바별 필드를 두지 않는다 — 모든 알바가 같은 객체를 쓴다.
 
 #### StaffJob · StaffDuty · StaffMover · StaffStress · StaffWaitSpot · StaffTargeting · StaffThinkBudget
@@ -2226,6 +2237,38 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 ---
 
+### 7.18 Fun — 성 맵 재미 기능 (NewGame)
+
+#### FunPack
+[Fun/FunPack.cs](../Scripts/Fun/FunPack.cs)
+
+- **역할**: 재미 기능 8가지의 묶음. 컨테이너에는 이것 하나만 등록하고(`CastleLifetimeScope`, 다른 씬은 null) 기능 클래스는 여기서 만든다. 스위치 · 값은 `FunConfig`.
+- **동작**: 알바 · 트럭 · 일급 코드는 기능을 모르고 배율만 읽는다 — `WalkScale` · `HandScale` · `StationScale` · `CarryBonus` · `ExperienceScale` · `Wage` · `PriceBonusFor` · `Vary`(뽑을 때 능력치). 어느 기능이든 값이 바뀌면 `Refresh()`를 부르고, 그 프레임 끝에 모든 알바의 `StaffWorker.ApplyFun`을 한 번만 돌린다.
+- **연결**: `StaffWorker` · `StaffService`(`Fun` 속성 — 서로 필요해 주입하지 않고 생성자에서 넣음) · `OutboundTruck` · `IdeaHud`. 맵 위 단추는 `Labels` 캔버스 + `Pin`(화면 밖이면 가장자리).
+- **주의**: 새 기능의 효과도 알바의 이동 · 힘 · 손을 거치게 한다 — 상자를 대신 나르거나 만들면 알바가 쓸모없어진다(사용자 규칙). `CannonShow`가 시작한 뒤에만 돈다(`Running`).
+
+#### StaffCareer · Teamwork · DayPolicy
+[Fun/StaffCareer.cs](../Scripts/Fun/StaffCareer.cs) · [Fun/Teamwork.cs](../Scripts/Fun/Teamwork.cs) · [Fun/DayPolicy.cs](../Scripts/Fun/DayPolicy.cs)
+
+- **역할**: `StaffCareer` = 알바 1명의 경험치 · 등급 · 오늘 기록 · 왕관 · 머리띠(`StaffWorker.Career`). `Teamwork` = 구역마다 성격을 세어 `TeamState`(더한 효과)를 만든다(1초마다). `DayPolicy` = 아침 카드 3장과 오늘 고른 방침.
+- **연결**: 경험치는 `Interactor.Worked`(집기 · 내려놓기 · 만들기)에서 온다. 머리띠 · 왕관은 `Bip001 Head` 뼈에 붙는다. 방침은 `PartService.Day`가 바뀌면 다시 나눈다.
+
+#### QuestBoard · ShipCombo · StaffAwards
+[Fun/QuestBoard.cs](../Scripts/Fun/QuestBoard.cs) · [Fun/ShipCombo.cs](../Scripts/Fun/ShipCombo.cs) · [Fun/StaffAwards.cs](../Scripts/Fun/StaffAwards.cs)
+
+- **역할**: `QuestBoard` = 의뢰 3칸(뽑기 · 세기 · 받기 · 바꾸기 · 도장). `ShipCombo` = 이어 떠난 트럭의 팁. `StaffAwards` = 하루 끝 후보 뽑기와 상.
+- **동작**: 의뢰를 세는 일은 각 기능이 `Quests.Add(종류)`로 알린다. `Possible`이 지금 할 수 없는 의뢰를 거른다 — 새 `QuestKind`를 더하면 여기도 고친다.
+- **연결**: `OrderService.OnRemoved`(출고) · `WorkshopService.Crafted` · `PartService.OnSettlementReady`(하루 끝) · `GrowthPerks.Grant`(도장 5개).
+
+#### GoldenParcel · Boosts · ParcelThief
+[Fun/GoldenParcel.cs](../Scripts/Fun/GoldenParcel.cs) · [Fun/Boosts.cs](../Scripts/Fun/Boosts.cs) · [Fun/ParcelThief.cs](../Scripts/Fun/ParcelThief.cs)
+
+- **역할**: `GoldenParcel` = 낙하산 상자와 [톡!]. `Boosts` = 몇 초 동안 켜지는 효과. `ParcelThief` = 너구리(`Rest` → `Sneak` → `Grab` → `Flee`)와 쫓는 알바 부르기.
+- **동작**: 너구리는 `ShowWalker`로 걷고 선반에서 약 30m 떨어진 굴로 달아난다. 쫓는 알바는 `ChaseState`가 0.3초마다 `Aim`(굴에 더 가까우면 마주, 뒤에 있으면 조금 앞)으로 길을 다시 잡는다. 잡기 = 1.5m. 성이 자라 노리던 선반이 사라지면 그냥 돌아간다.
+- **주의**: 모델은 도형으로 만든 임시다(`Build`). 빈손이고 일을 옮길 수 있는 알바만 쫓는다(`StaffWorker.CanChase`).
+
+---
+
 ## 8. APC.Services — 서버 · 광고
 
 게임 코드를 모르고 Rules 포트(`ISaveStore` · `IServerClock` · `IMetrics` · `IAds`)를 구현한다. 루트 `ProjectLifetimeScope`가 만들어 등록한다.
@@ -2685,9 +2728,9 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 ### 9.5 UI/Idea — 아이디어 시연 화면
 
 #### IdeaHud · IdeaStage · IdeaDemo · CastleIdea · IdeaUi
-[UI/Idea/IdeaStage.cs](../Scripts/UI/Idea/IdeaStage.cs) · [UI/Idea/CastleIdea.cs](../Scripts/UI/Idea/CastleIdea.cs) · [UI/Idea/IdeaHud.cs](../Scripts/UI/Idea/IdeaHud.cs) · [UI/Idea/IdeaHud.Pages.cs](../Scripts/UI/Idea/IdeaHud.Pages.cs) · [UI/Idea/IdeaHud.Popups.cs](../Scripts/UI/Idea/IdeaHud.Popups.cs) · [UI/Idea/IdeaDemo.cs](../Scripts/UI/Idea/IdeaDemo.cs) · [UI/Idea/IdeaUi.cs](../Scripts/UI/Idea/IdeaUi.cs)
+[UI/Idea/IdeaStage.cs](../Scripts/UI/Idea/IdeaStage.cs) · [UI/Idea/CastleIdea.cs](../Scripts/UI/Idea/CastleIdea.cs) · [UI/Idea/IdeaHud.cs](../Scripts/UI/Idea/IdeaHud.cs) · [UI/Idea/IdeaHud.Pages.cs](../Scripts/UI/Idea/IdeaHud.Pages.cs) · [UI/Idea/IdeaHud.Popups.cs](../Scripts/UI/Idea/IdeaHud.Popups.cs) · [UI/Idea/IdeaHud.Fun.cs](../Scripts/UI/Idea/IdeaHud.Fun.cs) · [UI/Idea/IdeaDemo.cs](../Scripts/UI/Idea/IdeaDemo.cs) · [UI/Idea/IdeaUi.cs](../Scripts/UI/Idea/IdeaUi.cs)
 
-- **역할**: `IdeaHud`는 `IdeaDemo` · `NewGame` 씬이 같이 쓰고, 장소 · 자리 규칙은 `IdeaStage`(추상)로 묻는다. `CastleIdea` = 성 맵 규칙(장소 = 하차 · 보관 · 상차 + 열린 냉장고 · 온장고, 성장 카드 주는 때). `IdeaDemo` = 시연 씬 시작 배치(부지 · 작업대 · 알바 10명 · 본보기 특성)와 시연 조작(작업대 더하기 · 레벨 올리기). `IdeaHud` = 왼쪽 탭(순서 · 장소 · 알바 · 교육 · 성장 카드 · 시연 도구), 위쪽 날씨 · 급한 주문, 붙잡기 버튼, 수료증 · 성장 카드 팝업. `IdeaUi` = 코드로 만드는 카드 · 버튼 부품.
+- **역할**: `IdeaHud`는 `IdeaDemo` · `NewGame` 씬이 같이 쓰고, 장소 · 자리 규칙은 `IdeaStage`(추상)로 묻는다. `CastleIdea` = 성 맵 규칙(장소 = 하차 · 보관 · 상차 + 열린 냉장고 · 온장고, 성장 카드 주는 때). `IdeaDemo` = 시연 씬 시작 배치(부지 · 작업대 · 알바 10명 · 본보기 특성)와 시연 조작(작업대 더하기 · 레벨 올리기). `IdeaHud` = 왼쪽 탭(순서 · 장소 · 알바 · 교육 · 성장 카드 · 시연 도구), 위쪽 날씨 · 급한 주문, 붙잡기 버튼, 수료증 · 성장 카드 팝업. `IdeaHud.Fun` = 성 맵 재미 기능(오른쪽 의뢰 · 콤보 · 효과 막대, 방침 · 알바왕 팝업, [장소] 팀워크 줄, [알바] 능력치 · 등급 줄). `IdeaUi` = 코드로 만드는 카드 · 버튼 부품.
 - **동작**: 캔버스를 실행 중에 만든다(프리팹 없음). 화면 방향은 캔버스 크기로 본다. 컴퓨터 창이 열리면 숨는다.
 - **주의**: 기능을 보여 주기 위한 화면이라 정식 UI가 아니다. 인사 책상의 '배치' 탭에는 아직 신선 작업장 칸이 없다.
 
@@ -3019,10 +3062,10 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **주의**: `Build All`은 `Data/Idea` 값과 `IdeaDemo` 씬을 덮어쓴다. 배치에서는 `Awaitable.EndOfFrameAsync`가 돌아오지 않는다.
 
 #### WebBuilder · WebModels · WebProbe
-[Editor/Idea/WebBuilder.cs](../Scripts/Editor/Idea/WebBuilder.cs) · [Editor/Idea/WebModels.cs](../Scripts/Editor/Idea/WebModels.cs) · [Editor/Idea/WebProbe.cs](../Scripts/Editor/Idea/WebProbe.cs)
+[Editor/Idea/WebBuilder.cs](../Scripts/Editor/Idea/WebBuilder.cs) · [Editor/Idea/WebModels.cs](../Scripts/Editor/Idea/WebModels.cs) · [Editor/Idea/WebProbe.cs](../Scripts/Editor/Idea/WebProbe.cs) · [Editor/Idea/WebProbe.Fun.cs](../Scripts/Editor/Idea/WebProbe.Fun.cs)
 
 - **역할**: 성 맵 냉장고 · 온장고 작업장 도구. `WebBuilder` = 메뉴 `APC/Idea/Build Castle Web`(모델 · `Prefabs/Castle/Hub_*` · 작업대 4종 · `Castle_Academy` · `Data/Castle/*_Castle` · 카탈로그 · `NewGame` 씬, 끝에 배치 자가 점검) · `Build Castle Scene`(씬만). `WebModels` = 가운데 건물 · 작업대 · 교육장 모델.
-- **동작**: `WebProbe`는 열려 있는 에디터에서 `Begin("Floor,Place,Flow,Grow,Stay,Train,Hud,Hand,Stats,Final,Shots", 폴더)`(MCP `execute_code`에서 리플렉션으로 부름) — 쉼표로 이은 검사를 Play를 새로 켜며 차례로 돌리고, 끝나면 Play만 멈춘다. 결과는 콘솔 `[WebProbe] 이름 끝`. 배치 모드는 `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest … -ideaShots <폴더>`(실패 수 = 종료 코드). `Floor` = 바닥 선(작업대마다 이어졌나 · 끝이 닿나 · 뚫고 지나가지 않나 · 끄는 동안 따라오나, 사진 `line-*`), `Place` = 배치 화면(끌어 놓기 · 돌리기 · 옮기기 · 빼기 · 성이 자랄 때), `Hand` = 사장 혼자 한 바퀴, `Stats` = 알바 힘 · 이동 속도가 1일 때와 5일 때 생산량 비교, `Final` = 다 키운 상태의 출고 · 노는 비율 · 프레임 끊김, `Rate` = 트럭 · 작업대 수별 분당 생산량 측정, `Report` = 보고서 사진(`r-*` · `rh-*`).
+- **동작**: `WebProbe`는 열려 있는 에디터에서 `Begin("Floor,Place,Flow,Grow,Stay,Train,Hud,Hand,Stats,Final,Shots", 폴더)`(MCP `execute_code`에서 리플렉션으로 부름) — 쉼표로 이은 검사를 Play를 새로 켜며 차례로 돌리고, 끝나면 Play만 멈춘다. 결과는 콘솔 `[WebProbe] 이름 끝`. 배치 모드는 `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest … -ideaShots <폴더>`(실패 수 = 종료 코드). `Floor` = 바닥 선(작업대마다 이어졌나 · 끝이 닿나 · 뚫고 지나가지 않나 · 끄는 동안 따라오나, 사진 `line-*`), `Place` = 배치 화면(끌어 놓기 · 돌리기 · 옮기기 · 빼기 · 성이 자랄 때), `Hand` = 사장 혼자 한 바퀴, `Stats` = 알바 힘 · 이동 속도가 1일 때와 5일 때 생산량 비교, `Final` = 다 키운 상태의 출고 · 노는 비율 · 프레임 끊김, `Rate` = 트럭 · 작업대 수별 분당 생산량 측정, `Report` = 보고서 사진(`r-*` · `rh-*`). `Fun` = 재미 기능 하나씩, `Thief` = 너구리를 잡는 비율, `FunBig` = 다 키운 성에서 5분, `FunDay` · `PlainDay` = 재미 기능을 켠 하루와 끈 하루의 출고 · 번 돈.
 - **주의**: 두 검사 모두 도는 동안 게임 뷰를 최대화한다(`WebProbe.OnlyGame`) — Hierarchy 창이 보이면 에디터가 끊겨 측정이 흔들린다([Optimization 4장](Optimization.md)). `Build Castle Web`은 위 데이터의 값을 코드 값으로 되돌린다. 배치 화면은 게임 시간을 멈추므로 검사에서 기다릴 때는 `Pass`(게임 시간)가 아니라 `Real` · `Until`(실제 시간)을 쓴다.
 
 ---
