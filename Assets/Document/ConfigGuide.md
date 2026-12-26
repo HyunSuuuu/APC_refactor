@@ -116,6 +116,7 @@
 | 성장 카드 | `Castle/GrowthConfig_Castle` | Perks |
 | 냉동 · 온기 상자 값 · 트럭 싣는 수 | `Castle/Company_E` · `Company_F` | Contract Unit Price (40 · 48) · Outbound Capacity |
 | 건물 · 역 · 적재함 자리 | 코드 `Site/CastleStages.cs` | 고친 뒤 `APC/Test/전체 맵 자가 점검` |
+| 작업장 바닥 선 굵기 · 둥글기 · 화살촉 · 돌아가는 정도 | 코드 `Workshop/StationRoutes.cs` 위쪽 상수 | 색은 `Prefabs/Castle/Hub_*`의 `lineUv`(팔레트 UV) — `WebModels`의 `Line` |
 | 작업장 땅 크기 · 건물 앞 발판 자리 | 코드 `Site/CastleStages.cs`의 `WebLand` · `WebPads` | 고친 뒤 `APC/Test/전체 맵 자가 점검` |
 
 > 메뉴 `APC/Idea/Build Castle Web`은 `*_Castle`의 작업대 · 특성 · 성장 카드 값과 `Company_E` · `F` 단가를 코드의 처음 값으로 되돌린다.

@@ -2213,9 +2213,16 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Workshop/StationWeb.cs](../Scripts/Workshop/StationWeb.cs)
 
 - **역할**: 성 맵 냉장고 · 온장고 작업장 하나 — 가운데 허브(`Hub` = 큰 냉장고 · 온장고 `Workstation`), 둘레 땅(`Land`), 플레이어가 놓은 작업대(`Benches` = 이 건물의 자식).
-- **동작**: `Open()`이 땅 테두리를 켜고 성 단계가 바뀌면 넓힌다. 어떤 작업대가 이 건물 것인지는 카탈로그 `ObjectDefinition.home`(건물 ID)으로 안다. 재료를 저절로 옮기는 것은 없다 — 모두 작업장 알바(`StaffWorker.Web`)와 사장이 나른다 (2026-12-26 사용자, 옛 `StationBelt` 삭제). `AutoPlace(kind)` = 화면 없이 가까운 빈자리에(디버그 [최종 형태] · 검사). `Unpack()`은 투입구 상자 1개를 팩 · 상품 중 모자란 재료로 바꿔 `Hub.Supply`에 넣고, 자리가 없으면 상자를 그대로 둔다.
+- **동작**: `Open()`이 땅 테두리를 켜고 성 단계가 바뀌면 넓힌다. 어떤 작업대가 이 건물 것인지는 카탈로그 `ObjectDefinition.home`(건물 ID)으로 안다. 재료를 저절로 옮기는 것은 없다 — 모두 작업장 알바(`StaffWorker.Web`)와 사장이 나른다 (2026-12-26 사용자, 옛 `StationBelt` 삭제). 바닥 선: 매 프레임 작업대 자리만 견주고(`Layout`, 게임이 멈춘 배치 화면에서도) 바뀌면 `DrawLines`가 `StationRoutes`로 작업대 둘레 사각 선(`FrameOf`)과 이은 선을 메시 하나로 다시 긋는다. 그은 길은 `Routes`. `AutoPlace(kind)` = 화면 없이 가까운 빈자리에(디버그 [최종 형태] · 검사). `Unpack()`은 투입구 상자 1개를 팩 · 상품 중 모자란 재료로 바꿔 `Hub.Supply`에 넣고, 자리가 없으면 상자를 그대로 둔다.
 - **연결**: `Registry<StationWeb>`에는 **열린 것만** 들어 있다. `AnnexLandmark`(사기) · `ObjectPlacer`(놓기) · `LandmarkSorter`(`Unpack` 박자) · `StaffWorker.Web` · `StaffTargeting`(작업대 알바는 제 작업장 안에서만) · `CastleIdea` · `HeadcountPanel`.
-- **주의**: 땅 크기(`CastleStages.WebLand`) · 발판 자리(`WebPads`)를 바꾸면 `APC/Test/전체 맵 자가 점검`을 돌린다. 3단계 땅은 2단계 땅을 품어야 한다(놓은 작업대가 밖으로 나가지 않게). 배치는 저장하지 않는다(성 맵은 세이브 없음).
+- **주의**: 선 · 땅 테두리 색은 프리팹의 `lineUv`, 건물 자리는 `body` · `counter`(`WebModels`가 채움 — 건물 모델 크기를 바꾸면 같이). 땅 크기(`CastleStages.WebLand`) · 발판 자리(`WebPads`)를 바꾸면 `APC/Test/전체 맵 자가 점검`을 돌린다. 3단계 땅은 2단계 땅을 품어야 한다(놓은 작업대가 밖으로 나가지 않게). 배치는 저장하지 않는다(성 맵은 세이브 없음).
+
+#### StationRoutes
+[Workshop/StationRoutes.cs](../Scripts/Workshop/StationRoutes.cs)
+
+- **역할**: 작업장 바닥 선의 길 찾기 + 메시. 종류 `StationRoute` = `Supply`(앞 진열대의 팩 상자 칸 → 개봉대) · `Return`(개봉대 → 넣는 칸 · 넣는 창) · `Goods`(꺼내는 자리 → 조합대).
+- **동작**: 0.5m 점 격자에서 가장 싼 길(값이 작은 정수뿐인 다익스트라). 꺾임 · 다른 종류와 겹침 · 발판 자리 · 건물에 가려 안 보이는 뒤쪽은 비싸고, 같은 종류끼리는 싸서 한 줄기로 가다 갈라진다. 막힌 곳도 아주 비쌀 뿐이라 빽빽하게 놓아도 선이 끊기지 않는다. 값 · 굵기는 위쪽 상수(`임시`).
+- **주의**: 그림일 뿐 알바가 걷는 길(`StaffNav`)이 아니다 — 알바는 건물 네 면 중 가까운 창에서 집으므로 뒤쪽 작업대는 선과 다르게 걸을 수 있다. 작업대 7대에 한 번 긋는 데 약 6ms(에디터) — 작업대가 바뀔 때만 부른다.
 
 ---
 
@@ -2642,7 +2649,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
   - `ObjectRules` = 놓기 판정: 칸 0.5m, 뿌리 = 몸체 가운데, 못 놓음 = 모듈 밖 · 경계 넘음 · 허용 구역 아님 · 몸체 겹침 · 벨트 칸 · 다른 작업 존 덮음 · 레일 위. 벽에 붙는 오브젝트(`mount`)는 그 벽에 붙어야 한다. 걸린 상대는 `HasConflict` · `ConflictRect`. 카탈로그 `home`이 채워진 작업대는 그 건물의 작업장 땅 안(서는 자리까지) · 발판 자리 밖이어야 하고, 놓이면 그 건물의 자식이 된다(`ParentAt` — 건물이 옮겨지면 같이 간다).
   - `ObjectRoutes` = 동선 검사: 0.5m 격자에서 사람이 설 수 있는 가장 큰 덩어리에 작업 존이 닿는가 — 열 때 닿던 존(`Before`)이 안 닿게 되면 막힘. 화면이 게임을 멈춰 충돌체가 옮기기 전 자리에 남으므로 재기 전에 `Physics.SyncTransforms`를 부른다.
   - `ObjectPointer` = 손가락 · 마우스: 오브젝트 위면 고르고 끌기, 빈 곳이면 카메라 이동, 두 손가락 · 휠 = 줌.
-  - `ObjectOverlay` = 바닥 그림: 0.5m 격자 + 작업 자리 + 몸체 칸(초록 · 빨강) + 걸린 상대 테두리. 작업장 배치면 놓을 수 있는 땅을 칠하고 발판 자리는 빨갛게.
+  - `ObjectOverlay` = 바닥 그림: 0.5m 격자 + 작업 자리 + 몸체 칸(초록 · 빨강) + 걸린 상대 테두리. 작업장 배치면 놓을 수 있는 땅을 옅게 칠하고(바닥 선이 비쳐 보이게) 발판 자리는 빨갛게.
   - `ObjectWallGeometry` · `ObjectWallPusher` = 벽(부지 바깥 벽 · 사무실 방 벽)과 모델의 겹침 판정, 겹치면 벽 안쪽 가장 바깥 1m 격자로 밀고 그래도 안 되면 가까운 놓을 수 있는 칸. 모듈 이동 · 회전 · 해금 · 배치 화면을 나간 뒤 팝 연출이 끝나면 한 번.
   - `ObjectAutoFill` = 정해진 자리에 자동 놓기(`PlaceAt(id, point, yaw, out why)` — 못 놓으면 이유: "목록에 없음" · "열린 구역 밖" · 판정 이유 · "작업 자리가 다른 존과 겹침"). 디버그 [최종 형태] · `IObjectPlacing`.
 - **연결**: 판정은 `IPlacementSpace`(몸체 · 벨트 겹침) · `Areas`(구역 · 방) · `RailTrack`. 칸 크기는 `ObjectCatalog`의 `body`(m) · `snap` · `walk`, 딸린 건물은 `home`.
@@ -3015,7 +3022,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Editor/Idea/WebBuilder.cs](../Scripts/Editor/Idea/WebBuilder.cs) · [Editor/Idea/WebModels.cs](../Scripts/Editor/Idea/WebModels.cs) · [Editor/Idea/WebProbe.cs](../Scripts/Editor/Idea/WebProbe.cs)
 
 - **역할**: 성 맵 냉장고 · 온장고 작업장 도구. `WebBuilder` = 메뉴 `APC/Idea/Build Castle Web`(모델 · `Prefabs/Castle/Hub_*` · 작업대 4종 · `Castle_Academy` · `Data/Castle/*_Castle` · 카탈로그 · `NewGame` 씬, 끝에 배치 자가 점검) · `Build Castle Scene`(씬만). `WebModels` = 가운데 건물 · 작업대 · 교육장 모델.
-- **동작**: `WebProbe`는 열려 있는 에디터에서 `Begin("Place,Flow,Grow,Stay,Train,Hud,Hand,Stats,Final,Shots", 폴더)`(MCP `execute_code`에서 리플렉션으로 부름) — 쉼표로 이은 검사를 Play를 새로 켜며 차례로 돌리고, 끝나면 Play만 멈춘다. 결과는 콘솔 `[WebProbe] 이름 끝`. 배치 모드는 `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest … -ideaShots <폴더>`(실패 수 = 종료 코드). `Place` = 배치 화면(끌어 놓기 · 돌리기 · 옮기기 · 빼기 · 성이 자랄 때), `Hand` = 사장 혼자 한 바퀴, `Stats` = 알바 힘 · 이동 속도가 1일 때와 5일 때 생산량 비교, `Final` = 다 키운 상태의 출고 · 노는 비율 · 프레임 끊김, `Rate` = 트럭 · 작업대 수별 분당 생산량 측정, `Report` = 보고서 사진(`r-*` · `rh-*`).
+- **동작**: `WebProbe`는 열려 있는 에디터에서 `Begin("Floor,Place,Flow,Grow,Stay,Train,Hud,Hand,Stats,Final,Shots", 폴더)`(MCP `execute_code`에서 리플렉션으로 부름) — 쉼표로 이은 검사를 Play를 새로 켜며 차례로 돌리고, 끝나면 Play만 멈춘다. 결과는 콘솔 `[WebProbe] 이름 끝`. 배치 모드는 `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest … -ideaShots <폴더>`(실패 수 = 종료 코드). `Floor` = 바닥 선(작업대마다 이어졌나 · 끝이 닿나 · 뚫고 지나가지 않나 · 끄는 동안 따라오나, 사진 `line-*`), `Place` = 배치 화면(끌어 놓기 · 돌리기 · 옮기기 · 빼기 · 성이 자랄 때), `Hand` = 사장 혼자 한 바퀴, `Stats` = 알바 힘 · 이동 속도가 1일 때와 5일 때 생산량 비교, `Final` = 다 키운 상태의 출고 · 노는 비율 · 프레임 끊김, `Rate` = 트럭 · 작업대 수별 분당 생산량 측정, `Report` = 보고서 사진(`r-*` · `rh-*`).
 - **주의**: 두 검사 모두 도는 동안 게임 뷰를 최대화한다(`WebProbe.OnlyGame`) — Hierarchy 창이 보이면 에디터가 끊겨 측정이 흔들린다([Optimization 4장](Optimization.md)). `Build Castle Web`은 위 데이터의 값을 코드 값으로 되돌린다. 배치 화면은 게임 시간을 멈추므로 검사에서 기다릴 때는 `Pass`(게임 시간)가 아니라 `Real` · `Until`(실제 시간)을 쓴다.
 
 ---
