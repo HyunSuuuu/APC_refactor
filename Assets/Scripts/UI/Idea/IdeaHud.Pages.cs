@@ -148,6 +148,7 @@ namespace APC.UI
                 var info = IdeaUi.Text(row, $"일하는 중 {demo.Count(place)}   {(free > 0 ? $"<color=#E87030>빈자리 {free}</color>" : "꽉 참")}", 24f, IdeaUi.Ink);
                 IdeaUi.Size(info, -1f, 40f);
                 IdeaUi.Button(row, $"채우기 ₩{staff.BulkHireCost}", IdeaUi.Teal, () => Tell(demo.FillSeat(place) ? null : "지금은 채울 수 없어요 (빈자리 · 돈)"), 54f, 190f, 22f, free > 0 && Affordable(staff.BulkHireCost));
+                TeamPart(card, place);
                 if (place.Web != null) WebPart(card, place.Web);
                 else if (place.Role == StaffRole.Fresh) FreshPart(card);
             }
@@ -252,6 +253,7 @@ namespace APC.UI
                 IdeaUi.Size(IdeaUi.Rect("Gap", row), -1f, 10f);
                 IdeaUi.Button(row, chosen ? "접기" : "보기", IdeaUi.Navy, () => { selected = chosen ? null : me; nextCheck = 0f; }, 42f, 84f, 20f);
                 TraitRow(card, worker);
+                CareerPart(card, worker);
                 if (chosen) Detail(card, worker);
             }
         }

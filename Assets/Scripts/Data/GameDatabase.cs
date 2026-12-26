@@ -31,6 +31,7 @@ namespace APC.Data
         [SerializeField, Tooltip("신선 작업장: 작업대 레시피 · 라인 · 날씨 · 급한 주문")] WorkshopConfig workshop;
         [SerializeField, Tooltip("알바 성격 · 특성 · 교육")] TraitConfig traits;
         [SerializeField, Tooltip("레벨업마다 고르는 성장 카드")] GrowthConfig growth;
+        [SerializeField, Tooltip("재미 기능 묶음: 경력 · 팀워크 · 오늘의 방침 · 의뢰 · 황금 택배 · 너구리 · 콤보 · 알바왕 (성 맵)")] FunConfig fun;
 
         public List<CompanyDefinition> Companies => companies; // 읽기만 한다 — 구체 타입은 foreach 박싱 방지 (스캔 색 찾기, 2026-11-26)
 
@@ -51,6 +52,9 @@ namespace APC.Data
 
         /// <summary>레벨업 카드 (IdeaProposal 5장). 비어 있으면 기능 없음.</summary>
         public GrowthConfig Growth => growth != null ? growth : null;
+
+        /// <summary>재미 기능 묶음 (성 맵만). 없으면 null.</summary>
+        public FunConfig Fun => fun != null ? fun : null;
         public PlacementCameraConfig PlacementCamera => PlacementCameraConfig.OrDefault(placementCamera);
 
         /// <summary>품목이 속한 회사. 없으면 null.</summary>

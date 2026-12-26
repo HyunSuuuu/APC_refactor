@@ -20,6 +20,7 @@ namespace APC.Logistics
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 별관 보너스 · 아이콘 말풍선
         [Inject] APC.Workshop.MarketService market; // 아이디어 시연 씬에만 — 날씨 · 급한 주문 · 갓 만든 보너스
+        [Inject] APC.Fun.FunPack fun; // 성 맵에만 — 오늘의 방침이 바꾸는 상자 값
         [SerializeField, Tooltip("상자가 들어가는 위치 (뒷문)")] Transform cargoEntry;
         [SerializeField] TMP_Text orderLabel;
         [SerializeField, Tooltip("모델 갈아 끼우기 · 문 · 바퀴 (M36-2). 상차 트럭 = 무작위 색 × 트럭 단계")] TruckRig rig;
@@ -105,7 +106,7 @@ namespace APC.Logistics
         float MarketBonus(Cargo cargo)
         {
             if (market == null) return 0f;
-            var bonus = market.OnLoaded(cargo.Info, out var justMade);
+            var bonus = market.OnLoaded(cargo.Info, out var justMade) + (fun != null ? fun.PriceBonusFor(cargo.Item) : 0f);
             if (justMade) APC.Visuals.FloatingNotice.Show(orderLabel, cargoEntry.position + Vector3.up * 2.4f, "갓 만든 상자!", database.Carry.NoticeMaterial);
             return bonus;
         }

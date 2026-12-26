@@ -33,6 +33,8 @@ namespace APC.Staff
         public static readonly StaffState TrainingTrip = new TrainingTripState();
         public static readonly StaffState Training = new TrainingState();
         public static readonly StaffState Shadow = new ShadowState();
+        // 택배 도둑 너구리 쫓기 (성 맵 `Fun.ParcelThief`)
+        public static readonly StaffState Chase = new ChaseState();
     }
 
     /// <summary>판단 간격마다 할 일을 고른다 (Idle · Waiting · Parked).</summary>

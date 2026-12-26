@@ -58,6 +58,7 @@ namespace APC.Staff
         [Inject] internal Workshop.WorkshopService workshop; // 아이디어 시연 씬에만 (IdeaProposal A) — 신선 작업장
         [Inject] internal TraitService traitService; // 아이디어 시연 씬에만 (IdeaProposal B) — 특성 · 교육
         [Inject] internal GrowthPerks perks; // 아이디어 시연 씬에만 — 레벨업 카드
+        [Inject] internal Fun.FunPack fun; // 성 맵에만 — 경력 · 팀워크 · 방침 · 황금 택배 효과 · 너구리 쫓기
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Registry<StaffWorker> None = new(); // 컨테이너 없는 씬 = 빈 목록
         internal Registry<StaffWorker> Workers => registration.Registry ?? None; // 켜진 알바 전부 (R3-1, 옛 정적 Workers)
@@ -133,6 +134,9 @@ namespace APC.Staff
 
         /// <summary>타고난 성격 · 배운 특성 (IdeaProposal 4.4). 설정이 없는 씬은 효과 없음.</summary>
         public StaffTraits Traits { get; private set; }
+
+        /// <summary>경력 등급 · 오늘 기록 (`FunPack`). 성 맵이 아니면 늘 1등급.</summary>
+        public Fun.StaffCareer Career { get; private set; }
 
         internal TrainingSession training; // 교육장에 가 있다 (교육자 · 교육생)
         internal StaffWorker mentor; // 이 사수를 따라다니며 배우는 중
@@ -281,10 +285,12 @@ namespace APC.Staff
             Stress = new StaffStress(this);
             Commute = new StaffCommute(this);
             Traits = new StaffTraits(this);
+            Career = new Fun.StaffCareer(this);
             interactor.RestrictToTarget = true; // 목표 존에서만 상호작용
             interactor.OwnReservation = (at, item) => at != null && at == job.Zone ? job.Reservation.Own(item) : 0; // 존이 내줄 때 더해 볼 자기 예약
             interactor.AllowScan = false; // 하차 알바가 스캔하러 갔을 때만 켠다 (GDD 7.3)
             interactor.Worked += boxes => Stress.OnSorted(boxes); // 분류 스트레스 (M50-7)
+            interactor.Worked += Career.Worked;
             StressGauge.Attach(this);
             // 역할 원판은 DecalBatch가 모든 알바 것을 메시 하나로 그린다 (최적화 2차 D3) — 원판 렌더러는 자리 표시로만
             ring = body != null ? Visuals.DecalBatch.AddRing(body.transform) : null;
@@ -342,18 +348,63 @@ namespace APC.Staff
             Visuals.SkinnedCombine.Combine(models[pick]); // 스킨 메시 6개 → 재질별 하나 (드로 절반, 2026-11-27)
         }
 
-        float WalkSpeed => rules.GetMoveSpeed(Stats.moveSpeed, Traits.MoveSteps) * Traits.WalkScale * (perks != null ? perks.WalkScale : 1f) * (works != null ? works.WalkScale : 1f) * Commute.SpeedScale;
+        float WalkSpeed => rules.GetMoveSpeed(Stats.moveSpeed, Traits.MoveSteps) * Traits.WalkScale * (perks != null ? perks.WalkScale : 1f) * (works != null ? works.WalkScale : 1f) * Commute.SpeedScale
+            * (fun != null ? fun.WalkScale(this) * (Chasing ? fun.Config.Sprint : 1f) : 1f);
 
         /// <summary>성격 · 특성 · 성장 카드가 바뀜: 이동 속도 · 드는 수 · 정확도 · 작업대 속도를 다시.</summary>
         internal void ApplyTraits()
         {
             if (rules == null) return; // Setup 전
             interactor.Accuracy = Mathf.Clamp(rules.GetAccuracy(Stats.accuracy) + Traits.AccuracyBonus, 50, 100); // 단계 1 ~ 5 → 80 ~ 100% (M46-9)
-            interactor.WorkSpeed = Traits.StationSpeed;
+            interactor.WorkSpeed = Traits.StationSpeed * (fun != null ? fun.StationScale(this) : 1f);
             interactor.TheftChance = Traits.TheftChance;
-            interactor.Configure(rules.PickInterval / Traits.HandScale, rules.InteractionDelay);
+            interactor.Configure(rules.PickInterval / (Traits.HandScale * (fun != null ? fun.HandScale(this) : 1f)), rules.InteractionDelay);
             mover.Speed = WalkSpeed;
             ApplyCarry();
+        }
+
+        /// <summary>경력 · 팀워크 · 방침 · 황금 택배 · 왕관이 바뀜 (`FunPack`): 걷는 중이어도 바로 빨라지거나 느려진다.</summary>
+        internal void ApplyFun()
+        {
+            if (rules == null) return; // Setup 전
+            ApplyTraits();
+            mover.ApplySpeed();
+        }
+
+        /// <summary>능력치 하나를 영구히 +1 (오늘의 알바왕). 이미 최고면 false.</summary>
+        internal bool Grow(StaffStat stat)
+        {
+            var stats = Stats;
+            ref var value = ref stats.moveSpeed;
+            if (stat == StaffStat.Strength) value = ref stats.carry;
+            else if (stat == StaffStat.Accuracy) value = ref stats.accuracy;
+            if (value >= rules.StatMax) return false;
+            value++;
+            Stats = stats;
+            ApplyFun();
+            return true;
+        }
+
+        // ── 너구리 쫓기 (`Fun.ParcelThief`) ─────────────────────────────
+
+        internal bool Chasing => state == StaffState.Chase;
+
+        /// <summary>쫓을 때 걷는 속도 (m/s) — 먼저 닿을 알바를 고를 때.</summary>
+        internal float Pace => Mathf.Max(0.5f, mover.Speed);
+
+        /// <summary>손이 비어 바로 뛰어갈 수 있다.</summary>
+        internal bool CanChase => isActiveAndEnabled && !Carrying && !Fired && !OffDuty && !leaving && !Dragged && !Learning && !Chasing && !Commute.Flying && Role != StaffRole.Idle && mover.OnNav;
+
+        internal void BeginChase()
+        {
+            ChaseState.Begin(this);
+            ApplyFun();
+        }
+
+        internal void EndChase()
+        {
+            if (Chasing) Abort();
+            ApplyFun();
         }
 
         /// <summary>휴식 공간 · 교육장을 강화했거나(성 맵 `CastleWorks`) 성장 카드를 골랐다: 이동 속도와 드는 수를 다시.</summary>
@@ -416,11 +467,13 @@ namespace APC.Staff
             if (!riding && fullMap != null)
             {
                 var most = works != null ? works.StaffCarry : fullMap.Config.StaffCarryAt(0); // 전체 맵은 최대 5개 (2026-12-22 사용자), 성 맵은 교육장 단계만큼
-                carry = Role == StaffRole.Fresh ? most + Mathf.Max(0, Stats.carry - 1) : Mathf.Min(carry, most); // 작업장 알바는 힘 1단계마다 하나 더 — 상한만 두면 힘 1도 상한에 닿아 모두 같은 수를 든다 (2026-12-26 `임시`)
+                carry = Role == StaffRole.Fresh ? most + Mathf.Max(0, Stats.carry - 1) // 작업장 알바는 힘 1단계마다 하나 더 — 상한만 두면 힘 1도 상한에 닿아 모두 같은 수를 든다 (2026-12-26 `임시`)
+                    : fun != null && fun.Config.Variety ? Mathf.Max(Mathf.Min(2, most), most + Stats.carry - 3) // 나머지 직무도 힘이 보통(3)보다 세면 더, 약하면 덜 (2026-12-27 `임시`)
+                    : Mathf.Min(carry, most);
             }
             if (!riding && Role is StaffRole.Unload or StaffRole.Scan && capsuleMap != null) carry = Mathf.Min(carry, capsuleMap.StaffCapsuleCarry); // 캡슐 맵: 구 모양 캡슐은 2개씩
-            if (!riding) carry += Traits.CarryBonus + (perks != null ? perks.CarryBonus : 0); // 근육맨은 맨손만 — 지게차 배수에 안 곱한다 (IdeaProposal 문제 4)
-            stack.SetCapacity(carry);
+            if (!riding) carry += Traits.CarryBonus + (perks != null ? perks.CarryBonus : 0) + (fun != null ? fun.CarryBonus(this) : 0); // 근육맨은 맨손만 — 지게차 배수에 안 곱한다 (IdeaProposal 문제 4)
+            stack.SetCapacity(Mathf.Max(1, carry));
         }
 
         /// <summary>
@@ -560,6 +613,7 @@ namespace APC.Staff
             var deltaTime = Time.deltaTime;
             if (rules == null || deltaTime <= 0f || Dragged || Commute.Flying) return;
             Traits.Tick(deltaTime);
+            Career.Walk();
 
             thinkTimer -= deltaTime;
             var think = thinkTimer <= 0f && !leaving; // 퇴근 중엔 길만 따라간다 — 판단 예산을 일하는 알바 몫으로 (최적화 2차 4.5)
@@ -674,7 +728,7 @@ namespace APC.Staff
             {
                 var target = job.Target;
                 StaffMover.CountNoPath();
-                EditorWarning($"[StaffWorker] {name}: '{(leaving ? "출구" : target != null ? target.name : "대기 위치")}'까지 길이 없습니다.", this);
+                EditorWarning($"[StaffWorker] {name}: '{(leaving ? "출구" : target != null ? target.name : "대기 위치")}'까지 길이 없습니다. {transform.position} → {mover.Destination}", this);
                 Hold();
                 return false;
             }

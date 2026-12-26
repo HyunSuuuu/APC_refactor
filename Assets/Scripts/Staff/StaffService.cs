@@ -611,10 +611,13 @@ namespace APC.Staff
 
         static readonly StaffStats BulkStats = new(3, 3, 3, 3); // 한 번에 뽑는 알바는 모두 보통 `임시`
 
+        /// <summary>재미 기능 (성 맵, `FunPack`이 만들어질 때 넣는다). 다른 씬은 null = 모두 같은 능력치 · 옛 일급.</summary>
+        internal Fun.FunPack Fun { get; set; }
+
         /// <summary>한 번에 고용할 때 한 명 값 (알바 수 화면, 2026-12-23).</summary>
         public int BulkHireCost => database.Staff.GetHireCost(BulkStats.Total);
 
-        /// <summary>그 직무 알바 수를 count로 맞춘다: 모자라면 고용(자리 · 돈이 되는 만큼), 넘치면 해고 — 특성이 적은 알바부터, 같으면 늦게 온 알바부터.</summary>
+        /// <summary>그 직무 알바 수를 count로 맞춘다: 모자라면 고용(자리 · 돈이 되는 만큼), 넘치면 해고 — 특성이 적은 알바부터, 같으면 경력이 낮은, 그다음 늦게 온 알바부터.</summary>
         /// <param name="web">작업장 알바면 그 작업장 (성 맵) — 수도 자리도 작업장마다 따로 센다.</param>
         public void SetHeadcount(StaffRole role, int count, Workshop.StationWeb web = null)
         {
@@ -629,16 +632,19 @@ namespace APC.Staff
             {
                 StaffWorker least = null;
                 foreach (var worker in workers)
-                    if (worker.Role == role && worker.Web == web && CanFire(worker) && (least == null || worker.Traits.Slots.Count <= least.Traits.Slots.Count)) least = worker;
+                    if (worker.Role == role && worker.Web == web && CanFire(worker) && (least == null || Worth(worker) <= Worth(least))) least = worker;
                 if (least == null) return;
                 Fire(least);
             }
         }
 
+        static int Worth(StaffWorker worker) => worker.Traits.Slots.Count * 10 + worker.Career.Rank;
+
         // 한 번에 뽑는 보통 알바 — 특성 기능이 있으면 성격 하나 · 가끔 특성
         StaffWorker SpawnHired(StaffRole role, Workshop.StationWeb web)
         {
-            var worker = Spawn(role, traitService != null ? traitService.WithPersonality(BulkStats) : BulkStats, database.Staff.RollCostume(), web);
+            var stats = Fun != null ? Fun.Vary(BulkStats) : BulkStats;
+            var worker = Spawn(role, traitService != null ? traitService.WithPersonality(stats) : stats, database.Staff.RollCostume(), web);
             if (worker != null && traitService != null) worker.Traits.Set(traitService.RollHireTraits());
             return worker;
         }
@@ -687,7 +693,11 @@ namespace APC.Staff
 
         /// <summary>오늘 알바비 = 일급 × (오늘 일했으면 1) (M50-3, 옛 M26-4: 파트 수 × 남은 시간 비율). 밀린 일급(`UnpaidWage`)은 따로.</summary>
         public int GetDayWage(StaffWorker worker)
-            => Mathf.CeilToInt(worker.Traits.ApplyWage(database.Staff.GetWage(worker.Stats.Total)) * worker.Duty.DayShare - 0.001f);
+        {
+            float wage = worker.Traits.ApplyWage(database.Staff.GetWage(worker.Stats.Total));
+            if (Fun != null) wage = Fun.Wage(worker, wage); // 경력 · 오늘의 방침
+            return Mathf.CeilToInt(wage * worker.Duty.DayShare - 0.001f);
+        }
 
         /// <summary>파트가 끝날 때 (PartService): 근무 중인 알바는 이 파트 몫을 오늘 근무에 더한다.</summary>
         public void CountPartWorked()

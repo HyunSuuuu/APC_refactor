@@ -26,10 +26,10 @@ namespace APC.EditorTools
 {
     /// <summary>
     /// 성 맵 작업장 자동 검사 (NewGame Play): 냉장고 · 온장고 열기, 작업대 놓기 · 옮기기 · 빼기, 상자 → 재료 → 조합 → 상차, 퇴근 없는 알바, 교육을 돌리고 항목마다 통과 / 실패를 적는다.
-    /// 배치 실행: `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest Place|Flow|Grow|Stay|Train|Hud|Hand|Stats|Rate|Final|Cycle|Shots|Report -ideaShots 폴더` (그래픽 켬, -quit 없이). 쉼표로 이으면 Play를 새로 켜며 차례로 돈다. 끝나면 스스로 닫고 실패 수를 돌려준다.
+    /// 배치 실행: `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest Place|Flow|Grow|Stay|Train|Hud|Hand|Stats|Rate|Final|Cycle|Fun|FunDay|PlainDay|Shots|Report -ideaShots 폴더` (그래픽 켬, -quit 없이). 쉼표로 이으면 Play를 새로 켜며 차례로 돈다. 끝나면 스스로 닫고 실패 수를 돌려준다.
     /// 열려 있는 에디터에서는 `Begin("Place,Flow", 폴더)` — 끝나면 Play만 멈추고, 결과는 콘솔 `[WebProbe]`.
     /// </summary>
-    static class WebProbe
+    static partial class WebProbe
     {
         const string Key = "WebProbe", ShotKey = "WebProbeShots";
 
@@ -106,7 +106,7 @@ namespace APC.EditorTools
                 OnlyGame(true);
                 await Awaitable.WaitForSecondsAsync(3f); // 시작 배치 · 대포가 선 뒤
                 Get<Wallet>().Add(200000);
-                await (name switch { "Shots" => Shots(), "Final" => Final(), "Stay" => Stay(), "Grow" => GrowTest(), "Place" => PlaceTest(), "Train" => Train(), "Hud" => Hud(), "Cycle" => Cycle(), "Report" => Report(), "Hand" => Hand(), "Rate" => Rate(), "Stats" => StatsTest(), "Floor" => FloorLines(), _ => Flow() });
+                await (name switch { "Shots" => Shots(), "Final" => Final(), "Stay" => Stay(), "Grow" => GrowTest(), "Place" => PlaceTest(), "Train" => Train(), "Hud" => Hud(), "Cycle" => Cycle(), "Report" => Report(), "Hand" => Hand(), "Rate" => Rate(), "Stats" => StatsTest(), "Floor" => FloorLines(), "Fun" => FunTest(), "FunDay" => FunDay(true), "PlainDay" => FunDay(false), "Thief" => ThiefTest(), "FunBig" => FunBig(), _ => Flow() });
             }
             catch (Exception e)
             {
@@ -577,6 +577,7 @@ namespace APC.EditorTools
             if (why != null) return;
             var began = Time.time;
             await Pass(8f);
+            if (Pack != null) await ClosePopups(); // 방침 팝업이 열려 있으면 수료증은 그 뒤에 뜬다
             await Shot("train");
             Check(await Until(() => student.Traits.Slots.Count > 0, 90f), $"교육 끝 ({Time.time - began:0}초)");
             var hud = Object.FindFirstObjectByType<IdeaHud>(); // 수료증은 화면이 바로 꺼내 보여 준다 — 목록이 아니라 화면을 본다

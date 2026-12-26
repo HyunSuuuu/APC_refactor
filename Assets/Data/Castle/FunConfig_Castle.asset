@@ -1,0 +1,342 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d5447bde36a5b34cb17cb90576421a6, type: 3}
+  m_Name: FunConfig_Castle
+  m_EditorClassIdentifier: APC.Data::APC.Data.FunConfig
+  variety: 1
+  career: 1
+  teamwork: 1
+  policy: 1
+  quests: 1
+  golden: 1
+  thief: 1
+  combo: 1
+  awards: 1
+  giftedChance: 0.07
+  spreadChance: 0.8
+  handPerAccuracy: 0.08
+  experience: 28000000820000002c01000058020000
+  rankNames:
+  - "\uC218\uC2B5"
+  - "\uC77C\uAFBC"
+  - "\uC219\uB828"
+  - "\uACE0\uC218"
+  - "\uB2EC\uC778"
+  rankColors:
+  - {r: 1, g: 1, b: 1, a: 1}
+  - {r: 1, g: 0.85, b: 0.25, a: 1}
+  - {r: 0.35, g: 0.75, b: 0.35, a: 1}
+  - {r: 0.25, g: 0.5, b: 0.95, a: 1}
+  - {r: 0.95, g: 0.65, b: 0.1, a: 1}
+  walkPerRank: 0.05
+  handPerRank: 0.06
+  carryRanks: 0300000005000000
+  wagePerRank: 2
+  smallTeam: 3
+  bigTeam: 5
+  smallShare: 0.3
+  bigShare: 0.45
+  teams:
+  - personality: 1
+    displayName: "\uBC88\uAC1C\uC870"
+    description: "\uC774\uB3D9 +{0:0}%"
+    effect: 1
+    small: 0.1
+    big: 0.2
+  - personality: 2
+    displayName: "\uAF3C\uAF3C\uC870"
+    description: "\uC190 \uBE60\uB974\uAE30 +{0:0}%"
+    effect: 2
+    small: 0.15
+    big: 0.3
+  - personality: 0
+    displayName: "\uB9E8\uC190\uC870"
+    description: "\uB4DC\uB294 \uC0C1\uC790 +{0:0}"
+    effect: 3
+    small: 1
+    big: 2
+  - personality: 3
+    displayName: "\uC62C\uBE7C\uBBF8\uC870"
+    description: "\uC0C8\uBCBD \uC774\uB3D9 +{0:0}%"
+    effect: 4
+    small: 0.25
+    big: 0.5
+  - personality: 4
+    displayName: "\uB208\uC370\uBBF8\uC870"
+    description: "\uACBD\uD5D8\uCE58 +{0:0}%"
+    effect: 5
+    small: 0.3
+    big: 0.6
+  dreamBonus: 0.1
+  policies:
+  - displayName: "\uB85C\uCF13 \uCD9C\uADFC"
+    badge: "\uC774\uB3D9"
+    good: "\uC54C\uBC14 \uC774\uB3D9 \uC18D\uB3C4 +30%"
+    bad: "\uC624\uB298 \uC77C\uAE09 2\uBC30"
+    color: {r: 0.93, g: 0.4, b: 0.3, a: 1}
+    walk: 0.3
+    hand: 0
+    station: 0
+    carry: 0
+    price: 0
+    craftedPrice: 0
+    wage: 1
+    experience: 0
+    luck: 0
+    needsWorkshop: 0
+  - displayName: "\uC9D0 \uB9CE\uC774 \uB4E4\uAE30"
+    badge: "\uD798"
+    good: "\uB4DC\uB294 \uC0C1\uC790 +2"
+    bad: "\uC774\uB3D9 \uC18D\uB3C4 -15%"
+    color: {r: 0.75, g: 0.5, b: 0.25, a: 1}
+    walk: -0.15
+    hand: 0
+    station: 0
+    carry: 2
+    price: 0
+    craftedPrice: 0
+    wage: 0
+    experience: 0
+    luck: 0
+    needsWorkshop: 0
+  - displayName: "\uAF3C\uAF3C \uD3EC\uC7A5"
+    badge: "\uAC12"
+    good: "\uBAA8\uB4E0 \uC0C1\uC790 \uAC12 +20%"
+    bad: "\uC2E3\uACE0 \uB0B4\uB9AC\uB294 \uC18D\uB3C4 -25%"
+    color: {r: 0.35, g: 0.65, b: 0.4, a: 1}
+    walk: 0
+    hand: -0.25
+    station: 0
+    carry: 0
+    price: 0.2
+    craftedPrice: 0.2
+    wage: 0
+    experience: 0
+    luck: 0
+    needsWorkshop: 0
+  - displayName: "\uC54C\uB730 \uC6B4\uC601"
+    badge: "\uC808\uC57D"
+    good: "\uC624\uB298 \uC77C\uAE09 -80%"
+    bad: "\uC774\uB3D9 \uC18D\uB3C4 -10%"
+    color: {r: 0.3, g: 0.6, b: 0.6, a: 1}
+    walk: -0.1
+    hand: 0
+    station: 0
+    carry: 0
+    price: 0
+    craftedPrice: 0
+    wage: -0.8
+    experience: 0
+    luck: 0
+    needsWorkshop: 0
+  - displayName: "\uC791\uC5C5\uC7A5\uC758 \uB0A0"
+    badge: "\uC791\uC5C5\uB300"
+    good: "\uC791\uC5C5\uB300 \uC18D\uB3C4 +50% \xB7 \uB9CC\uB4E0 \uC0C1\uC790 \uAC12
+      +20%"
+    bad: "\uBCF4\uD1B5 \uC0C1\uC790 \uAC12 -20%"
+    color: {r: 0.3, g: 0.55, b: 0.9, a: 1}
+    walk: 0
+    hand: 0
+    station: 0.5
+    carry: 0
+    price: -0.2
+    craftedPrice: 0.2
+    wage: 0
+    experience: 0
+    luck: 0
+    needsWorkshop: 1
+  - displayName: "\uBC30\uC6C0\uC758 \uB0A0"
+    badge: "\uACBD\uB825"
+    good: "\uC54C\uBC14 \uACBD\uD5D8\uCE58 2\uBC30"
+    bad: "\uBAA8\uB4E0 \uC0C1\uC790 \uAC12 -10%"
+    color: {r: 0.5, g: 0.42, b: 0.8, a: 1}
+    walk: 0
+    hand: 0
+    station: 0
+    carry: 0
+    price: -0.1
+    craftedPrice: -0.1
+    wage: 0
+    experience: 1
+    luck: 0
+    needsWorkshop: 0
+  - displayName: "\uC190\uC774 \uC548 \uBCF4\uC5EC"
+    badge: "\uC190"
+    good: "\uC2E3\uACE0 \uB0B4\uB9AC\uB294 \uC18D\uB3C4 +50%"
+    bad: "\uB4DC\uB294 \uC0C1\uC790 -1"
+    color: {r: 0.92, g: 0.62, b: 0.2, a: 1}
+    walk: 0
+    hand: 0.5
+    station: 0
+    carry: -1
+    price: 0
+    craftedPrice: 0
+    wage: 0
+    experience: 0
+    luck: 0
+    needsWorkshop: 0
+  - displayName: "\uAC04\uC2DD \uD30C\uD2F0"
+    badge: "\uAE30\uBD84"
+    good: "\uC774\uB3D9 \xB7 \uC190 \xB7 \uC791\uC5C5\uB300 \uBAA8\uB450 +12%"
+    bad: "\uC624\uB298 \uC77C\uAE09 +60%"
+    color: {r: 0.9, g: 0.45, b: 0.6, a: 1}
+    walk: 0.12
+    hand: 0.12
+    station: 0.12
+    carry: 0
+    price: 0
+    craftedPrice: 0
+    wage: 0.6
+    experience: 0
+    luck: 0
+    needsWorkshop: 0
+  - displayName: "\uBCC4\uB09C \uD558\uB8E8"
+    badge: "\uC6B4"
+    good: "\uD669\uAE08 \uD0DD\uBC30\uAC00 2\uBC30 \uC790\uC8FC"
+    bad: "\uB108\uAD6C\uB9AC\uB3C4 2\uBC30 \uC790\uC8FC"
+    color: {r: 0.95, g: 0.72, b: 0.15, a: 1}
+    walk: 0
+    hand: 0
+    station: 0
+    carry: 0
+    price: 0
+    craftedPrice: 0
+    wage: 0
+    experience: 0
+    luck: 1
+    needsWorkshop: 0
+  policyStaff: 4
+  questList:
+  - kind: 1
+    text: "\uC0C1\uC790 {0}\uAC1C \uB0B4\uBCF4\uB0B4\uAE30"
+    amount: 40
+    reward: 120
+    grows: 1
+    weight: 1.2
+  - kind: 2
+    text: "{1} \uC0C1\uC790 {0}\uAC1C \uB0B4\uBCF4\uB0B4\uAE30"
+    amount: 16
+    reward: 100
+    grows: 1
+    weight: 1.2
+  - kind: 4
+    text: "\uD2B8\uB7ED {0}\uB300 \uAF49 \uCC44\uC6B0\uAE30"
+    amount: 5
+    reward: 110
+    grows: 1
+    weight: 1
+  - kind: 3
+    text: "\uC791\uC5C5\uC7A5 \uC0C1\uC790 {0}\uAC1C \uB9CC\uB4E4\uAE30"
+    amount: 12
+    reward: 160
+    grows: 1
+    weight: 1.2
+  - kind: 5
+    text: "\uCD9C\uACE0 \uCF64\uBCF4 {0}\uBC88 \uC787\uAE30"
+    amount: 4
+    reward: 130
+    grows: 0
+    weight: 1
+  - kind: 8
+    text: "\uC54C\uBC14 \uC2B9\uAE09 {0}\uBC88"
+    amount: 3
+    reward: 120
+    grows: 1
+    weight: 1
+  - kind: 6
+    text: "\uD669\uAE08 \uD0DD\uBC30 {0}\uAC1C \uC5F4\uAE30"
+    amount: 1
+    reward: 90
+    grows: 0
+    weight: 1
+  - kind: 7
+    text: "\uB108\uAD6C\uB9AC {0}\uB9C8\uB9AC \uC7A1\uAE30"
+    amount: 1
+    reward: 130
+    grows: 0
+    weight: 1
+  - kind: 9
+    text: "\uD070 \uC8FC\uBB38 {0}\uAC1C \uC131\uACF5"
+    amount: 1
+    reward: 250
+    grows: 0
+    weight: 0.6
+  - kind: 10
+    text: "\uAD50\uC721 {0}\uBC88 \uB9C8\uCE58\uAE30"
+    amount: 1
+    reward: 150
+    grows: 0
+    weight: 0.5
+  - kind: 11
+    text: "\uC54C\uBC14 {0}\uBA85 \uB354 \uBF51\uAE30"
+    amount: 2
+    reward: 90
+    grows: 0
+    weight: 0.7
+  questSlots: 3
+  stampsPerCard: 5
+  questGrowth: 0.12
+  questMaxScale: 6
+  boosts:
+  - kind: 1
+    displayName: "\uC2E0\uBC14\uB78C"
+    description: "\uC774\uB3D9 +50%"
+    color: {r: 0.45, g: 0.85, b: 1, a: 1}
+    value: 0.5
+    seconds: 20
+    weight: 1
+  - kind: 2
+    displayName: "\uCC9C\uD558\uC7A5\uC0AC"
+    description: "\uB4DC\uB294 \uC0C1\uC790 +2"
+    color: {r: 1, g: 0.6, b: 0.35, a: 1}
+    value: 2
+    seconds: 25
+    weight: 1
+  - kind: 3
+    displayName: "\uBC88\uAC1C\uC190"
+    description: "\uC190 \uBE60\uB974\uAE30 2\uBC30"
+    color: {r: 1, g: 0.85, b: 0.3, a: 1}
+    value: 1
+    seconds: 20
+    weight: 1
+  - kind: 4
+    displayName: "\uC6A9\uB3C8"
+    description: "\uB3C8 \uBC1B\uAE30"
+    color: {r: 0.55, g: 0.9, b: 0.5, a: 1}
+    value: 80
+    seconds: 0
+    weight: 0.7
+  - kind: 5
+    displayName: "\uC5F4\uACF5"
+    description: "\uACBD\uD5D8\uCE58 +15"
+    color: {r: 0.8, g: 0.7, b: 1, a: 1}
+    value: 15
+    seconds: 0
+    weight: 0.7
+  goldenEvery: {x: 70, y: 120}
+  goldenStay: 18
+  thiefEvery: {x: 130, y: 210}
+  thiefStaff: 4
+  thiefSpeed: 4
+  thiefSpeedPerDay: 0.04
+  sprint: 1.3
+  chasers: 3
+  thiefReward: 6
+  thiefExperience: 25
+  comboSeconds:
+  - 100
+  - 50
+  - 25
+  comboStep: 0.05
+  comboMax: 0.3
+  crownBonus: 0.15
+  crownExperience: 80

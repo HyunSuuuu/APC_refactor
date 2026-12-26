@@ -223,7 +223,13 @@ namespace APC.Site
 
         void Say(StaffWorker worker, string[] lines)
         {
-            if (lines.Length == 0 || Random.value >= talkChance) return;
+            if (Random.value < talkChance) Speak(worker, lines);
+        }
+
+        /// <summary>늘 말한다 (승급 · 너구리 잡기). 이미 셋이 말하고 있으면 조용히.</summary>
+        internal void Speak(StaffWorker worker, params string[] lines)
+        {
+            if (lines.Length == 0) return;
             SpeechBubble.Say(talking ??= new SpeechBubble.Showing(rig, database.Logistics), worker.transform, lines[Random.Range(0, lines.Length)], root);
         }
 

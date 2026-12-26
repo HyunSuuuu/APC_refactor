@@ -15,7 +15,7 @@ namespace APC.UI
     /// <summary>
     /// 아이디어 화면 (IdeaProposal 6장): 왼쪽 탭 + 위 날씨 · 급한 주문 + 카드 · 수료증 팝업. 시연 부지(`IdeaDemo`)와 성 맵(`CastleIdea`)이 같이 쓴다 — [순서] · [시연 도구] 탭은 시연 부지에만.
     /// 순서(시연 할 일) · 장소(빈자리 · 라인 진단 · 작업대 늘리기) · 알바(성격 · 특성 · 옮기기) · 교육(교육자 2 · 교육생) · 시연 도구.
-    /// 정식 화면이 아니라 기능을 보여 주기 위한 것 — 기존 명부 · 고용 화면은 그대로 둔다. 탭 내용은 `IdeaHud.Pages`, 팝업은 `IdeaHud.Popups`.
+    /// 정식 화면이 아니라 기능을 보여 주기 위한 것 — 기존 명부 · 고용 화면은 그대로 둔다. 탭 내용은 `IdeaHud.Pages`, 팝업은 `IdeaHud.Popups`, 의뢰 · 방침 · 시상식은 `IdeaHud.Fun`.
     /// </summary>
     public sealed partial class IdeaHud : MonoBehaviour
     {
@@ -132,6 +132,7 @@ namespace APC.UI
             tabs.anchoredPosition = new Vector2(16f, tour != null ? 20f : -100f); // 성 맵은 왼쪽 위에 지도 버튼이 있다
             top.anchoredPosition = new Vector2(0f, landscape ? -150f : -300f);
             hold.anchoredPosition = new Vector2(0f, landscape ? -262f : -430f);
+            ArrangeFun(landscape);
         }
 
         void Show(Tab tab)
@@ -159,6 +160,7 @@ namespace APC.UI
             RefreshTabs();
             RefreshTop();
             RefreshHold();
+            RefreshFun();
             RefreshPage();
             RefreshPopups();
             live.Refresh();
@@ -235,7 +237,7 @@ namespace APC.UI
 
         void RefreshTop()
         {
-            var key = $"{market.Weather?.displayName}|{market.RushItem?.DisplayName}";
+            var key = $"{market.Weather?.displayName}|{market.RushItem?.DisplayName}|{FunTopKey}";
             if (key != topShown)
             {
                 topShown = key;
@@ -246,6 +248,7 @@ namespace APC.UI
                     var text = market.Weather.bonus > 0f && market.Weather.favored.Length > 0 ? $"{market.Weather.displayName} · {market.Weather.favored[0].DisplayName} +{market.Weather.bonus * 100f:0}%" : market.Weather.displayName;
                     IdeaUi.Chip(top, text, market.Weather.color, Color.white, 26f);
                 }
+                FunTop();
                 if (market.RushItem != null)
                 {
                     var chip = IdeaUi.Chip(top, "", IdeaUi.Orange, Color.white, 26f);

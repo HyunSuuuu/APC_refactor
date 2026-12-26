@@ -18,6 +18,7 @@ namespace APC.UI
         {
             if (popup != null) return;
             if (traits.Certificates.Count > 0) OpenCertificate(traits.Certificates.Dequeue());
+            else OpenMorning();
         }
 
         RectTransform OpenPopup(string heading, string sub)

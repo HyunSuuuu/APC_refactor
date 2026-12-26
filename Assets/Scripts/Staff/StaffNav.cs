@@ -200,6 +200,8 @@ namespace APC.Staff
         /// <summary>남은 길이. 엘리베이터를 거치는 중이면 아직 멀었다고 (도착 판정 안 되게).</summary>
         internal float Remaining(int id) => legs.ContainsKey(id) || riding.Contains(id) ? 999f : crowd.RemainingDistance(id);
 
+        internal void SetSpeed(int id, float speed) => crowd.SetSpeed(id, speed);
+
         /// <summary>지금 위치 → to 길을 찾아 걷게 한다. 못 찾으면 멈추고 false. 캡슐 맵에서 층이 다르면 엘리베이터를 거친다.</summary>
         internal bool SetPath(int id, Vector3 to, float speed)
         {

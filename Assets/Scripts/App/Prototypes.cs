@@ -26,7 +26,11 @@ namespace APC.App
             builder.Register<Workshop.WorkshopService>(_ => null, Lifetime.Scoped);
             builder.Register<Workshop.MarketService>(_ => null, Lifetime.Scoped);
             builder.Register<Staff.TraitService>(_ => null, Lifetime.Scoped);
+            RegisterNoFun(builder);
         }
+
+        /// <summary>재미 기능 묶음 (경력 · 팀워크 · 방침 · 의뢰 · 황금 택배 · 너구리 · 콤보 · 알바왕): `CastleLifetimeScope`만 진짜로 등록한다.</summary>
+        public static void RegisterNoFun(IContainerBuilder builder) => builder.Register<Fun.FunPack>(_ => null, Lifetime.Scoped);
 
         public static void RegisterNoRail(IContainerBuilder builder)
         {

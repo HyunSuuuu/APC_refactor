@@ -59,6 +59,12 @@ namespace APC.Staff
             return !PathFailed;
         }
 
+        /// <summary>걷는 중인 속도를 바로 `Speed`로 (다음 길찾기를 기다리지 않는다).</summary>
+        internal void ApplySpeed()
+        {
+            if (OnNav && StaffNav.Shared != null) StaffNav.Shared.SetSpeed(crowdId, Speed);
+        }
+
         internal void Stop()
         {
             around.Clear();

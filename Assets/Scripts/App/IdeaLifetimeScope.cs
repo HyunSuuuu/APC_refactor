@@ -13,7 +13,11 @@ namespace APC.App
     {
         protected override bool Saves => false;
 
-        protected override void ConfigureIdea(IContainerBuilder builder) => Register(builder);
+        protected override void ConfigureIdea(IContainerBuilder builder)
+        {
+            Register(builder);
+            Prototypes.RegisterNoFun(builder);
+        }
 
         /// <summary>아이디어 서비스 넷 — 성 맵(`CastleLifetimeScope`)도 같은 것을 쓴다.</summary>
         internal static void Register(IContainerBuilder builder)
