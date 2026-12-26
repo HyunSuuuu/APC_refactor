@@ -470,9 +470,8 @@ MonoBehaviour:
   - {fileID: 572243449461893460}
   padSpots:
   - {x: 0, y: 0, z: -7.8}
-  - {x: -3, y: 0, z: -7.8}
-  - {x: 0, y: 0, z: -7.8}
-  - {x: 3, y: 0, z: -7.8}
+  - {x: -1.5, y: 0, z: -7.8}
+  - {x: 1.5, y: 0, z: -7.8}
 --- !u!114 &2400211181331907005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -490,7 +489,6 @@ MonoBehaviour:
   intake: {fileID: 4321041538842916854}
   land: {fileID: 195505017683303398}
   landUv: {x: 0.4375, y: 0.125}
-  body: {x: 6.8, y: 6.4}
 --- !u!1 &934661726081325299
 GameObject:
   m_ObjectHideFlags: 0

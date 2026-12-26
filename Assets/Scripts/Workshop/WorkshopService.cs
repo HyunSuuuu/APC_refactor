@@ -284,7 +284,7 @@ namespace APC.Workshop
             foreach (var kind in line.stations) if (Count(kind, line) == 0) return $"{Name(kind)}가 없어요 → 1대 놓기";
             if (MadeTotal(line.product) == 0) return "아직 만든 것이 없어요 → 직접 만들거나 알바 채우기";
             for (var i = line.stations.Length - 1; i >= 0; i--)
-                if (Usage(line.stations[i], StationBlock.NoWorker, line) > Often) return $"{Name(line.stations[i])}에 일할 사람이 없어요 → 알바 더 두기 · 벨트로 나를 일 줄이기";
+                if (Usage(line.stations[i], StationBlock.NoWorker, line) > Often) return $"{Name(line.stations[i])}에 일할 사람이 없어요 → 알바 더 두기 · 작업대를 가까이 놓기";
             if (Usage(StationKind.Pack, StationBlock.OutputFull, line) > Often) return "완성품이 안 빠져요 → 상차 알바 · 상차장 늘리기";
             var max = MaxPerMinute(line, out var bottleneck);
             if (Usage(StationKind.Pack, StationBlock.NoMaterial, line) > Often)
@@ -293,7 +293,7 @@ namespace APC.Workshop
                 var goods = 0;
                 foreach (var good in line.goods) goods += Stock(good);
                 if (Config.MaterialShare <= 0f && (goods == 0 || Stock(line.packBox) == 0)) return "들어오는 상자가 모자라요 → 하차 트럭 · 하차 알바 늘리기"; // 작업장: 가운데에 풀 상자가 없다
-                return "조합대가 재료를 기다려요 → 나를 알바 더 두기 · 벨트 잇기";
+                return "조합대가 재료를 기다려요 → 나를 알바 더 두기 · 힘세고 빠른 알바 두기";
             }
             if (Usage(StationKind.Pack, StationBlock.None, line) > 0.6f) return Advice();
             healthy = true;

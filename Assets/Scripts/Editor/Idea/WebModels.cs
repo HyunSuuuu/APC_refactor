@@ -136,8 +136,8 @@ namespace APC.EditorTools
             so.FindProperty("landUv").vector2Value = IdeaShapes.Uv(theme.Edge);
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            // 발판: 열기, 그다음 앞마당에 나란히 셋 — 개봉대 · 조합대 · 벨트 (`CastleStages.WebPads` 안)
-            var pads = new[] { new Vector3(0f, 0f, -7.8f), new Vector3(-3f, 0f, -7.8f), new Vector3(0f, 0f, -7.8f), new Vector3(3f, 0f, -7.8f) };
+            // 발판: 열기, 그다음 앞마당에 나란히 둘 — 개봉대 · 조합대 (`CastleStages.WebPads` 안)
+            var pads = new[] { new Vector3(0f, 0f, -7.8f), new Vector3(-1.5f, 0f, -7.8f), new Vector3(1.5f, 0f, -7.8f) };
             so = new SerializedObject(root.GetComponent<AnnexLandmark>());
             var list = so.FindProperty("padSpots");
             list.arraySize = pads.Length;

@@ -126,10 +126,8 @@ namespace APC.Data
             new() { kind = StationKind.Open, prices = new[] { 1500 }, most = new[] { 1, 2, 2 } },
             new() { kind = StationKind.Pack, prices = new[] { 600, 1000, 2200, 3000 }, most = new[] { 1, 3, 5 } },
         };
-        [SerializeField, Tooltip("작업대 하나를 건물과 벨트로 잇는 값")] int webBeltPrice = 800;
         public int WebStaff => webStaff;
         public WebBench[] WebBenches => webBenches;
-        public int WebBeltPrice => webBeltPrice;
 
         public float AnnexBonus => annexBonus;
         public int AnnexPrice(CargoBranch branch) => branch == CargoBranch.Cold ? coldPrice : greenPrice;

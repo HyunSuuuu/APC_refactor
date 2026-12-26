@@ -21,7 +21,8 @@ namespace APC.EditorTools
 {
     /// <summary>
     /// 아이디어 시연 자동 검사 (IdeaDemo Play): 손으로 한 바퀴 · 알바 자동 생산 · 교육과 특성 · 온기와 선물 라인을 하나씩 돌리고 항목마다 통과 / 실패를 적는다.
-    /// 배치 실행: `-executeMethod APC.EditorTools.IdeaProbe.Batch -ideaTest Hand|Auto|Train|Lines|Effects|Staff|Shots -ideaShots 폴더` (그래픽 켬, -quit 없이) — 끝나면 스스로 닫고 실패 수를 돌려준다.
+    /// 배치 실행: `-executeMethod APC.EditorTools.IdeaProbe.Batch -ideaTest Hand|Auto|Train|Lines|Effects|Staff|Shots -ideaShots 폴더` (그래픽 켬, -quit 없이) — 쉼표로 이으면 차례로, 끝나면 스스로 닫고 실패 수를 돌려준다.
+    /// 열려 있는 에디터에서는 `Begin("Hand,Auto", 폴더)` — 끝나면 Play만 멈춘다.
     /// </summary>
     static class IdeaProbe
     {
@@ -51,8 +52,14 @@ namespace APC.EditorTools
         {
             var args = Environment.GetCommandLineArgs();
             string Arg(string name, string normal) => Array.IndexOf(args, name) is var i and >= 0 && i + 1 < args.Length ? args[i + 1] : normal;
-            SessionState.SetString(Key, Arg("-ideaTest", "Hand"));
-            SessionState.SetString(ShotKey, Arg("-ideaShots", ""));
+            Begin(Arg("-ideaTest", "Hand"), Arg("-ideaShots", ""));
+        }
+
+        static void Begin(string tests, string shots)
+        {
+            SessionState.SetString(Key, tests);
+            SessionState.SetString(ShotKey, shots);
+            SessionState.SetInt(Key + "Failed", 0);
             EditorSceneManager.OpenScene("Assets/Scenes/IdeaDemo.unity");
             EditorApplication.EnterPlaymode();
         }
@@ -63,7 +70,8 @@ namespace APC.EditorTools
             if (string.IsNullOrEmpty(SessionState.GetString(Key, ""))) return;
             EditorApplication.playModeStateChanged += state =>
             {
-                if (state == PlayModeStateChange.EnteredPlayMode) Run(SessionState.GetString(Key, ""), true);
+                if (state == PlayModeStateChange.EnteredPlayMode) Run(SessionState.GetString(Key, "").Split(',')[0], true);
+                else if (state == PlayModeStateChange.EnteredEditMode && SessionState.GetString(Key, "").Length > 0) EditorApplication.update += WebProbe.Next;
             };
             Application.logMessageReceived += Watch; // 시작 프레임 오류도 잡는다
         }
@@ -79,6 +87,7 @@ namespace APC.EditorTools
             report.Clear();
             failed = 0;
             if (!batch) Application.logMessageReceived += Watch;
+            WebProbe.OnlyGame(true);
             try
             {
                 var ready = await Until(() => Demo != null && Demo.Ready, 30f);
@@ -95,9 +104,14 @@ namespace APC.EditorTools
             Check(errors.Count == 0, $"오류 · 예외 {errors.Count}건{(errors.Count > 0 ? "\n" + string.Join("\n", errors.Take(3)) : "")}");
             Debug.Log($"[IdeaProbe] {name} 끝 — {(failed == 0 ? "모두 통과" : $"{failed}건 실패")}\n{report}");
             Application.logMessageReceived -= Watch;
+            WebProbe.OnlyGame(false);
             if (!batch) { errors.Clear(); return; }
-            SessionState.EraseString(Key);
-            EditorApplication.Exit(failed);
+            failed += SessionState.GetInt(Key + "Failed", 0);
+            SessionState.SetInt(Key + "Failed", failed);
+            var left = SessionState.GetString(Key, "").Split(',').Skip(1).ToArray();
+            SessionState.SetString(Key, string.Join(',', left));
+            if (left.Length == 0 && WebProbe.Batched) EditorApplication.Exit(failed);
+            else EditorApplication.ExitPlaymode();
         }
 
         static void Check(bool ok, string what)
@@ -414,7 +428,7 @@ namespace APC.EditorTools
             Note($"교육비 뒤 돈 ₩{cash} → ₩{Get<Wallet>().Cash.CurrentValue}");
         }
 
-        // ── 온기 · 선물 · 날씨 · 급한 주문 · 벨트 ─────────────────────────────
+        // ── 온기 · 선물 · 날씨 · 급한 주문 ─────────────────────────────
 
         static async Awaitable LinesTest()
         {
@@ -442,20 +456,17 @@ namespace APC.EditorTools
             Check(Workshop.MadeTotal(warm) > 0, $"온기 상자 {Workshop.MadeTotal(warm)}개");
             Check(Workshop.MadeTotal(fresh) > 0, $"신선 상자 {Workshop.MadeTotal(fresh)}개");
             await Shot("lines-2-all");
-            var belts = 0;
-            while (belts < 6 && Demo.AddBelt() == null) belts++;
-            Check(belts > 0, $"벨트 {belts}줄");
             Market.StartRush();
             var rush = Market.RushItem;
             var before = (made: Workshop.MadeTotal(fresh) + Workshop.MadeTotal(warm), at: Time.time);
             await Pass(100f);
             Check(Workshop.MadeTotal(gift) > 0, $"선물 세트 {Workshop.MadeTotal(gift)}개");
-            Note($"완성품 분당 {(Workshop.MadeTotal(fresh) + Workshop.MadeTotal(warm) - before.made) * 60f / (Time.time - before.at):0.0}개 (신선 + 온기, 벨트 {belts}줄)");
+            Note($"완성품 분당 {(Workshop.MadeTotal(fresh) + Workshop.MadeTotal(warm) - before.made) * 60f / (Time.time - before.at):0.0}개 (신선 + 온기)");
             Check(Market.RushWins > 0, $"급한 주문 성공 {Market.RushWins}번 (마지막: {rush?.DisplayName})");
             Note($"급한 주문 {Market.RushCount}개 / {Workshop.Config.RushSeconds:0}초 · 실은 완성품 {Market.CraftedLoaded} · 갓 만든 {Market.JustMadeCount} · 추가 ₩{Market.BonusEarned}");
             foreach (var line in Workshop.Config.Lines) Note($"{line.displayName}: {Workshop.Diagnose(line, out _)}");
             NoteStations();
-            await Shot("lines-3-belts");
+            await Shot("lines-3-end");
             Check(Market.CraftedLoaded > 10, $"완성품 출고 {Market.CraftedLoaded}개");
         }
 

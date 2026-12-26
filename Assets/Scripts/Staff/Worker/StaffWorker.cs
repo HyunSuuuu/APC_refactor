@@ -413,7 +413,11 @@ namespace APC.Staff
         void ApplyCarry()
         {
             var carry = rules.GetCarry(riding ? StaffRole.Forklift : StaffRole.Idle, Stats.carry); // 지게차 = 힘 적재량 × 4 (2026-12-09 `임시`) — 열쇠만 있고 안 탔으면 맨손
-            if (!riding && fullMap != null) carry = Mathf.Min(carry, works != null ? works.StaffCarry : fullMap.Config.StaffCarryAt(0)); // 전체 맵은 최대 5개 (2026-12-22 사용자), 성 맵은 교육장 단계만큼
+            if (!riding && fullMap != null)
+            {
+                var most = works != null ? works.StaffCarry : fullMap.Config.StaffCarryAt(0); // 전체 맵은 최대 5개 (2026-12-22 사용자), 성 맵은 교육장 단계만큼
+                carry = Role == StaffRole.Fresh ? most + Mathf.Max(0, Stats.carry - 1) : Mathf.Min(carry, most); // 작업장 알바는 힘 1단계마다 하나 더 — 상한만 두면 힘 1도 상한에 닿아 모두 같은 수를 든다 (2026-12-26 `임시`)
+            }
             if (!riding && Role is StaffRole.Unload or StaffRole.Scan && capsuleMap != null) carry = Mathf.Min(carry, capsuleMap.StaffCapsuleCarry); // 캡슐 맵: 구 모양 캡슐은 2개씩
             if (!riding) carry += Traits.CarryBonus + (perks != null ? perks.CarryBonus : 0); // 근육맨은 맨손만 — 지게차 배수에 안 곱한다 (IdeaProposal 문제 4)
             stack.SetCapacity(carry);

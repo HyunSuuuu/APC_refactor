@@ -33,7 +33,7 @@ namespace APC.UI
                     foreach (var place in demo.Places) key.Append(demo.FreeSeats(place)).Append(',').Append(demo.Count(place)).Append(',');
                     foreach (var web in webs) key.Append(web.Waiting).Append(',');
                     if (tour != null) foreach (var info in workshop.Config.Stations) key.Append(workshop.Count(info.kind)).Append(',').Append(Affordable(tour.PriceOf(info.kind)) ? 1 : 0);
-                    key.Append(level.Level.CurrentValue).Append(belts.Count).Append(Affordable(staff.BulkHireCost) ? 1 : 0).Append(Affordable(workshop.Config.BeltPrice) ? 1 : 0);
+                    key.Append(level.Level.CurrentValue).Append(Affordable(staff.BulkHireCost) ? 1 : 0);
                     break;
                 case Tab.Staff:
                     key.Append(selected != null ? selected.Number : 0).Append('|');
@@ -45,7 +45,7 @@ namespace APC.UI
                     foreach (var worker in staff.Workers) key.Append(worker.Number).Append(worker.Traits.Version).Append(TraitService.Available(worker) ? 1 : 0).Append(teachers.Contains(worker) ? 1 : 0).Append(students.Contains(worker) ? 1 : 0);
                     break;
                 case Tab.Tools:
-                    key.Append(game.GameSpeed.CurrentValue).Append(level.Level.CurrentValue).Append(market.RushItem != null).Append(belts.Count);
+                    key.Append(game.GameSpeed.CurrentValue).Append(level.Level.CurrentValue).Append(market.RushItem != null);
                     break;
             }
         }
@@ -171,7 +171,7 @@ namespace APC.UI
             var state = IdeaUi.Text(card, "", 21f, IdeaUi.Dim);
             live.Add(state, () =>
             {
-                var text = $"작업대 {web.BenchCount}대 · 벨트로 이은 것 {Mathf.Min(web.Belts, web.BenchCount)}대 · 기다리는 상자 {web.Intake.Stored}개";
+                var text = $"작업대 {web.BenchCount}대 · 기다리는 상자 {web.Intake.Stored}개";
                 foreach (var kind in web.Line.stations)
                 {
                     var line = StationLine(kind, web);
@@ -180,7 +180,7 @@ namespace APC.UI
                 return text;
             });
             var row = IdeaUi.Row(card, 10f, 54f);
-            IdeaUi.Size(IdeaUi.Text(row, web.Waiting > 0 ? $"아직 안 놓은 작업대 {web.Waiting}대" : "작업대 · 벨트는 건물 앞 발판에서 산다", 20f, IdeaUi.Dim), -1f, 40f);
+            IdeaUi.Size(IdeaUi.Text(row, web.Waiting > 0 ? $"아직 안 놓은 작업대 {web.Waiting}대" : "작업대는 건물 앞 발판에서 산다", 20f, IdeaUi.Dim), -1f, 40f);
             IdeaUi.Button(row, "작업대 배치", web.Waiting > 0 ? IdeaUi.Orange : IdeaUi.Navy, () => placing.OpenWorkshop(web), 48f, 190f, 22f);
         }
 
@@ -204,9 +204,6 @@ namespace APC.UI
                 live.Add(state, () => StationLine(kind));
                 IdeaUi.Button(row, $"+1대 ₩{tour.PriceOf(kind)}", IdeaUi.Navy, () => Tell(tour.AddStation(kind)), 48f, 160f, 20f, Affordable(tour.PriceOf(kind)));
             }
-            var belt = IdeaUi.Row(card, 10f, 54f);
-            IdeaUi.Size(IdeaUi.Text(belt, $"작업대 사이 벨트 {belts.Count}줄 — 재료가 저절로 넘어간다", 22f, IdeaUi.Ink), -1f, 40f);
-            IdeaUi.Button(belt, $"잇기 ₩{workshop.Config.BeltPrice}", IdeaUi.Navy, () => Tell(tour.AddBelt()), 48f, 160f, 20f, Affordable(workshop.Config.BeltPrice));
         }
 
         bool Unlocked(StationKind kind)
@@ -403,7 +400,6 @@ namespace APC.UI
                 var value = speed;
                 IdeaUi.Button(speeds, $"x{speed:0}", Mathf.Approximately(game.GameSpeed.CurrentValue, speed) ? IdeaUi.Ink : IdeaUi.Navy, () => { game.SetGameSpeed(value); nextCheck = 0f; }, 60f, -1f, 24f);
             }
-            if (belts.Count > 0) IdeaUi.Button(content, $"벨트 {belts.Count}줄 치우기", IdeaUi.Red, () => tour.ClearBelts(), 56f, -1f, 22f);
 
             var box = IdeaUi.Stack(content, IdeaUi.Card, 16f, 6f);
             IdeaUi.Text(box, "지금까지", 26f, IdeaUi.Ink, bold: true);

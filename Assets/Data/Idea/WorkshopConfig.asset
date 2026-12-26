@@ -219,7 +219,3 @@ MonoBehaviour:
   rushSeconds: 90
   rushCount: 6
   rushBonus: 1
-  beltInterval: 0.8
-  beltSpeed: 2.5
-  beltPrice: 250
-  beltMaxLength: 14

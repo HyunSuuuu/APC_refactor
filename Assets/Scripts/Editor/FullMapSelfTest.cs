@@ -1,5 +1,6 @@
 using System.Linq;
 using APC.Data;
+using APC.Interaction;
 using APC.Logistics;
 using UnityEditor;
 using UnityEngine;
@@ -137,7 +138,7 @@ namespace APC.EditorTools
             Check(castle.StaffCap(StaffRole.Unload, true, false) == 10 && castle.StaffCap(StaffRole.Unload, true, true) == 20, "성 하차 알바 10 → 20");
             var station = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Full/RailStation.prefab");
             var zone = station.GetComponentInChildren<Rail.PlatformZone>(true);
-            Check(zone != null && zone.Size == new Vector2(8f, 1.4f) && zone.Slots.Length == 7, "승강장 존 8 × 1.4m, 자리 7개");
+            Check(zone != null && zone.Size == new Vector2(8f, 1.4f) && zone.GetComponentsInChildren<WorkSlot>(true).Length == 7, "승강장 존 8 × 1.4m, 자리 7개"); // Slots는 다시 컴파일한 에디터에서 빈 목록으로 남을 수 있다
             Check(Rail.RailLoop.TryBuild(Site.CastleStages.Rail, out var loop, out _), "성 레일");
             var rects = new System.Collections.Generic.List<(string name, Rect rect)>();
             foreach (var spot in stations)

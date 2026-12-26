@@ -25,8 +25,9 @@ using Object = UnityEngine.Object;
 namespace APC.EditorTools
 {
     /// <summary>
-    /// 성 맵 작업장 자동 검사 (NewGame Play): 냉장고 · 온장고 열기, 작업대 놓기 · 옮기기 · 빼기, 벨트, 상자 → 재료 → 조합 → 상차, 퇴근 없는 알바, 교육을 돌리고 항목마다 통과 / 실패를 적는다.
-    /// 배치 실행: `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest Place|Flow|Grow|Stay|Train|Hud|Final|Cycle|Shots -ideaShots 폴더` (그래픽 켬, -quit 없이). 쉼표로 이으면 Play를 새로 켜며 차례로 돈다. 끝나면 스스로 닫고 실패 수를 돌려준다.
+    /// 성 맵 작업장 자동 검사 (NewGame Play): 냉장고 · 온장고 열기, 작업대 놓기 · 옮기기 · 빼기, 상자 → 재료 → 조합 → 상차, 퇴근 없는 알바, 교육을 돌리고 항목마다 통과 / 실패를 적는다.
+    /// 배치 실행: `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest Place|Flow|Grow|Stay|Train|Hud|Hand|Stats|Rate|Final|Cycle|Shots|Report -ideaShots 폴더` (그래픽 켬, -quit 없이). 쉼표로 이으면 Play를 새로 켜며 차례로 돈다. 끝나면 스스로 닫고 실패 수를 돌려준다.
+    /// 열려 있는 에디터에서는 `Begin("Place,Flow", 폴더)` — 끝나면 Play만 멈추고, 결과는 콘솔 `[WebProbe]`.
     /// </summary>
     static class WebProbe
     {
@@ -49,8 +50,16 @@ namespace APC.EditorTools
         {
             var args = Environment.GetCommandLineArgs();
             string Arg(string name, string normal) => Array.IndexOf(args, name) is var i and >= 0 && i + 1 < args.Length ? args[i + 1] : normal;
-            SessionState.SetString(Key, Arg("-ideaTest", "Flow"));
-            SessionState.SetString(ShotKey, Arg("-ideaShots", ""));
+            Begin(Arg("-ideaTest", "Flow"), Arg("-ideaShots", ""));
+        }
+
+        internal static bool Batched => Array.IndexOf(Environment.GetCommandLineArgs(), "-ideaTest") >= 0;
+
+        static void Begin(string tests, string shots)
+        {
+            SessionState.SetString(Key, tests);
+            SessionState.SetString(ShotKey, shots);
+            SessionState.SetInt(Key + "Failed", 0);
             EditorSceneManager.OpenScene("Assets/Scenes/NewGame.unity");
             EditorApplication.EnterPlaymode();
         }
@@ -62,9 +71,24 @@ namespace APC.EditorTools
             EditorApplication.playModeStateChanged += state =>
             {
                 if (state == PlayModeStateChange.EnteredPlayMode) Run(SessionState.GetString(Key, "").Split(',')[0]);
-                else if (state == PlayModeStateChange.EnteredEditMode && SessionState.GetString(Key, "").Length > 0) EditorApplication.delayCall += EditorApplication.EnterPlaymode; // 다음 검사
+                else if (state == PlayModeStateChange.EnteredEditMode && SessionState.GetString(Key, "").Length > 0) EditorApplication.update += Next;
             };
             Application.logMessageReceived += Watch;
+        }
+
+        /// <summary>다음 검사로. 에디터가 뒤에 있으면 delayCall은 돌지 않아서 update를 쓴다.</summary>
+        internal static void Next()
+        {
+            EditorApplication.update -= Next;
+            EditorApplication.EnterPlaymode();
+        }
+
+        /// <summary>검사 동안 게임 화면만 크게 — Hierarchy 창이 보이면 오브젝트가 바뀔 때마다 에디터가 20 ~ 700ms씩 멈춰 측정이 흔들린다 (Optimization 4장).</summary>
+        internal static void OnlyGame(bool on)
+        {
+            var type = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView");
+            if (Batched || Resources.FindObjectsOfTypeAll(type).FirstOrDefault() is not EditorWindow view || view.maximized == on) return;
+            view.maximized = on;
         }
 
         static void Watch(string text, string stack, LogType type)
@@ -79,9 +103,10 @@ namespace APC.EditorTools
             try
             {
                 GameSave.DebugBlockSave = true;
+                OnlyGame(true);
                 await Awaitable.WaitForSecondsAsync(3f); // 시작 배치 · 대포가 선 뒤
                 Get<Wallet>().Add(200000);
-                await (name switch { "Shots" => Shots(), "Final" => Final(), "Stay" => Stay(), "Grow" => GrowTest(), "Place" => PlaceTest(), "Train" => Train(), "Hud" => Hud(), "Cycle" => Cycle(), "Report" => Report(), "Hand" => Hand(), "Rate" => Rate(), _ => Flow() });
+                await (name switch { "Shots" => Shots(), "Final" => Final(), "Stay" => Stay(), "Grow" => GrowTest(), "Place" => PlaceTest(), "Train" => Train(), "Hud" => Hud(), "Cycle" => Cycle(), "Report" => Report(), "Hand" => Hand(), "Rate" => Rate(), "Stats" => StatsTest(), _ => Flow() });
             }
             catch (Exception e)
             {
@@ -90,11 +115,12 @@ namespace APC.EditorTools
             Check(errors.Count == 0, $"오류 · 예외 {errors.Count}건{(errors.Count > 0 ? "\n" + string.Join("\n", errors.Take(3)) : "")}");
             Debug.Log($"[WebProbe] {name} 끝 — {(failed == 0 ? "모두 통과" : $"{failed}건 실패")}\n{report}");
             Application.logMessageReceived -= Watch;
+            OnlyGame(false);
             failed += SessionState.GetInt(Key + "Failed", 0);
             SessionState.SetInt(Key + "Failed", failed);
             var left = SessionState.GetString(Key, "").Split(',').Skip(1).ToArray();
             SessionState.SetString(Key, string.Join(',', left));
-            if (left.Length == 0) EditorApplication.Exit(failed);
+            if (left.Length == 0 && Batched) EditorApplication.Exit(failed);
             else EditorApplication.ExitPlaymode();
         }
 
@@ -241,7 +267,7 @@ namespace APC.EditorTools
             await Shot("flow-cold");
         }
 
-        // ── 작업대 · 벨트를 발판으로 사기 ─────────────────────────────
+        // ── 작업대를 발판으로 사기 ─────────────────────────────
 
         static PurchasePad PadIn(Component root, string title) => root.GetComponentsInChildren<PurchasePad>().FirstOrDefault(p => p.isActiveAndEnabled && p.GetComponentsInChildren<TMPro.TMP_Text>(true).Any(t => t.text.Contains(title)));
 
@@ -274,14 +300,6 @@ namespace APC.EditorTools
             }
             await Pass(3f);
             Check(PadIn(annex, "+1") == null, "2단계 최대(개봉대 2 · 조합대 3)까지 놓으면 작업대 발판은 3단계까지 없다");
-            for (var i = 1; i <= 2; i++)
-            {
-                var before = wallet.Cash.CurrentValue;
-                Check(await Buy(() => PadIn(annex, "벨트"), 20f) && await Until(() => web.Belts == i, 5f), $"벨트 {i}줄째 (₩{before - wallet.Cash.CurrentValue})");
-                await Pass(1f);
-            }
-            float Far(Workstation bench) => bench.transform.localPosition.magnitude;
-            Check(web.Benches.Count(web.Belted) == 2 && web.Benches.Where(web.Belted).Min(Far) >= web.Benches.Where(b => !web.Belted(b)).Max(Far) - 0.01f, "벨트는 냉장고에서 먼 작업대부터 이어졌다");
             await Shot("grow-stage2");
             await Stage(3);
             Check(await Until(() => PadIn(annex, "조합대") != null, 20f) && PadIn(annex, "개봉대") == null, "3단계가 되면 조합대 발판이 다시 나온다 (개봉대는 2대가 최대)");
@@ -365,11 +383,7 @@ namespace APC.EditorTools
             Check(await Until(() => !Placer.IsActive, 5f) && web.BenchCount == 2 && web.Benches.All(b => b.transform.parent == web.transform), "[닫기]로 게임에 돌아온다 — 작업대는 냉장고에 딸렸다");
             await Pass(1f);
 
-            web.AddBelt();
-            web.AddBelt();
             Workstation open = Bench(web, StationKind.Open), pack = Bench(web, StationKind.Pack);
-            float Gap(Workstation bench) => Get<Registry<StationBelt>>().Where(b => b.To == bench).Min(b => b.GetComponentsInChildren<Renderer>().Min(r => (new Vector2(r.bounds.center.x, r.bounds.center.z) - new Vector2(bench.transform.position.x, bench.transform.position.z)).magnitude));
-            Check(web.Belted(open) && web.Belted(pack) && Gap(open) < 1f && Gap(pack) < 1f, $"벨트가 놓은 자리까지 이어진다 (끝에서 {Gap(open):0.0} · {Gap(pack):0.0}m)");
 
             // 다시 배치: 화면 왼쪽 [작업대 배치]
             var button = Object.FindFirstObjectByType<IdeaHud>().GetComponentsInChildren<UnityEngine.UI.Button>().FirstOrDefault(b => b.GetComponentInChildren<TMPro.TMP_Text>() is { } t && t.text.Contains("작업대"));
@@ -381,7 +395,7 @@ namespace APC.EditorTools
             await Drag(web, new Vector3(5.5f, 0f, 11f));
             Click("confirmButton");
             await Real(0.2f);
-            Check((Spot(web, pack) - new Vector3(5.5f, 0f, 11f)).magnitude < 0.6f && web.Belted(pack) && Gap(pack) < 1f, $"조합대를 옮기면 벨트도 따라간다 (끝에서 {Gap(pack):0.0}m)");
+            Check((Spot(web, pack) - new Vector3(5.5f, 0f, 11f)).magnitude < 0.6f && web.BenchCount == 2, $"놓은 조합대를 다른 자리로 옮긴다 ({Spot(web, pack)})");
             Editor("Select", (PlacedObject)null);
             Editor("Press", (Vector2)Camera.main.WorldToScreenPoint(web.transform.position + Vector3.forward * 2f));
             Check(Selected == null, "냉장고는 못 잡는다 — 작업대만");
@@ -397,7 +411,7 @@ namespace APC.EditorTools
             await Shot("place-3-moved");
             Click("closeButton");
             await Until(() => !Placer.IsActive, 5f);
-            Check(web.BenchCount == 2 && web.Waiting == 0 && web.Benches.All(web.Belted), "다시 놓으면 벨트도 다시 이어진다");
+            Check(web.BenchCount == 2 && web.Waiting == 0, "보관함에서 꺼내 다시 놓았다");
 
             // 성이 자라면: 냉장고가 옮겨지고 놓은 작업대가 그대로 따라온다
             await Hire(4, 4, 4, web);
@@ -406,11 +420,9 @@ namespace APC.EditorTools
             await Stage(3);
             Check((web.transform.position - at).magnitude > 1f && web.Benches.Count() == before.Count && before.All(p => p.Key != null && (Spot(web, p.Key) - p.Value).magnitude < 0.01f), $"3단계: 냉장고가 옮겨져도 작업대 {web.BenchCount}대가 같은 모양으로 따라온다");
             Check(web.Land.width * web.Land.height > land.width * land.height * 1.2f, $"작업장 땅이 넓어진다 ({land.width}×{land.height} → {web.Land.width}×{web.Land.height}m)");
-            Check(web.Benches.All(web.Belted) && Gap(pack = Bench(web, StationKind.Pack)) < 1f, "벨트도 함께 옮겨졌다");
             var edge = web.transform.position + new Vector3(13f, 0f, 14f);
             Get<ObjectInventory>().Add(web.BenchId(StationKind.Pack));
             Check(Placing.PlaceAt(web.BenchId(StationKind.Pack), edge, 180f, out var why) != null, $"넓어진 땅 끝에도 놓인다 {why}");
-            web.Rewire();
             var made = Workshop.MadeTotal(web.Line.product);
             speed = 4f;
             Check(await Until(() => Workshop.MadeTotal(web.Line.product) > made, 60f), "옮긴 뒤에도 알바가 계속 만든다");
@@ -570,7 +582,7 @@ namespace APC.EditorTools
             speed = 4f;
             await Build();
             var webs = new[] { Web(CargoBranch.Cold), Web(CargoBranch.Green) };
-            Check(webs.All(w => w != null && w.BenchCount == 7 && w.Benches.All(w.Belted)), $"두 작업장 모두 작업대 7대 · 벨트까지 ({string.Join(" · ", webs.Select(w => w.BenchCount))})");
+            Check(webs.All(w => w != null && w.BenchCount == 7), $"두 작업장 모두 작업대 7대 ({string.Join(" · ", webs.Select(w => w.BenchCount))})");
             Check(await Until(() => Staff.Workers.All(w => w.gameObject.activeInHierarchy), 90f), $"알바 {Staff.Workers.Count}명 배치");
             var sent = new Dictionary<string, int>();
             var trucks = 0;
@@ -593,6 +605,12 @@ namespace APC.EditorTools
             }
             Note($"노는 비율 {string.Join(" · ", idle.OrderBy(p => p.Key).Select(p => $"{p.Key} {p.Value / samples:P0}"))}");
             Note($"프레임 평균 {(Time.realtimeSinceStartup - start) * 1000f / frames:0.0}ms");
+            speed = 1f;
+            await Pass(2f);
+            var (times, collected) = (new List<float>(), GC.CollectionCount(0));
+            await Pass(30f, () => times.Add(Time.unscaledDeltaTime * 1000f));
+            times.Sort();
+            Note($"끊김 (1배속 30초 · 알바 {Staff.Workers.Count}명): 프레임 {times.Count} · 가운데 {times[times.Count / 2]:0.0}ms · 99% {times[times.Count * 99 / 100]:0.0}ms · 가장 긴 {times[^1]:0.0}ms · 50ms 넘음 {times.Count(t => t > 50f)}번 · GC {GC.CollectionCount(0) - collected}번");
             foreach (var web in webs) Check(sent.GetValueOrDefault(web.Line.product.Id) > 0, $"{web.Line.product.DisplayName} {sent.GetValueOrDefault(web.Line.product.Id)}개 보냄");
             Check(trucks >= 3, $"출고 {trucks}대 (3 이상 — `CastleFlowProbe` 기준 20분에 12대를 4분으로)");
             foreach (var web in webs) foreach (var good in web.Line.goods) Check(seen.Contains(good), $"{web.DisplayName}에서 {good.DisplayName}도 나옴");
@@ -664,6 +682,58 @@ namespace APC.EditorTools
             Note($"손으로 한 바퀴 게임 시간 {Time.time - began:0}초");
         }
 
+        // ── 힘 · 이동 속도 ─────────────────────────────
+
+        /// <summary>벨트가 없으니 힘 · 이동 속도가 곧 생산량인가: 재료와 트럭은 늘 넉넉하게 두고 작업장 알바 4명의 능력만 바꿔 가며 잰다 (보고서 수치).</summary>
+        static async Awaitable StatsTest()
+        {
+            speed = 4f;
+            await Stage(2);
+            var web = await OpenShop(CargoBranch.Cold);
+            for (var i = 0; i < 2; i++) web.AutoPlace(StationKind.Pack);
+            Staff.SetHeadcount(StaffRole.Fresh, 4, web);
+            await Until(() => Staff.Workers.Count(w => w.Web == web && w.gameObject.activeInHierarchy && !w.OffDuty) == 4, 40f);
+            var supply = typeof(Workstation).GetMethod("Supply", BindingFlags.Instance | BindingFlags.NonPublic);
+            var room = typeof(Workstation).GetMethod("SupplyRoom", BindingFlags.Instance | BindingFlags.NonPublic);
+            var stats = typeof(StaffWorker).GetProperty(nameof(StaffWorker.Stats));
+            var apply = typeof(StaffWorker).GetMethod("ApplyTraits", BindingFlags.Instance | BindingFlags.NonPublic);
+            var plain = typeof(StaffTraits).GetMethod("SetPersonality", BindingFlags.Instance | BindingFlags.NonPublic);
+
+            var weak = await Measure(1, 1);
+            var strong = await Measure(5, 1);
+            var quick = await Measure(1, 5);
+            var both = await Measure(5, 5);
+            Check(strong > weak * 1.1f, $"힘이 세면 더 만든다 ({weak:0.0} → {strong:0.0}개)");
+            Check(quick > weak * 1.1f, $"이동 속도가 빠르면 더 만든다 ({weak:0.0} → {quick:0.0}개)");
+            Check(both >= Mathf.Max(strong, quick), $"둘 다 좋으면 가장 많이 ({both:0.0}개)");
+
+            async Awaitable<float> Measure(int strength, int pace)
+            {
+                foreach (var worker in Staff.Workers.Where(w => w.Web == web))
+                {
+                    stats!.SetValue(worker, new StaffStats(pace, strength));
+                    worker.Traits.Set(Array.Empty<TraitSlot>());
+                    plain!.Invoke(worker.Traits, new object[] { null });
+                    apply!.Invoke(worker, null);
+                }
+                await Pass(20f, Keep);
+                var (made, began) = (Workshop.MadeTotal(web.Line.product), Time.time);
+                await Pass(120f, Keep);
+                var rate = (Workshop.MadeTotal(web.Line.product) - made) * 60f / (Time.time - began);
+                Note($"[힘 {strength} · 이동 {pace}] 분당 {rate:0.0}개 · 한 번에 {Staff.Workers.First(w => w.Web == web).Stack.Capacity.CurrentValue}개 · {State(web)}");
+                return rate;
+            }
+
+            void Keep()
+            {
+                foreach (var item in web.Line.goods.Append(web.Line.packBox))
+                    while ((int)room!.Invoke(web.Hub, new object[] { item }) > 0) supply!.Invoke(web.Hub, new object[] { item });
+                foreach (var pack in web.Benches.Where(b => b.Kind == StationKind.Pack))
+                    for (var i = 0; i < pack.TrayCount; i++)
+                        while (pack.TrayStock(i) > 0) pack.TakeFromTray(i).Release();
+            }
+        }
+
         // ── 생산량 ─────────────────────────────
 
         static void SorterPart(int level) => typeof(CastleWorks).GetMethod("Raise", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(Get<CastleWorks>(), new object[] { ZoneBuilding.Kind.Workshop, level });
@@ -684,8 +754,7 @@ namespace APC.EditorTools
             Note($"하차 트럭 {upgrades.UnloadTrucks}대 {upgrades.UnloadStage}단계 · 상차 트럭 {upgrades.LoadTrucks}대 {upgrades.LoadStage}단계");
             await Measure("트럭 최대 · 작업대 2", 3);
             for (var i = 0; i < 2; i++) web.AutoPlace(StationKind.Pack);
-            for (var i = 0; i < 4; i++) web.AddBelt();
-            await Measure("트럭 최대 · 작업대 4 · 벨트", 3);
+            await Measure("트럭 최대 · 작업대 4", 3);
 
             async Awaitable Measure(string name, int part)
             {
@@ -792,7 +861,6 @@ namespace APC.EditorTools
             await Look("s2-open", cold.transform.position, 34f, 52f, 15f);
             await Look("s2-top", new Vector3(66f, 0f, -54f), 330f, 75f, 44f);
             foreach (var kind in new[] { StationKind.Open, StationKind.Pack, StationKind.Pack }) cold.AutoPlace(kind);
-            for (var i = 0; i < 3; i++) cold.AddBelt();
             await Pass(2f);
             await Look("s2-grown", cold.transform.position, 34f, 52f, 15f);
             speed = 4f;

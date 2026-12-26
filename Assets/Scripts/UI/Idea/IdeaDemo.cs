@@ -34,7 +34,6 @@ namespace APC.UI
         [Inject] WorkshopService workshop;
         [Inject] TraitService traits;
         [Inject] GrowthPerks perks;
-        [Inject] Registry<StationBelt> belts;
         [Inject] Registry<TrainingRoom> rooms;
         [Inject] LevelUpBanner banner;
 
@@ -189,44 +188,6 @@ namespace APC.UI
             wallet.TrySpend(price);
             grid.NotifyMoved();
             return null;
-        }
-
-        /// <summary>벨트로 이을 수 있는 다음 짝 (가까운 것부터). 없으면 false.</summary>
-        public bool NextBelt(out Workstation from, out Workstation to)
-        {
-            from = to = null;
-            var best = float.MaxValue;
-            foreach (var a in workshop.Stations)
-                foreach (var b in workshop.Stations)
-                {
-                    if (a == b || !StationBelt.Fits(a, b) || Linked(a, b)) continue;
-                    var distance = (a.transform.position - b.transform.position).sqrMagnitude;
-                    if (distance >= best) continue;
-                    (from, to, best) = (a, b, distance);
-                }
-            return from != null;
-
-            bool Linked(Workstation a, Workstation b)
-            {
-                foreach (var belt in belts) if (belt.From == a && (belt.To == b || belt.To.Kind == b.Kind) || belt.To == b && belt.From.Kind == a.Kind) return true; // 한 작업대는 종류마다 한 줄
-                return false;
-            }
-        }
-
-        public string AddBelt()
-        {
-            if (!NextBelt(out var from, out var to)) return "더 이을 곳이 없어요";
-            if (wallet.Cash.CurrentValue < workshop.Config.BeltPrice) return "돈이 모자라요";
-            if (StationBelt.Connect(from, to, belts, database) == null) return "너무 멀어요";
-            wallet.TrySpend(workshop.Config.BeltPrice);
-            return null;
-        }
-
-        public int BeltCount => belts.Count;
-
-        public void ClearBelts()
-        {
-            for (var i = belts.Count - 1; i >= 0; i--) Destroy(belts[i].gameObject);
         }
 
         /// <summary>시연: 그 레벨까지 바로 올린다 (레시피 · 상차가 함께 열리고, 오른 만큼 성장 카드가 쌓인다).</summary>

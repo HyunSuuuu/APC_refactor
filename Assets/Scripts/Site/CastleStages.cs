@@ -61,8 +61,8 @@ namespace APC.Site
         /// </summary>
         public static Rect WebLand(int stage) => stage < Count ? Rect.MinMaxRect(-10f, -16f, 10f, 16f) : Rect.MinMaxRect(-14f, -18f, 16f, 18f);
 
-        /// <summary>건물 앞 발판 셋(개봉대 · 조합대 · 벨트) 자리 — 작업대를 못 놓는다.</summary>
-        public static readonly Rect WebPads = Rect.MinMaxRect(-4.2f, -9.2f, 4.2f, -6.4f);
+        /// <summary>건물 앞 발판 둘(개봉대 · 조합대) 자리 — 작업대를 못 놓는다.</summary>
+        public static readonly Rect WebPads = Rect.MinMaxRect(-2.7f, -9.2f, 2.7f, -6.4f);
 
         /// <summary>기차 고리 모서리 (3단계): 분류기 · 적재함을 감싸고 동쪽 변이 두 작업장 앞을 지난다.</summary>
         public static readonly Vector2Int[] Rail = { new(33, -9), new(80, -9), new(80, -99), new(33, -99) };

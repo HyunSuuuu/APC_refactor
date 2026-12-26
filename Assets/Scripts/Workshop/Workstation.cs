@@ -58,7 +58,6 @@ namespace APC.Workshop
         readonly List<Tray> trays = new();
         readonly List<Interactor> workers = new();
         readonly List<Interactor> posing = new(); // 만드는 동작 중인 사람
-        readonly Dictionary<ItemDefinition, int> incoming = new(); // 벨트로 오는 중
         readonly float[] usage = new float[4]; // StationBlock마다 최근 비율 (0 = 작업 중)
         StationInfo info;
         StationRecipe current;
@@ -198,14 +197,14 @@ namespace APC.Workshop
 
         // ── 입력칸 ─────────────────────────────
 
-        /// <summary>그 물건을 더 받을 수 있는 수 (열린 레시피 칸만, 벨트로 오는 중은 뺌).</summary>
+        /// <summary>그 물건을 더 받을 수 있는 수 (열린 레시피 칸만).</summary>
         public int Free(ItemDefinition item)
         {
             Build();
             var n = 0;
             foreach (var bin in bins)
                 if (workshop.IsOpen(bin.Recipe) && bin.Input.Accepts(item)) n += Mathf.Max(0, bin.Input.capacity - bin.Pile.Count);
-            return incoming.TryGetValue(item, out var coming) ? Mathf.Max(0, n - coming) : n;
+            return n;
         }
 
         /// <summary>열린 레시피가 받는 물건인가 (자리와 상관없이).</summary>
@@ -220,7 +219,6 @@ namespace APC.Workshop
         public float FillOf(ItemDefinition item, int coming = 0)
         {
             Build();
-            if (incoming.TryGetValue(item, out var belt)) coming += belt;
             var fill = 1f;
             foreach (var bin in bins)
             {
@@ -250,13 +248,6 @@ namespace APC.Workshop
             if (best == null) { cargo.Release(); return; }
             cargo.Origin = CargoOrigin.Material;
             best.Pile.Add(cargo);
-        }
-
-        /// <summary>벨트가 보내는 중인 수 (그만큼 빈자리를 잡아 둔다).</summary>
-        internal void Expect(ItemDefinition item, int delta)
-        {
-            incoming.TryGetValue(item, out var n);
-            incoming[item] = Mathf.Max(0, n + delta);
         }
 
         // ── 공급칸 (큰 냉장고 · 온장고) ─────────────────────────────
@@ -339,7 +330,7 @@ namespace APC.Workshop
         public int Stock(ItemDefinition item)
         {
             Build();
-            var n = incoming.TryGetValue(item, out var coming) ? coming : 0;
+            var n = 0;
             foreach (var bin in bins) n += CountIn(bin.Pile, item);
             foreach (var tray in trays) n += CountIn(tray.Pile, item);
             return n;

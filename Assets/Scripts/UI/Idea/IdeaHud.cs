@@ -30,7 +30,6 @@ namespace APC.UI
         [Inject] GrowthPerks perks;
         [Inject] GameManager game;
         [Inject] Cameras.CameraRig cameraRig;
-        [Inject] Registry<StationBelt> belts;
         [Inject] Registry<StationWeb> webs;
         [Inject] Site.IObjectPlacing placing;
         [Inject] Characters.PlayerMover player;

@@ -149,7 +149,6 @@ namespace APC.UI
             if (staffService != null) staffService.MarkSlotsDirty(); // 선반 수 = 보관 자리 수 (M53-5)
             if (siteExpansion != null) siteExpansion.MovePadToPiggy();
             routes.MarkBefore();
-            if (rules.Yard != null) rules.Yard.Rewire(); // 벨트를 새 자리로
             save?.PlacementSaved("object");
             message = "적용했어요";
             return true;

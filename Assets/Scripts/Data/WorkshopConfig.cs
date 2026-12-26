@@ -102,12 +102,6 @@ namespace APC.Data
         [SerializeField, Min(1), Tooltip("실어야 하는 수")] int rushCount = 6;
         [SerializeField, Min(0f), Tooltip("성공 보너스 = 단가 × 수 × 이 값. 실패해도 벌 없음")] float rushBonus = 1f;
 
-        [Header("작업대 사이 벨트")]
-        [SerializeField, Min(0.05f), Tooltip("1개를 보내는 간격 (초)")] float beltInterval = 0.8f;
-        [SerializeField, Min(0.1f), Tooltip("벨트 위 속도 (m/s)")] float beltSpeed = 2.5f;
-        [SerializeField, Min(0), Tooltip("이을 때 값 (₩)")] int beltPrice = 250;
-        [SerializeField, Min(1f), Tooltip("이을 수 있는 최대 거리 (m)")] float beltMaxLength = 14f;
-
         public IReadOnlyList<StationInfo> Stations => stations;
         public IReadOnlyList<StationRecipe> Recipes => recipes;
         public IReadOnlyList<MaterialLine> Lines => lines;
@@ -123,10 +117,6 @@ namespace APC.Data
         public float RushSeconds => rushSeconds;
         public int RushCount => rushCount;
         public float RushBonus => rushBonus;
-        public float BeltInterval => beltInterval;
-        public float BeltSpeed => beltSpeed;
-        public int BeltPrice => beltPrice;
-        public float BeltMaxLength => beltMaxLength;
 
         public StationInfo Info(StationKind kind)
         {
