@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using APC.Core;
 using APC.Data;
+using APC.Interaction;
 using APC.Logistics;
 using APC.Site;
 using APC.Staff;
@@ -15,19 +16,24 @@ namespace APC.Workshop
     /// <summary>
     /// 큰 냉장고 · 온장고 작업장 (성 맵, 2026-12-25 사용자): 건물(`hub`)을 열면 둘레가 작업장 땅이 되고, 플레이어가 개봉대 · 조합대를 그 안 어디든 놓는다 — 놓을수록 둘레가 채워지며 거미줄처럼 뻗어 나간다.
     /// 재료는 모두 건물을 거친다: 건물 → 개봉대 → 건물(얼리기 · 데우기) → 조합대 → 상차 트럭. 나르는 것도 만드는 것도 알바다 — 저절로 옮기는 것(벨트)이 없어 놓은 자리가 곧 걷는 거리고, 힘(한 번에 드는 수) · 이동 속도가 곧 생산량이다 (2026-12-26 사용자).
+    /// 바닥 선 (2026-12-27 사용자): 작업대마다 둥근 사각 선, 앞 진열대 → 개봉대 → 건물 → 조합대를 화살표 선으로 잇는다 (`StationRoutes`). 냉장고 = 파랑, 온장고 = 빨강. 배치 화면에서 끄는 동안에도 따라온다.
     /// 놓은 작업대는 이 건물의 자식이다 (성이 자라 건물이 옮겨지면 함께 간다). 파는 것은 `AnnexLandmark`(발판), 놓는 것은 배치 화면(`IObjectPlacing.OpenWorkshop`).
     /// 작업대 알바는 작업장마다 따로 뽑고 그 안에서만 일한다 (`StaffWorker.Web`).
     /// </summary>
-    public sealed class StationWeb : MonoBehaviour
+    public sealed class StationWeb : MonoBehaviour, IUpdate
     {
         [SerializeField, Tooltip("받는 상자 · 하는 일 (Cold = 냉동 라인, Green = 온기 라인)")] CargoBranch branch;
         [SerializeField, Tooltip("가운데 냉장고 · 온장고")] Workstation hub;
         [SerializeField, Tooltip("상자가 들어오는 곳")] SharedStorage intake;
         [SerializeField, Tooltip("작업장 땅 테두리 (열면 켜지고 성이 자라면 넓어진다)")] MeshFilter land;
-        [SerializeField, Tooltip("테두리 색 (팔레트 UV)")] Vector2 landUv;
+        [SerializeField, Tooltip("작업대 둘레 사각 선 · 잇는 선")] MeshFilter lines;
+        [SerializeField, Tooltip("테두리 · 선 색 (팔레트 UV)")] Vector2 lineUv;
+        [SerializeField, Tooltip("건물 몸체 · 앞 진열대가 차지한 바닥 (건물 기준) — 선이 여기서 나오고 들어가며 비켜 간다")] Rect body, counter;
 
         Registration<StationWeb> registration;
         [Inject] void BindRegistry(Registry<StationWeb> registry) => registration.Bind(registry, this);
+        TickSlot tick;
+        [Inject] void BindTicker(Ticker ticker) => tick.Bind(ticker, this);
         [Inject] GameDatabase database;
         [Inject] SiteGrid siteGrid;
         [Inject] WorkshopService workshop;
@@ -37,7 +43,9 @@ namespace APC.Workshop
         [Inject] IObjectPlacing placing;
 
         MaterialLine line;
-        Mesh landMesh;
+        Mesh landMesh, lineMesh;
+        StationRoutes routes;
+        int drawn; // 지금 그어 둔 선의 작업대 자리 (`Layout`)
         string id;
 
         public CargoBranch Branch => branch;
@@ -70,7 +78,9 @@ namespace APC.Workshop
         void OnDestroy()
         {
             registration.Disable(this);
+            tick.Stop(this);
             if (landMesh != null) Destroy(landMesh);
+            if (lineMesh != null) Destroy(lineMesh);
         }
 
         // ── 땅 ─────────────────────────────
@@ -90,16 +100,118 @@ namespace APC.Workshop
             Opened = true;
             registration.Enable(this);
             expansion.Stage.Subscribe(Spread).AddTo(this);
+            tick.Start(this);
         }
 
         void Spread(int stage)
         {
             if (landMesh != null) Destroy(landMesh);
-            land.sharedMesh = landMesh = CastleDecor.LandMesh(CastleStages.WebLand(stage), landUv);
+            land.sharedMesh = landMesh = CastleDecor.LandMesh(CastleStages.WebLand(stage), lineUv);
             land.gameObject.SetActive(true);
             land.transform.DOKill();
             land.transform.localScale = new Vector3(0.4f, 1f, 0.4f);
             land.transform.DOScale(1f, 0.6f).SetEase(Ease.OutCubic).SetUpdate(true).SetLink(land.gameObject); // 배치 화면(게임 멈춤)에서도 펼쳐지게
+        }
+
+        // ── 바닥 선 ─────────────────────────────
+
+        /// <summary>그어 둔 선: 종류 · 작업대 · 길 (건물 기준, 물건 가장자리에서 가장자리까지).</summary>
+        public readonly List<(StationRoute kind, Workstation bench, List<Vector2> path)> Routes = new();
+
+        void IUpdate.OnUpdate() // 게임이 멈춘 배치 화면에서도 돈다 — 끄는 작업대를 따라간다
+        {
+            var now = Layout();
+            if (now == drawn) return;
+            drawn = now;
+            DrawLines();
+        }
+
+        const float BehindDepth = 4.4f; // 건물이 가리는 뒤쪽 바닥 (m, 높이 6m를 52°로 볼 때)
+
+        int Layout()
+        {
+            var hash = expansion.Stage.CurrentValue;
+            foreach (var station in workshop.Stations)
+            {
+                if (station == hub || station.Web != this) continue;
+                var at = (station.transform.position - transform.position) * 4f;
+                hash = HashCode.Combine(hash, Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.z), Mathf.RoundToInt(station.transform.eulerAngles.y / 90f));
+            }
+            return hash;
+        }
+
+        void DrawLines()
+        {
+            if (lineMesh == null) lines.sharedMesh = lineMesh = new Mesh { name = "WorkLines" };
+            routes ??= new StationRoutes();
+            routes.Begin(CastleStages.WebLand(expansion.Stage.CurrentValue), lineUv);
+            routes.Avoid(CastleStages.WebPads);
+            routes.Hide(new Rect(body.xMin, body.yMax, body.width, BehindDepth));
+            routes.Block(body);
+            routes.Block(counter);
+            Routes.Clear();
+            foreach (var bench in Benches)
+            {
+                routes.Frame(FrameOf(bench));
+                routes.Block(FrameOf(bench));
+            }
+            foreach (var bench in Benches)
+            {
+                if (bench.Kind != StationKind.Open) continue;
+                routes.ClearPorts();
+                routes.StartAt(counter, SlotFront(slot => !slot.Input && slot.Item == Line.packBox));
+                routes.EndAt(FrameOf(bench));
+                Join(StationRoute.Supply, bench);
+                routes.ClearPorts();
+                routes.StartAt(FrameOf(bench));
+                routes.EndAt(counter, SlotFront(slot => slot.Input));
+                foreach (var gate in hub.GetComponentsInChildren<StationInputZone>()) routes.EndAt(body, Near(gate));
+                Join(StationRoute.Return, bench);
+            }
+            foreach (var bench in Benches)
+            {
+                if (bench.Kind != StationKind.Pack) continue;
+                routes.ClearPorts();
+                foreach (var gate in hub.GetComponentsInChildren<StationOutputZone>())
+                {
+                    routes.StartAt(body, Near(gate));
+                    routes.StartAt(counter, Near(gate));
+                }
+                routes.EndAt(FrameOf(bench));
+                Join(StationRoute.Goods, bench);
+            }
+            routes.Bake(lineMesh);
+        }
+
+        void Join(StationRoute kind, Workstation bench)
+        {
+            if (routes.Draw(kind) is { } path) Routes.Add((kind, bench, path));
+        }
+
+        // 건물에 닿는 곳은 실제로 넣고 꺼내는 자리 앞만 — 선을 따라가면 그 자리다
+        Rect Near(InteractionZone gate)
+        {
+            var at = gate.WorldRect;
+            return Rect.MinMaxRect(at.xMin - transform.position.x - 0.5f, at.yMin - transform.position.z - 0.5f, at.xMax - transform.position.x + 0.5f, at.yMax - transform.position.z + 0.5f);
+        }
+
+        // 앞 진열대에서 그 칸 바로 앞 — 맨 끝 칸이면 진열대 옆면도
+        Rect SlotFront(Predicate<Workstation.SlotInfo> which)
+        {
+            var x = hub.SlotInfos().Find(which).Root.position.x - transform.position.x;
+            float left = x - 1.1f < counter.xMin ? counter.xMin - 0.1f : x - 0.6f, right = x + 1.1f > counter.xMax ? counter.xMax + 0.1f : x + 0.6f;
+            return Rect.MinMaxRect(left, counter.yMin - 0.1f, right, counter.yMax);
+        }
+
+        /// <summary>작업대 + 그 앞 서는 자리 (건물 기준). 놓을 때 커지는 연출 중에도 다 큰 크기로 잰다.</summary>
+        public Rect FrameOf(Workstation bench)
+        {
+            var zone = bench.InputZone;
+            float half = zone.Size.x * 0.5f + 0.25f, front = zone.transform.localPosition.z - zone.Size.y * 0.5f, back = bench.GetComponent<BoxCollider>().size.z * 0.5f + 0.25f;
+            var turn = Quaternion.Euler(0f, bench.transform.eulerAngles.y, 0f);
+            var at = bench.transform.position - transform.position;
+            Vector3 a = at + turn * new Vector3(-half, 0f, front), b = at + turn * new Vector3(half, 0f, back);
+            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.x, b.x), Mathf.Max(a.z, b.z));
         }
 
         // ── 작업대 ─────────────────────────────

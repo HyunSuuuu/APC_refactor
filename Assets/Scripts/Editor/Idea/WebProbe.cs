@@ -106,7 +106,7 @@ namespace APC.EditorTools
                 OnlyGame(true);
                 await Awaitable.WaitForSecondsAsync(3f); // 시작 배치 · 대포가 선 뒤
                 Get<Wallet>().Add(200000);
-                await (name switch { "Shots" => Shots(), "Final" => Final(), "Stay" => Stay(), "Grow" => GrowTest(), "Place" => PlaceTest(), "Train" => Train(), "Hud" => Hud(), "Cycle" => Cycle(), "Report" => Report(), "Hand" => Hand(), "Rate" => Rate(), "Stats" => StatsTest(), _ => Flow() });
+                await (name switch { "Shots" => Shots(), "Final" => Final(), "Stay" => Stay(), "Grow" => GrowTest(), "Place" => PlaceTest(), "Train" => Train(), "Hud" => Hud(), "Cycle" => Cycle(), "Report" => Report(), "Hand" => Hand(), "Rate" => Rate(), "Stats" => StatsTest(), "Floor" => FloorLines(), _ => Flow() });
             }
             catch (Exception e)
             {
@@ -427,6 +427,97 @@ namespace APC.EditorTools
             speed = 4f;
             Check(await Until(() => Workshop.MadeTotal(web.Line.product) > made, 60f), "옮긴 뒤에도 알바가 계속 만든다");
             await Look("place-4-stage3", web.transform.position, 34f, 52f, 16f);
+        }
+
+        // ── 바닥 선 ─────────────────────────────
+
+        /// <summary>작업대마다 이어진 선이 맞는가: 개봉대 = 진열대에서 오는 것 · 건물로 가는 것, 조합대 = 건물에서 오는 것. 건물 · 작업대를 뚫고 지나가지 않는가.</summary>
+        static void CheckLines(StationWeb web, string when)
+        {
+            var frames = web.Benches.ToDictionary(b => b, web.FrameOf);
+            Rect Field(string name) => (Rect)typeof(StationWeb).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(web);
+            Rect body = Field("body"), counter = Field("counter");
+            bool On(Rect r, Vector2 p) => p.x > r.xMin - 0.02f && p.x < r.xMax + 0.02f && p.y > r.yMin - 0.02f && p.y < r.yMax + 0.02f;
+            bool Has(Workstation bench, StationRoute kind) => web.Routes.Count(o => o.bench == bench && o.kind == kind) == 1;
+            var joined = web.Benches.All(b => b.Kind == StationKind.Open ? Has(b, StationRoute.Supply) && Has(b, StationRoute.Return) : Has(b, StationRoute.Goods));
+            var ends = web.Routes.All(o => o.kind switch
+            {
+                StationRoute.Supply => On(counter, o.path[0]) && On(frames[o.bench], o.path[^1]),
+                StationRoute.Return => On(frames[o.bench], o.path[0]) && (On(body, o.path[^1]) || On(counter, o.path[^1])),
+                _ => (On(body, o.path[0]) || On(counter, o.path[0])) && On(frames[o.bench], o.path[^1]),
+            });
+            int inside = 0, under = 0;
+            var straight = true;
+            foreach (var (_, bench, path) in web.Routes)
+                for (var i = 1; i < path.Count; i++)
+                {
+                    var step = path[i] - path[i - 1];
+                    straight &= Mathf.Abs(step.x) < 0.01f || Mathf.Abs(step.y) < 0.01f;
+                    for (var d = 0.1f; d < step.magnitude - 0.1f; d += 0.1f)
+                    {
+                        var at = path[i - 1] + step.normalized * d;
+                        if (body.Contains(at) || counter.Contains(at)) inside++;
+                        else if (frames.Any(f => f.Value.Contains(at))) under++;
+                    }
+                }
+            Check(joined && web.Routes.Count == web.Benches.Sum(b => b.Kind == StationKind.Open ? 2 : 1), $"{when}: {web.DisplayName} 작업대 {web.BenchCount}대에 선 {web.Routes.Count}개");
+            Check(ends && straight, $"{when}: 선의 두 끝이 진열대 · 작업대 · 건물에 닿고 직각으로만 꺾인다");
+            Check(inside == 0 && under == 0, $"{when}: 건물 · 작업대를 뚫지 않는다 (건물 {inside * 0.1f:0.0}m · 작업대 자리 {under * 0.1f:0.0}m)");
+        }
+
+        static async Awaitable FloorLines()
+        {
+            speed = 2f;
+            await Stage(2);
+            var web = await OpenShop(CargoBranch.Cold);
+            CheckLines(web, "처음 둘");
+            await Look("line-1-open", web.transform.position, 34f, 52f, 11f, false);
+
+            Placer.OpenWorkshop(web);
+            await Real(1f);
+            foreach (var kind in new[] { StationKind.Open, StationKind.Pack })
+            {
+                var bench = Bench(web, kind);
+                Editor("Select", bench.GetComponent<PlacedObject>());
+                var to = kind == StationKind.Open ? new Vector3(-7f, 0f, 9f) : new Vector3(6f, 0f, -12f);
+                Vector2 Screen(Vector3 at) => Camera.main.WorldToScreenPoint(at);
+                Editor("Press", Screen(Selected.transform.position));
+                Editor("DragTo", Screen(web.transform.position + to));
+                await Real(0.1f);
+                CheckLines(web, $"{bench.DisplayName}를 끄는 동안(게임 멈춤)");
+                if (kind == StationKind.Pack) await Shot("line-2-drag");
+                Editor("EndDrag");
+                Click("confirmButton");
+                await Real(0.2f);
+            }
+            Click("closeButton");
+            await Until(() => !Placer.IsActive, 5f);
+            await Pass(1f);
+            await Look("line-3-moved", web.transform.position, 34f, 52f, 14f, false);
+            var pack = Bench(web, StationKind.Pack);
+            pack.gameObject.SetActive(false);
+            await Real(0.1f);
+            Check(web.Routes.All(o => o.bench != pack), "작업대를 빼면 그 선도 사라진다");
+            pack.gameObject.SetActive(true);
+
+            speed = 4f;
+            await Build();
+            await Until(() => Staff.Workers.All(w => w.gameObject.activeInHierarchy), 60f);
+            await Pass(60f);
+            speed = 1f;
+            await Pass(1f);
+            foreach (var branch in new[] { CargoBranch.Cold, CargoBranch.Green })
+            {
+                web = Web(branch);
+                CheckLines(web, "다 키운 뒤");
+                var draw = typeof(StationWeb).GetMethod("DrawLines", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                for (var i = 0; i < 10; i++) draw.Invoke(web, null);
+                Note($"{web.DisplayName} 선 다시 긋기 {watch.Elapsed.TotalMilliseconds / 10:0.0}ms (작업대가 바뀔 때만)");
+                await Look($"line-4-{branch}", web.transform.position, 34f, 52f, 14f, false);
+                await Look($"line-5-{branch}", web.transform.position, 60f, 88f, 14f, false);
+            }
+            await Look("line-6-map", new Vector3(66f, 0f, -54f), 330f, 75f, 64f, false);
         }
 
         // ── 퇴근 없음 ─────────────────────────────

@@ -45,7 +45,7 @@ namespace APC.Site
             return strips.Bake("ZoneFrames");
         }
 
-        /// <summary>큰 냉장고 · 온장고의 작업장 땅 테두리 (건물 기준). 바닥은 안 칠한다 — 놓은 작업대의 바닥판이 채워 나간다 (`StationWeb`).</summary>
+        /// <summary>큰 냉장고 · 온장고의 작업장 땅 테두리 (건물 기준). 바닥은 안 칠한다 — 안쪽 선은 `StationWeb.DrawLines`.</summary>
         public static Mesh LandMesh(Rect land, Vector2 color)
         {
             var strips = new Strips();

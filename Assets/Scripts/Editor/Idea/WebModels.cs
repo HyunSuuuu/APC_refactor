@@ -11,7 +11,7 @@ namespace APC.EditorTools
 {
     /// <summary>
     /// 성 맵 작업장 모델 · 프리팹: 큰 냉장고 · 온장고, 그 둘레에 플레이어가 놓는 개봉대 · 조합대, 그리고 교육장. `WebBuilder`가 부른다.
-    /// 작업대는 건물과 같은 색 바닥판을 깔고 있다 — 놓을 때마다 그 색 바닥이 넓어져 한 작업장으로 보인다.
+    /// 바닥은 안 깐다 — 작업대 둘레 사각 선과 잇는 선은 게임에서 긋는다 (`StationWeb.DrawLines`, 2026-12-27 사용자).
     /// </summary>
     static class WebModels
     {
@@ -24,13 +24,13 @@ namespace APC.EditorTools
             public CargoBranch Branch;
             public StationKind Hub;
             public bool Cold;
-            public Tint Floor, Edge, Body, Dark, Mat;
+            public Tint Line, Body, Dark, Mat;
         }
 
         static readonly Theme[] Themes =
         {
-            new() { Name = "Cold", Id = CastleStages.Cold, Branch = CargoBranch.Cold, Hub = StationKind.Chill, Cold = true, Floor = Tint.Ice, Edge = Tint.IceDeep, Body = Tint.Ice, Dark = Tint.Navy, Mat = Tint.IceDeep },
-            new() { Name = "Warm", Id = CastleStages.Warm, Branch = CargoBranch.Green, Hub = StationKind.Heat, Cold = false, Floor = Tint.Peach, Edge = Tint.Orange, Body = Tint.Peach, Dark = Tint.RedDeep, Mat = Tint.OrangeDeep },
+            new() { Name = "Cold", Id = CastleStages.Cold, Branch = CargoBranch.Cold, Hub = StationKind.Chill, Cold = true, Line = Tint.IceDeep, Body = Tint.Ice, Dark = Tint.Navy, Mat = Tint.IceDeep },
+            new() { Name = "Warm", Id = CastleStages.Warm, Branch = CargoBranch.Green, Hub = StationKind.Heat, Cold = false, Line = Tint.Red, Body = Tint.Peach, Dark = Tint.RedDeep, Mat = Tint.OrangeDeep },
         };
 
         public static GameObject[] Hubs(Material material) => System.Array.ConvertAll(Themes, theme => Hub(theme, material));
@@ -46,21 +46,12 @@ namespace APC.EditorTools
 
         static string BenchId(Theme theme, StationKind kind) => $"{theme.Name}{kind}";
 
-        // 바닥판: 두꺼운 색 테두리 + 옅은 안쪽 (서는 자리까지 덮는다)
-        static IdeaShapes Mat(IdeaShapes s, Theme theme, float x0, float z0, float x1, float z1)
-        {
-            var (center, size) = (new Vector3((x0 + x1) * 0.5f, 0.018f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 0.03f, z1 - z0));
-            return s.Round(center, size, theme.Edge, 0.012f).Round(center + Vector3.up * 0.006f, size - new Vector3(0.36f, 0f, 0.36f), theme.Floor, 0.012f);
-        }
-
         static GameObject Bench(Theme theme, StationKind kind, Material material)
         {
             var spec = BenchOf(theme, kind);
             var root = IdeaModels.Bench(spec, material);
             root.name = BenchId(theme, kind);
             IdeaModels.Id(root, root.name);
-            var half = spec.Body.x * 0.5f;
-            IdeaModels.Model("Floor", Mat(new IdeaShapes(), theme, -half - 0.25f, -2.85f, half + 2.1f, 1f).Save($"Web_Floor_{theme.Name}{kind}"), material, root.transform);
             return IdeaModels.SavePrefab(root, $"{Folder}/{root.name}.prefab");
         }
 
@@ -76,7 +67,7 @@ namespace APC.EditorTools
             var art = root.transform.Find("Art");
             for (var i = art.childCount - 1; i >= 0; i--) Object.DestroyImmediate(art.GetChild(i).gameObject);
             art.localScale = Vector3.one;
-            IdeaModels.Model("Model", Mat(theme.Cold ? BigFridge() : BigOven(), theme, -5.5f, -6.5f, 5.5f, 5.3f).Save($"Web_Hub_{theme.Name}"), material, art);
+            IdeaModels.Model("Model", (theme.Cold ? BigFridge() : BigOven()).Save($"Web_Hub_{theme.Name}"), material, art);
             var body = root.transform.Find("Body").GetComponent<BoxCollider>();
             (body.center, body.size) = (new Vector3(0f, 3f, 0f), new Vector3(6.8f, 6f, 6.4f));
             var counter = body.gameObject.AddComponent<BoxCollider>();
@@ -128,12 +119,18 @@ namespace APC.EditorTools
             var land = IdeaModels.Model("Land", null, material, root.transform); // 메시는 성 단계에 맞춰 게임에서 (`StationWeb.Spread`)
             land.transform.localPosition = new Vector3(0f, 0.015f, 0f);
             land.SetActive(false);
+            var lines = IdeaModels.Model("Lines", null, material, root.transform); // 작업대를 놓을 때마다 게임에서 (`StationWeb.DrawLines`)
+            lines.transform.localPosition = new Vector3(0f, 0.02f, 0f);
             so = new SerializedObject(root.AddComponent<StationWeb>());
             so.FindProperty("branch").intValue = (int)theme.Branch;
             so.FindProperty("hub").objectReferenceValue = station;
             so.FindProperty("intake").objectReferenceValue = intake.GetComponent<SharedStorage>();
             so.FindProperty("land").objectReferenceValue = land.GetComponent<MeshFilter>();
-            so.FindProperty("landUv").vector2Value = IdeaShapes.Uv(theme.Edge);
+            so.FindProperty("lines").objectReferenceValue = lines.GetComponent<MeshFilter>();
+            so.FindProperty("lineUv").vector2Value = IdeaShapes.Uv(theme.Line);
+            var walls = Footprint(body); // 옆 · 뒷면 창 선반(0.6m, `Hatches`)까지 — 화살촉이 선반 밑에 안 숨게
+            so.FindProperty("body").rectValue = Rect.MinMaxRect(walls.xMin - 0.6f, walls.yMin, walls.xMax + 0.6f, walls.yMax + 0.6f);
+            so.FindProperty("counter").rectValue = Footprint(counter);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             // 발판: 열기, 그다음 앞마당에 나란히 둘 — 개봉대 · 조합대 (`CastleStages.WebPads` 안)
@@ -155,6 +152,8 @@ namespace APC.EditorTools
             PrefabUtility.UnloadPrefabContents(root);
             return saved;
         }
+
+        static Rect Footprint(BoxCollider box) => new(box.center.x - box.size.x * 0.5f, box.center.z - box.size.z * 0.5f, box.size.x, box.size.z);
 
         static IdeaModels.StationSpec BenchOf(Theme theme, StationKind kind)
         {

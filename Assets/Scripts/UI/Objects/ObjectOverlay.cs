@@ -67,7 +67,7 @@ namespace APC.UI
             colors.Clear();
             tris.Clear();
             var yard = rules.Yard;
-            if (yard != null) AddRect(yard.Land.center, yard.Land.size, new Color(1f, 1f, 1f, 0.3f));
+            if (yard != null) AddRect(yard.Land.center, yard.Land.size, new Color(1f, 1f, 1f, 0.1f)); // 옅게 — 바닥 선(`StationWeb`)이 비쳐 보이게
             if (selected != null && selected.gameObject.activeInHierarchy)
             {
                 var t = selected.transform;
