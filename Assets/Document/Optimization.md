@@ -101,6 +101,9 @@
 - **Deep Profile 끄고** 잰다(스크립트 약 100배 느려짐). `Nav Benchmark`는 자동으로 끄고 되돌림.
 - 성능 패널 · 디버그 메뉴는 닫고 잰다.
 - 에디터 280ms 스파이크는 `EditorLoop`(Inspector · 콘솔) → 게임 문제 아님.
+- **에디터 Play에서 몇 초마다 끊기면 먼저 게임 화면만 키워 본다** (2026-12-26 측정, 빌드에는 없는 문제):
+  - **Hierarchy 창** — 오브젝트가 생기거나 옮겨질 때마다 창이 목록을 다시 훑는다. 성 맵 최종 형태(Transform 약 9만, 알바 96명)에서 거의 매 프레임 22 ~ 25ms, 가끔 560 ~ 720ms. 같은 Play 15초씩: 창이 보일 때 가운데 32 ~ 38ms · 50ms 넘음 17 ~ 27번 → 안 보일 때 14.1ms · **0번**(최대 40ms). 게임 뷰의 `Play Maximized`나 Hierarchy를 다른 탭 뒤에 두면 사라진다.
+  - **MCP for Unity 창** — 서버가 꺼져 있으면 2초마다 연결을 확인하며 260ms 멈춘다(켜져 있으면 1ms 아래). 창을 닫거나 서버를 켜 둔다.
 - Rendering이 튀는 것은 대부분 `WaitForGPU`. Profiler GPU Usage로 패스별 확인.
 - **에디터 렌더 수치는 PC 렌더 에셋 기준**(SSAO · Depth-Normal · CopyColor). 기기 기준으로 보려면 Play 중 `QualitySettings.renderPipeline`을 Mobile 에셋으로.
 - 30fps 고정 뒤에는 FPS 대신 **CPU ms/프레임**으로 여유를 본다(33ms 아래면 여유).

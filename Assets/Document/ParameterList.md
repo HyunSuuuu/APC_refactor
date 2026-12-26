@@ -114,8 +114,8 @@
 | 개봉대 더 사기 | ₩1,500 · 최대 2 (2단계부터) | `webBenches` 첫째 `prices` · `most` |
 | 조합대 더 사기 | ₩600 → 1,000 → 2,200 → 3,000 · 최대 2단계 3, 3단계 5 | `webBenches` 둘째 `prices` · `most` |
 | 작업장 땅 | 2단계 20 × 32m · 3단계 30 × 36m | 코드 `CastleStages.WebLand` |
-| 벨트 (작업대 하나 잇기) | ₩800 | `webBeltPrice` |
 | 작업대 알바 최대 (작업장마다) | 8명 | `webStaff` |
+| 작업장 알바가 드는 수 | 교육장 상한(2 + 단계, 최대 5) + 힘 − 1 | 코드 `StaffWorker.ApplyCarry` · `untrainedCarry` · `staffCarry` |
 | 그쪽으로 가는 하차 상자 | 열린 작업장마다 20% | `annexShare` |
 | 개봉대 · 냉장고 / 온장고 · 조합대 | 4초(상자 1 → 팩 4) · 3초(4개씩, 사람 없음) · 3초(1개) | `WorkshopConfig_Castle` `recipes` |
 | 단가 (냉동 · 온기) | ₩40 · 48 | `Company_E` · `Company_F` |

@@ -110,7 +110,7 @@
 | 바꿀 것 | 파일 | 칸 |
 |---|---|---|
 | 큰 냉장고 · 온장고 여는 값 · 그쪽으로 가는 상자 비율 | `Castle/FullMapConfig_Castle` | Cold Price · Green Price · Annex Share |
-| 작업대 알바 최대 · 작업대 값과 최대 수(성 단계별) · 벨트 값 | `Castle/FullMapConfig_Castle` | Web Staff (8) · Web Benches (종류마다 Prices · Most) · Web Belt Price (800) |
+| 작업대 알바 최대 · 작업대 값과 최대 수(성 단계별) | `Castle/FullMapConfig_Castle` | Web Staff (8) · Web Benches (종류마다 Prices · Most) |
 | 작업 시간 · 칸 크기 · 날씨 | `Castle/WorkshopConfig_Castle` | Recipes · Weathers |
 | 특성 · 성격 · 교육 | `Castle/TraitConfig_Castle` | `Idea/TraitConfig`와 같은 항목 |
 | 성장 카드 | `Castle/GrowthConfig_Castle` | Perks |
