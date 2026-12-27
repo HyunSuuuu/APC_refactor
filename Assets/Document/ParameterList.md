@@ -113,7 +113,8 @@
 | 공짜 작업대 | 개봉대 1 · 조합대 1 | `AnnexLandmark` (열 때 종류마다 하나) |
 | 개봉대 더 사기 | ₩1,500 · 최대 2 (2단계부터) | `webBenches` 첫째 `prices` · `most` |
 | 조합대 더 사기 | ₩600 → 1,000 → 2,200 → 3,000 · 최대 2단계 3, 3단계 5 | `webBenches` 둘째 `prices` · `most` |
-| 작업장 땅 | 2단계 20 × 32m · 3단계 30 × 36m | 코드 `CastleStages.WebLand` |
+| 작업장 땅 | 2단계 20 × 22m · 3단계 24 × 24m | 코드 `CastleStages.WebLand` |
+| 적재함 간격 (가로 × 세로) | 1 · 2단계 8 × 4m · 3단계 5 × 4m | 코드 `CastleStages.ShelfSpot` |
 | 작업대 알바 최대 (작업장마다) | 8명 | `webStaff` |
 | 하차 · 보관 · 상차 알바가 드는 수 | 교육장 상한 + 힘 − 3 (최소 2), 여기에 경력 · 팀워크 · 방침 · 황금 택배가 더함 | 코드 `StaffWorker.ApplyCarry` · `FunConfig_Castle` |
 | 작업장 알바가 드는 수 | 교육장 상한(2 + 단계, 최대 5) + 힘 − 1 | 코드 `StaffWorker.ApplyCarry` · `untrainedCarry` · `staffCarry` |

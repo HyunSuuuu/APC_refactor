@@ -117,7 +117,8 @@
 | 재미 기능 끄기 | `Castle/FunConfig_Castle` | 맨 위 스위치 9개 (Variety · Career · Teamwork · Policy · Quests · Golden · Thief · Combo · Awards) |
 | 재미 기능 값 | `Castle/FunConfig_Castle` | 경력(Experience · Walk Per Rank …) · 팀워크(Teams) · 방침(Policies) · 의뢰(Quest List) · 황금 택배(Boosts · Golden Every) · 너구리(Thief …) · 콤보(Combo …) · 알바왕(Crown …) |
 | 냉동 · 온기 상자 값 · 트럭 싣는 수 | `Castle/Company_E` · `Company_F` | Contract Unit Price (40 · 48) · Outbound Capacity |
-| 건물 · 역 · 적재함 자리 | 코드 `Site/CastleStages.cs` | 고친 뒤 `APC/Test/전체 맵 자가 점검` |
+| 건물 · 역 · 적재함 자리 · 적재함 간격(`ShelfSpot`) | 코드 `Site/CastleStages.cs` | 고친 뒤 `APC/Test/전체 맵 자가 점검`. 위에서 본 모습은 `WebProbe`의 Layout 검사가 찍는다 |
+| [최종 형태]가 적재함마다 미리 쌓는 상자 | 코드 `Debugging/FullMapFinalForm.cs`의 `ShelfStock` | 8개 (보이는 칸 12 · 노랑 8) |
 | 작업장 바닥 선 굵기 · 둥글기 · 화살촉 · 돌아가는 정도 | 코드 `Workshop/StationRoutes.cs` 위쪽 상수 | 색은 `Prefabs/Castle/Hub_*`의 `lineUv`(팔레트 UV) — `WebModels`의 `Line` |
 | 작업장 땅 크기 · 건물 앞 발판 자리 | 코드 `Site/CastleStages.cs`의 `WebLand` · `WebPads` | 고친 뒤 `APC/Test/전체 맵 자가 점검` |
 
