@@ -60,7 +60,7 @@ namespace APC.Visuals
         void Pick(Vector2 screenPosition)
         {
             var camera = Camera.main;
-            if (camera == null) return;
+            if (camera == null || observeOutlines == null) return; // 컨테이너가 없는 씬 (Worker)
             var ray = camera.ScreenPointToRay(screenPosition);
 
             ObserveOutline hit = null;
