@@ -105,6 +105,7 @@ graph TD
 | `Lab/ToyLook/ToyLook_Test.unity` | `CapsuleLifetimeScope` | 캡슐토이 2층 맵 시안 |
 | `Scenes/TycoonTest.unity` | `GameLifetimeScope` | 15 × 15 부지 시험 |
 | `Scenes/BrokeCashScene.unity` | 없음 | 저금통 깨기 R&D |
+| `Scenes/Worker.unity` | 없음 | 알바 모델 모아 보기 — 14종이 서성거린다 (`WorkerShowcase`) |
 
 `Game.unity`의 주요 오브젝트:
 
@@ -2634,6 +2635,13 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **역할**: 렌더링 원인 가르기. `Scenes/RenderingTest.unity`(Game 씬 복사, Static 실험은 뺌)에만 있다. `mobilePipeline`(= `Mobile_RPAsset`)을 F5 · `startMobile` · 실행 인수 `-rp=mobile`로 바꿔 끼우고(오른쪽 위 IMGUI 한 줄에 지금 에셋) OnDestroy에서 되돌린다. 실행 인수 `-measureView` = 5초 뒤 에디터 측정과 같은 시점(카메라 모드 · 최대 거리 · 초점 (24, 0, −10), `CameraRig` 비공개 값을 리플렉션). 결과 줄은 빌드에선 Player.log, `api=`(그래픽 API)도 남긴다. 결과 줄에 `rp=` · `editorLoop` · `presentSpikesWithEditorLoop>5ms`도 남긴다.
 - **동작**: `[DefaultExecutionOrder(-1000)]` Awake에서 `TruckRig.DebugView = truckMode`, OnDestroy에서 `Normal`로 되돌림. 모드는 트럭이 모델을 처음 만들 때 적용 → 모드를 바꾸면 Play를 다시 한다. `measure`(기본 켬)면 Play `settleSeconds`(30초) 뒤 `frames`(600)프레임을 ProfilerRecorder로 재서 콘솔 한 줄 `[RenderingProbe] mode=… batches setPass verts mainMs gpuMs present · presentGpu · targetFps(평균 · 최대 · 10ms 넘은 수)` + static `LastResult`. 마커 = `GfxDeviceD3D12.WaitForLastPresentation`(.WaitForGPU), `WaitForTargetFPS` — D3D12 아니면 n/a.
 - **연결**: `TruckRig` (모드 뜻은 그 항목).
+
+#### WorkerShowcase
+[Debugging/WorkerShowcase.cs](../Scripts/Debugging/WorkerShowcase.cs)
+
+- **역할**: 알바 모델 모아 보기. `Scenes/Worker.unity` 전용 (빌드 설정에는 없음). 가운데 `Featured` = 새 모델 3종(마카롱 · 꿀벌 · 고양이), 둘레 `Others` = `StaffWorker.prefab`의 나머지 `models` 11종.
+- **동작**: 모델마다 처음 자리 둘레(`featuredRadius` · `othersRadius`)를 걷다 쉰다(idle · walk). 드래그 = 화면 이동, 휠 = 확대 · 축소, O = 외곽선(`OutlinePasses.Enabled`, 게임 기본 = 끔). 왼쪽 위 [상자 들기] 버튼(IMGUI) = 모두 자식 `Box`를 켜고 carry_idle · carry_move — 상자는 게임의 색 상자(`Item_A` ~ `D`의 모델 · 재질), 자리는 `StackAnchor`와 같음. 빛 방향 · 바닥 그림자는 `CameraRig` · `SunShadows`와 같은 값.
+- **주의**: 모델은 씬에 놓인 fbx 인스턴스 — 프리팹에 모델을 더하면 씬에도 `Featured`나 `Others` 자식으로 넣는다(빈 오브젝트 아래 모델 + Animator 컨트롤러 + `M_Char_*` 재질 + 꺼진 `Box`). 컨테이너가 없어 주입에 기대는 기능(직무 링 · 관찰 테두리 · 스트레스)은 안 나온다.
 
 #### OptimizationProbe
 [Debugging/OptimizationProbe.cs](../Scripts/Debugging/OptimizationProbe.cs)
