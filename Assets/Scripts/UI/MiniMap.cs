@@ -173,8 +173,9 @@ namespace APC.UI
             foreach (var sorter in sorters) Floor(vh, sorter.transform.position, half, half, 0f, SorterZone);
             if (warehouse != null)
             {
-                foreach (var shelf in warehouse.Shelves) Floor(vh, shelf.transform.position, 4f, 2f, 2f * zoom, ShelfEdge); // 적재함 한 자리 8 × 4m (`CastleStages`)
-                foreach (var shelf in warehouse.Shelves) Floor(vh, shelf.transform.position, 4f, 2f, 0f, ShelfZone);
+                var spot = CastleStages.ShelfSpot(siteExpansion != null ? siteExpansion.Stage.CurrentValue : 1) * 0.5f; // 적재함 한 자리
+                foreach (var shelf in warehouse.Shelves) Floor(vh, shelf.transform.position, spot.x, spot.y, 2f * zoom, ShelfEdge);
+                foreach (var shelf in warehouse.Shelves) Floor(vh, shelf.transform.position, spot.x, spot.y, 0f, ShelfZone);
             }
             foreach (var entry in grid.Entries)
             {

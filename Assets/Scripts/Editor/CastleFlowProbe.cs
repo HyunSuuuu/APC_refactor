@@ -107,7 +107,7 @@ namespace APC.EditorTools
             Application.logMessageReceived += Watch;
 
             var (startCount, taken, loaded, over) = (Everywhere(), InboundTruck.TakenCount, OutboundTruck.LoadedCount, Trains.OverTwoLaps);
-            var (unpacked, made) = (Unpacked(), Made());
+            var (unpacked, made, stolen) = (Unpacked(), Made(), Stolen());
             var idle = new Dictionary<string, (float share, int samples, int people, float train, int total)>();
             var (frames, worst) = (0, 0f);
             var start = Time.realtimeSinceStartup;
@@ -152,8 +152,8 @@ namespace APC.EditorTools
             Line(over == 0, $"두 바퀴 넘게 돈 상자 {over}개");
             foreach (var pair in idle.OrderBy(p => p.Key))
                 if (pair.Value.people > 2) Line(pair.Value.share / pair.Value.samples <= 0.5f, $"{pair.Key} 평균 {(float)pair.Value.total / pair.Value.samples:0.0}명 · 최대 {pair.Value.people}명 노는 비율 {pair.Value.share / pair.Value.samples:P0} (50% 이하, 그중 기차 기다림 {pair.Value.train / pair.Value.samples:P0})");
-            var expected = startCount + InboundTruck.TakenCount - taken - (OutboundTruck.LoadedCount - loaded) - (Unpacked() - unpacked) + Made() - made; // 작업장: 뜯은 상자는 없어지고 만든 상자가 생긴다
-            Line(Everywhere() == expected, $"상자 총수 {Everywhere()} / {expected} (내림 {InboundTruck.TakenCount - taken}, 실음 {OutboundTruck.LoadedCount - loaded}, 뜯음 {Unpacked() - unpacked}, 만듦 {Made() - made})");
+            var expected = startCount + InboundTruck.TakenCount - taken - (OutboundTruck.LoadedCount - loaded) - (Unpacked() - unpacked) + Made() - made - (Stolen() - stolen); // 작업장: 뜯은 상자는 없어지고 만든 상자가 생긴다. 너구리가 안고 간 상자는 없어진다
+            Line(Everywhere() == expected, $"상자 총수 {Everywhere()} / {expected} (내림 {InboundTruck.TakenCount - taken}, 실음 {OutboundTruck.LoadedCount - loaded}, 뜯음 {Unpacked() - unpacked}, 만듦 {Made() - made}, 너구리 {Stolen() - stolen})");
             Line(sent.GetValueOrDefault("E") > 0 && sent.GetValueOrDefault("F") > 0, $"나간 상자 {string.Join(" ", sent.OrderBy(p => p.Key).Select(p => $"{p.Key}{p.Value}"))} (E · F 1개 이상)");
             Line(wrong == 0, $"잘못 실은 상자 · 에러 {wrong}건");
             text.AppendLine($"기록 · 프레임 평균 {seconds * 1000f / frames:0.0}ms · 최대 {worst * 1000f:0}ms · {Snapshot()}");
@@ -194,6 +194,8 @@ namespace APC.EditorTools
         static IEnumerable<ItemDefinition> Products => DebugServices.Get<Workshop.WorkshopService>().Config.Lines.Select(l => l.product);
         static int Unpacked() => Object.FindObjectsByType<Workshop.StationWeb>(FindObjectsSortMode.None).Sum(w => w.Unpacked);
         static int Made() => Products.Sum(p => DebugServices.Get<Workshop.WorkshopService>().MadeTotal(p));
+
+        static int Stolen() => DebugServices.Get<Fun.FunPack>().Thief.Taken;
 
         /// <summary>더미 + 선반 + 손 + 기차 + 조합대에 놓인 완성품의 상자 수 (작업대 재료는 뺌).</summary>
         static int Everywhere()

@@ -26,7 +26,7 @@ namespace APC.EditorTools
 {
     /// <summary>
     /// 성 맵 작업장 자동 검사 (NewGame Play): 냉장고 · 온장고 열기, 작업대 놓기 · 옮기기 · 빼기, 상자 → 재료 → 조합 → 상차, 퇴근 없는 알바, 교육을 돌리고 항목마다 통과 / 실패를 적는다.
-    /// 배치 실행: `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest Place|Flow|Grow|Stay|Train|Hud|Hand|Stats|Rate|Final|Cycle|Fun|FunDay|PlainDay|Shots|Report -ideaShots 폴더` (그래픽 켬, -quit 없이). 쉼표로 이으면 Play를 새로 켜며 차례로 돈다. 끝나면 스스로 닫고 실패 수를 돌려준다.
+    /// 배치 실행: `-executeMethod APC.EditorTools.WebProbe.Batch -ideaTest Place|Flow|Grow|Stay|Train|Hud|Hand|Stats|Rate|Final|Cycle|Fun|FunDay|PlainDay|Shots|Layout|Report -ideaShots 폴더` (그래픽 켬, -quit 없이). 쉼표로 이으면 Play를 새로 켜며 차례로 돈다. 끝나면 스스로 닫고 실패 수를 돌려준다.
     /// 열려 있는 에디터에서는 `Begin("Place,Flow", 폴더)` — 끝나면 Play만 멈추고, 결과는 콘솔 `[WebProbe]`.
     /// </summary>
     static partial class WebProbe
@@ -106,7 +106,7 @@ namespace APC.EditorTools
                 OnlyGame(true);
                 await Awaitable.WaitForSecondsAsync(3f); // 시작 배치 · 대포가 선 뒤
                 Get<Wallet>().Add(200000);
-                await (name switch { "Shots" => Shots(), "Final" => Final(), "Stay" => Stay(), "Grow" => GrowTest(), "Place" => PlaceTest(), "Train" => Train(), "Hud" => Hud(), "Cycle" => Cycle(), "Report" => Report(), "Hand" => Hand(), "Rate" => Rate(), "Stats" => StatsTest(), "Floor" => FloorLines(), "Fun" => FunTest(), "FunDay" => FunDay(true), "PlainDay" => FunDay(false), "Thief" => ThiefTest(), "FunBig" => FunBig(), _ => Flow() });
+                await (name switch { "Shots" => Shots(), "Layout" => Layout(), "Final" => Final(), "Stay" => Stay(), "Grow" => GrowTest(), "Place" => PlaceTest(), "Train" => Train(), "Hud" => Hud(), "Cycle" => Cycle(), "Report" => Report(), "Hand" => Hand(), "Rate" => Rate(), "Stats" => StatsTest(), "Floor" => FloorLines(), "Fun" => FunTest(), "FunDay" => FunDay(true), "PlainDay" => FunDay(false), "Thief" => ThiefTest(), "FunBig" => FunBig(), _ => Flow() });
             }
             catch (Exception e)
             {
@@ -374,7 +374,7 @@ namespace APC.EditorTools
             Click("confirmButton");
             await Real(0.2f);
             Check(web.BenchCount >= 1 && Selected != null && Selected.Id == web.BenchId(StationKind.Pack), $"[확인]하면 다음 작업대(조합대)를 바로 든다 — '{Hint.Replace('\n', ' ')}' {Trouble(web)}");
-            await Drag(web, new Vector3(5.5f, 0f, -12f));
+            await Drag(web, new Vector3(5.5f, 0f, -8f));
             await Shot("place-2-pack");
             Click("confirmButton");
             await Real(0.2f);
@@ -392,10 +392,10 @@ namespace APC.EditorTools
             Check(await Until(() => Placer.IsActive, 5f) && Selected == null, "버튼을 누르면 배치 화면");
             await Real(0.8f);
             Editor("Select", pack.GetComponent<PlacedObject>());
-            await Drag(web, new Vector3(5.5f, 0f, 11f));
+            await Drag(web, new Vector3(5.5f, 0f, 9.5f));
             Click("confirmButton");
             await Real(0.2f);
-            Check((Spot(web, pack) - new Vector3(5.5f, 0f, 11f)).magnitude < 0.6f && web.BenchCount == 2, $"놓은 조합대를 다른 자리로 옮긴다 ({Spot(web, pack)})");
+            Check((Spot(web, pack) - new Vector3(5.5f, 0f, 9.5f)).magnitude < 0.6f && web.BenchCount == 2, $"놓은 조합대를 다른 자리로 옮긴다 ({Spot(web, pack)})");
             Editor("Select", (PlacedObject)null);
             Editor("Press", (Vector2)Camera.main.WorldToScreenPoint(web.transform.position + Vector3.forward * 2f));
             Check(Selected == null, "냉장고는 못 잡는다 — 작업대만");
@@ -405,7 +405,7 @@ namespace APC.EditorTools
             await Real(0.2f);
             Check(web.BenchCount == 1 && web.Waiting == 1, "빼면 보관함으로 (다시 놓을 수 있다)");
             Editor("PickCard", web.BenchId(StationKind.Open), 1);
-            await Drag(web, new Vector3(-7f, 0f, -11f));
+            await Drag(web, new Vector3(-7f, 0f, -8f));
             Click("confirmButton");
             await Real(0.2f);
             await Shot("place-3-moved");
@@ -420,9 +420,9 @@ namespace APC.EditorTools
             await Stage(3);
             Check((web.transform.position - at).magnitude > 1f && web.Benches.Count() == before.Count && before.All(p => p.Key != null && (Spot(web, p.Key) - p.Value).magnitude < 0.01f), $"3단계: 냉장고가 옮겨져도 작업대 {web.BenchCount}대가 같은 모양으로 따라온다");
             Check(web.Land.width * web.Land.height > land.width * land.height * 1.2f, $"작업장 땅이 넓어진다 ({land.width}×{land.height} → {web.Land.width}×{web.Land.height}m)");
-            var edge = web.transform.position + new Vector3(13f, 0f, 14f);
+            var edge = web.transform.position + new Vector3(7.5f, 0f, -8f); // 오른쪽 꺼내는 자리까지 2단계 땅(x 10)을 넘고 3단계 땅(x 12) 안
             Get<ObjectInventory>().Add(web.BenchId(StationKind.Pack));
-            Check(Placing.PlaceAt(web.BenchId(StationKind.Pack), edge, 180f, out var why) != null, $"넓어진 땅 끝에도 놓인다 {why}");
+            Check(Placing.PlaceAt(web.BenchId(StationKind.Pack), edge, 0f, out var why) != null, $"넓어진 땅 끝에도 놓인다 {why}");
             var made = Workshop.MadeTotal(web.Line.product);
             speed = 4f;
             Check(await Until(() => Workshop.MadeTotal(web.Line.product) > made, 60f), "옮긴 뒤에도 알바가 계속 만든다");
@@ -479,7 +479,7 @@ namespace APC.EditorTools
             {
                 var bench = Bench(web, kind);
                 Editor("Select", bench.GetComponent<PlacedObject>());
-                var to = kind == StationKind.Open ? new Vector3(-7f, 0f, 9f) : new Vector3(6f, 0f, -12f);
+                var to = kind == StationKind.Open ? new Vector3(-7f, 0f, 9f) : new Vector3(6f, 0f, -8f);
                 Vector2 Screen(Vector3 at) => Camera.main.WorldToScreenPoint(at);
                 Editor("Press", Screen(Selected.transform.position));
                 Editor("DragTo", Screen(web.transform.position + to));
@@ -965,10 +965,27 @@ namespace APC.EditorTools
             await Look("s3-warm", Web(CargoBranch.Green).transform.position, 34f);
             await Look("s3-cold-near", Web(CargoBranch.Cold).transform.position + Vector3.left * 5f, 18f);
             await Look("s3-top", new Vector3(66f, 0f, -54f), 330f, 75f, 66f);
-            await Look("s3-academy", new Vector3(100f, 0f, -54f), 26f);
+            await Look("s3-academy", new Vector3(96f, 0f, -54f), 26f);
             Player.Teleport(Web(CargoBranch.Cold).transform.position + new Vector3(-7f, 0.1f, -6f), Player.transform.rotation);
             await Pass(2f);
             await Shot("s3-play");
+        }
+
+        /// <summary>[최종 형태] 배치만 본다: 위에서 한 장 + 구역마다 한 장. 선반이 차고 알바가 흩어진 뒤.</summary>
+        static async Awaitable Layout()
+        {
+            speed = 4f;
+            await Build();
+            await Until(() => Staff.Workers.All(w => w.gameObject.activeInHierarchy), 60f);
+            await Pass(90f);
+            speed = 1f;
+            await Pass(1f);
+            foreach (var group in Object.FindObjectsByType<Shelf>(FindObjectsSortMode.None).GroupBy(s => $"{s.Item.Id}{(s.transform.position.z > -55f ? "위" : "아래")}").OrderBy(g => g.Key))
+                Note($"적재함 {group.Key}: {string.Join(" ", group.OrderBy(s => -s.transform.position.z).ThenBy(s => s.transform.position.x).Select(s => s.Stored))}");
+            await Look("lay-map", new Vector3(66f, 0f, -54f), 330f, 89.9f, 62f, false);
+            await Look("lay-top", new Vector3(66f, 0f, -54f), 330f, 75f, 62f, false);
+            foreach (var (name, x, z) in new[] { ("west-n", 24f, -28f), ("west", 24f, -54f), ("mid-n", 58f, -28f), ("mid", 58f, -54f), ("mid-s", 58f, -80f), ("east-n", 106f, -28f), ("east", 106f, -54f), ("east-s", 106f, -80f) })
+                await Look($"lay-{name}", new Vector3(x, 0f, z), 60f, 52f, 17f, false);
         }
 
         /// <summary>카메라를 그 자리로 옮겨 한 장 (플레이어를 안 따라가게 잠깐 멈춤).</summary>

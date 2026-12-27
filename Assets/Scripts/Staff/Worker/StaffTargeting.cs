@@ -61,6 +61,7 @@ namespace APC.Staff
 
                 var score = NearestSlotDistance(cargoZone, from) + CountSameRoleAt(cargoZone, drop) * (drop ? w.rules.CrowdPenalty : w.rules.WorkCrowdPenalty);
                 if (drop && zones != null && cargoZone is TruckLoadZone truck) score += truck.RemainingFor(w.stack.Items[^1].Item) * 2f; // 같은 색 트럭을 반반 채우면 둘 다 늦게 떠난다. 남은 1개 = 2m `임시`
+                if (drop && zones != null && cargoZone is ShelfZone shelf) score += shelf.Shelf.Stored; // 비어 있는 적재함부터 — 역에서 가까운 것만 쌓이고 나머지가 비지 않게. 상자 1개 = 1m `임시`
                 if (w.Role == StaffRole.Fresh && w.workshop != null) // 짝이 기다리는 · 비어 있는 작업대 재료부터 (IdeaProposal 3.5)
                     score += drop ? w.workshop.DropPenalty(cargoZone, w.stack.Items[^1].Item, CarriedTo(cargoZone, w.stack.Items[^1].Item)) : w.workshop.PickPenalty(cargoZone, w.interactor);
                 if (score >= bestScore) continue;

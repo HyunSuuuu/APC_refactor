@@ -109,7 +109,7 @@ namespace APC.EditorTools
             var usual = castle ? CastleStages.Rail : config.DefaultRail;
             var track = Get<RailTrack>();
             Vector2Int[] other = castle
-                ? new Vector2Int[] { new(33, -9), new(87, -9), new(87, -60), new(99, -60), new(99, -99), new(60, -99), new(60, -78), new(33, -78) }
+                ? new Vector2Int[] { new(30, -14), new(87, -14), new(87, -60), new(99, -60), new(99, -94), new(60, -94), new(60, -78), new(30, -78) }
                 : new Vector2Int[] { new(38, -28), new(75, -28), new(75, -65), new(82, -65), new(82, -80), new(46, -80), new(46, -72), new(38, -72) };
             await ServeFor(5f, false);
             for (var i = 0; i < 10; i++)

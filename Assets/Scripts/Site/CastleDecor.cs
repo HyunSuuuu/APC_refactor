@@ -15,11 +15,12 @@ namespace APC.Site
         static IEnumerable<(Rect rect, int color)> Zones(int stage)
         {
             Rect? shelves = null;
+            var spotSize = CastleStages.ShelfSpot(stage);
             foreach (var spot in CastleStages.Spots(stage))
             {
                 if (spot.Id.StartsWith("Shelf")) // 붙어 있는 적재함은 한 구역
                 {
-                    var one = new Rect(spot.X - 4f, spot.Z - 2f, 8f, 4f);
+                    var one = new Rect(new Vector2(spot.X, spot.Z) - spotSize * 0.5f, spotSize);
                     if (shelves is { } s && Mathf.Abs(s.center.x - spot.X) <= s.width && spot.Z > s.yMin - 6f) shelves = Rect.MinMaxRect(Mathf.Min(s.xMin, one.xMin), Mathf.Min(s.yMin, one.yMin), Mathf.Max(s.xMax, one.xMax), Mathf.Max(s.yMax, one.yMax));
                     else
                     {
@@ -32,6 +33,7 @@ namespace APC.Site
                 {
                     CastleStages.Sorter => 6, CastleStages.Rest => 13, CastleStages.Workshop => 3, _ => -1,
                 };
+                if (spot.Id == CastleStages.Train) yield return (new Rect(spot.X - 7f, spot.Z - 5.5f, 12f, 8.5f), 10); // 건물(4m) + 앞 발판 셋
                 if (color >= 0) yield return (new Rect(spot.X - 6f, spot.Z - 6f, 12f, 12f), color);
             }
             if (shelves is { } last) yield return (last, 8);

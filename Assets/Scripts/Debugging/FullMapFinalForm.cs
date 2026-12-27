@@ -93,7 +93,7 @@ namespace APC.Debugging
             Debug.Log($"[전체 맵] 최종 형태 3 × 4: 하차 {placedObjects.CountPlaced("Unload")} · 상차 {outboundBays.Count} · 적재함 {Object.FindObjectsByType<Logistics.Shelf>(FindObjectsSortMode.None).Length} · 역 {railStations.Count} · 알바 {staff.Workers.Count}명 · 못 놓음 {missed.Count}: {string.Join(", ", missed)}");
         }
 
-        /// <summary>성 맵: 배치는 성이 자랄 때 이미 끝났다(`CastleStages`) — 돈으로 여는 것만 모두 열고 알바를 채운다.</summary>
+        /// <summary>성 맵: 배치는 성이 자랄 때 이미 끝났다(`CastleStages`) — 돈으로 여는 것만 모두 열고 알바 · 적재함 재고를 채운다.</summary>
         IEnumerator BuildCastle()
         {
             yield return null;
@@ -106,7 +106,8 @@ namespace APC.Debugging
                 for (var i = staff.SlotCount(role) - staff.CountRole(role); i > 0; i--) staff.Spawn(role);
             foreach (var web in webs)
                 for (var i = staff.WebSlots - staff.CountWeb(web); i > 0; i--) staff.Spawn(StaffRole.Fresh, web);
-            yield return null;
+            yield return null; // 새 적재함은 Start에서 용량이 잡힌다
+            foreach (var shelf in Object.FindObjectsByType<Logistics.Shelf>(FindObjectsSortMode.None)) if (shelf.Item != null) shelf.DebugStock(ShelfStock);
             Debug.Log($"[성 단계] 최종 형태 10 × 10: 하차 {placedObjects.CountPlaced("Unload")} · 상차 {outboundBays.Count} · 적재함 {Object.FindObjectsByType<Logistics.Shelf>(FindObjectsSortMode.None).Length} · 역 {railStations.Count} · 알바 {staff.Workers.Count}명");
         }
 
@@ -160,6 +161,8 @@ namespace APC.Debugging
             from.RemoveAt(i);
             return placed;
         }
+
+        const int ShelfStock = 8; // 성 맵 [최종 형태] 적재함마다 미리 쌓아 둔 상자 (보이는 칸 12 · 노랑 8) `임시`
 
         static GameObject shelfLandmark; // 치트를 다시 눌러도 하나만 — 씬이 바뀌면 Unity null
 

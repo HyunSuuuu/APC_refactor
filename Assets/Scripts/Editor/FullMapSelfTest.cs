@@ -66,7 +66,7 @@ namespace APC.EditorTools
         {
             var catalog = AssetDatabase.LoadAssetAtPath<ObjectCatalog>("Assets/Data/Castle/ObjectCatalog_Castle.asset");
             int Count(string id) => Site.CastleStages.Spots(3).FindAll(s => s.Id == id).Count;
-            Check(Count("ShelfBrown") == 9 && Count("ShelfBlue") == 6 && Count("ShelfPurple") == 6 && Count("ShelfGreen") == 3 && Count("ShelfCold") == 0 && Count("ShelfWarm") == 0, "선반 24 나누기 (냉동 · 온기는 작업장 조합대에서 바로 트럭으로)");
+            Check(Count("ShelfBrown") == 18 && Count("ShelfBlue") == 12 && Count("ShelfPurple") == 12 && Count("ShelfGreen") == 6 && Count("ShelfCold") == 0 && Count("ShelfWarm") == 0, "선반 48 나누기 (냉동 · 온기는 작업장 조합대에서 바로 트럭으로)");
             Check(Count("LoadBrown") == 2 && Count("LoadBlue") == 1 && Count("LoadPurple") == 1 && Count("LoadGreen") == 1 && Count("LoadCold") == 2 && Count("LoadWarm") == 2, "상차 9 나누기");
             var companies = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset").Companies;
             Check(companies.Count == 6 && companies[4].Weight == 0 && companies[5].Weight == 0, "냉동 · 온실은 하차로 안 들어옴");

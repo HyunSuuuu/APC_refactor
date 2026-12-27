@@ -42,6 +42,9 @@ namespace APC.Fun
         public int Chasing => chasers.Count;
         public int Caught { get; private set; }
         public int Lost { get; private set; }
+        /// <summary>맵에서 없어진 상자 (들고 달아난 것 + 지금 안고 있는 것) — 상자 수 검사용.</summary>
+        public int Taken => gone + (cargo != null ? 1 : 0);
+        int gone;
         public Vector3 Position => body != null ? body.position : home;
 
         internal bool Hunts(StaffWorker worker) => State != Phase.Rest && chasers.Contains(worker);
@@ -172,6 +175,7 @@ namespace APC.Fun
                 cargo.transform.DOKill();
                 cargo.transform.SetParent(null, true);
                 cargo.Release();
+                gone++;
                 fun.Toasts.Show(Core.ToastKind.Info, "너구리가 상자 하나를 들고 달아났어요", home, "너구리");
             }
             Leave();
@@ -246,7 +250,11 @@ namespace APC.Fun
                 cargo.transform.DOKill();
                 cargo.transform.SetParent(null, true);
                 if (shelf != null && shelf.HasSpace) shelf.Store(cargo);
-                else cargo.Release();
+                else
+                {
+                    cargo.Release();
+                    gone++;
+                }
             }
             foreach (var worker in chasers) worker.Career.Learn(worker == by ? fun.Config.ThiefExperience : fun.Config.ThiefExperience / 2);
             if (by != null) fun.Show.Speak(by, CatchLines);

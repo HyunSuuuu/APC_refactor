@@ -252,6 +252,13 @@ namespace APC.Logistics
             return cargo;
         }
 
+        /// <summary>디버그 [최종 형태]: 오래 굴린 창고처럼 상자를 이만큼까지 채워 둔다 (데이터만 — 날아오는 연출 없음).</summary>
+        public void DebugStock(int to)
+        {
+            while (Stored < to) pile.Add(new CargoInfo { Item = Item, Origin = CargoOrigin.Shelf });
+            count.Value = Stored;
+        }
+
         /// <summary>올라간 상자를 모두 없앤다 (배치에서 빼고 [적용], M31-5 — 남은 상자는 삭제).</summary>
         public void ClearCargo()
         {
