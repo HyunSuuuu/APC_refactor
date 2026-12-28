@@ -15,6 +15,7 @@ namespace APC.UI
     /// 오브젝트 배치 화면 (M31-5, GDD 4.3 2026-11-30): HUD [배치] 팝업의 [오브젝트] → 팝업을 닫고 3D 부지를 비스듬히 위에서(`PlacementCameraConfig`) 본다. 게임은 멈춘다.
     /// 위 = [닫기], 오른쪽 아래 = [시점 회전] · [되돌리기], 아래 = 보관함 카드 줄(테두리 = 강화 단계 흰 → 동 → 은 → 금).
     /// 적용 = 고른 오브젝트 위 [확인](✓) 아이콘 (2026-12-15 사용자, 옛 [적용] 버튼 삭제).
+    /// `NewGame`은 배치 페이지(UI 문서 35, 2026-12-28)를 연결해 쓴다: 위쪽 띠 = 제목 · [배치 저장] · 닫기, 탭 3개, 보관함 목록. 바뀐 것을 모아 두었다가 [배치 저장]에서 한꺼번에 적용한다.
     /// 빈 곳을 끌면 카메라 이동, 두 손가락 · 휠 = 줌. 적용 안 한 변경이 있으면 [닫기]에서 확인창 → [버리기]면 되돌리고 나간다.
     /// R6-3: partial 4파일 → 클래스. 이 클래스 = 열기 · 닫기 · 확인창 · 카드 줄 · 안내 토스트 · 화살표. 입력 `ObjectPointer`, 편집 동작 `ObjectEditor`,
     /// 원래 자리 기록 · 적용 `ObjectEdits`, 놓기 판정 `ObjectRules`, 동선 `ObjectRoutes`, 벽 `ObjectWallGeometry` · `ObjectWallPusher`, 격자 `ObjectOverlay`, [최종 형태] `ObjectAutoFill`.
@@ -91,6 +92,19 @@ namespace APC.UI
         [SerializeField, Min(0), Tooltip("돌린 모양이 제자리에 안 들어가면 옆으로 옮겨 찾는 반경 (m, 배치 칸 0.5m씩 찾음, M38 `임시`)")] int rotateSearch = 3;
 
 
+        [Header("배치 페이지 (UI 문서 35) — 비우면 옛 화면")]
+        [SerializeField, Tooltip("[배치 저장] — 넣으면 [배치]마다가 아니라 이것을 누를 때 한꺼번에 적용")] Button saveButton;
+        [SerializeField, Tooltip("저장 뒤 알림창 (UI 문서 3)")] GameObject savedPanel;
+        [SerializeField] Button savedOk;
+        [SerializeField, Tooltip("주요 건물 · 하위 건물 · 꾸미기 순서")] Button[] tabs;
+        [SerializeField] Color tabOn, tabOff;
+        [SerializeField] ScrollRect cardScroll;
+        [SerializeField, Tooltip("목록이 오른쪽에 더 있을 때 > 표시")] GameObject moreMark;
+        [SerializeField, Tooltip("놓을 수 있는 빈 칸 색 (투명 = 안 그림)")] Color freeColor;
+
+        int tab;
+        bool Page => saveButton != null;
+
         System.Action pendingLeave;
         System.Action pendingCancel;
 
@@ -135,7 +149,7 @@ namespace APC.UI
             routes = new ObjectRoutes(areas, siteGrid, placedObjects, conveyorBelts, interactionZones, rules, gameDatabase);
             edits = new ObjectEdits(rules, routes, areas, placedObjects, staffWorkers, inventoryService, staffService, siteExpansion, save, this);
             editor = new ObjectEditor(rules, edits, areas, placedObjects, inventoryService,
-                new ObjectEditorView(selectPanel, removeButton, selectPanelOffset, spotSearch, rotateSearch, edgePan, edgePanSpeed), Hint);
+                new ObjectEditorView(selectPanel, removeButton, selectPanelOffset, spotSearch, rotateSearch, edgePan, edgePanSpeed), Hint, Page);
             pointer = new ObjectPointer(editor, wheelZoom);
             wallPusher = new ObjectWallPusher(rules, walls, areas, placedObjects, staffWorkers, inventoryService, toasts, gameDatabase, gameObject, () => IsActive);
             autoFill = new ObjectAutoFill(rules, routes, areas, siteGrid, placedObjects, interactionZones, inventoryService);
@@ -203,6 +217,31 @@ namespace APC.UI
             removeButton.onClick.AddListener(() => editor.RemoveSelected());
             selectPanel.SetActive(false);
             ui.SetActive(false);
+            if (!Page) return;
+            savedPanel.SetActive(false);
+            saveButton.onClick.AddListener(Save);
+            savedOk.onClick.AddListener(() => savedPanel.SetActive(false));
+            for (var i = 0; i < tabs.Length; i++)
+            {
+                var index = i;
+                tabs[i].onClick.AddListener(() => ShowTab(index));
+            }
+        }
+
+        void Save()
+        {
+            if (!editor.Apply()) return; // 막힌 이유는 안내 메시지로
+            HideToast();
+            savedPanel.SetActive(true);
+        }
+
+        void ShowTab(int index)
+        {
+            tab = index;
+            for (var i = 0; i < tabs.Length; i++) tabs[i].image.color = i == tab ? tabOn : tabOff;
+            cardScroll.StopMovement();
+            cardScroll.content.anchoredPosition = Vector2.zero;
+            BuildCards();
         }
 
         void Start()
@@ -250,16 +289,28 @@ namespace APC.UI
             var config = gameDatabase.PlacementCamera;
             rig.ScreenToGround(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var center);
             if (HintRect is { } spot) center = new Vector3(spot.center.x, 0f, spot.center.y); // 튜토리얼 자리를 화면에 (M56-12)
+            else if (Page) // 땅 가운데에서 시작
+            {
+                Bounds? land = null;
+                foreach (var area in areas.Open)
+                {
+                    var bounds = new Bounds(area.Root.position, Vector3.zero);
+                    if (land is { } sum) bounds.Encapsulate(sum);
+                    land = bounds;
+                }
+                if (land is { } all) center = all.center;
+            }
             rig.BeginTopDown(ZoneBounds(center), config.MoveDuration, config.Pitch, config.Yaw, true);
 
             ui.SetActive(true);
             editor.Rig = rig;
             editor.Reset();
-            overlay = new ObjectOverlay(rules, areas, gameDatabase.Logistics.BeltOverlayMaterial, new ObjectOverlayColors(okColor, badColor, gridLineColor, workAlpha));
+            overlay = new ObjectOverlay(rules, areas, gameDatabase.Logistics.BeltOverlayMaterial, new ObjectOverlayColors(okColor, badColor, gridLineColor, freeColor, workAlpha));
             edits.Begin();
             var inventory = inventoryService;
             inventorySub = inventory?.Changed.Subscribe(_ => BuildCards());
-            BuildCards();
+            if (Page) ShowTab(0);
+            else BuildCards();
             HideToast(); // 조작 방법은 왼쪽 위 안내 패널에 늘 보임
         }
 
@@ -271,6 +322,7 @@ namespace APC.UI
             IsActive = false;
             placementLabels.Exit();
             confirmPanel.SetActive(false);
+            if (Page) savedPanel.SetActive(false);
             pendingLeave = null;
             pendingCancel = null;
             inventorySub?.Dispose();
@@ -321,6 +373,7 @@ namespace APC.UI
             cardTemplate.gameObject.SetActive(false);
             var inventory = inventoryService;
             var entries = inventory != null ? inventory.Entries() : new List<(Data.ObjectDefinition, int, int)>();
+            if (Page) entries.RemoveAll(e => ObjectBuyPage.TabOf(e.Item1) != tab);
             if (emptyLabel != null) emptyLabel.gameObject.SetActive(entries.Count == 0);
             foreach (var (definition, stage, count) in entries)
             {
@@ -401,8 +454,10 @@ namespace APC.UI
         {
             if (!IsActive) return;
             UpdateHintArrow();
-            if (confirmPanel.activeSelf) return; // 확인창: 지도 입력 안 받음
+            if (Page) moreMark.SetActive(cardScroll.content.rect.width + cardScroll.content.anchoredPosition.x > cardScroll.viewport.rect.width + 1f);
+            if (confirmPanel.activeSelf || Page && savedPanel.activeSelf) return; // 확인창: 지도 입력 안 받음
             pointer.Read(rig);
+            overlay.DrawFree(editor.Selected, placedObjects.Count);
             overlay.Draw(editor.Selected, edits.BlockedRects);
             editor.PlaceSelectPanel();
         }

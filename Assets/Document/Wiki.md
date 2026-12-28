@@ -370,7 +370,7 @@ Complete ─ 상태 Departed → 수입(실은 수 × 그 색 단가) 지갑으�
 사장실 오브젝트 앞에 0.5초 멈춤 (ContractPC = GaugeZone)
    ▼  IDeskScreen.Open(desk) = UI.ContractPopup (시간은 흐름, 이동 · 상호작용만 막힘)
       Phone(주문 전화기) → ObjectShopPanel: 사기 → ObjectInventory(보관함)에 개수 +1 · 트럭 · 지게차 대수 +1
-      Office(센터 모형 탁자) → 설비 · 트럭 강화 / [배치] → ObjectPlacer / [벨트] → BeltPlacer
+      Office(센터 모형 탁자, `NewGame`은 바로 ObjectPlacer — 설비 · 트럭은 컴퓨터) → 설비 · 트럭 강화 / [배치] → ObjectPlacer / [벨트] → BeltPlacer
       Boss(컴퓨터) → UpgradePanel: 사장 힘 · 속도 (PlayerUpgrades)
       Hr(인사 책상) → 공고 · 자리 배치 · 목록 (StaffService)
 ObjectPlacer (배치 화면, 시간 멈춤, PlacementCameraConfig 카메라)
@@ -2543,7 +2543,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/BossRoomView.cs](../Scripts/UI/BossRoomView.cs)
 
 - **역할**: `NewGame` 사장실 화면 (UI 문서 32, GDD 13.1). 들어가면 화면 전체를 덮는다.
-- **동작**: 걷는 중(`Playing`) 플레이어가 사장실 벽 안쪽(`Area.TryRoomRect`)에 들면 `OpenPopup(stopTime: false)` + `Body` · `BossRoomModels` 켜기. 물건 버튼 = `IDeskScreen.Open`, 주문 전화기는 `ObjectBuyPage.Open`, 창이 없으면 준비 중 알림(`Toasts.Show`). [센터로] = 문 밖 순간이동 후 닫기. 열 때 `Follow`가 버튼을 화면에 보이는 물건 자리에 맞춘다. 열린 동안 본 카메라 `cullingMask` 0(가려진 센터를 안 그림), 안내 화살표 끔.
+- **동작**: 걷는 중(`Playing`) 플레이어가 사장실 벽 안쪽(`Area.TryRoomRect`)에 들면 `OpenPopup(stopTime: false)` + `Body` · `BossRoomModels` 켜기. 물건 버튼 = `IDeskScreen.Open`, 주문 전화기는 `ObjectBuyPage.Open`, 센터 모형 탁자는 화면을 닫고 `ObjectPlacer.Begin`(플레이어가 방 안에 있어 끝나면 다시 뜬다), 창이 없으면 준비 중 알림(`Toasts.Show`). [센터로] = 문 밖 순간이동 후 닫기. 열 때 `Follow`가 버튼을 화면에 보이는 물건 자리에 맞춘다. 열린 동안 본 카메라 `cullingMask` 0(가려진 센터를 안 그림), 안내 화살표 끔.
 - **연결**: 씬 `HudTop/BossRoom`(UI)과 루트 `BossRoomModels`(3D 물건 6개 · 방 `Room` · 그림자 판 `FloorShadow` · 원근 카메라 `ModelCamera`). 방 전체를 `Art/Temp/HUD/BossRoom_Models.renderTexture`(1080 × 2400)에 찍고 `Body/Objects`의 `RawImage`가 화면에 꽉 채운다 — 폭은 늘 같고 짧은 화면은 위아래가 잘린다. 닫으면 텍스처를 놓아준다.
 - **크기 고치기**: `BossRoomModels`를 켜고 `<물건>`의 Position · Rotation · Scale을 바꾼다. 버튼과 이름표는 열 때 물건을 따라온다(버튼 크기를 직접 고쳐도 덮어쓴다). 이름표 높이는 `Body/Objects/<물건>/NameTag`의 Pos Y. 켜 둔 채 저장해도 시작할 때 꺼진다.
 - **모델**: `Art/Model/Prop_5/BossRoom/BossRoom_*.fbx` 물건 6개(각 900버텍스 이하)와 방 `BossRoom_Room`, 재질 하나 `M_BossRoom`(`APC/SoftTone`, 21색 팔레트). `Tools/Blender/boss_room_props.py`가 만든다 — 색 · 모양은 스크립트를 고치고 다시 내보낸다: `blender -b --factory-startup -P Tools/Blender/boss_room_props.py -- <프로젝트>/Assets/Art/Model/Prop_5/BossRoom -`. `Prop_5` 아래라 가져올 때 모서리 선 · AO가 구워진다.
@@ -2587,6 +2587,8 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### ObjectPlacer
 [UI/Objects/ObjectPlacer.cs](../Scripts/UI/Objects/ObjectPlacer.cs)
 
+- **배치 페이지** (`NewGame`, UI 문서 35, GDD 13.1): `saveButton`을 넣으면 켜진다. UI는 씬 `HudTop/ObjectPlace`(꺼진 채) — `Top`(제목 줄 · 탭 · 목록 `CardTemplate`) · `SelectPanel` · `DiscardConfirm` · `Saved`. `ObjectEditor.saveLater` = [배치]마다 적용하지 않고 [배치 저장](`Save`)에서 한꺼번에. 탭 분류 = `ObjectBuyPage.TabOf`, 빈 칸 = `ObjectRules.FreeCells` → `ObjectOverlay.DrawFree`(고른 것 · 놓인 수가 바뀔 때만 다시). 시험 씬은 옛 화면(`HUD Canvas/ObjectPlacer/UI`) 그대로.
+- **주의**: 몸체 안에 작업 자리가 있는 물건은 카탈로그 `walk`를 `Colliders`나 `Over`로 둔다 — `Block`이면 늘 못 가는 자리로 세어 저장이 막힌다(성 맵 랜드마크가 그랬다, 2026-12-28).
 - **역할**: 오브젝트 배치 화면 (GDD 4.3). 사장실 [배치] 탭의 [오브젝트] → 팝업을 닫고 3D 부지를 비스듬히 위에서(`PlacementCameraConfig`) 본다. 게임은 멈춘다. 이 클래스 = 열기 · 닫기 · 확인창 · 카드 줄(보관함, 테두리 = 강화 단계) · 안내 토스트 · 화살표, 나머지는 부품([9.2](#92-uiobjects--오브젝트-배치-화면)).
 - **동작**: `Begin` = `CameraRig.BeginTopDown` + 격자 · 카드 줄, `BeginWith(id, onEnd)` = 그 물건을 바로 놓기로 열고 닫은 뒤 돌아감(전화기). 고른 오브젝트 위 [확인] · [돌리기] · [빼기], 오른쪽 아래 [시점 회전] · [되돌리기]. 적용 안 한 변경이 있으면 [닫기]에서 확인창 → [버리기]면 되돌리고 나간다. 열 때 장 확장 팝(`FacilityPop`)이 돌던 모듈은 멈춘 시간에도 다시 재생.
 - **연결**: `IObjectPlacing` 구현(`PlaceAt` → `ObjectAutoFill`, `MoveTo`) — `GameLifetimeScope`가 `Scene<ObjectPlacer>` + 포트 등록. 디버그 `DebugFill` · `DebugPlaceAt` · `DebugMoveTo`. 튜토리얼은 정적 `HintId`(그 오브젝트 카드 → 자리를 가리킴, 몸체 자리 고정).

@@ -19,7 +19,7 @@ MonoBehaviour:
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
-    walk: 0
+    walk: 1
     zones: 8
     mount: 0
     required: 1
@@ -41,7 +41,7 @@ MonoBehaviour:
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
-    walk: 0
+    walk: 1
     zones: 8
     mount: 0
     required: 1
@@ -63,7 +63,7 @@ MonoBehaviour:
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
-    walk: 0
+    walk: 1
     zones: 8
     mount: 0
     required: 1
@@ -85,7 +85,7 @@ MonoBehaviour:
     kind: 0
     body: {x: 4, y: 4}
     snap: 0.5
-    walk: 0
+    walk: 1
     zones: 8
     mount: 0
     required: 1
@@ -108,7 +108,7 @@ MonoBehaviour:
     kind: 0
     body: {x: 4, y: 2}
     snap: 0.5
-    walk: 0
+    walk: 2
     zones: 8
     mount: 0
     required: 0
@@ -863,7 +863,7 @@ MonoBehaviour:
     kind: 0
     body: {x: 14, y: 14}
     snap: 0.5
-    walk: 0
+    walk: 1
     zones: 8
     mount: 0
     required: 1
@@ -885,7 +885,7 @@ MonoBehaviour:
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
-    walk: 0
+    walk: 1
     zones: 8
     mount: 0
     required: 1
@@ -907,7 +907,7 @@ MonoBehaviour:
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
-    walk: 0
+    walk: 1
     zones: 8
     mount: 0
     required: 1
@@ -929,7 +929,7 @@ MonoBehaviour:
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
-    walk: 0
+    walk: 1
     zones: 8
     mount: 0
     required: 1

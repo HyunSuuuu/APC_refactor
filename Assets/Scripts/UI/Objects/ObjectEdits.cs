@@ -27,6 +27,8 @@ namespace APC.UI
             public Vector3 position;
             public Quaternion rotation;
             public bool removed;   // [빼기] 함 (원래 있던 것은 꺼 둠)
+
+            public bool Changed => isNew || removed || obj != null && (obj.transform.position != position || obj.transform.rotation != rotation); // 눌러 보기만 한 것은 아님
         }
 
         readonly List<Edit> edits = new();
@@ -59,7 +61,7 @@ namespace APC.UI
             this.host = host;
         }
 
-        public bool HasChanges => edits.Count > 0;
+        public bool HasChanges => edits.Exists(e => e.Changed);
 
         /// <summary>배치 화면 시작: 기록을 비우고 지금 닿는 작업 자리를 기준으로.</summary>
         public void Begin()

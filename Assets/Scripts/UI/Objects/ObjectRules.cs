@@ -302,6 +302,34 @@ namespace APC.UI
             return true;
         }
 
+        /// <summary>비어 있는 바닥 칸 (1m) — 몸체 · 작업 자리 · 레일 · 벨트에 안 걸린 열린 빈 바닥. 그리기용이라 물건 크기는 안 본다 (놓기 판정은 CanPlaceAt).</summary>
+        public void FreeCells(PlacedObject except, List<Rect> result)
+        {
+            result.Clear();
+            var taken = new HashSet<Vector2Int>();
+            void Take(Rect r)
+            {
+                r = Shrink(r);
+                for (var x = Mathf.FloorToInt(r.xMin); x < r.xMax; x++) for (var z = Mathf.FloorToInt(r.yMin); z < r.yMax; z++) taken.Add(new Vector2Int(x, z));
+            }
+            foreach (var placed in placedObjects) if (placed != except) Take(BodyOf(placed));
+            foreach (var zone in interactionZones)
+                if (zone != null && zone.isActiveAndEnabled && !Unguarded(zone) && (except == null || zone.GetComponentInParent<PlacedObject>() != except)) Take(zone.WorldRect);
+            foreach (var area in areas.Open)
+            {
+                if (!area.IsOpenFloor) continue;
+                var floor = area.Bounds;
+                for (var x = Mathf.RoundToInt(floor.xMin); x < Mathf.RoundToInt(floor.xMax); x++)
+                {
+                    for (var z = Mathf.RoundToInt(floor.yMin); z < Mathf.RoundToInt(floor.yMax); z++)
+                    {
+                        var cell = new Rect(x, z, 1f, 1f);
+                        if (!taken.Contains(new Vector2Int(x, z)) && (railTrack == null || !railTrack.Covers(cell)) && !space.OverlapsBelt(Shrink(cell))) result.Add(cell);
+                    }
+                }
+            }
+        }
+
         // ── 자리 찾기 ─────────────────────────────────────────
 
         /// <summary>center에서 가까운 칸부터 (배치 칸씩 바깥으로, 반경 search m) 놓을 수 있는 자리를 찾는다.</summary>

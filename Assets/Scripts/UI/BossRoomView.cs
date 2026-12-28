@@ -39,6 +39,7 @@ namespace APC.UI
         [Inject] PlayerMover player;
         [Inject] GameManager gameManager;
         [Inject] IDeskScreen deskScreen;
+        [Inject] ObjectPlacer placer;
         [Inject] Toasts toasts;
         Camera view;
 
@@ -58,7 +59,11 @@ namespace APC.UI
 
         void Update()
         {
-            if (!body.activeSelf && gameManager.State.CurrentValue == GameState.Playing && Inside()) Enter();
+            if (body.activeSelf)
+            {
+                if (view != null) models.transform.rotation = Quaternion.Euler(0f, view.transform.eulerAngles.y - 315f, 0f); // 셰이딩 빛이 본 카메라를 따라 돈다 — 늘 앞에서 비치게 (배치에서 돌아올 땐 카메라가 아직 돈다)
+            }
+            else if (gameManager.State.CurrentValue == GameState.Playing && Inside()) Enter();
         }
 
         bool Inside()
@@ -73,7 +78,6 @@ namespace APC.UI
             Show(true);
             view = Camera.main;
             if (view == null) return;
-            models.transform.rotation = Quaternion.Euler(0f, view.transform.eulerAngles.y - 315f, 0f); // 셰이딩 빛이 본 카메라를 따라 돈다 — 늘 앞에서 비치게
             viewMask = view.cullingMask;
             view.cullingMask = 0; // 다 가려진 센터를 그리지 않게
         }
@@ -83,6 +87,11 @@ namespace APC.UI
             var room = areas.Find(CastleStages.BossRoom).Root;
             var step = room.TransformPoint(DoorStep);
             player.Teleport(new Vector3(step.x, player.transform.position.y, step.z), Quaternion.LookRotation(room.TransformDirection(DoorStep)));
+            Close();
+        }
+
+        void Close()
+        {
             if (view != null) view.cullingMask = viewMask;
             Show(false);
             modelCamera.targetTexture.Release();
@@ -120,6 +129,11 @@ namespace APC.UI
             item.news.SetActive(false);
             if (!string.IsNullOrEmpty(item.soon)) toasts.Show(ToastKind.Info, item.soon);
             else if (item.desk == Desk.Phone) shop.Open();
+            else if (item.desk == Desk.Office) // 센터 모형 탁자 = 배치 페이지 (UI 문서 35). 플레이어는 방 안에 그대로라 닫으면 사장실 화면이 다시 뜬다
+            {
+                Close();
+                placer.Begin();
+            }
             else deskScreen.Open(item.desk);
         }
     }

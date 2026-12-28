@@ -42,13 +42,17 @@ namespace APC.UI
         readonly ObjectInventory inventory;
         readonly ObjectEditorView view;
         readonly System.Action<string, bool> hint;
+        readonly bool saveLater; // 배치 페이지(UI 문서 35): [배치 저장] 때 한꺼번에 적용 — 옛 화면은 [확인]마다
 
         Vector3 dragOffset;
+        Vector2 pressedAt;
+        bool dragMoved;
         Vector3 lastValid; // 끄는 중 마지막으로 놓을 수 있던 자리 — 못 놓는 곳에서 떼면 여기로 (3단계: 못 놓는 배치는 미리 막음)
 
         public ObjectEditor(ObjectRules rules, ObjectEdits edits, Areas areas, Registry<PlacedObject> placedObjects, ObjectInventory inventory, ObjectEditorView view,
-            System.Action<string, bool> hint)
+            System.Action<string, bool> hint, bool saveLater)
         {
+            this.saveLater = saveLater;
             this.rules = rules;
             this.edits = edits;
             this.areas = areas;
@@ -85,13 +89,15 @@ namespace APC.UI
             var hit = PickAt(ground);
             if (hit == null)
             {
-                if (!edits.HasChanges) Select(null); // 확인 안 한 것이 있으면 [확인]이 남게 고른 채로 (2026-12-15)
+                if (saveLater || !edits.HasChanges) Select(null); // 확인 안 한 것이 있으면 [확인]이 남게 고른 채로 (2026-12-15)
                 return;
             }
-            if (hit != Selected && edits.HasChanges && !Apply()) return; // 다른 것을 잡으면 지금 것부터 확인 — 막히면 그대로
+            if (hit != Selected && !Settle()) return; // 다른 것을 잡으면 지금 것부터 확인 — 막히면 그대로
             edits.BlockedRects.Clear(); // 오브젝트를 다시 잡으면 막힘 표시를 지운다 (빈 곳 = 화면 이동은 그대로 둠)
             Select(hit);
             DraggingObject = true;
+            pressedAt = screen;
+            dragMoved = false;
             dragOffset = hit.transform.position - ground;
             dragOffset.y = 0f;
             lastValid = hit.transform.position;
@@ -101,6 +107,8 @@ namespace APC.UI
         public void DragTo(Vector2 screen)
         {
             if (Selected == null) return;
+            if (!dragMoved && (screen - pressedAt).magnitude < Screen.height * 0.01f) return; // 누르기만 했는데 격자로 튀지 않게
+            dragMoved = true;
             EdgePan(screen);
             if (!Rig.ScreenToGround(screen, out var ground)) return;
             var definition = Catalog.Get(Selected.Id);
@@ -116,7 +124,7 @@ namespace APC.UI
         {
             if (!DraggingObject) return;
             DraggingObject = false;
-            if (Selected == null) return;
+            if (Selected == null || !dragMoved) return;
             var t = Selected.transform;
             var ok = rules.CanPlace(Selected, t.position, t.eulerAngles.y, out var why);
             if (!ok) t.position = lastValid; // 못 놓는 자리 → 마지막으로 놓을 수 있던 자리
@@ -192,6 +200,9 @@ namespace APC.UI
             return true;
         }
 
+        /// <summary>다른 것을 잡거나 꺼내기 전: 옛 화면은 지금 것부터 적용(막히면 false), 배치 페이지는 저장 때까지 모아 둔다.</summary>
+        bool Settle() => saveLater || !edits.HasChanges || Apply();
+
         public void Revert()
         {
             edits.Revert();
@@ -213,10 +224,10 @@ namespace APC.UI
                     : $"화면 가운데 근처에 {definition.displayName}을(를) 놓을 자리가 없어요 — 놓을 구역으로 화면을 옮기세요", true);
                 return;
             }
-            if (edits.HasChanges && !Apply()) return; // 꺼내기 전에 지금 것부터 확인
+            if (!Settle()) return; // 꺼내기 전에 지금 것부터 확인
             if (!inventory.Take(id, stage)) return;
             Select(edits.Spawn(definition, stage, position));
-            hint("끌어서 옮기고 [확인] · 오브젝트 위 아이콘 = 확인 · 돌리기 · 빼기", false);
+            hint(saveLater ? "끌어서 옮기고 [배치]를 누르세요 — 다 놓으면 [배치 저장]" : "끌어서 옮기고 [확인] · 오브젝트 위 아이콘 = 확인 · 돌리기 · 빼기", false);
         }
 
         /// <summary>
@@ -225,6 +236,11 @@ namespace APC.UI
         /// </summary>
         public void ConfirmSelected()
         {
+            if (saveLater)
+            {
+                Select(null);
+                return;
+            }
             var last = Selected;
             var edit = last != null ? edits.Find(last) : null;
             var chain = edit != null && edit.isNew;
@@ -302,7 +318,7 @@ namespace APC.UI
             }
             Select(null);
             // [빼기]는 바로 확인 (2026-12-15 — [적용] 버튼이 없어짐). 원래 있던 것은 올라간 상자가 사라진다
-            if (edits.HasChanges) Apply();
+            if (!saveLater && edits.HasChanges) Apply();
             hint(boxes > 0 ? $"보관함에 넣었어요 — 올라간 상자 {boxes}개는 사라졌어요" : "보관함에 넣었어요", false);
         }
     }

@@ -8,14 +8,15 @@ namespace APC.UI
     /// <summary>격자 색 (씬 값은 ObjectPlacer 인스펙터).</summary>
     readonly struct ObjectOverlayColors
     {
-        public readonly Color Ok, Bad, GridLine;
+        public readonly Color Ok, Bad, GridLine, Free;
         public readonly float WorkAlpha;
 
-        public ObjectOverlayColors(Color ok, Color bad, Color gridLine, float workAlpha)
+        public ObjectOverlayColors(Color ok, Color bad, Color gridLine, Color free, float workAlpha)
         {
             Ok = ok;
             Bad = bad;
             GridLine = gridLine;
+            Free = free;
             WorkAlpha = workAlpha;
         }
     }
@@ -38,6 +39,10 @@ namespace APC.UI
         readonly List<Color> colors = new();
         readonly List<int> tris = new();
         readonly List<Rect> zoneRects = new();
+        readonly Mesh freeMesh;
+        readonly List<Rect> freeCells = new();
+        PlacedObject freeFor; // 빈 칸을 잰 때의 고른 것 · 놓인 수 — 바뀌면 다시 잰다
+        int freeCount = -1;
 
         public ObjectOverlay(ObjectRules rules, Areas areas, Material baseMaterial, ObjectOverlayColors color)
         {
@@ -50,6 +55,14 @@ namespace APC.UI
             mesh = new Mesh();
             mesh.MarkDynamic();
             root.AddComponent<MeshFilter>().mesh = mesh;
+            if (color.Free.a <= 0f) return;
+            var free = new GameObject("FreeCells");
+            free.transform.SetParent(root.transform, false);
+            var renderer = free.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.sortingOrder = -1; // 고른 물건 칸 아래
+            freeMesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            free.AddComponent<MeshFilter>().mesh = freeMesh;
         }
 
         public void Dispose()
@@ -57,6 +70,29 @@ namespace APC.UI
             if (root != null) Object.Destroy(root);
             if (material != null) Object.Destroy(material);
             if (mesh != null) Object.Destroy(mesh);
+            if (freeMesh != null) Object.Destroy(freeMesh);
+        }
+
+        /// <summary>놓을 수 있는 빈 칸을 바닥에 반투명하게 (UI 문서 35).</summary>
+        public void DrawFree(PlacedObject selected, int placedCount)
+        {
+            if (freeMesh == null || freeFor == selected && freeCount == placedCount) return;
+            freeFor = selected;
+            freeCount = placedCount;
+            rules.FreeCells(selected, freeCells);
+            verts.Clear();
+            colors.Clear();
+            tris.Clear();
+            foreach (var cell in freeCells) AddRect(cell.center, cell.size - new Vector2(0.1f, 0.1f), color.Free);
+            Fill(freeMesh);
+        }
+
+        void Fill(Mesh target)
+        {
+            target.Clear();
+            target.SetVertices(verts);
+            target.SetColors(colors);
+            target.SetTriangles(tris, 0);
         }
 
         public void Draw(PlacedObject selected, List<Rect> blockedRects)
@@ -96,10 +132,7 @@ namespace APC.UI
                 AddRect(rect.center, rect.size, new Color(blink.r, blink.g, blink.b, blink.a * 0.5f));
                 AddFrame(rect, blink);
             }
-            mesh.Clear();
-            mesh.SetVertices(verts);
-            mesh.SetColors(colors);
-            mesh.SetTriangles(tris, 0);
+            Fill(mesh);
         }
 
         /// <summary>사각형 테두리 (두께 0.15m).</summary>

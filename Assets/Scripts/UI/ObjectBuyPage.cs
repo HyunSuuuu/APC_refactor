@@ -77,7 +77,7 @@ namespace APC.UI
             foreach (var definition in database.Objects.Objects)
             {
                 if (definition.required) continue;
-                items[definition.kind == ObjectKind.Decor ? 2 : definition.mount != WallMount.None || definition.id == StationId ? 0 : 1].Add(Of(definition));
+                items[TabOf(definition)].Add(Of(definition));
             }
             items[1].Add(new ShopItem
             {
@@ -97,6 +97,10 @@ namespace APC.UI
             inventory.Changed.Subscribe(_ => Refresh()).AddTo(this);
             upgrades.TrucksChanged.Subscribe(_ => Refresh()).AddTo(this);
         }
+
+        /// <summary>탭 번호 — 0 주요 건물 · 1 하위 건물 · 2 꾸미기 (배치 페이지와 같이 씀).</summary>
+        public static int TabOf(ObjectDefinition definition)
+            => definition.kind == ObjectKind.Decor ? 2 : definition.required || definition.mount != WallMount.None || definition.id == StationId ? 0 : 1;
 
         ShopItem Of(ObjectDefinition definition) => new()
         {

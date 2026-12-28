@@ -264,7 +264,7 @@ namespace APC.UI
             var beltOpen = levelProgress.Level.CurrentValue >= database.Logistics.BeltUnlockLevel; // 벨트는 Lv.3부터 (M56-1, 옛 M45-4 Lv.2)
             if (fullMap != null && fullMap.Config.Castle) // 성 맵: 배치가 정해져 있다 — 구역 · 벨트 · 물건 배치 탭 없음, 인사는 알바 수 하나
             {
-                shownTabs = openDesk switch { Desk.Office => new[] { facilityTab, truckTab }, Desk.Boss => new[] { upgradeTab }, Desk.Phone => new[] { truckTab }, _ => new[] { rosterTab } };
+                shownTabs = openDesk switch { Desk.Office => new[] { facilityTab, truckTab }, Desk.Boss => new[] { upgradeTab, facilityTab, truckTab }, Desk.Phone => new[] { truckTab }, _ => new[] { rosterTab } }; // 사장실 모형 탁자는 배치 페이지(UI 문서 35)를 연다 — 설비 · 트럭은 컴퓨터로 `임시`
                 if (openDesk == Desk.Hr)
                 {
                     HeadcountPanel.Replace(rosterPage);
