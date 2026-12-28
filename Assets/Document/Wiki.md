@@ -1651,10 +1651,10 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **주의**: 충돌체 없음 (걷는 범위는 `IsWalkable` · 네비메시). 재배치는 열린 칸이 안 바뀌어 다시 세우지 않는다. 합친 뒤 Play 중에 반투명을 켜면 합친 벽은 흐려지지 않는다(다시 세우면 안 합침). 허물어지는 연출은 아직. 반투명 대상은 모두 `M_Prop` 재질 기준(재질이 다른 오브젝트에 붙이면 반투명일 때 `M_PropFade` 모습이 됨).
 
 #### WallFadeTarget
-- **구멍 제외** (2026-12-28 사용자): 켜질 때 렌더러에 `WallCutout.KeepLayerBit`을 켜 상하차 출구에는 시점과 상관없이 구멍이 안 난다 (옛: `SiteWalls.Build`가 화면 위쪽 출구만 뺌).
 [Site/WallFadeTarget.cs](../Scripts/Site/WallFadeTarget.cs)
 
 - **역할**: 플레이어를 가리면 벽처럼 반투명해질 오브젝트 표시. 자식 렌더러 전부가 대상, 스스로 `All`에 등록 → `SiteWalls`가 읽는다.
+- **구멍 제외** (2026-12-28 사용자): 켜질 때 렌더러에 `WallCutout.KeepLayerBit`을 켜 상하차 출구에는 시점과 상관없이 구멍이 안 난다 (옛: `SiteWalls.Build`가 화면 위쪽 출구만 뺌).
 - **연결**: `Module_LotInbound(_M)` · `Module_LotOutbound(_M)`의 `Content/TruckDock/Parking`에 MCP로 붙임.
 
 #### SiteBackground
@@ -1957,7 +1957,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
  ((2) 사용자 — 컷아웃 다시): ① 검정 = 외곽선 헐 패스(벽 뒷면을 검정으로)가 벽에 붙으면 앞뒤 디더 폭(`depthSoftness`) 안에 걸려 반만 지워져 구멍 안이 검게 보였음 → `WallCutoutClipMode(pos, hull)`, `APC_Outline.hlsl`의 `OutlineCutout`은 hull = true: 기둥 아니면 대상보다 카메라 쪽(`hit < 0`)이면 앞뒤 디더 없이 다 지움 ② 강제 뚫기(FORCE)의 뒤쪽 건너뛰기는 **모서리 조각만**(비트 4 `CornerLayerBit` · hlsl `WALL_CUTOUT_CORNER_BIT`, `Force(renderer, hole, corner)`) — 직선 조각(변 · cap · 문)은 면 축으로 재면 남쪽 변 문틀 옆면(x 면)이 '뒤'로 남아 세로 조각이 떴다 ③ `structurePrefixes`에서 `tree_` 뺌(공장 밖 나무는 안 뚫음 — 4개 씬 값도). MCP Play: 남 · 동 외벽에 붙어도 검정 없음, 서쪽 외벽 위 안 뚫림, 나무 그대로, 사장실 문 앞 · 동쪽 변 세로 조각 · 검정 없음, 북쪽 외벽 구멍 없음.
  (M41-7 — 하차장 회전 뒤 안 뚫림): `Adopt`는 이미 스캔이 본 렌더러도 컷아웃 재질로 바꾼다 — 처음 시점에서 Keep이라 건너뛴 주차장을 `SiteWalls.Build`가 회전으로 제외를 풀 때 넘긴다(스캔은 해금 · 이동 · 레벨업 때만 돌아 회전 뒤엔 다시 안 봄).
 
-- **벽이 아닌 오브젝트** ([WallCutout.Occluders.cs](../Scripts/Visuals/WallCutout.Occluders.cs), 2026-12-28 사용자): `SiteGrid` 자식(칸 · 대포)과 씬 맨 위 오브젝트를 한 프레임에 하나씩 훑어 렌더러를 모으고, 0.1초마다 `Covers`로 가리는 것만 `CutShelf`. 벨트 위 상자는 `ConveyorBelt.Holed`. **빼는 것**(`Excluded`): 선반, 나무(`tree_` 모델), 쌓인 상자(`CargoPile`은 늘 `Cut` false), 상하차 출구(`WallFadeTarget`이 `KeepLayerBit`을 켬), 스킨 모델 중 트럭 아닌 것(캐릭터), `Cargo` 오브젝트, TMP · 스프라이트 · 파티클, 꼭대기가 0.4m 아래, 구멍을 지원하지 않는 셰이더. 덩어리째 빼는 것: 플레이어 · `StaffService` · `CargoPool`. 배경은 이름 스캔이 맡는다. 대포 안(플레이어 크기 0)에서는 대상 0개.
+- **벽이 아닌 오브젝트** ([WallCutout.Occluders.cs](../Scripts/Visuals/WallCutout.Occluders.cs), 2026-12-28 사용자): `SiteGrid` 자식(칸 · 대포)과 씬 맨 위 오브젝트를 한 프레임에 하나씩 훑어 렌더러를 모으고, 0.1초마다 `Covers`로 가리는 것만 `CutShelf`. 벨트 위 상자는 `ConveyorBelt.Holed`. **빼는 것**(`Excluded`): 선반, 나무(`tree_` 모델), 쌓인 상자(`CargoPile`은 늘 `Cut` false), 상하차 출구(`WallFadeTarget`이 `KeepLayerBit`을 켬), 간판(`sign_` 모델), 방 모듈(`SiteWalls.IsRoom` — 사무실 · 휴게실, 안의 오브젝트 · `RoomSign`까지 통째로), 스킨 모델 중 트럭 아닌 것(캐릭터), `Cargo` 오브젝트, TMP · 스프라이트 · 파티클, 꼭대기가 0.4m 아래, 구멍을 지원하지 않는 셰이더. 덩어리째 빼는 것: 플레이어 · `StaffService` · `CargoPool`. 배경은 이름 스캔이 맡는다. 대포 안(플레이어 크기 0)에서는 대상 0개.
 - **오브젝트 구멍 판정** (옛 선반 구멍): `Covers(bounds)` = 경계 상자가 구멍 대상(플레이어 · 켜진 발판) 앞에서 구멍과 겹치나(위에서 내려다보는 벨트 설치 화면은 늘 false), `CutShelf(r, on)` = 재질 사본 + 비트 8 `ShelfLayerBit` / 원래대로 — `WallCutout.Occluders`가 부른다. 셰이더는 픽셀의 수평 위치를 x · z 축마다 재서 앞이면 뚫는다(벽처럼 면으로 재면 판 · 옆판 · 상자마다 갈려 조각이 남고, 대각선 하나로 재면 톱니). 외곽선 뒷면은 1m 뒤까지 지움(`SHELF_HULL_MARGIN` — 기둥 속 검은 면). 값 `shelfRadius` 3.4 · `shelfSoftness` 1.2 · `shelfDepthSoftness` 0.3 `임시`(전역 `_WallCutoutShelf`).
 - **동작**: 매 프레임 구멍 대상 배열 `_WallCutoutCenters`(최대 8 = `MaxTargets` = hlsl `WALL_CUTOUT_MAX`, [0] = 플레이어 발 + `height` · `radius`만 씀 — 트럭 대상 `WallCutoutTarget`은 삭제) · `_WallCutoutCount`(= 1) · 디더 폭 · `depthBias`를 전역 셰이더 값으로 (배열로 바뀜). 픽셀마다 대상 수만큼 반복해 가장 많이 버리는 값을 씀. 부지가 바뀔 때만(켜질 때, `SiteGrid.OnUnlocked`, `OnMoved`, 레벨 변경 = 공사 울타리, 전에는 0.5초마다) 그 프레임 LateUpdate에서 씬 렌더러를 한 번 훑어, 이름이 `structurePrefixes`(wall_ · pillar_ · window_ · parking 등, `tree_`는 뺌)로 시작하는 렌더러(또는 부모)와 `extraWalls` 아래 렌더러의 URP Lit 재질을 사본 + 컷아웃 셰이더로 바꿈. 지워진 옛 벽 조각은 그때 목록에서 뺌. 끄면 되돌림.
 - **주의**: `SiteWalls` 반투명(`WallFadeConfig.enabled`)과 같이 켜면 같은 재질을 둘이 바꿔 충돌 — 하나만 켠다. 해금 · 레벨업 신호 없이 구조물을 새로 만드는 코드를 추가하면 그 벽에는 구멍이 안 난다 → 그 코드에서도 신호를 내거나 여기 구독을 더한다.

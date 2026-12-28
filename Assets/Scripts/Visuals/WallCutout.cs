@@ -29,6 +29,7 @@ namespace APC.Visuals
         const string PropToneShader = "APC/PropTone"; // 옛 소품 언릿 3톤
         const string FlatShader = "APC/Flat"; // 간판 · 유리 통 (2026-12-28)
         const string ToonShader = "APC/Toon"; // 동물 트럭 (2026-12-28)
+        const string SignPrefix = "sign"; // 간판(sign_색 · 공사 울타리 Sign)은 안 뚫음 (2026-12-28 사용자)
         const string SoftToneShader = "APC/SoftTone"; // 소품 언릿 부드러운 톤 (2026-12-23)
         const int MaxTargets = 8; // WallCutout.hlsl WALL_CUTOUT_MAX와 같아야 한다
         // 기둥 표시 (WallCutout.hlsl WALL_CUTOUT_WHOLE_BIT). 재질을 나누지 않아 SRP Batcher 그대로, 이름 있는 레이어(0~3)와 안 겹침 (2026-12-01)
@@ -56,7 +57,7 @@ namespace APC.Visuals
         {
             "wall_", "pillar_", "window_", "blind", "DoorPost", "DoorLintel", // 벽 · 기둥 · 창문 · 문틀
             "parking", "truck_parking",                                        // 주차장 구조물
-            "street_lamp", "sign_", "background",                              // 배경 (공장 밖 나무는 안 뚫음, 2026-12-12 사용자)
+            "street_lamp", "background",                                       // 배경 (공장 밖 나무는 안 뚫음, 2026-12-12 사용자)
             "ConstructionFence",                                               // 잠긴 칸 울타리
         };
         [SerializeField, Tooltip("이름과 상관없이 구멍을 뚫을 벽. 아래 렌더러 전부가 바뀐다")] Transform[] extraWalls;
@@ -272,7 +273,10 @@ namespace APC.Visuals
                         if (!originals.ContainsKey(r)) Swap(r);
         }
 
-        public bool IsWall(Transform t) => HasWallName(t.name) || (t.parent != null && HasWallName(t.parent.name));
+        public bool IsWall(Transform t) => !IsSign(t) && (HasWallName(t.name) || (t.parent != null && HasWallName(t.parent.name)));
+
+        // 씬에 저장된 이름 목록에는 sign_이 남아 있어 먼저 거른다
+        static bool IsSign(Transform t) => t.name.StartsWith(SignPrefix, StringComparison.OrdinalIgnoreCase) || (t.parent != null && t.parent.name.StartsWith(SignPrefix, StringComparison.OrdinalIgnoreCase));
 
         bool HasWallName(string objectName)
         {
