@@ -35,7 +35,7 @@ namespace APC.Staff
             StaffTargeting.RefreshZoneLists(w.interactionZones);
             TriedWaitZones.Clear();
             if (Unreachable != null) TriedWaitZones.Add(Unreachable);
-            for (var i = 0; i < WaitZoneTries; i++)
+            for (var i = 0; i < WaitZoneTries && !w.Unplaced; i++)
             {
                 Zone = QuietestWaitZone();
                 if (Zone == null) break;
@@ -44,9 +44,9 @@ namespace APC.Staff
                 if (TryNearest(w.transform.position, out point)) return true;
             }
 
-            Zone = null; // 작업 구역이 없거나 둘레가 꽉 참 → 생성 지점 근처
+            Zone = null; // 작업 구역이 없거나 둘레가 꽉 참 → 생성 지점 근처, 배치 안 한 알바 → 센터 확장 건물 옆
             var spawn = StaffSpawnPoint.Current;
-            var center = spawn != null ? spawn.transform.position : w.transform.position;
+            var center = w.Unplaced && w.cannonShow.Running ? w.cannonShow.WaitPoint : spawn != null ? spawn.transform.position : w.transform.position;
             WaitCandidates.Clear();
             WaitCandidates.Add(center);
             for (var ring = 1; ring <= 4; ring++)

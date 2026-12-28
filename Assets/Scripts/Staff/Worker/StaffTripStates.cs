@@ -78,6 +78,7 @@ namespace APC.Staff
             }
             else
             {
+                if (w.Fired && w.cannonShow != null && w.cannonShow.Running) w.cannonShow.SayGoodbye(w);
                 var spawn = StaffSpawnPoint.Current;
                 w.mover.SetPath(spawn != null ? spawn.transform.position : w.transform.position);
             }

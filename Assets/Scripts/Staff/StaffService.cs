@@ -81,8 +81,8 @@ namespace APC.Staff
         /// <summary>오늘 올린 공고 수 (다음 날 0).</summary>
         public int PostsToday => postsToday;
 
-        /// <summary>지금 공고 가격: 하루 첫 공고 무료, 뒤로 ₩20 · 30 · 40 … (`StaffRules` 새로고침 값 `임시`).</summary>
-        public int PostCost => postsToday == 0 ? 0 : database.Staff.GetManualRefreshCost(postsToday - 1);
+        /// <summary>지금 공고 가격: 하루 첫 공고 무료, 뒤로 ₩20 · 30 · 40 … (`StaffRules` 새로고침 값 `임시`). 새 물류센터는 늘 무료 (GDD 10.1).</summary>
+        public int PostCost => fullMap.IsCenter() || postsToday == 0 ? 0 : database.Staff.GetManualRefreshCost(postsToday - 1);
 
         /// <summary>[공고 올리기] · [다시 공고]: 가격을 내고 후보 3명을 새로 뽑는다. 돈이 모자라면 false.</summary>
         public bool TryPost()
@@ -177,6 +177,7 @@ namespace APC.Staff
         {
             get
             {
+                if (fullMap.IsCenter()) return database.Center.StaffMax; // 자리와 상관없이 — 남으면 센터 확장 건물 옆에서 기다린다 (GDD 10.1)
                 var n = 0L;
                 foreach (var role in SlotRoles) n += SlotCount(role);
                 return (int)System.Math.Min(int.MaxValue, n * (fullMap != null ? 1 : PartService.PartsPerDay));
@@ -507,6 +508,7 @@ namespace APC.Staff
             if (role == null || worker.Duty.StartsTomorrow) // 대기 명단 = 맵에 없음 (M50-4, 옛 대기실) · 내일부터 (M50-3)
             {
                 if (worker.Duty.InReserve && worker.Role != StaffRole.Idle) worker.Assign(StaffRole.Idle);
+                if (fullMap.IsCenter()) return; // 배치 전 · 자리를 잃은 알바도 맵에 있다 — 대포 옆에서 기다린다 (GDD 10.3). 아직 안 온 알바는 대포가 쏜다
                 SetDuty(worker, false);
                 return;
             }
@@ -617,24 +619,7 @@ namespace APC.Staff
             return true;
         }
 
-        static readonly StaffStats BulkStats = new(3, 3, 3, 3); // 한 번에 뽑는 알바는 모두 보통 `임시`
-
-        /// <summary>한 번에 고용할 때 한 명 값 (알바 수 화면, 2026-12-23).</summary>
-        public int BulkHireCost => database.Staff.GetHireCost(BulkStats.Total);
-
-        /// <summary>그 직무 알바 수를 count로 맞춘다: 모자라면 고용(자리 · 돈이 되는 만큼), 넘치면 늦게 온 알바부터 해고.</summary>
-        public void SetHeadcount(StaffRole role, int count)
-        {
-            count = Mathf.Clamp(count, 0, SlotCount(role));
-            for (var i = CountRole(role); i < count; i++)
-            {
-                if (HireFull || wallet.Cash.CurrentValue < BulkHireCost) return;
-                if (Spawn(role, BulkStats, database.Staff.RollCostume()) == null) return;
-                wallet.TrySpend(BulkHireCost);
-            }
-            for (var i = workers.Count - 1; i >= 0 && CountRole(role) > count; i--)
-                if (workers[i].Role == role) Fire(workers[i]);
-        }
+        static readonly StaffStats BulkStats = new(3, 3, 3, 3); // 대방출 임시 알바는 모두 보통 `임시`
 
         /// <summary>해고할 수 있다 = 밀린 일급을 낼 재화가 있다 (M50-12, 해고 버튼 회색).</summary>
         public bool CanFire(StaffWorker worker)

@@ -23,6 +23,9 @@ namespace APC.Data
         [Header("판매 (GDD 4.4)")]
         [SerializeField, Range(0f, 1f), Tooltip("팔 때 돌려받는 비율 (마지막에 산 값 기준)")] float sellRate = 0.5f;
 
+        [Header("알바 (GDD 10.1)")]
+        [SerializeField, Min(1), Tooltip("고용할 수 있는 최대 인원 `임시`")] int staffMax = 100;
+
         [Header("교육 (GDD 10.6)")]
         [SerializeField, Min(0f), Tooltip("한 번 교육하는 시간 (초)")] float trainingSeconds = 30f;
         [SerializeField, Min(0), Tooltip("교육비 = 이 값 × 지금 단계 (₩)")] int trainingPricePerStep = 200;
@@ -41,6 +44,7 @@ namespace APC.Data
         public GameObject LockModel => lockModel;
         public int LockedAreaPrice => lockedAreaPrice;
         public float SellRate => sellRate;
+        public int StaffMax => staffMax;
         public float TrainingSeconds => trainingSeconds;
         public int TrainingPricePerStep => trainingPricePerStep;
         public int WrapBoxes => wrapBoxes;

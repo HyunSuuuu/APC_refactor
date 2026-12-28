@@ -1500,7 +1500,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
   - **출근 나눠 켜기** (최적화 2차 4.5): `ApplyDuty`는 꺼져 있던(출근할) 알바를 `arrivals` 줄에 넣고, `Update` 첫머리 `TickArrivals`가 프레임마다 `ArrivalsPerFrame`(2 `임시`)명씩 지금 파트로 `ApplyPart` — 한 프레임에 20명 켜면 에디터 4.8ms(명당 0.24ms)였다. 이미 켜진 알바 · 퇴근은 바로. 줄이 비면 `OnWorkersChanged`.
 
-- **새 물류센터**: 대포가 서 있으면(`CannonShow.Running`) `Spawn`은 알바를 숨겨 두고(대포가 쏨), `ApplyPart`는 출근시키지 않고, `GetDayWage`는 0. `SetHeadcount(role, n)` · `BulkHireCost` = 인사 책상 `알바 수` 화면(`HeadcountPanel`)의 한 번에 고용 · 해고. `SpawnTemp` = 대방출 임시 알바(명단 밖, `ShowWalker.Ground`로 대포 옆 바닥에).
+- **새 물류센터**: 대포가 서 있으면(`CannonShow.Running`) `Spawn`은 알바를 숨겨 두고(대포가 쏨), `ApplyPart`는 출근시키지 않고, `GetDayWage`는 0. 한도는 자리와 상관없이 `CenterConfig.StaffMax`(100), 새 후보는 무료, 직무 없는 알바도 맵에 남는다(`StaffWorker.Unplaced` → 일을 찾지 않고 대포 옆 `CannonShow.WaitPoint` 둘레에서 대기). `SpawnTemp` = 대방출 임시 알바(명단 밖, `ShowWalker.Ground`로 대포 옆 바닥에).
 - **연결**: `StaffSpawnPoint.Current`, `StaffRules`, `PartService`(후보 교체), `HirePanel`(고용 탭), `RosterPanel`(배치 탭), 디버그 메뉴 `Staff` 절.
 - **주의**: 네비메시가 없으면 `Spawn`은 null이고 고용도 실패한다 (돈은 나가지 않음).
 
@@ -1813,7 +1813,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Site/CannonShow.cs](../Scripts/Site/CannonShow.cs) · [Site/CannonRide.cs](../Scripts/Site/CannonRide.cs)
 
 - **역할**: 새 물류센터 대포 등장(R15 · N0-3, GDD 10.1). `CannonShow` = 대포 · 발사 순서 · 말풍선 목록, `CannonRide` = 플레이어 타기(`playerRide`를 켰을 때만).
-- **동작**: 직무가 있는데 꺼져 있는 알바를 고용 순서로 골라 `Commute.Launch` → `StaffFlight` → `Commute.Land`. 퇴근은 없다. 대방출 임시 알바만 대포까지 걸어가 `Commute.Board` → 담장 너머로 날아 `Vanish`. `bigEvents`(기본 꺼짐)를 켜면 `MassLaunch` · `BigOrder`가 생긴다 — 꺼져 있으면 `Release` · `BigOrder`는 null.
+- **동작**: 고용했는데 아직 안 온(꺼진) 알바를 고용 순서로 골라(창이 열려 있어도) `Commute.Launch` → `StaffFlight` → `Commute.Land`, 내리면 가끔 한마디(`arriveLines` · `crashLines`), 해고면 `SayGoodbye`. 퇴근은 없다. 대방출 임시 알바만 대포까지 걸어가 `Commute.Board` → 담장 너머로 날아 `Vanish`. `bigEvents`(기본 꺼짐)를 켜면 `MassLaunch` · `BigOrder`가 생긴다 — 꺼져 있으면 `Release` · `BigOrder`는 null.
 - **연결**: `FullMapLifetimeScope`가 `Scene<CannonShow>`, Game 씬은 null. `FullMapStart`가 `Begin`, `CenterArranger`가 `Follow`. 만든 뒤 `CannonRide` · `MassLaunch` · `BigOrder`를 `Spawn.Inject`로 붙인다. 플레이어 탑승은 `PlayerMover` · `CharacterController` · `Interactor`를 끄고 `CameraRig.Riding`으로 따라간다. 상자를 들고 있으면(`CarryStack`) 단추가 없다. `Paint` · `Smoke`는 꼬리 · 부품 · 큰 주문이 같이 쓴다.
 - **주의**: 나는 동안(`Commute.Flying`)은 길찾기에 등록되지 않는다 — `OnEnable` 전에 켠다. 기본 자리를 바꾸면 `FullMapSelfTest`의 대포 자리도 고친다.
 
@@ -2305,13 +2305,6 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/LevelView.cs](../Scripts/UI/LevelView.cs)
 
 - **역할**: HUD 좌상단 `Lv.N`(줄바꿈 없이 자동 크기) + 경험치 아이콘(`Art/Temp/Star`, Build Site, **XP가 오를 때마다 통통 튐** `xpIconPunch`) + 경험치 바 + **누적** `TotalXp/NextLevelXp` (Lv.1 `0/30` → Lv.2 `30/80`). 바는 이번 레벨 안에서 찬 비율로 부드럽게 차고, 레벨이 오르면 패널이 튄다. **M46-1**: 글자 = `₩누적/₩다음 장 조건`, 바 = (누적 − 이번 장 조건) / 두 조건 차, 최대 레벨이면 `MAX` · 바 가득. 새 물류센터는 레벨 대신 `센터 Lv.N` · `땅 N × N칸`(N1-1).
-
-#### HeadcountPanel
-[UI/HeadcountPanel.cs](../Scripts/UI/HeadcountPanel.cs)
-
-- **역할**: 새 물류센터 인사 책상의 `알바 수` 화면 (R15). 하차 · 분류 · 보관 · 상차 수를 누르거나 입력하고 [적용]하면 한 번에 고용 · 해고.
-- **동작**: `Replace`가 배치 페이지의 옛 내용을 끄고 같은 자리에 가로 · 세로 크기에 맞춰 코드로 짓는다. 돈이 모자라면 [적용]이 꺼진다.
-- **연결**: `ContractPopup.ShowView`(성 맵일 때)가 만들고 `Spawn.Inject(go)` 뒤 Build. `StaffService.SetHeadcount` · `BulkHireCost`, `Wallet` · `GameDatabase` 주입.
 
 #### CapsuleFillBar
 [UI/CapsuleFillBar.cs](../Scripts/UI/CapsuleFillBar.cs)

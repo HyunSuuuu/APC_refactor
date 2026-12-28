@@ -10,7 +10,7 @@ using UnityEngine;
 namespace APC.Site
 {
     /// <summary>
-    /// 대포 등장 (새 물류센터, GDD 10.1): 센터 확장 건물 옆 대포가 고용한 알바를 일터로 쏜다. 퇴근 · 체력 · 일당은 없다 (N0-3, 옛 규칙은 git `5401c89a`).
+    /// 대포 등장 (새 물류센터, GDD 10.1): 센터 확장 건물 옆 대포가 고용한 알바를 한 번 쏜다 — 바로 옆에 내려 배치를 기다린다(직무가 이미 있으면 일터로). 퇴근 · 체력 · 일당은 없다 (N0-3, 옛 규칙은 git `5401c89a`).
     /// 플레이어 탑승(`CannonRide`)과 대방출 · 큰 주문(`MassLaunch` · `BigOrder`)은 코드만 두고 꺼 둔다 — 대방출 임시 알바만 대포로 떠난다.
     /// `FullMapStart`가 `Begin`, `CenterArranger`가 `Follow`를 부른다.
     /// R14 · R15: 원본 정적 Instance · Commutes · Smoke → 씬 스코프 등록 + 인스턴스 (Game 씬 = null). 탑승 · 대방출 · 큰 주문은 만든 뒤 주입한다.
@@ -48,8 +48,11 @@ namespace APC.Site
         [SerializeField, Tooltip("한 번에 쏘는 임시 알바 수")] int[] releaseCrew = { 10, 20, 30 };
         [SerializeField, Min(1f), Tooltip("임시 알바가 일하는 시간 (초)")] float releaseSeconds = 40f;
 
-        [Header("임시 알바가 떠날 때 한마디")]
-        [SerializeField, Range(0f, 1f), Tooltip("말할 확률")] float talkChance = 0.5f;
+        [Header("한마디")]
+        [SerializeField, Range(0f, 1f), Tooltip("내린 알바 · 떠나는 임시 알바가 말할 확률")] float talkChance = 0.5f;
+        [SerializeField] string[] arriveLines = { "첫 출근입니다!", "지하철보다 빠르네요", "안전벨트는 없나요?", "잘 부탁드려요 사장님" };
+        [SerializeField] string[] crashLines = { "이거 산재죠?", "흙 맛 봤습니다" };
+        [SerializeField] string[] firedLines = { "저도 사장님 해고할래요", "추천서는 써 주시나요?" };
         [SerializeField] string[] tempLines = { "이게 단기 알바구나", "인생에서 가장 긴 40초" };
 
         internal const float BurstGap = 0.15f; // 대방출 발사 간격
@@ -66,7 +69,7 @@ namespace APC.Site
         [VContainer.Inject] RailNetwork network;
         [VContainer.Inject] Vfx.VfxPool vfx;
         [VContainer.Inject] Cameras.CameraRig rig;
-        SpeechBubble.Showing talking; // 떠날 때 한마디 (R15: 원본 정적 목록)
+        SpeechBubble.Showing talking; // 한마디 (R15: 원본 정적 목록)
 
         readonly Queue<StaffWorker> leaving = new(); // 대포 안에서 떠날 차례를 기다리는 임시 알바
         readonly List<RectTransform> tags = new();
@@ -88,6 +91,9 @@ namespace APC.Site
         public Zone[] Zones => zones;
         public Vector3 Muzzle => muzzle.position;
         public Vector3 Foot => tower.position;
+
+        /// <summary>배치 안 한 알바가 내리고 기다리는 곳: 대포 앞, 센터 확장 건물 반대쪽.</summary>
+        internal Vector3 WaitPoint => Foot + (Foot - castle).normalized * 3f;
         internal float ArcHeight => arcHeight;
         internal float FlySpeed => flySpeed;
         internal int ReleaseNeed => ByStage(releaseBoxes);
@@ -179,7 +185,7 @@ namespace APC.Site
             if (!Running) return;
             var blocked = gameManager.IsGameplayInputBlocked || Camera.main == null;
             canvas.enabled = !blocked;
-            if (!blocked) Shoot();
+            Shoot(blocked);
             if (!DOTween.IsTweening(barrel)) barrel.localScale = Vector3.one * (release != null && release.Ready ? 1.12f + 0.08f * Mathf.Sin(Time.time * 9f) : 1f); // 가득 차면 씰룩
         }
 
@@ -188,8 +194,10 @@ namespace APC.Site
             if (Running && canvas.enabled) PlaceLabels();
         }
 
-        void Shoot()
+        /// <param name="blocked">창 · 사장실이 떠 있다. 고용한 알바는 그동안에도 온다 (2026-12-28 사용자).</param>
+        void Shoot(bool blocked)
         {
+            if (blocked && (ride != null || release != null)) return;
             if (ride != null && ride.Inside)
             {
                 if (Time.time >= aimUntil) FireAt(RandomZone());
@@ -207,11 +215,11 @@ namespace APC.Site
 
         // ── 등장 · 임시 알바 떠나기 ───────────────────────────
 
-        /// <summary>직무를 받고 아직 안 온 알바 (먼저 고용한 순서).</summary>
+        /// <summary>고용했는데 아직 안 온 알바 (먼저 고용한 순서).</summary>
         StaffWorker NextArrival()
         {
             foreach (var worker in staff.Workers)
-                if (worker != null && !worker.gameObject.activeSelf && !worker.Duty.InReserve) return worker;
+                if (worker != null && !worker.gameObject.activeSelf) return worker;
             return null;
         }
 
@@ -226,6 +234,7 @@ namespace APC.Site
             {
                 Smoke(goal + Vector3.up * 0.3f, 1f);
                 worker.Commute.Land(goal);
+                if (!worker.Commute.Temp) Say(worker, how == Landing.Crash ? crashLines : arriveLines);
             }, how);
         }
 
@@ -243,13 +252,16 @@ namespace APC.Site
             worker.transform.position = Muzzle;
             worker.transform.localScale = Vector3.one;
             Launch(worker, goal, worker.Vanish);
-            Talk(worker);
+            Say(worker, tempLines);
         }
 
-        void Talk(StaffWorker worker)
+        /// <summary>해고돼 걸어 나가는 알바의 한마디.</summary>
+        internal void SayGoodbye(StaffWorker worker) => Say(worker, firedLines);
+
+        void Say(StaffWorker worker, string[] lines)
         {
-            if (tempLines.Length == 0 || Random.value >= talkChance) return;
-            SpeechBubble.Say(talking ??= new SpeechBubble.Showing(rig, database.Logistics), worker.transform, tempLines[Random.Range(0, tempLines.Length)], root);
+            if (lines.Length == 0 || Random.value >= talkChance) return;
+            SpeechBubble.Say(talking ??= new SpeechBubble.Showing(rig, database.Logistics), worker.transform, lines[Random.Range(0, lines.Length)], root);
         }
 
         /// <summary>트럭이 떠났다 (`OutboundBay`): 대방출 게이지.</summary>
@@ -261,6 +273,9 @@ namespace APC.Site
         /// <summary>직무의 일터: 하차 = 하차장, 보관 = 맡은 구역(분류기 · 창고 · 그쪽 적재함, 분류기가 없으면 선반), 상차 = 적재함.</summary>
         Vector3 LandingFor(StaffWorker worker)
         {
+            var spread = Random.insideUnitCircle * 1.5f;
+            var beside = WaitPoint + new Vector3(spread.x, 0f, spread.y);
+            if (worker.Role == StaffRole.Idle) return ShowWalker.Ground(siteGrid, beside);
             var zone = worker.WorkZone;
             var id = zone switch
             {
@@ -271,8 +286,7 @@ namespace APC.Site
             var seen = 0;
             foreach (var placed in placedObjects) // 같은 것이 여럿이면 고르게 하나
                 if (placed.Id.StartsWith(id) && (zone is not (WorkZone.Middle or WorkZone.Lower) || network.DistrictAt(placed.transform.position, true) == (int)zone) && Random.Range(0, ++seen) == 0) at = placed.transform.position;
-            var spread = Random.insideUnitCircle * 1.5f;
-            if (seen == 0) return ShowWalker.Ground(siteGrid, Foot + (Foot - castle).normalized * 3f + new Vector3(spread.x, 0f, spread.y)); // 일터를 아직 안 놓았다 — 성 안이 아니라 대포 앞에
+            if (seen == 0) return ShowWalker.Ground(siteGrid, beside); // 일터를 아직 안 놓았다 — 성 안이 아니라 대포 앞에
             var inward = (castle - at).normalized * LandRadius; // 벽 밖에 떨어지지 않게 성 쪽으로
             return ShowWalker.Ground(siteGrid, at + inward + new Vector3(spread.x, 0f, spread.y));
         }

@@ -122,6 +122,9 @@ namespace APC.Staff
         /// <summary>성 맵 보관 알바의 담당 구역 (`StaffZones`). 다른 직무 · 다른 맵은 None.</summary>
         public Site.WorkZone WorkZone { get; internal set; }
 
+        /// <summary>새 물류센터: 고용했지만 아직 건물에 놓지 않았다.</summary>
+        internal bool Unplaced => Role == StaffRole.Idle && fullMap.IsCenter();
+
         internal bool Carrying => stack.Count.CurrentValue > 0;
 
         /// <summary>기차를 기다리다 말았다 — 손에 든 것을 다 내려놓을 때까지 걸어서 나른다 (원본 R15).</summary>
@@ -561,6 +564,13 @@ namespace APC.Staff
                     Hold();
                     IdleBackoff();
                 }
+                return;
+            }
+
+            if (Unplaced) // 아직 배치 안 함 — 일을 찾지 않고 센터 확장 건물 옆에서 기다린다 (GDD 10.3)
+            {
+                if (state == StaffState.Parked || state == StaffState.ParkTrip) IdleBackoff();
+                else ParkTripState.Begin(this);
                 return;
             }
 
