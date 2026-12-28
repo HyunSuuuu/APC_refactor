@@ -1,7 +1,7 @@
 // 시간대 · 파산 색 (최적화 2차 4.1, 2026-12-05): 옛 DayTint 전체 화면 후처리의 계산을 물체 셰이더 안으로 옮긴 것.
 // 건물(열린 칸) 안이면 실내 색, 밖이면 실외 색을 곱한다. 칸 마스크는 칸 1개 = 텍셀 1개, 점 샘플링 — 벽 경계에서 안팎 색이 섞이지 않는다.
 // 값은 Visuals/DayLighting.cs가 전역으로 넣는다. 전역이 안 들어온 씬 · 에디터(0)에선 색이 안 바뀐다.
-// 쓰는 곳: APC/Flat · APC/Toon · APC/ParticleFlat. 프래그먼트에서 부른다 (문 빛이 fwidth를 쓴다).
+// 쓰는 곳: APC/Flat · APC/Toon · APC/ParticleFlat · APC/SoftTone. 프래그먼트에서 부른다 (문 빛이 fwidth를 쓴다).
 #ifndef APC_DAY_TINT_INCLUDED
 #define APC_DAY_TINT_INCLUDED
 

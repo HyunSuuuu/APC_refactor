@@ -24,7 +24,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: fab3f34b931f0e147a278e7a861c7fe7, type: 3}
   m_Parent: {fileID: 2100000, guid: 2632c007816d5264e9f4d6490fe4cb48, type: 2}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _RIM
   m_InvalidKeywords:
   - _EMISSION
   m_LightmapFlags: 2
@@ -46,6 +47,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Rim: 1
     - _RimIntensity: 0.25
     m_Colors:
     - _BaseColor: {r: 0.2599999, g: 0.63, b: 0.2799999, a: 1}
