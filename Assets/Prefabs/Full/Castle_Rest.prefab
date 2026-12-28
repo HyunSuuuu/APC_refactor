@@ -1,5 +1,129 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5820130599688651677
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 155174012612738961}
+  m_Layer: 0
+  m_Name: Seat_4
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &155174012612738961
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5820130599688651677}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.7071068, z: 0, w: -0.7071067}
+  m_LocalPosition: {x: 5.230769, y: 0, z: -0.00000031177817}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2225369249618766748}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6188832631023259888
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3005849525416918926}
+  m_Layer: 0
+  m_Name: Seat_2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3005849525416918926
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6188832631023259888}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.7071067, z: -0, w: -0.7071068}
+  m_LocalPosition: {x: -5.230769, y: 0, z: -0.00000031177817}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2225369249618766748}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8095324689248515172
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1785795157283472236}
+  m_Layer: 0
+  m_Name: Seat_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1785795157283472236
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8095324689248515172}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 1, z: -0, w: -0.00000004371139}
+  m_LocalPosition: {x: 0, y: 0, z: -5.2307696}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2225369249618766748}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8564859595320974103
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9005602981919287340}
+  m_Layer: 0
+  m_Name: Seat_3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9005602981919287340
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8564859595320974103}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.00000008742278, z: 0, w: -1}
+  m_LocalPosition: {x: 0.0000004572884, y: 0, z: 5.2307696}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2225369249618766748}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &4086939502465089469
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -82,12 +206,32 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 2762290247074829345, guid: 9ab1f076adae6be49a4987d9548c67d6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1785795157283472236}
+    - targetCorrespondingSourceObject: {fileID: 2762290247074829345, guid: 9ab1f076adae6be49a4987d9548c67d6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3005849525416918926}
+    - targetCorrespondingSourceObject: {fileID: 2762290247074829345, guid: 9ab1f076adae6be49a4987d9548c67d6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9005602981919287340}
+    - targetCorrespondingSourceObject: {fileID: 2762290247074829345, guid: 9ab1f076adae6be49a4987d9548c67d6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 155174012612738961}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 5480974789572219667, guid: 9ab1f076adae6be49a4987d9548c67d6, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4861919864879560748}
+    - targetCorrespondingSourceObject: {fileID: 5480974789572219667, guid: 9ab1f076adae6be49a4987d9548c67d6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2830635421067559660}
   m_SourcePrefab: {fileID: 100100000, guid: 9ab1f076adae6be49a4987d9548c67d6, type: 3}
+--- !u!4 &2225369249618766748 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2762290247074829345, guid: 9ab1f076adae6be49a4987d9548c67d6, type: 3}
+  m_PrefabInstance: {fileID: 4086939502465089469}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &8405947104922676398 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 5480974789572219667, guid: 9ab1f076adae6be49a4987d9548c67d6, type: 3}
@@ -106,3 +250,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.Site.PlacedObject
   id: LandmarkRest
+--- !u!114 &2830635421067559660
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8405947104922676398}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17d184dcdae59004ba176dea57e3544c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: APC.Game::APC.Staff.RestSeat
+  points:
+  - {fileID: 1785795157283472236}
+  - {fileID: 3005849525416918926}
+  - {fileID: 9005602981919287340}
+  - {fileID: 155174012612738961}
+  snackRelief: 10
+  vending: 0
+  stockMax: 10
