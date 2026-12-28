@@ -31,7 +31,8 @@ namespace APC.Visuals
         static void ResetStatics() => Cache.Clear(); // 도메인 리로드 없는 Play에서도 지난 Play의 메시를 다시 쓰지 않게
 
         /// <summary>root 아래 켜진 스킨 메시를 하나로 합친다. 합친 렌더러를 돌려준다 (부품이 2개 미만이거나 읽을 수 없으면 null).</summary>
-        public static SkinnedMeshRenderer Combine(GameObject root)
+        /// boneUv = 본 베이킹할 모델: 뼈 번호 · 가중치를 uv4 · uv5에도 적고 <see cref="BoneSkin"/>을 붙인다.
+        public static SkinnedMeshRenderer Combine(GameObject root, bool boneUv = false)
         {
             Parts.Clear();
             foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(false))
@@ -40,10 +41,10 @@ namespace APC.Visuals
             foreach (var part in Parts)
                 if (!part.sharedMesh.isReadable) return null;
 
-            var key = Key(root);
+            var key = Key(root) + (boneUv ? "|bone" : "");
             if (!Cache.TryGetValue(key, out var baked))
             {
-                baked = Bake();
+                baked = Bake(boneUv);
                 if (baked == null) return null;
                 Cache[key] = baked;
             }
@@ -85,6 +86,7 @@ namespace APC.Visuals
             var animator = root.GetComponentInChildren<Animator>();
             if (animator == null) animator = root.GetComponentInParent<Animator>();
             if (animator != null) animator.Rebind();
+            if (boneUv && animator != null) go.AddComponent<BoneSkin>();
             return combined;
         }
 
@@ -99,7 +101,7 @@ namespace APC.Visuals
             return key.ToString();
         }
 
-        static Baked Bake()
+        static Baked Bake(bool boneUv)
         {
             var vertices = new List<Vector3>();
             var normals = new List<Vector3>();
@@ -205,6 +207,19 @@ namespace APC.Visuals
             combined.SetUVs(0, uvs);
             if (anyColors) combined.SetColors(colors);
             combined.boneWeights = weights.ToArray();
+            if (boneUv)
+            {
+                var two = QualitySettings.skinWeights == SkinWeights.TwoBones; // 모바일 품질: 유니티 스키닝처럼 큰 두 뼈만
+                var index = new List<Vector4>(weights.Count);
+                var weight = new List<Vector4>(weights.Count);
+                foreach (var w in weights)
+                {
+                    index.Add(new Vector4(w.boneIndex0, w.boneIndex1, w.boneIndex2, w.boneIndex3));
+                    weight.Add(two ? new Vector4(w.weight0, w.weight1) / (w.weight0 + w.weight1) : new Vector4(w.weight0, w.weight1, w.weight2, w.weight3));
+                }
+                combined.SetUVs(4, index);
+                combined.SetUVs(5, weight);
+            }
             combined.bindposes = bindposes.ToArray();
             combined.subMeshCount = triangles.Count;
             for (var i = 0; i < triangles.Count; i++) combined.SetTriangles(triangles[i], i);

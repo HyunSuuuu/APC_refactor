@@ -18,4 +18,6 @@ MonoBehaviour:
   obstacleMinY: 0.3
   obstacleMaxY: 2
   snapRadius: 2
+  laneOffset: 1
+  paceSpread: 0.08
   maxPathsPerFrame: 20

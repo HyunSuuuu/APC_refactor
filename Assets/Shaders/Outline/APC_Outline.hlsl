@@ -24,6 +24,12 @@ float3 OutlineDir(float3 v)
 #endif
 
 // 헐을 미는 월드 방향. 기본 = uv3 부드러운 노멀, 없으면 원래 노멀. 넣는 셰이더가 include 전에 바꿀 수 있다 (APC/MatCapToon = 피벗 기준 방향 옵션).
+// 본 베이킹 (BoneSkin.hlsl을 먼저 넣은 셰이더만)
+#ifndef APC_BONE_SKIN
+#define APC_BONE_ATTRIBUTES
+#define APC_BONE_SKIN(input)
+#endif
+
 #ifndef APC_OUTLINE_NORMAL_WS
 #define APC_OUTLINE_NORMAL_WS(input) TransformObjectToWorldNormal(APC_OUTLINE_PICK_NORMAL_OS(input), false)
 #endif
@@ -33,6 +39,7 @@ struct OutlineAttributes
     float3 positionOS : POSITION;
     float3 normalOS : NORMAL;
     float3 smoothNormalOS : TEXCOORD3;
+    APC_BONE_ATTRIBUTES
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
@@ -49,6 +56,7 @@ OutlineVaryings OutlineMaskVert(OutlineAttributes input)
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_TRANSFER_INSTANCE_ID(input, output);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+    APC_BONE_SKIN(input);
     output.positionCS = TransformWorldToHClip(APC_OUTLINE_WS(TransformObjectToWorld(input.positionOS)));
     return output;
 }
@@ -74,6 +82,7 @@ OutlineVaryings OutlineHullVertWidth(OutlineAttributes input, float width)
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_TRANSFER_INSTANCE_ID(input, output);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+    APC_BONE_SKIN(input);
     float3 positionVS = TransformWorldToView(APC_OUTLINE_WS(TransformObjectToWorld(input.positionOS)));
     float3 normalVS = TransformWorldToViewDir(APC_OUTLINE_NORMAL_WS(input), false);
     normalVS.z = 0;

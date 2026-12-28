@@ -37,6 +37,7 @@ namespace APC.Staff
         readonly List<int> arrived = new();
         Tween pending;
         bool rebuildAll;
+        readonly Dictionary<Component, FlowField> flows = new(); // 구역마다 하나, 격자가 바뀌면 전부 버린다
 
         public SiteNavGrid Site => site;
 
@@ -45,7 +46,18 @@ namespace APC.Staff
         {
             Shared = null;
             Frozen = false;
+            Mode = MoveMode.AStar;
+            FlowTrips = FlowBuilds = 0;
         }
+
+        /// <summary>이동 방식 비교용 (2026-12-29). IdleFlow = 할 일 없는 알바가 대기 위치로 갈 때만, ManagerFlow = 일하러 갈 때도 — 구역마다 처음 가는 알바(매니저)만 A*, 그가 깐 Flow를 나머지가 따라간다.</summary>
+        public enum MoveMode { AStar, IdleFlow, ManagerFlow }
+
+        public static MoveMode Mode { get; set; }
+
+        /// <summary>Flow를 따라 출발한 수 · 깐 수 (측정용).</summary>
+        public static int FlowTrips { get; private set; }
+        public static int FlowBuilds { get; private set; }
 
         /// <summary>측정 전용 (`StaffMoveBench`): 알바 전원이 제자리에 선다. 길은 그대로라 풀면 이어서 간다.</summary>
         public static bool Frozen { get; set; }
@@ -112,6 +124,7 @@ namespace APC.Staff
         {
             if (Frozen) return;
             crowd.Tick(Time.deltaTime);
+            foreach (var id in crowd.Strayed) Walk(id, crowd.Position(id), crowd.FlowEnd(id)); // Flow 끝에서 자기 자리가 안 보임 → 남은 길만 A*
             if (legs.Count == 0) return;
             arrived.Clear();
             foreach (var pair in legs)
@@ -184,6 +197,7 @@ namespace APC.Staff
             if (Shared.upper != null) Shared.upper = Shared.BuildUpper(); // 2층은 3칸뿐 — 통째로
             var world = Shared.site.World;
             world.RebuildTiles(Rect.MinMaxRect(min.x - pad, min.z - pad, max.x + pad, max.z + pad));
+            Shared.flows.Clear();
             foreach (var worker in Shared.staffWorkers) // R3-1: 주입받은 목록
             {
                 if (worker.CrowdId >= 0 && Shared.crowd.IsMoving(worker.CrowdId) && Shared.crowd.PathTouchesRooms(worker.CrowdId, world.Grid, world.ChangedRooms)) worker.RefreshPath();
@@ -208,10 +222,33 @@ namespace APC.Staff
         /// <summary>남은 길이. 엘리베이터를 거치는 중이면 아직 멀었다고 (도착 판정 안 되게).</summary>
         internal float Remaining(int id) => legs.ContainsKey(id) || riding.Contains(id) ? 999f : crowd.RemainingDistance(id);
 
+        /// <summary>구역 zone 옆 자기 자리 to로: 깔린 Flow가 있으면 따라가고, 없으면(= 매니저) A*로 가면서 깐다. zone이 없거나 캡슐 맵이면 A*.</summary>
+        internal bool SetPath(int id, Vector3 to, float speed, Component zone)
+        {
+            if (zone == null || upper != null) return SetPath(id, to, speed);
+            var grid = site.World.Grid;
+            var snap = database.NavGrid.SnapCells;
+            if (flows.TryGetValue(zone, out var flow))
+            {
+                if (!crowd.SetFlow(id, flow, grid, to, snap)) return SetPath(id, to, speed);
+                crowd.SetSpeed(id, speed * NavLanes.Pace(id, database.NavGrid.PaceSpread));
+                FlowTrips++;
+                return true;
+            }
+            if (!SetPath(id, to, speed)) return false;
+            var cell = grid.WorldToCell(to);
+            if (!grid.TryNearestWalkable(cell.x, cell.y, snap, out var goal)) return true;
+            flow = new FlowField(grid);
+            flow.Build(goal);
+            flows[zone] = flow;
+            FlowBuilds++;
+            return true;
+        }
+
         /// <summary>지금 위치 → to 길을 찾아 걷게 한다. 못 찾으면 멈추고 false. 캡슐 맵에서 층이 다르면 엘리베이터를 거친다.</summary>
         internal bool SetPath(int id, Vector3 to, float speed)
         {
-            crowd.SetSpeed(id, speed);
+            crowd.SetSpeed(id, speed * NavLanes.Pace(id, database.NavGrid.PaceSpread));
             if (riding.Contains(id))
             {
                 legs[id] = (to, speed); // 내리면 이 목적지로
@@ -234,6 +271,7 @@ namespace APC.Staff
                 crowd.Stop(id);
                 return false;
             }
+            NavLanes.Spread(GridFor(from).World.Grid, waypoints, NavLanes.Of(id), database.NavGrid.LaneOffset);
             if (capsuleMap is { } map)
             {
                 var y = map.FloorY(from);
@@ -295,6 +333,7 @@ namespace APC.Staff
         void Finish(bool all)
         {
             if (upper != null) upper = BuildUpper();
+            flows.Clear();
             unlockedIds.Clear();
             rebuildAll = false;
             if (all) RescueTrapped();

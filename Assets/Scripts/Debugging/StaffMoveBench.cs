@@ -19,7 +19,7 @@ namespace APC.Debugging
 {
     /// <summary>
     /// 알바 이동 방식 비교 (2026-12-28): 최종 형태 맵 · 알바 100명에서 방식을 번갈아 켜며 잰다. 에디터와 기기에서 같은 코드.
-    /// 시작 = 디버그 메뉴 버튼, 또는 실행 인자 `-staffbench`(측정 초를 바꾸려면 `-staffbench=20`, 5보다 짧으면 1분짜리 동작 확인).
+    /// 시작 = 디버그 메뉴 버튼, 또는 실행 인자 `-staffbench`(측정 초를 바꾸려면 `-staffbench=20`, 5보다 짧으면 1분짜리 동작 확인. 장면 하나만 재려면 `-staffbench=8:walk`).
     /// 기기: `adb shell am start -n 앱ID/액티비티 -e unity -staffbench`.
     /// 장면 = idle(트럭이 없어 할 일 없음) → busy(트럭 최대) → walk(100명이 쉬지 않고 걷기), 화면 = near(기본 거리) · far(최대 줌아웃).
     /// 이동에 드는 몫 = walk 장면의 base − moveOff.
@@ -47,7 +47,11 @@ namespace APC.Debugging
             ("waitSpot", "Staff.WaitSpot", 1e6),
             ("chooseStand", "Staff.ChooseStand", 1e6),
             ("navPath", "Nav.Path", 1e6),
+            ("navFlow", "Nav.Flow", 1e6),                                               // Flow 깔기 (구역마다 한 번)
             ("navMove", "Nav.Move", 1e6),
+            ("particles", "ParticleSystem.Update", 1e6),                                // 발자국 · 먼지
+            ("moveCollect", "ObjectDispatcher.CollectInstancesAndTransforms", 1e6),     // 움직인 트랜스폼을 GPU Resident Drawer에 알림
+            ("rendererBounds", "UpdateRendererBoundingVolumes", 1e6),                    // 일꾼 스레드까지 더한 값 — 메인 ms와 견주지 않는다
             ("charAnim", "Tick.CharacterAnimator", 1e6),
             ("animBegin", "PreLateUpdate.DirectorUpdateAnimationBegin", 1e6),
             ("animEnd", "PreLateUpdate.DirectorUpdateAnimationEnd", 1e6),
@@ -62,11 +66,14 @@ namespace APC.Debugging
         {
             ("base", null),
             ("moveOff", (_, on) => StaffNav.Frozen = on),                 // 이동을 막음 = 길찾기 · 몸 옮기기 · 걷는 애니가 빠진 값
+            ("managerFlow", (_, on) => StaffNav.Mode = on ? StaffNav.MoveMode.ManagerFlow : StaffNav.MoveMode.AStar), // 구역의 첫 알바만 A*, 나머지는 그가 깐 Flow
+            ("boneSkin", SetBoneSkin), // 본 베이킹 (유니폼 idle · walk)
             ("animOff", SetAnimation),                                   // 본 베이킹으로 줄일 수 있는 최대 (CPU 애니)
             ("bodyOff", (w, on) => { SetAnimation(w, on); SetBody(w, on); }), // + 알바를 그리는 몫 전부
         };
 
         static float measureSeconds = 8f;
+        static string onlyScene = "";
         static bool Quick => measureSeconds < QuickBelow;
         static StaffMoveBench running;
 
@@ -91,6 +98,9 @@ namespace APC.Debugging
             var at = args.IndexOf(Argument, StringComparison.Ordinal);
             if (at < 0) return;
             var value = args.Substring(at + Argument.Length).Split(' ')[0].TrimStart('=');
+            var colon = value.IndexOf(':');
+            onlyScene = colon < 0 ? "" : value.Substring(colon + 1);
+            if (colon >= 0) value = value.Substring(0, colon);
             if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) && seconds > 0f) measureSeconds = seconds;
             Run();
         }
@@ -146,10 +156,16 @@ namespace APC.Debugging
             var controls = gm.Database.Controls;
 
             var targets = new List<Vector3>();
-            foreach (var slot in FindObjectsByType<Interaction.WorkSlot>(FindObjectsSortMode.InstanceID)) targets.Add(slot.transform.position);
+            var zones = new List<Component>();
+            foreach (var slot in FindObjectsByType<Interaction.WorkSlot>(FindObjectsSortMode.InstanceID))
+            {
+                targets.Add(slot.transform.position);
+                zones.Add(slot.GetComponentInParent<Interaction.InteractionZone>());
+            }
             foreach (var scene in new[] { "idle", "busy", "walk" })
             {
-                if (scene == "walk") foreach (var worker in staff.Workers) worker.DebugRoam(targets);
+                if (onlyScene.Length > 0 && scene != onlyScene) continue;
+                if (scene == "walk") foreach (var worker in staff.Workers) worker.DebugRoam(targets, zones);
                 SetTrucks(gm, scene != "idle");
                 yield return new WaitForSecondsRealtime(Quick ? 5f : scene == "idle" ? IdleSettle : scene == "busy" ? BusySettle : WalkSettle);
                 var center = Busiest(); // 장면마다 한 번 — 방식끼리 같은 곳을 본다
@@ -157,9 +173,9 @@ namespace APC.Debugging
                 for (var i = 0; i < Variants.Length; i++)
                 {
                     var variant = Variants[(i + round) % Variants.Length]; // 도는 순서를 바꿔 앞뒤 차이를 지운다
-                    if (scene == "idle" && variant.name is ("moveOff" or "animOff")) continue; // 서 있기만 하므로 이동은 0, 애니는 다른 장면에서
+                    if (scene == "idle" && variant.name is ("moveOff" or "managerFlow" or "boneSkin" or "animOff")) continue; // 서 있기만 하므로 이동은 0, 애니는 다른 장면에서
                     yield return Fill();
-                    if (scene == "walk") foreach (var worker in staff.Workers) worker.DebugRoam(targets); // 새로 채운 알바도
+                    if (scene == "walk") foreach (var worker in staff.Workers) worker.DebugRoam(targets, zones); // 새로 채운 알바도
                     foreach (var far in new[] { false, true })
                     {
                         rig.LookAt(center, far ? controls.MaxDistance : controls.DefaultDistance);
@@ -209,13 +225,13 @@ namespace APC.Debugging
             Debug.Log($"[StaffBench] 준비 끝 — 알바 {staff.Workers.Count}명");
         }
 
-        /// <summary>100명까지 채운다 (그만둔 알바 자리도). 스탯은 모두 보통, 세 파트 모두 근무.</summary>
+        /// <summary>100명까지 채운다 (그만둔 알바 자리도). 스탯은 모두 보통, 세 파트 모두 근무, 전원 유니폼 (2026-12-29부터 — 본 베이킹이 유니폼만이라. 옛 Before는 절반이 코스튬).</summary>
         IEnumerator Fill()
         {
             while (staff.Workers.Count < Workers)
             {
                 var role = Roles[staff.Workers.Count % Roles.Length];
-                var worker = staff.Spawn(role, new StaffStats(3, 3, 3, 3), staff.Workers.Count % 2 == 0);
+                var worker = staff.Spawn(role, new StaffStats(3, 3, 3, 3), costume: false);
                 if (worker == null)
                 {
                     Debug.LogError("[StaffBench] 알바를 놓을 바닥이 없습니다");
@@ -253,6 +269,13 @@ namespace APC.Debugging
         {
             if (set == null) return;
             foreach (var worker in staff.Workers) if (worker != null) set(worker, on);
+        }
+
+        static void SetBoneSkin(StaffWorker worker, bool on)
+        {
+            APC.Visuals.BoneSkin.Enabled = on;
+            if (on) return;
+            foreach (var skin in worker.GetComponentsInChildren<APC.Visuals.BoneSkin>()) skin.Play(0); // 바로 Animator로 — 다음 방식이 animOff면 구운 채로 굳는다
         }
 
         static void SetAnimation(StaffWorker worker, bool off)

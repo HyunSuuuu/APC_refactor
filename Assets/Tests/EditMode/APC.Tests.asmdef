@@ -4,6 +4,7 @@
     "references": [
         "APC.Rules",
         "APC.Data",
+        "APC.Navigation",
         "APC.Game",
         "VContainer",
         "UnityEngine.TestRunner",

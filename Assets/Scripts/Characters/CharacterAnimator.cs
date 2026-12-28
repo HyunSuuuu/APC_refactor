@@ -29,6 +29,8 @@ namespace APC.Characters
         [SerializeField, Min(0f)] float crossFade = 0.12f;
 
         Animator animator;
+        Visuals.BoneSkin baked; // 본 베이킹한 모델만 (비교용)
+        bool bakedOn;
         Interaction.Interactor interactor;
         Vector3 lastPosition;
         int current;
@@ -50,6 +52,9 @@ namespace APC.Characters
 
         /// <summary>보관함을 직접 수리하는 동안 (StorageRepair, 2026-12-12 사용자): packing 반복. 끌려가기(handling) 다음 순서.</summary>
         public bool UsePacking { get; set; }
+
+        /// <summary>클립을 몇 초 지점부터 틀지 — 알바마다 달라 여럿이 같이 걸어도 발이 맞지 않는다 (2026-12-29). 플레이어는 0.</summary>
+        public float Stride { get; set; }
 
         void OnDisable() => tick.Stop(this);
 
@@ -95,11 +100,12 @@ namespace APC.Characters
         void APC.Core.ILateUpdate.OnLateUpdate()
         {
             UpdateRoofClip();
-            if (animator == null || !animator.isActiveAndEnabled)
+            if (animator == null || !animator.isActiveAndEnabled && !(baked != null && baked.Showing && baked.isActiveAndEnabled))
             {
                 animator = GetComponentInChildren<Animator>();
                 current = 0;
                 if (animator == null) return;
+                baked = animator.GetComponentInChildren<Visuals.BoneSkin>();
             }
 
             var deltaTime = Time.deltaTime;
@@ -118,9 +124,11 @@ namespace APC.Characters
                 : PushTool >= 2 ? (moving ? Rolltainer : RolltainerIdle)
                 : holding ? (moving ? CarryMove : CarryIdle)
                 : moving ? Walk : Idle;
-            if (state == current) return;
+            if (state == current && bakedOn == Visuals.BoneSkin.Enabled) return;
             current = state;
-            animator.CrossFadeInFixedTime(state, crossFade);
+            bakedOn = Visuals.BoneSkin.Enabled;
+            if (baked != null && baked.Play(state, Stride)) return;
+            animator.CrossFadeInFixedTime(state, crossFade, 0, Stride);
         }
     }
 }

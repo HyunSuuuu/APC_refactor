@@ -87,7 +87,7 @@ namespace APC.Staff
 
         static void Depart(StaffWorker w)
         {
-            w.mover.SetPath(w.OccupiedPosition);
+            w.mover.SetPath(w.OccupiedPosition, w.WorkFlow);
             w.Enter(WorkTrip);
         }
 
