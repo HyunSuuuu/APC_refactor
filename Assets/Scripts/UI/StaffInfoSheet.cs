@@ -213,7 +213,7 @@ namespace APC.UI
 
             header.color = role is { } r ? Color.Lerp(rules.GetRoleColor(r), Dark, 0.25f) : SubText; // 밝은 직무 색 위에서도 크림색 글이 읽히게
             codeLabel.text = $"STAFF #{worker.Number:00}";
-            roleLabel.text = role is { } named ? APC.Data.StaffRules.RoleName(named) + (info.Item3 ? "  <color=#FFD75E>열쇠</color>" : "") : "대기 명단";
+            roleLabel.text = role is { } named ? database.RoleName(named) + (info.Item3 ? "  <color=#FFD75E>열쇠</color>" : "") : "대기 명단";
             nameLabel.text = worker.DisplayName;
             wageChip.gameObject.SetActive(database.Center == null); // 새 물류센터는 일급 없음 (GDD 10.1)
             wageLabel.text = $"일급 ₩{rules.GetWage(worker.Stats.Total):N0}";

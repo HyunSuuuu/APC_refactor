@@ -2,6 +2,7 @@ using APC.Core;
 using APC.Data;
 using APC.Interaction;
 using APC.Logistics;
+using APC.Site;
 using APC.Staff;
 using UnityEngine;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
@@ -12,6 +13,7 @@ namespace APC.Controls
     /// <summary>
     /// 짧게 탭 = 정보 시트(`StaffInfoSheet`, M50-14). 알바 끌어다 배치 (M24-5, 콘텐츠 기획 엑셀 '배치'): 게임 화면에서 알바를 꾹 누르면(0.35초, 머리 위 링이 참 — 2026-12-01) 들어 올려 끌고, 놓은 자리의 작업 존으로 직무를 바꾼다.
     /// 하차 트럭 = 하차, 하차 팔레트 = 분류(분류 작업대가 있을 때) 또는 보관, 분류 작업대 보관함 = 분류, 색 라인 = 보관, 선반 · 상차 트럭 = 상차 (`RoleFor`).
+    /// 새 물류센터(GDD 10.3): 작업 존이 아니라 **건물** 몸체에 놓는다 — 놓은 곳이 직무, 건물마다 자리 수 (`StaffService.AssignTo`).
     /// 작업 존이 아닌 곳에 놓으면 원래 자리로 돌아가고 직무는 그대로. 알바를 잡은 손가락은 조이스틱이 쓰지 않는다 (`ClaimsPointer`).
     /// M35-1에서 지웠다가 되살림 (2026-12-02, 사용자) — 명부 배치와 함께 쓴다. 직무 바꾸기는 `StaffService.Assign`(명부와 같은 길).
     /// GameManager가 있는 씬이 열리면 스스로 생긴다.
@@ -29,6 +31,10 @@ namespace APC.Controls
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Core.Registry<SharedStorage> sharedStorages; // 분류 테이블이 있으면 팔레트 = 스캔 (M58)
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 바닥 표시를 맨 아래로
+        [Inject] APC.Core.Registry<PlacedObject> placedObjects; // 새 물류센터의 건물 (GDD 10.3)
+        [Inject] SiteGrid siteGrid;
+        CenterRules centerRules;
+        const float BesideRadius = 8f; // 12m 건물 한가운데에서도 바깥이 닿게 (m)
         const int NoPointer = int.MinValue;
         const float PickRadiusPx = 60f; // 알바 화면 위치(가슴 높이)에서 이 반경 안을 누르면 잡는다 `임시`
         const float HoldSeconds = 0.35f; // 꾹 누르기 (2026-12-01 — 화면 이동 · 조이스틱과 겹치지 않게) `임시`
@@ -154,7 +160,12 @@ namespace APC.Controls
                 dropDecal = Visuals.DecalBatch.AddRing(dropSpot);
             }
             marks.Clear();
-            foreach (var zone in interactionZones)
+            if (fullMap.IsCenter())
+            {
+                foreach (var placed in placedObjects)
+                    if (StaffService.RoleAt(placed.Id) != null && (placed == dragged.Post || staffService.FreeSeats(placed) > 0)) MarkZone(Rules.BodyOf(placed)); // 가득 찬 건물은 표시 안 함
+            }
+            else foreach (var zone in interactionZones)
             {
                 if (RoleFor(zone, dragged) == null) continue;
                 MarkZone(zone.WorldRect);
@@ -241,9 +252,11 @@ namespace APC.Controls
         /// <summary>끄는 동안: 지금 놓으면 일할 작업 존 위면 알바 머리 위에 초록 직무 이름, 아니면 숨김.</summary>
         void ShowDropTarget()
         {
-            var role = RoleFor(InteractionZone.FindAt(interactionZones, lastGround), dragged);
+            var at = fullMap.IsCenter() ? BuildingAt(lastGround) : null;
+            var role = fullMap.IsCenter() ? (at != null ? StaffService.RoleAt(at.Id) : null) : RoleFor(InteractionZone.FindAt(interactionZones, lastGround), dragged);
             var board = role == null && CanBoardForklift(dragged) && forkliftYards.CanBoard(lastGround);
-            ShowDropZones(role != null || board);
+            var full = role != null && (at != null ? at != dragged.Post && staffService.FreeSeats(at) <= 0 : role.Value != dragged.Role && !HasSlotNow(role.Value)); // 자리 꽉 참 (M50-2 · GDD 10.3) — 놓으면 제자리
+            ShowDropZones(role != null && (at == null || !full) || board);
             if (role == null && !board)
             {
                 HideRing();
@@ -253,9 +266,8 @@ namespace APC.Controls
             ring.gameObject.SetActive(false); // 링 없이 이름만 (2026-12-05 사용자)
             roleLabel.rectTransform.position = Camera.main.WorldToScreenPoint(dragged.transform.position + Vector3.up * HeadHeight);
             roleLabel.fontSize = RoleFontPx * Screen.height / 1920f;
-            var full = !board && role.Value != dragged.Role && !HasSlotNow(role.Value); // 자리 꽉 참 (M50-2) — 놓으면 제자리
             roleLabel.color = full ? FullColor : DropColor;
-            roleLabel.text = board ? "지게차 열쇠" : full ? $"{StaffRules.RoleName(role.Value)} 자리 없음" : StaffRules.RoleName(role.Value);
+            roleLabel.text = board ? "지게차 열쇠" : full ? $"{database.RoleName(role.Value)} 자리 없음" : database.RoleName(role.Value);
             roleLabel.gameObject.SetActive(true);
         }
 
@@ -334,7 +346,8 @@ namespace APC.Controls
         void Drop()
         {
             var worker = dragged;
-            var role = RoleFor(InteractionZone.FindAt(interactionZones, lastGround), worker);
+            var at = fullMap.IsCenter() ? BuildingAt(lastGround) : null;
+            var role = fullMap.IsCenter() ? null : RoleFor(InteractionZone.FindAt(interactionZones, lastGround), worker);
             Transform forklift = null;
             // 주차 지게차 위에 놓으면 열쇠 + 그 자리에서 탐 (M38-3 → M50-1: 보관 · 상차 알바만, 직무 그대로)
             var board = role == null && CanBoardForklift(worker) && forkliftYards.TryBoard(lastGround, out forklift);
@@ -346,9 +359,10 @@ namespace APC.Controls
                     worker.DragTo(forklift.position);
                     worker.transform.rotation = forklift.rotation;
                 }
+                else if (at != null && StaffNav.Ensure(siteGrid) is { } nav && nav.TrySnap(lastGround, out var beside, BesideRadius)) worker.DragTo(beside); // 건물 모형 속에 놓으면 옆 바닥으로 — 안 그러면 길을 못 찾는다
                 worker.EndDrag();
                 // 명부와 같은 길로 바꾼다 (명부 갱신 · 빈 지게차 확인). 같은 직무면 그대로 일하러 간다
-                var assigned = board ? staffService.ToggleKey(worker)
+                var assigned = at != null ? staffService.AssignTo(worker, at) : board ? staffService.ToggleKey(worker)
                     : role.HasValue && (role.Value == worker.Role || staffService.Assign(worker, role.Value));
                 if (!assigned) worker.DragTo(startPosition); // 작업 자리가 아니거나 못 바꾸면 제자리로
             }
@@ -382,6 +396,16 @@ namespace APC.Controls
             }
             ground = default;
             return false;
+        }
+
+        CenterRules Rules => centerRules ??= new CenterRules(database, placedObjects);
+
+        /// <summary>새 물류센터: 그 바닥에 몸체가 있는, 알바를 놓을 수 있는 건물.</summary>
+        PlacedObject BuildingAt(Vector3 ground)
+        {
+            foreach (var placed in placedObjects)
+                if (StaffService.RoleAt(placed.Id) != null && Rules.BodyOf(placed).Contains(new Vector2(ground.x, ground.z))) return placed;
+            return null;
         }
 
         /// <summary>그 존에서 하는 일의 직무. 작업 존이 아니면 null.</summary>

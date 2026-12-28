@@ -87,11 +87,11 @@ namespace APC.UI
             var roleColor = role is { } r ? rules.GetRoleColor(r) : ReserveColor;
             if (colorBar != null) colorBar.color = roleColor;
             if (avatar != null) avatar.color = roleColor;
-            if (avatarLabel != null) avatarLabel.text = role is { } rv ? StaffRules.RoleName(rv).Substring(0, 1) : "대"; // 대기 명단 ("보" = 보관, M50-1)
+            if (avatarLabel != null) avatarLabel.text = role is { } rv ? database.RoleName(rv).Substring(0, 1) : "대"; // 대기 명단 ("보" = 보관, M50-1)
             nameLabel.text = role == null ? $"{worker.DisplayName}  <size=75%><color=#888888>대기 명단</color></size>" : worker.DisplayName;
             if (database.Center != null) // 새 물류센터: 직무 탭 · 일급이 없어 이름 옆에 직무 (GDD 10.1)
             {
-                if (role is { } job) nameLabel.text += $"  <size=75%><color=#888888>{StaffRules.RoleName(job)}</color></size>";
+                if (role is { } job) nameLabel.text += $"  <size=75%><color=#888888>{database.RoleName(job)}</color></size>";
                 statsLabel.transform.parent.gameObject.SetActive(false);
             }
             if (worker.Duty.StartsTomorrow && role != null) nameLabel.text += $"  <size=75%><color=#4A7BD0>{database.AlbaMessage("msg_tomorrow")}</color></size>"; // M50-3 · 16

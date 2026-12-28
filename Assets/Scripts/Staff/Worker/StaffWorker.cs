@@ -113,6 +113,9 @@ namespace APC.Staff
         /// <summary>파트별 직무 · 열쇠 · 일급 (R6-1, 옛 StaffWorker 필드).</summary>
         public StaffDuty Duty { get; } = new();
 
+        /// <summary>새 물류센터: 이 알바를 놓은 건물 (GDD 10.3). 자리만 차지한다 — 같은 직무 일은 어디서나. `StaffService`만 바꾼다.</summary>
+        public Site.PlacedObject Post { get; internal set; }
+
         /// <summary>스트레스 · 못 쉰 시간 (M50-7 · M50-10, R6-1 나눔).</summary>
         public StaffStress Stress { get; private set; }
 

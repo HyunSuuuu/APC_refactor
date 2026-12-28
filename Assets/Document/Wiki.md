@@ -854,6 +854,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### StaffDragger
 [Controls/StaffDragger.cs](../Scripts/Controls/StaffDragger.cs)
 
+- **새 물류센터 (N3-2, GDD 10.3)**: 작업 존 대신 **건물 몸체**(`CenterRules.BodyOf`)에 놓는다. `BuildingAt` → `StaffService.AssignTo(worker, 건물)`, 직무는 `StaffService.RoleAt(id)`. 빈자리(`FreeSeats`)가 있는 건물만 노랑. 모형 속에 놓으면 `StaffNav.TrySnap`(반경 8m)으로 옆 바닥에 세운다.
 - **주차 지게차에 놓기 — 바뀜**: 지게차 직무 대신 **열쇠**(`StaffService.ToggleKey`, 직무 그대로). `CanBoardForklift` = 지금 보관 · 상차 + 열쇠 없음 + 빈 열쇠. 머리 위 글 `지게차 열쇠`.
 - **화면 가장자리 이동**: `Track`이 매 프레임 `CameraRig.DragEdgePan(손가락)`, 놓기 · 취소 때 `EndDragPan`. CameraRig: 띠 `EdgeBand` 0.12 · 속도 `EdgePanSpeed` 18m/s(× 거리 ÷ 기본 거리), 끄는 동안 추적 멈춤(`dragPan`), 미는 쪽 화면 끝 바닥이 `SiteGrid.TryGetOpenRect` + 반 칸(`CellSize` × 0.5)을 넘지 않게 축마다 자름. 밀었으면 놓을 때 `ReturnToFollow`(추적 모드만). 벨트 끌어 그리기(위에서 보기)도 같은 함수를 쓴다.
 - **되살림**: 명부 배치와 **함께** 쓴다. 놓으면 직무를 `StaffService.Assign`(명부와 같은 길 — 명부 갱신 · 빈 지게차 확인 · `Assigned` +1)으로 바꾸고, 못 바꾸거나(잠김 · 빈 지게차 없음) 작업 존이 아니면 제자리. 같은 직무 존에 놓으면 그 자리에서 다시 판단. `FloatingJoystick` · `CameraRig`의 손가락 양보(`ClaimsPointer`)도 되살림. 옛 정적 `StaffDragger.Assigned`는 없음(`StaffService.Assigned`).
@@ -1500,7 +1501,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
   - **출근 나눠 켜기** (최적화 2차 4.5): `ApplyDuty`는 꺼져 있던(출근할) 알바를 `arrivals` 줄에 넣고, `Update` 첫머리 `TickArrivals`가 프레임마다 `ArrivalsPerFrame`(2 `임시`)명씩 지금 파트로 `ApplyPart` — 한 프레임에 20명 켜면 에디터 4.8ms(명당 0.24ms)였다. 이미 켜진 알바 · 퇴근은 바로. 줄이 비면 `OnWorkersChanged`.
 
-- **새 물류센터**: 대포가 서 있으면(`CannonShow.Running`) `Spawn`은 알바를 숨겨 두고(대포가 쏨), `ApplyPart`는 출근시키지 않고, `GetDayWage`는 0. 한도는 자리와 상관없이 `CenterConfig.StaffMax`(100), 새 후보는 무료, 직무 없는 알바도 맵에 남는다(`StaffWorker.Unplaced` → 일을 찾지 않고 대포 옆 `CannonShow.WaitPoint` 둘레에서 대기). `SpawnTemp` = 대방출 임시 알바(명단 밖, `ShowWalker.Ground`로 대포 옆 바닥에).
+- **새 물류센터**: 대포가 서 있으면(`CannonShow.Running`) `Spawn`은 알바를 숨겨 두고(대포가 쏨), `ApplyPart`는 출근시키지 않고, `GetDayWage`는 0. 한도는 자리와 상관없이 `CenterConfig.StaffMax`(100), 새 후보는 무료, 직무 없는 알바도 맵에 남는다(`StaffWorker.Unplaced` → 일을 찾지 않고 대포 옆 `CannonShow.WaitPoint` 둘레에서 대기). 알바마다 놓은 건물 = `StaffWorker.Post`, 자리 = `CenterBuilding.csv`의 `seats`. `Assign`(직무만 줌 — 치트)이면 `Seat`가 빈 건물을 골라 준다. 건물이 없어지면 `EnforcePosts`가 대기로 돌린다. `SpawnTemp` = 대방출 임시 알바(명단 밖, `ShowWalker.Ground`로 대포 옆 바닥에).
 - **연결**: `StaffSpawnPoint.Current`, `StaffRules`, `PartService`(후보 교체), `HirePanel`(고용 탭), `RosterPanel`(배치 탭), 디버그 메뉴 `Staff` 절.
 - **주의**: 네비메시가 없으면 `Spawn`은 null이고 고용도 실패한다 (돈은 나가지 않음).
 

@@ -84,7 +84,7 @@ namespace APC.Site
             return best;
         }
 
-        Rect BodyOf(PlacedObject obj)
+        public Rect BodyOf(PlacedObject obj)
         {
             var body = database.Objects.Get(obj.Id).body;
             return Around(obj.transform.position, body.x, body.y, obj.transform.eulerAngles.y);

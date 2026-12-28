@@ -41,6 +41,9 @@ namespace APC.Data
         public PlacementCameraConfig PlacementCamera => PlacementCameraConfig.OrDefault(placementCamera);
         public CenterConfig Center => center;
 
+        /// <summary>화면에 쓰는 직무 이름. 새 물류센터에서는 Sort가 운반 (GDD 10.3), 옛 Game은 보관.</summary>
+        public string RoleName(StaffRole role) => center != null && role == StaffRole.Sort ? "운반" : StaffRules.RoleName(role);
+
         /// <summary>품목이 속한 회사. 없으면 null.</summary>
         public CompanyDefinition GetCompanyOf(ItemDefinition item)
         {
