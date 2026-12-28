@@ -315,6 +315,7 @@ namespace APC.UI
             foreach (var placed in placedObjects) if (placed != except) Take(BodyOf(placed));
             foreach (var zone in interactionZones)
                 if (zone != null && zone.isActiveAndEnabled && !Unguarded(zone) && (except == null || zone.GetComponentInParent<PlacedObject>() != except)) Take(zone.WorldRect);
+            if (railTrack != null) railTrack.AddCoveredCells(taken);
             foreach (var area in areas.Open)
             {
                 if (!area.IsOpenFloor) continue;
@@ -324,7 +325,7 @@ namespace APC.UI
                     for (var z = Mathf.RoundToInt(floor.yMin); z < Mathf.RoundToInt(floor.yMax); z++)
                     {
                         var cell = new Rect(x, z, 1f, 1f);
-                        if (!taken.Contains(new Vector2Int(x, z)) && (railTrack == null || !railTrack.Covers(cell)) && !space.OverlapsBelt(Shrink(cell))) result.Add(cell);
+                        if (!taken.Contains(new Vector2Int(x, z)) && !space.OverlapsBelt(Shrink(cell))) result.Add(cell);
                     }
                 }
             }
