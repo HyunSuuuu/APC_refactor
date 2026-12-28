@@ -82,6 +82,19 @@ namespace APC.Tests
         }
 
         [Test]
+        public void Colors_OpenInOrder() // 빨강 → 파랑(잠긴 구역) → 노랑(레벨 3) → 초록(레벨 4), 선반과 게이트가 같이 (GDD 6.1)
+        {
+            foreach (var (color, level, area, price) in new[] { ("Brown", 1, false, 10), ("Blue", 1, true, 15), ("Purple", 3, false, 25), ("Green", 4, false, 40) })
+            foreach (var id in new[] { "Shelf" + color, "Load" + color })
+            {
+                Assert.AreEqual(level, Building(id).level, id);
+                Assert.AreEqual(area, Building(id).afterArea, id);
+                var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset");
+                Assert.AreEqual(price, database.Objects.Get(id).company.ContractUnitPrice, id);
+            }
+        }
+
+        [Test]
         public void LockedArea_StandsBesideTheGate() // 잠긴 구역 자리 (GDD 4.5)
         {
             Assert.IsNotNull(Config.LockModel);
