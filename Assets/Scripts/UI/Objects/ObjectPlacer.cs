@@ -450,6 +450,19 @@ namespace APC.UI
             EnsureParts();
             return autoFill.PlaceAt(id, point, yaw, out why);
         }
+
+        /// <summary>새 물류센터의 땅에 배치 규칙에 안 맞게 놓인 것과 까닭 (자동 검사용). 사장실 방 안 가구는 고정이라 뺀다.</summary>
+        public List<string> DebugBroken()
+        {
+            var broken = new List<string>();
+            foreach (var placed in placedObjects)
+            {
+                if (!placed.gameObject.activeInHierarchy || !rules.CanPick(placed) || placed.GetComponentInParent<APC.Data.SiteModule>() is { Kind: APC.Data.SiteModule.ModuleKind.Fixed }) continue;
+                if (!rules.CanPlace(placed, placed.transform.position, placed.transform.eulerAngles.y, out var why)) broken.Add($"{placed.Id} {placed.transform.position} — {why}");
+            }
+            return broken;
+        }
+
         void APC.Site.IObjectPlacing.MoveTo(Transform placed, Vector3 to) => DebugMoveTo(placed, to);
 
         /// <summary>디버그 (전체 맵 최종 형태, 원본 R14): 놓인 오브젝트를 검사 없이 그 자리로 옮긴다 (그 구역에 딸리게). 부른 뒤 `SiteGrid.NotifyMoved`.</summary>

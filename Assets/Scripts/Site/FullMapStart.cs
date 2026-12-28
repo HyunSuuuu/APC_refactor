@@ -34,6 +34,9 @@ namespace APC.Site
         [VContainer.Inject] Logistics.DroppedCash dropped; // 새 물류센터에만
         [VContainer.Inject] Data.GameDatabase database;
 
+        /// <summary>시작 세트까지 끝났다 (구간 건너뛰기가 이 뒤에 이어서 놓는다).</summary>
+        public bool Done { get; private set; }
+
         // R14: 튜토리얼 · 배치 화면은 UI 층 — 포트(TutorialProgress.SkipAll · IObjectPlacing)로 부른다 (원본 정적 Instance)
         IEnumerator Start()
         {
@@ -61,6 +64,7 @@ namespace APC.Site
             controller.enabled = false; // 켜 두면 위치를 직접 못 바꾼다
             player.transform.position = fullMap.Config.Castle ? CenterMap.PlayerStart : playerStart;
             controller.enabled = true;
+            Done = true;
         }
     }
 }

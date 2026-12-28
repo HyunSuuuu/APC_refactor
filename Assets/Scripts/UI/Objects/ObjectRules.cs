@@ -304,7 +304,8 @@ namespace APC.UI
                 {
                     if (other == self || Catalog.Get(other.Id) is not { mount: not WallMount.None }) continue;
                     // 딱 맞닿으면 끝 기둥 면이 같은 자리라 깜빡인다 — 사이에 벽 한 칸(DoorGap)이 들어가게
-                    if (!DoorRect(other.transform, false, Vector3.zero, 0f, out var otherDoor) || !Grow(door, DoorGap * 0.5f).Overlaps(Grow(otherDoor, DoorGap * 0.5f))) continue;
+                    const float reach = DoorGap * 0.5f - 0.01f; // 틈이 딱 1m면 놓을 수 있다 (소수점 오차로 막히지 않게)
+                    if (!DoorRect(other.transform, false, Vector3.zero, 0f, out var otherDoor) || !Grow(door, reach).Overlaps(Grow(otherDoor, reach))) continue;
                     why = "다른 상 · 하차 입구와 겹쳐요";
                     SetConflict(otherDoor);
                     return false;

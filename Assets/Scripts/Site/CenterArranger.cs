@@ -51,8 +51,8 @@ namespace APC.Site
         /// <summary>새 게임: 시작 세트. 씬에 이미 놓인 것은 자리만 맞춘다.</summary>
         public void PlaceStart() => Arrange(CenterMap.Start, false);
 
-        /// <summary>[최종 형태]: 배치표대로 가득 찬 센터. 땅을 끝까지 연 뒤 부른다. 기찻길은 기차역을 열 때 (`LayRail`).</summary>
-        public void PlaceFull() => Arrange(CenterMap.Objects(Layout), true);
+        /// <summary>[최종 형태]: 배치표대로 가득 찬 센터. 땅을 끝까지 연 뒤 부른다. 기찻길은 기차역을 열 때 (`LayRail`). train = 기차역도 (끄면 구간 13의 시작).</summary>
+        public void PlaceFull(bool train = true) => Arrange(CenterMap.Objects(Layout).FindAll(spot => train || spot.Id != CenterMap.Train), true);
 
         /// <summary>있던 것은 정해진 자리로 옮기고 모자란 것은 새로 → 남는 것은 보관함으로. 사장실 방 안 가구 · 정차 지점은 그대로.</summary>
         void Arrange(IReadOnlyList<CenterMap.Spot> spots, bool pop)

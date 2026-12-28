@@ -64,11 +64,12 @@ namespace APC.Debugging
             return form;
         }
 
-        public IEnumerator Build()
+        /// <summary>train = 새 물류센터에 기차역 · 기찻길 · 기차도 (끄면 구간 13의 시작).</summary>
+        public IEnumerator Build(bool train = true)
         {
             if (fullMap.Config.Castle)
             {
-                yield return BuildCenter();
+                yield return BuildCenter(train);
                 yield break;
             }
             foreach (var entry in grid.Entries) if (entry.instance != null) entry.instance.transform.DOKill(true); // 커지는 연출 중에 놓으면 자리가 틀어진다
@@ -97,9 +98,9 @@ namespace APC.Debugging
         }
 
         /// <summary>새 물류센터: 배치표(`CenterLayout.csv`)대로 가득 채우고, 돈으로 여는 것을 모두 열고, 알바를 채운다 (N1-7).</summary>
-        IEnumerator BuildCenter()
+        IEnumerator BuildCenter(bool train)
         {
-            center.PlaceFull();
+            center.PlaceFull(train);
             yield return null;
             yield return null; // 새 랜드마크의 Start 뒤
             foreach (var landmark in Object.FindObjectsByType<TrainLandmark>(FindObjectsSortMode.None)) landmark.DebugMax();

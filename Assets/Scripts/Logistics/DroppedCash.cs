@@ -85,6 +85,13 @@ namespace APC.Logistics
             for (var i = 0; heap.LandsAt.Count < heap.Pile.Bundles; i++) heap.LandsAt.Add(Time.time + DropSeconds + DropGap * i);
         }
 
+        /// <summary>바닥의 돈을 모두 치운다 (치트 — 이미 주운 뒤의 구간부터 시작할 때).</summary>
+        public void Clear()
+        {
+            heaps.Clear();
+            flights.Clear();
+        }
+
         void Update()
         {
             for (var i = heaps.Count - 1; i >= 0; i--)

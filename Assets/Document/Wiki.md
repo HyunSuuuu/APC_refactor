@@ -1379,7 +1379,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 새 물류센터의 떨어진 돈 (GDD 7.5 · 8.1). 상차 트럭이 떨어뜨린 돈과 시작 돈.
 - **동작**: `Drop(금액, 자리, 게이트)` → 게이트마다 한 더미로 합침 → 플레이어가 `CashPickupRadius` 안에 오면 다발이 하나씩 날아가 닿는 순간 `Wallet.AddToPiggy`. 게이트가 없어지면 남은 돈은 바로 지갑.
-- **연결**: `OutboundBay.Pay` · `FullMapStart`가 부른다. 다른 씬에서는 null(`Prototypes`) — 상차 돈이 지갑에 바로.
+- **연결**: `OutboundBay.Pay` · `FullMapStart`가 부른다. `Clear`는 치트(`CenterSkip`)용. 다른 씬에서는 null(`Prototypes`) — 상차 돈이 지갑에 바로.
 - **주의**: 다발은 GameObject 없이 `RenderMeshInstanced`로 그려, 재질 `M_Cash` · `M_CashBand`의 GPU Instancing이 꺼지면 안 보인다(테스트 `CashBundle_DrawsInBuild`).
 
 #### CashPile
@@ -1956,7 +1956,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Site/IObjectPlacing.cs](../Scripts/Site/IObjectPlacing.cs)
 
 - **역할**: 게임 층이 오브젝트를 정해진 자리에 놓거나 옮기는 포트. `PlaceAt(id, point, yaw, out why)` = 배치 화면 규칙 그대로(검사 · 동선), `MoveTo` = 검사 없이(디버그 최종 형태).
-- **연결**: 구현 `UI.ObjectPlacer`(→ `ObjectAutoFill`). 쓰는 곳 `FullMapStart` · `TrainLandmark`(역 놓기).
+- **연결**: 구현 `UI.ObjectPlacer`(→ `ObjectAutoFill`). 쓰는 곳 `FullMapStart` · `TrainLandmark`(역 놓기) · `CenterSkip`(구간 건너뛰기).
 
 ### 7.14 Rail — 전체 맵 기차
 
@@ -2691,9 +2691,9 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **Footprints** (`[DEBUG]` Pause 아래): 발자국 켜고 끄기(`Footprints.enabled`). `Footprints`가 있는 Game 씬에서만 보임, 저장 안 함(시작하면 켜짐).
 - **Rest trash** (`[DEBUG]` Staff 아래, `DrawRestTrash`): 휴게실이 있을 때만. `Fill 30` · `Fill 50` = 모든 휴게실 바닥 쓰레기를 그 수까지 채움(확률 무시, `RestArea.DebugFillTrash`, 이미 많으면 그대로). 머리에 첫 휴게실 `n/50`.
 - **항목**: 상태 · 레벨 · 현금 표시 / 현금 +100 · +1,000 · +10,000 / 레벨업 · XP +10 · **Lv.5**(목표 레벨) / 배속 ×1 · ×2 · ×4 / 일시정지 / **다음 모듈 해금**(해금 레벨이 가장 낮은 잠긴 대표 배치 — 묶인 칸은 같이 열림). **Staff (n)** 절: Auto(빈 역할) / Unload / Sort / Pick / Returns 생성, **스트레스 테스트**: 직무 버튼 여러 개를 켜고 끄고 `Hire 100 mixed (n roles)` = 고른 직무를 돌아가며 100명 생성(`StaffService.Spawn`, 고용금 · 최대 인원 무시, 기본 하차 · 분류 · 피킹), **Costume 100%** 토글(켜면 생성 · 고용 탭 새 후보가 모두 코스튬, `StaffRules.ForceCostume`, Play마다 꺼짐), **성능 A/B** `Think x4`(판단 간격 4배, `StaffWorker.ThinkScale`, 켜지면 성능 패널 `A/B:` 줄, 함께 넣었던 `Anim off`, `Shadow off`, `Res 1/2`는 실기기에서 효과가 없어 지움), 알바별 `이름 spd cap 상태 들고있는수/최대`(앞 12명만, 나머지는 `... +n` — 100줄이면 OnGUI GC가 측정을 흐림). 튜토리얼 중이면 `Tutorial n → next`(단계 건너뛰기) · `Tutorial off`.
+- **새 물류센터** (`FullMap.IsCenter`, `DrawCenter`): 레벨 · 파트 · 오프라인 · 해금 절 대신 `센터 Lv.N로`(연출 없이 한 단계 넓힘) · `잠긴 구역 열기` · **구간 건너뛰기** 단추 14개(`CenterSkip`). 알바 직무에 수리 · 랩핑이 더해진다. 아래 [최종 형태]도 여기서는 `FullMapFinalForm.BuildCenter`.
 - **최종 형태** (배치, 튜토리얼): CHEAT 탭 맨 아래 `Final form (all max)` → 코루틴 `FinalForm`: `TutorialGuide.Stop`(사장실도 생김) → 최대 레벨 → `PlayerUpgrades.Restore`(적재 · 속도 · 트럭 최대) → `Expand`를 마지막 장까지 → `SiteExpansion.Catalog` 구역 모두 `Unlock` → `ArrangeFinal`: 벨트 전액 환불, `FinalLayout`(5 × 5 표, `""` = 통로, M52-4: 맨 위 줄 = 3 × 1 사무실(여러 칸 모듈은 안 옮김) · 휴게실 2, 방 회전 0 = 문 아래) 자리로 `SiteGrid.ApplyArrangement`, 플레이어는 사무실 문 앞 → `TutorialGuide.SkipGuides` → `FinalObjects` 표 수만큼 `ObjectPlacer.DebugFill(ids, counts)`(하차 4 · 상차 색마다 1 · 선반 색마다 2 · 지게차 4 · 소파 4 · 자판기 · 쓰레기통 `임시`, 모듈 자리표는 사무실 · 분류만) → 알바 `HireFinalCrew`: 기존 알바 모두 `Fire` 후 파트(교대 3)마다 20명(S20 부하로 40→20) `Spawn` + `SetShift` — 지게차 알바는 지게차 대수만큼 세 파트 모두 근무(지게차 알바 수 ≤ 대수 규칙이 파트를 안 가림), 나머지는 그 파트만: 하차 4 · 분류 3 · 상차 4(M45-2 검수 2 삭제) · 운반 = 나머지(`CrewPerRole` `임시`) → `SiteGrid.NotifyMoved` → 다음 프레임 모든 선반 `Warehouse.RaiseShelfStage`로 최대 단계. 돈은 그대로. 한 번에 약 12초 멈춤(해금 · 확장마다 벽 · 배경 · 길찾기를 다시 만듦).
 - **주의**: IMGUI는 EventSystem에 안 잡히므로 `ContainsScreenPoint`로 `UiHitTest`에 영역을 알려 준다. 새 항목은 진행을 바꾸면 `DrawCheats`, 아니면 `DrawDebug`에 추가한다. 패널은 스크롤 뷰 — 마우스 · 터치 드래그(버튼 위에서도) · 휠로 내린다. 조이스틱 차단 영역은 패널 영역 전체.
-- **주의**: IMGUI는 EventSystem에 안 잡히므로 `ContainsScreenPoint`로 `UiHitTest`에 영역을 알려 준다. 새 치트는 `DrawContent`에 추가한다. 패널은 스크롤 뷰 — 마우스 · 터치 드래그(버튼 위에서도) · 휠로 내린다. 조이스틱 차단 영역은 패널 영역 전체.
 
 #### PerformanceHUD
 [Debugging/PerformanceHUD.cs](../Scripts/Debugging/PerformanceHUD.cs)
@@ -2748,10 +2748,18 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### FullMapFinalForm
 [Debugging/FullMapFinalForm.cs](../Scripts/Debugging/FullMapFinalForm.cs)
 
-- **역할**: 전체 맵의 [최종 형태] 자리 표와 만들기. 새 물류센터(`NewGame`)는 `BuildCenter` — `CenterArranger.PlaceFull`로 배치표대로 놓고 기차 · 분류기 부품(`CastleWorks.DebugMax`)을 연 뒤 알바를 직무마다 최대 20명 채운다. 아래 `Build`는 `NewGame_Teams`.
+- **역할**: 전체 맵의 [최종 형태] 자리 표와 만들기. 새 물류센터(`NewGame`)는 `BuildCenter(train)` — `CenterArranger.PlaceFull`로 배치표대로 놓고 기차 · 분류기 부품(`CastleWorks.DebugMax`)을 연 뒤 알바를 직무마다 최대 20명 채운다. `train`을 끄면 기차역 · 기찻길 · 기차를 뺀다(구간 13의 시작). 아래 `Build`는 `NewGame_Teams`.
 - **동작** (3 × 4로 바뀜): `Build` = 랜드마크 `LockedLandmark.DebugMax` → 알바 내보냄 → `RailTrack.Clear`(레일 · 기차 없앰) → `CenterOffice`(사장실을 가운데로) → `Arrange`(놓인 것은 자리 표 `Landmarks` · `Objects`로 옮기고 남는 것은 보관함) → `SiteGrid.DebugCrop`(열 4 ~ 6 · 행 4 ~ 7만 남김) → 모자란 것을 새로 놓음 → `PlaceShelfLandmark`(적재함 상자 탑, `FullMapConfig.ShelfLandmark` — 카탈로그 밖 꾸밈이라 상점 · 저장에 없음) → `CannonShow.Begin` 또는 `TeamShow.Begin` → 알바를 `StaffService.SlotCount`까지. 못 놓은 것은 로그 `못 놓음`에 남긴다.
 - **연결**: `DebugMenu.FinalForm`이 `FullMap`이 있을 때(전체 맵 씬) 땅을 끝까지 넓힌 뒤 부르고, 끝나면 선반을 최대 단계로(`RaiseShelves`).
 - **주의**: 땅 단계는 최대로 둔 채 자르므로 이 뒤로는 확장이 없다. `SiteBackground`는 `SiteGrid.Crop`이 있으면 그 크기로 둘레를 깐다. 상 · 하차는 7.5m, 적재함은 6 × 4m보다 좁으면 안 놓인다. 부지를 바꾸면 `FanSectors.Site`와 두 씬의 구역 좌표도 같이 고친다.
+
+#### CenterSkip
+[Debugging/CenterSkip.cs](../Scripts/Debugging/CenterSkip.cs)
+
+- **역할**: 새 물류센터의 구간 건너뛰기 (GDD 15.3) — 시퀀스 구간 1 ~ 14 중 고른 것이 막 시작하는 상태를 만든다.
+- **동작**: `Go(구간, 씬)`이 씬을 새로 열고, 다시 열린 씬의 `DebugMenu.Start`가 `Resume`으로 잇는다 → `FullMapStart.Done`을 기다림 → 시작 화면 넘기기(`StartScreen.Enter`) → 앞 구간의 할 일을 차례로(표 `Spots` = 놓기 · `Crew` = 고용, 5에서 잠긴 구역, 7 · 9에서 `SiteExpansion.Expand`) → 바닥 돈을 치우고 `Segments`의 돈을 준다 → `Arrived`. 13 · 14는 `FullMapFinalForm`(13은 기차 없이).
+- **연결**: 놓기는 `IObjectPlacing.PlaceAt`이라 배치 화면과 같은 규칙이고, 못 놓으면 `[센터] … 못 놓음` 에러. 자동 검사는 테스트 `FinalFormTests`(+ `ObjectPlacer.DebugBroken` = 규칙에 안 맞게 놓인 것 목록).
+- **주의**: 자리는 그때 땅의 왼쪽 위에서 잰 m. 건물 크기 · 범위 · 배치 규칙을 바꾸면 표도 맞춘다.
 
 #### CapsuleFinalForm
 [Debugging/CapsuleFinalForm.cs](../Scripts/Debugging/CapsuleFinalForm.cs)
@@ -2994,7 +3002,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 ## 13. 테스트
 
-`Assets/Tests/EditMode` (어셈블리 `APC.Tests`, Rules · Data · Game 참조, 에디터 전용). Test Runner → EditMode, 또는 배치 모드 `-runTests -testPlatform EditMode`.
+`Assets/Tests/EditMode` (어셈블리 `APC.Tests`, Rules · Data · Game · UI · Debug 참조, 에디터 전용). Test Runner → EditMode, 또는 배치 모드 `-runTests -testPlatform EditMode`.
 
 | 파일 | 보는 것 |
 |---|---|
@@ -3004,9 +3012,14 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 | `CargoMaterialTests` | 상자 모델 재질이 GPU 인스턴싱을 켰는지 |
 | `NumberTextTests` | 문자열 없는 숫자 글자가 `ToString("N0")`와 같은지 |
 | `TickerTests` | `Ticker` 드나들기 · 순서 · 예외 |
+| `CenterConfigTests` | 새 물류센터 표(`CenterBuilding` · `CenterLevel`) — 오류 0, 열리는 차례, 시작 돈으로 첫 선반까지 |
+| `CenterLayoutTests` | 가득 찬 배치표(`CenterLayout.csv`) — 겹침 · 땅 밖 · 범위 · 기찻길 |
+| `CenterMoveTests` | 땅을 넓힐 때 옮길 자리(`CenterMove`) — 무작위 배치 150개, 겹침 · 땅 밖 · 범위 밖 0 |
+| `FinalFormTests` | **Explicit** (Category `FinalForm`) — `NewGame`을 Play로 열어 구간 7 · 9 · 12 · 13 · 14로 건너뛰고 센터 레벨 · 돈 · 배치 규칙 · 알바 자리 · 에러 0, 14는 배치표와 개수까지. 세이브를 안 건드린다 |
+| `OldGameSaveTests` | **Explicit** (Category `OldGameSave`) — 옛 `Game`의 [최종 형태] → 저장 → 다시 열기. **세이브를 덮는다** |
 | `SceneSmokeTests` | **Explicit** (Category `SceneSmoke`) — 씬 5개(`Game` · `NewGame` · `NewGame_Teams` · `ToyLook_Test` · `TycoonTest`)를 10초씩 Play, 에러 · 예외 로그 0 |
 
-- `SceneSmokeTests`는 Play를 돌리므로 따로 고른 때만 돈다. `Game` 씬은 **사용자 세이브를 덮어쓴다** — 세이브 폴더(`%USERPROFILE%/AppData/LocalLow/DefaultCompany/<제품>`)와 PlayerPrefs를 백업한 뒤 돌린다.
+- Explicit 테스트는 Play를 돌리므로 따로 고른 때만 돈다. `Game` 씬을 여는 것(`SceneSmokeTests` · `OldGameSaveTests`)은 **사용자 세이브를 덮어쓴다** — 세이브 폴더(`%USERPROFILE%/AppData/LocalLow/DefaultCompany/<제품>`)와 PlayerPrefs를 백업한 뒤 돌린다.
 - 에러는 `[InitializeOnLoadMethod]` 훅이 `SessionState`에 모은다 — Play 진입 때 도메인이 다시 읽혀도 남게.
 - Play가 필요한 점검은 메뉴 자가 점검([12장](#12-apceditor--에디터-도구))에 있다.
 
