@@ -29,6 +29,8 @@ namespace APC.Staff
         public static readonly StaffState RestQueue = new RestQueueState();
         public static readonly StaffState QueueWaiting = new QueueWaitingState();
         public static readonly StaffState Rest = new RestState();
+        // 측정 전용
+        public static readonly StaffState Roam = new RoamState();
     }
 
     /// <summary>판단 간격마다 할 일을 고른다 (Idle · Waiting · Parked).</summary>

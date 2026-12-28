@@ -32,6 +32,7 @@ namespace APC.Staff
 
         public bool TryChoose(out Vector3 point)
         {
+            using var _ = StaffMarkers.WaitSpot.Auto();
             StaffTargeting.RefreshZoneLists(w.interactionZones);
             TriedWaitZones.Clear();
             if (Unreachable != null) TriedWaitZones.Add(Unreachable);

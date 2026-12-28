@@ -12,10 +12,14 @@ namespace APC.Staff
         public static int PathRequests { get; private set; }
         public static int NoPathCount { get; private set; }
 
+        /// <summary>그중 대기 위치로 가는(목적 없는) 길 요청 수 (`StaffMoveBench`).</summary>
+        public static int ParkRequests { get; private set; }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => PathRequests = NoPathCount = 0;
+        static void ResetStatics() => PathRequests = NoPathCount = ParkRequests = 0;
 
         internal static void CountNoPath() => NoPathCount++;
+        internal static void CountPark() => ParkRequests++;
 
         readonly StaffWorker owner;
         int crowdId = -1; // A* 이동 번호 (StaffNav). −1 = 아직 격자 없음

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using APC.Core;
 using APC.Data;
 using APC.Interaction;
@@ -204,8 +205,17 @@ namespace APC.Staff
 
         float ThinkInterval => rules.ThinkInterval * thinkBudget.ThinkScale;
 
+        /// <summary>측정 전용: 하던 일을 놓고 targets 사이를 쉬지 않고 걷는다. 되돌리지 않는다.</summary>
+        public void DebugRoam(List<Vector3> targets)
+        {
+            RoamState.Targets = targets;
+            if (state == StaffState.Roam) return;
+            Abort();
+            Enter(StaffState.Roam);
+        }
+
         /// <summary>HUD 측정용: 할 일이 없어 대기 위치로 가는 중.</summary>
-        internal bool Parking => state == StaffState.ParkTrip;
+        public bool Parking => state == StaffState.ParkTrip;
 
         internal int CrowdId => mover.CrowdId;
 
@@ -539,6 +549,7 @@ namespace APC.Staff
         /// <summary>할 일 고르기 (GDD 10.4). 고른 일의 상태로 들어간다.</summary>
         internal void Think()
         {
+            using var _ = StaffMarkers.Think.Auto();
             thinkBudget.CountThink();
             if (YardTripState.NeedsYard(this)) // 지게차 타러 · 세우러 (열쇠, 2026-12-10)
             {

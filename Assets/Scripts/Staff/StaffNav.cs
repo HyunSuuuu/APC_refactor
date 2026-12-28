@@ -41,7 +41,14 @@ namespace APC.Staff
         public SiteNavGrid Site => site;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Shared = null;
+        static void ResetStatics()
+        {
+            Shared = null;
+            Frozen = false;
+        }
+
+        /// <summary>측정 전용 (`StaffMoveBench`): 알바 전원이 제자리에 선다. 길은 그대로라 풀면 이어서 간다.</summary>
+        public static bool Frozen { get; set; }
 
         /// <summary>
         /// 격자를 돌려준다. 없으면 만든다 (첫 알바 · 첫 생성). 부지(SiteGrid)가 없거나 아직 열린 칸이 없으면 null —
@@ -103,6 +110,7 @@ namespace APC.Staff
 
         void Update()
         {
+            if (Frozen) return;
             crowd.Tick(Time.deltaTime);
             if (legs.Count == 0) return;
             arrived.Clear();

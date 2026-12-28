@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace APC.Staff
@@ -30,6 +31,7 @@ namespace APC.Staff
                 wait.RetryAt = Time.time + RetryDelay;
                 return;
             }
+            StaffMover.CountPark();
             wait.Unreachable = null;
             wait.Point = point;
             wait.Has = true;
@@ -52,6 +54,20 @@ namespace APC.Staff
             }
             if (fellShort) w.wait.Point = w.transform.position;
             w.Enter(Parked);
+        }
+    }
+
+    /// <summary>측정 전용 (`StaffMoveBench` walk 장면): 일하지 않고 목적지를 바꿔 가며 쉬지 않고 걷는다.</summary>
+    sealed class RoamState : StaffState
+    {
+        internal static List<Vector3> Targets;
+
+        public override StaffWorker.Phase Phase => StaffWorker.Phase.Moving;
+
+        public override void Tick(StaffWorker w, float deltaTime, bool think)
+        {
+            if (!w.mover.OnNav || !w.mover.PathFailed && !w.mover.Reached(StaffWorker.ArriveDistance)) return;
+            w.mover.SetPath(Targets[Random.Range(0, Targets.Count)]);
         }
     }
 
