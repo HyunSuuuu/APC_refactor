@@ -74,11 +74,8 @@ namespace APC.EditorTools
                 var cells = Site.CastleStages.Cells(stage);
                 var land = Rect.MinMaxRect(cells.xMin * 12f - 6f, -(cells.yMax - 2) * 12f - 6f, (cells.xMax - 1) * 12f + 6f, -(cells.yMin - 1) * 12f + 6f);
                 var taken = new System.Collections.Generic.List<(string name, Rect rect)>();
-                for (var room = 0; room < stage; room++)
-                {
-                    var cell = Site.CastleStages.RoomCell(stage, room);
-                    taken.Add((Site.CastleStages.Rooms[room], new Rect(cell.x * 12f - 6f, -(cell.y - 1) * 12f - 6f, 12f, 12f)));
-                }
+                var room = Site.CastleStages.RoomCell(stage);
+                taken.Add((Site.CastleStages.BossRoom, new Rect(room.x * 12f - 6f, -(room.y - 1) * 12f - 6f, 12f, 12f)));
                 var spots = Site.CastleStages.Spots(stage);
                 var castle = spots.Find(s => s.Id == Site.CastleStages.Castle).At;
                 taken.Add(("대포", new Rect(castle.x - 4.2f - 1.5f, castle.z + 4.2f - 1.5f, 3f, 3f))); // `CannonShow.cannonOffset` 기본값. 성과는 여유 자리(14m) 안에서 일부러 붙인다 — 성 몸통은 지름 6.2m까지

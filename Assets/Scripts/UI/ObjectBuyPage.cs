@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using APC.Core;
+using APC.Data;
+using APC.Site;
+using R3;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using VContainer;
+
+namespace APC.UI
+{
+    /// <summary>구매 페이지 카드 하나 = 살 수 있는 것 (카탈로그 오브젝트 또는 트럭).</summary>
+    public sealed class ShopItem
+    {
+        public string Name, Size, Description;
+        public Sprite Icon;
+        public int UnlockLevel = 1;
+        public Func<int> Owned, Max, Stage;
+        public Func<int, int> Price; // 지금부터 n개 더 산 뒤의 다음 1개 값
+        public Func<bool> Buy;
+        public string BoughtText;
+
+        public int Total(int count)
+        {
+            var sum = 0;
+            for (var i = 0; i < count; i++) sum += Price(i);
+            return sum;
+        }
+    }
+
+    /// <summary>
+    /// 오브젝트 구매 페이지 (2026-12-28, UI 문서 33): 사장실 주문 전화기 → 탭 3개(주요 건물 · 하위 건물 · 꾸미기) + 카드 두 칸씩. 카드를 누르면 <see cref="ObjectInfoPopup"/>(34).
+    /// 주요 건물 = 상하차장 · 역(벽 · 기찻길에 붙는 큰 시설), 하위 건물 = 나머지 기능 오브젝트 + 트럭 `임시`. 필수 오브젝트는 팔지 않는다.
+    /// UI는 씬 `HudTop/ObjectShop`에 꺼진 채 있고, 카드만 `cardTemplate`을 복제한다. 시험 씬은 아직 옛 클립보드(<see cref="ObjectShopPanel"/>)를 쓴다.
+    /// </summary>
+    public sealed class ObjectBuyPage : MonoBehaviour
+    {
+        const string StationId = "RailStation";
+        const float WindowSpace = 1680f; // 창 1600 + 위아래 여백 — 이보다 낮은 화면(가로)은 줄여서 다 보이게
+
+        [Serializable]
+        struct TruckCard
+        {
+            public string name, description;
+            public Sprite icon;
+        }
+
+        [SerializeField] RectTransform window;
+        [SerializeField] Button close;
+        [SerializeField, Tooltip("주요 건물 · 하위 건물 · 꾸미기 순서")] Button[] tabs;
+        [SerializeField] Color tabOn, tabOff;
+        [SerializeField] ScrollRect scroll;
+        [SerializeField, Tooltip("카드 원본 (꺼진 채)")] ObjectBuyCard cardTemplate;
+        [SerializeField] ObjectInfoPopup info;
+        [SerializeField] TruckCard unloadTruck, loadTruck;
+
+        [Inject] GameDatabase database;
+        [Inject] ObjectInventory inventory;
+        [Inject] PlayerUpgrades upgrades;
+        [Inject] Wallet wallet;
+        [Inject] LevelProgress level;
+
+        readonly List<ShopItem>[] items = { new(), new(), new() };
+        readonly List<ObjectBuyCard> cards = new();
+        int tab;
+
+        void Awake()
+        {
+            close.onClick.AddListener(() => gameObject.SetActive(false));
+            for (var i = 0; i < tabs.Length; i++)
+            {
+                var index = i;
+                tabs[i].onClick.AddListener(() => Select(index));
+            }
+            foreach (var definition in database.Objects.Objects)
+            {
+                if (definition.required) continue;
+                items[definition.kind == ObjectKind.Decor ? 2 : definition.mount != WallMount.None || definition.id == StationId ? 0 : 1].Add(Of(definition));
+            }
+            items[1].Add(new ShopItem
+            {
+                Name = unloadTruck.name, Description = unloadTruck.description, Icon = unloadTruck.icon, BoughtText = "하차장으로 와요",
+                Owned = () => upgrades.UnloadTrucks, Max = () => upgrades.UnloadTruckCap, Stage = () => upgrades.UnloadStage,
+                Price = n => upgrades.UnloadTruckCostAt(upgrades.UnloadTrucks + n), Buy = upgrades.TryBuyUnloadTruck,
+            });
+            items[1].Add(new ShopItem
+            {
+                Name = loadTruck.name, Description = loadTruck.description, Icon = loadTruck.icon, BoughtText = "상차장으로 와요",
+                Owned = () => upgrades.LoadTrucks, Max = () => upgrades.LoadTruckCap, Stage = () => upgrades.LoadStage,
+                Price = n => upgrades.LoadTruckCostAt(upgrades.LoadTrucks + n), Buy = upgrades.TryBuyLoadTruck,
+            });
+
+            wallet.Cash.Subscribe(_ => Refresh()).AddTo(this);
+            level.Level.Subscribe(_ => Refresh()).AddTo(this);
+            inventory.Changed.Subscribe(_ => Refresh()).AddTo(this);
+            upgrades.TrucksChanged.Subscribe(_ => Refresh()).AddTo(this);
+        }
+
+        ShopItem Of(ObjectDefinition definition) => new()
+        {
+            Name = definition.displayName, Description = definition.description, Icon = definition.icon, UnlockLevel = definition.unlockLevel,
+            Size = $"{definition.Cells.x} × {definition.Cells.y}칸", BoughtText = "보관함에 넣었어요",
+            Owned = () => inventory.OwnedForLimit(definition), Max = () => inventory.MaxOf(definition), Stage = () => 1,
+            Price = n => inventory.PriceOf(definition, n), Buy = () => inventory.Buy(definition.id),
+        };
+
+        public void Open()
+        {
+            gameObject.SetActive(true);
+            info.gameObject.SetActive(false);
+            Select(0);
+        }
+
+        void OnRectTransformDimensionsChange() => window.localScale = Vector3.one * Mathf.Min(1f, ((RectTransform)transform).rect.height / WindowSpace);
+
+        void Select(int index)
+        {
+            tab = index;
+            for (var i = 0; i < tabs.Length; i++) tabs[i].image.color = i == tab ? tabOn : tabOff;
+            var list = items[tab];
+            while (cards.Count < list.Count) cards.Add(Spawn.Instantiate(cardTemplate, scroll.content));
+            for (var i = 0; i < cards.Count; i++)
+            {
+                cards[i].gameObject.SetActive(i < list.Count);
+                if (i < list.Count) cards[i].Show(list[i], info.Open);
+            }
+            scroll.StopMovement();
+            scroll.content.anchoredPosition = Vector2.zero;
+            Refresh();
+        }
+
+        void Refresh()
+        {
+            for (var i = 0; i < cards.Count && i < items[tab].Count; i++) cards[i].Refresh(level.Level.CurrentValue);
+            if (info.isActiveAndEnabled) info.Refresh();
+        }
+    }
+}

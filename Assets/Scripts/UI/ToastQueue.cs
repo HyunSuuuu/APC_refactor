@@ -7,60 +7,62 @@ using VContainer;
 namespace APC.UI
 {
     /// <summary>
-    /// Toast 화면 (M50-15, GDD 10 `확정` · 값 `임시`): HUD 바로 아래에 한 번에 1개, 2.5초. 줄(순위 · 3개까지)은 Game의 <see cref="Toasts"/>가 갖고, 여기는 꺼내 보여 주기만 한다 (R5-2).
-    /// 위에서 0.2초 내려옴. 대상이 있으면 탭 = 그곳으로 카메라(`CameraRig.LookAt`, 자유 모드 → '내 캐릭터로'), 대상이 화면 밖이면 가장자리 화살표 + 이름표 5초.
-    /// 줄에 처음 들어올 때 코드로 만든다 (씬 수정 없음, <see cref="Attach"/>는 GameLifetimeScope가 부름). 진동 · 소리는 아직 없음.
+    /// 공용 안내 메시지 (2026-12-28, UI 문서 4 — 옛 M50-15 알림 띠): 760 × 140 패널 한 장, 한 번에 1개, 2초. 줄(순위 · 3개까지)은 Game의 <see cref="Toasts"/>가 갖고, 여기는 꺼내 보여 주기만 한다 (R5-2).
+    /// UI는 프리팹 `Resources/NoticeUI` — NewGame은 씬에 놓여 있고(`panel`은 꺼진 채), 안 놓인 시험 씬은 처음 뜰 때 불러온다. 배치 화면 안내는 줄을 서지 않고 <see cref="ShowNow"/>로 바로 바꾼다.
+    /// 대상이 있으면 탭 = 그곳으로 카메라(`CameraRig.LookAt`, 자유 모드 → '내 캐릭터로'), 대상이 화면 밖이면 가장자리 화살표 + 이름표 5초. 진동 · 소리는 아직 없음.
     /// </summary>
     public sealed class ToastQueue : MonoBehaviour
     {
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
-        const float ShowSeconds = 2.5f;  // `임시` (Toast_Time)
+        [Inject] Toasts toasts;
+        [SerializeField, Tooltip("안내 패널 (꺼진 채)")] Image panel;
+        [SerializeField] TMPro.TMP_Text label;
+        [SerializeField, Tooltip("가장자리 화살표 — 그림은 아래를 가리킴 (꺼진 채)")] RectTransform arrow;
+        [SerializeField] TMPro.TMP_Text arrowLabel;
+        const float ShowSeconds = 2f;    // UI 문서 4
         const float ArrowSeconds = 5f;   // `임시`
-        const float DropSeconds = 0.2f;
-        static readonly Color Red = new(0.78f, 0.22f, 0.2f, 0.96f);
-        static readonly Color Navy = new(0.16f, 0.22f, 0.42f, 0.96f);
+        const float PopSeconds = 0.2f;
 
-        Toasts toasts;
         Toast current;
         float shownUntil = -1f;
-        CanvasScaler scaler;
-        RectTransform toast;
-        Image toastBg;
-        TMPro.TextMeshProUGUI toastLabel;
-        RectTransform arrow;
-        TMPro.TextMeshProUGUI arrowLabel;
         Vector3 arrowTarget;
         float arrowUntil = -1f;
 
-        /// <summary>씬의 Toast 줄에 화면을 묶는다 — 처음 들어올 때 만든다 (R5-2: 옛 정적 `Show` · `instance`).</summary>
+        /// <summary>씬에 안내 UI가 없으면 처음 들어올 때 프리팹을 불러온다.</summary>
         public static void Attach(Toasts toasts)
         {
-            ToastQueue built = null;
+            var view = FindAnyObjectByType<ToastQueue>();
             toasts.Posted += () =>
             {
-                if (built == null) built = Build(toasts);
+                if (view == null) view = Spawn.Instantiate(Resources.Load<ToastQueue>("NoticeUI"));
             };
         }
 
+        void Awake() => panel.GetComponent<Button>().onClick.AddListener(OnTap);
+
+        /// <summary>줄을 서지 않고 지금 것을 바꿔 보여 준다 (누를 때마다 바뀌는 배치 화면 안내).</summary>
+        public void ShowNow(string text) => ShowNext(new Toast(ToastKind.Info, text, null, null, 0), Time.unscaledTime);
+
+        public void Hide() => panel.gameObject.SetActive(false);
+
         void Update()
         {
-            var landscape = Screen.width > Screen.height;
-            scaler.referenceResolution = landscape ? new Vector2(1920f, 1080f) : new Vector2(1080f, 1920f);
             var now = Time.unscaledTime;
-            if (toast.gameObject.activeSelf && now >= shownUntil) toast.gameObject.SetActive(false);
-            if (!toast.gameObject.activeSelf && toasts.TryTake(out var next)) ShowNext(next, now);
+            if (panel.gameObject.activeSelf && now >= shownUntil) Hide();
+            if (!panel.gameObject.activeSelf && toasts.TryTake(out var next)) ShowNext(next, now);
             UpdateArrow(now);
         }
 
         void ShowNext(Toast next, float now)
         {
             current = next;
-            toastLabel.text = current.Text;
-            toastBg.color = current.Kind <= ToastKind.TrashFull ? Red : Navy;
-            toast.gameObject.SetActive(true);
-            toast.DOKill();
-            toast.anchoredPosition = new Vector2(0f, 120f);
-            toast.DOAnchorPos(new Vector2(0f, -150f), DropSeconds).SetUpdate(true).SetLink(toast.gameObject); // HUD 바로 아래 `임시`
+            label.text = current.Text.Replace(" — ", "\n"); // 안내 + 이유 두 줄
+            panel.raycastTarget = current.At != null; // 갈 곳이 없으면 뒤의 UI를 막지 않는다
+            panel.gameObject.SetActive(true);
+            var rect = panel.rectTransform;
+            rect.DOKill();
+            rect.localScale = Vector3.one * 0.9f;
+            rect.DOScale(1f, PopSeconds).SetEase(Ease.OutBack).SetUpdate(true).SetLink(panel.gameObject);
             shownUntil = now + ShowSeconds;
             if (current.At is { } at && !OnScreen(at))
             {
@@ -104,99 +106,8 @@ namespace APC.UI
             var half = center - Vector2.one * margin;
             var scale = Mathf.Min(half.x / Mathf.Max(0.001f, Mathf.Abs(dir.x)), half.y / Mathf.Max(0.001f, Mathf.Abs(dir.y)));
             arrow.position = center + dir * scale;
-            arrow.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
+            arrow.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f);
             arrowLabel.rectTransform.position = (Vector2)arrow.position - dir.normalized * arrow.rect.height * arrow.lossyScale.y * 1.1f; // 이름표는 화살표 안쪽
-        }
-
-        static ToastQueue Build(Toasts toasts)
-        {
-            var root = new GameObject(nameof(ToastQueue), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            var canvas = root.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 460; // 정보 시트(450) 위, 끌기 링(500) 아래
-            var scaler = root.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.matchWidthOrHeight = 0.5f;
-            var font = System.Array.Find(Resources.FindObjectsOfTypeAll<TMPro.TMP_FontAsset>(), f => f.name == "TmoneyRoundWindExtraBold SDF"); // StaffDragger와 같은 폰트
-
-            var toastGo = new GameObject("Toast", typeof(RectTransform), typeof(Image), typeof(Button));
-            toastGo.transform.SetParent(root.transform, false);
-            var toast = (RectTransform)toastGo.transform;
-            toast.anchorMin = toast.anchorMax = new Vector2(0.5f, 1f);
-            toast.pivot = new Vector2(0.5f, 1f);
-            toast.sizeDelta = new Vector2(860f, 96f);
-            var bg = toastGo.GetComponent<Image>();
-            var label = AddLabel(toast, font, 36f);
-            label.alignment = TMPro.TextAlignmentOptions.Center;
-            label.enableAutoSizing = true;
-            label.fontSizeMin = 22f;
-            label.fontSizeMax = 36f;
-
-            var arrowGo = new GameObject("EdgeArrow", typeof(RectTransform), typeof(Image));
-            arrowGo.transform.SetParent(root.transform, false);
-            var arrow = (RectTransform)arrowGo.transform;
-            arrow.sizeDelta = new Vector2(72f, 72f);
-            var arrowImage = arrowGo.GetComponent<Image>();
-            arrowImage.sprite = TriangleSprite();
-            arrowImage.color = new Color(1f, 0.85f, 0.2f, 1f);
-            arrowImage.raycastTarget = false;
-            var arrowLabel = AddLabel((RectTransform)root.transform, font, 28f);
-            arrowLabel.rectTransform.anchorMin = arrowLabel.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            arrowLabel.rectTransform.sizeDelta = new Vector2(320f, 48f);
-            arrowLabel.alignment = TMPro.TextAlignmentOptions.Center;
-            arrowLabel.outlineWidth = 0.25f;
-            arrowLabel.outlineColor = Color.black;
-
-            var queue = root.AddComponent<ToastQueue>();
-            Spawn.Inject(root); // R2-5 (Awake는 주입값을 안 씀)
-            queue.toasts = toasts;
-            queue.scaler = scaler;
-            queue.toast = toast;
-            queue.toastBg = bg;
-            queue.toastLabel = label;
-            queue.arrow = arrow;
-            queue.arrowLabel = arrowLabel;
-            toastGo.GetComponent<Button>().onClick.AddListener(queue.OnTap);
-            toastGo.SetActive(false);
-            arrowGo.SetActive(false);
-            arrowLabel.gameObject.SetActive(false);
-            return queue;
-        }
-
-        static TMPro.TextMeshProUGUI AddLabel(RectTransform parent, TMPro.TMP_FontAsset font, float size)
-        {
-            var go = new GameObject("Label", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI));
-            go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(24f, 8f);
-            rect.offsetMax = new Vector2(-24f, -8f);
-            var label = go.GetComponent<TMPro.TextMeshProUGUI>();
-            if (font != null) label.font = font;
-            label.fontSize = size;
-            label.color = Color.white;
-            label.raycastTarget = false;
-            return label;
-        }
-
-        static Sprite TriangleSprite()
-        {
-            const int size = 64;
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "ToastArrow", wrapMode = TextureWrapMode.Clamp };
-            var pixels = new Color32[size * size];
-            for (var y = 0; y < size; y++)
-            {
-                var halfWidth = (size - 1 - y) * 0.5f; // 위 꼭짓점 (위 = 가리키는 쪽)
-                for (var x = 0; x < size; x++)
-                {
-                    var a = Mathf.Clamp01(halfWidth - Mathf.Abs(x - (size - 1) * 0.5f) + 0.5f);
-                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255));
-                }
-            }
-            texture.SetPixels32(pixels);
-            texture.Apply(false, true);
-            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
         }
     }
 }

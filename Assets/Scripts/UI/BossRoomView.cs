@@ -1,0 +1,126 @@
+using System;
+using APC.Characters;
+using APC.Contracts;
+using APC.Core;
+using APC.Site;
+using UnityEngine;
+using UnityEngine.UI;
+using VContainer;
+
+namespace APC.UI
+{
+    /// <summary>
+    /// 사장실 화면 (2026-12-28, UI 문서 32). 사장실에 들어가면 화면 전체를 덮고, [센터로]를 누르면 문 앞으로 나온다. 시간은 흐른다.
+    /// UI · 3D 물건은 모두 씬에 놓아 두고 `SetActive`로 켠다. 방과 물건은 전용 카메라가 `models`를 텍스처 한 장에 찍어 화면에 꽉 채운다.
+    /// </summary>
+    public sealed class BossRoomView : MonoBehaviour
+    {
+        [Serializable]
+        struct Item
+        {
+            public Button button;
+            [Tooltip("방 안의 3D 물건 — 버튼과 이름표가 화면에서 이 물건을 따라간다")] public Renderer model;
+            [Tooltip("새 소식 점 — 한 번 열면 꺼진다 `임시`")] public GameObject news;
+            [Tooltip("여는 창 (soon이 비었을 때)")] public Desk desk;
+            [Tooltip("아직 창이 없으면 대신 띄울 알림")] public string soon;
+        }
+
+        [SerializeField] GameObject body;
+        [SerializeField, Tooltip("3D 물건과 전용 카메라 — 화면이 열린 동안만 켠다")] GameObject models;
+        [SerializeField] Camera modelCamera;
+        [SerializeField, Tooltip("[센터로]")] Button back;
+        [SerializeField, Tooltip("이 화면 위에 그려지는 안내 화살표 캔버스 — 열린 동안 끈다")] GameObject guideArrow;
+        [SerializeField, Tooltip("주문 전화기가 여는 구매 페이지")] ObjectBuyPage shop;
+        [SerializeField] Item[] items;
+
+        static readonly Vector3 DoorStep = new(0f, 0f, -6.5f); // 방 로컬, 문 밖
+
+        [Inject] Areas areas;
+        [Inject] PlayerMover player;
+        [Inject] GameManager gameManager;
+        [Inject] IDeskScreen deskScreen;
+        [Inject] Toasts toasts;
+        Camera view;
+
+        /// <summary>화면이 떠 있는 동안 파트 교대 배너 · 정산 창은 뜨지 않는다.</summary>
+        public bool IsOpen => body.activeSelf;
+
+        int viewMask;
+
+        void Awake()
+        {
+            shop.gameObject.SetActive(false);
+            body.SetActive(false); // 씬에서 고치느라 켜 둔 채 저장해도 닫힌 채 시작
+            models.SetActive(false);
+            back.onClick.AddListener(Leave);
+            foreach (var item in items) item.button.onClick.AddListener(() => Use(item));
+        }
+
+        void Update()
+        {
+            if (!body.activeSelf && gameManager.State.CurrentValue == GameState.Playing && Inside()) Enter();
+        }
+
+        bool Inside()
+        {
+            var at = player.transform.position;
+            return areas.Find(CastleStages.BossRoom) is { } room && room.Contains(at) && room.TryRoomRect(out var rect) && rect.Contains(new Vector2(at.x, at.z));
+        }
+
+        void Enter()
+        {
+            gameManager.OpenPopup(stopTime: false);
+            Show(true);
+            view = Camera.main;
+            if (view == null) return;
+            models.transform.rotation = Quaternion.Euler(0f, view.transform.eulerAngles.y - 315f, 0f); // 셰이딩 빛이 본 카메라를 따라 돈다 — 늘 앞에서 비치게
+            viewMask = view.cullingMask;
+            view.cullingMask = 0; // 다 가려진 센터를 그리지 않게
+        }
+
+        void Leave()
+        {
+            var room = areas.Find(CastleStages.BossRoom).Root;
+            var step = room.TransformPoint(DoorStep);
+            player.Teleport(new Vector3(step.x, player.transform.position.y, step.z), Quaternion.LookRotation(room.TransformDirection(DoorStep)));
+            if (view != null) view.cullingMask = viewMask;
+            Show(false);
+            modelCamera.targetTexture.Release();
+            gameManager.ClosePopup(stopTime: false);
+        }
+
+        void Show(bool on)
+        {
+            models.SetActive(on);
+            body.SetActive(on);
+            guideArrow.SetActive(!on);
+            if (on) foreach (var item in items) Follow(item);
+        }
+
+        /// <summary>버튼을 화면에 보이는 물건 자리에 맞춘다 (버튼 부모 = 카메라 그림 전체라 뷰포트 좌표가 곧 앵커).</summary>
+        void Follow(Item item)
+        {
+            var box = item.model.localBounds;
+            Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
+            for (var i = 0; i < 8; i++)
+            {
+                var corner = box.center + Vector3.Scale(box.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1));
+                Vector2 at = modelCamera.WorldToViewportPoint(item.model.transform.TransformPoint(corner));
+                min = Vector2.Min(min, at);
+                max = Vector2.Max(max, at);
+            }
+            var rect = (RectTransform)item.button.transform;
+            rect.anchorMin = min;
+            rect.anchorMax = max;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+        }
+
+        void Use(Item item)
+        {
+            item.news.SetActive(false);
+            if (!string.IsNullOrEmpty(item.soon)) toasts.Show(ToastKind.Info, item.soon);
+            else if (item.desk == Desk.Phone) shop.Open();
+            else deskScreen.Open(item.desk);
+        }
+    }
+}

@@ -850,16 +850,16 @@ MonoBehaviour:
     unlockWith: 
     content: 
     stage: 2
-  - id: OfficeRoom
-    module: {fileID: 6676918541067930893, guid: 4f7eac6a3c902d94e8fde7a217ab200f, type: 3}
+  - id: Empty_R8C7
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
     row: 8
     column: 7
-    rotation: 180
+    rotation: 0
     isStartArea: 0
     unlockLevel: 1
     cost: 0
     unlockWith: 
-    content: "\uC0AC\uBB34\uC2E4"
+    content: 
     stage: 2
   - id: Empty_R8C8
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1081,16 +1081,16 @@ MonoBehaviour:
     unlockWith: 
     content: 
     stage: 3
-  - id: HrRoom
-    module: {fileID: 6676918541067930893, guid: cd7dfa7e1ef6d5548b050e715dcdf9b3, type: 3}
+  - id: Empty_R10C8
+    module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
     row: 10
     column: 8
-    rotation: 180
+    rotation: 0
     isStartArea: 0
     unlockLevel: 1
     cost: 0
     unlockWith: 
-    content: "\uC778\uC0AC \uB2F4\uB2F9\uC2E4"
+    content: 
     stage: 3
   - id: Empty_R10C9
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}

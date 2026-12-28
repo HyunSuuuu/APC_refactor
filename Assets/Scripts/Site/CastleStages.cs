@@ -9,7 +9,7 @@ namespace APC.Site
 
     /// <summary>
     /// 성이 키우는 전체 맵(NewGame)의 단계별 정해진 배치 (2026-12-23 사용자, 최종 형태 그림): 3 × 4 → 6 × 6 → 10 × 10.
-    /// 하차 = 서쪽 벽, 상차 = 동쪽 벽(칸마다 하나), 성 = 땅 가운데, 사장실 = 오른쪽 아래 구석(1 → 2 → 3칸).
+    /// 하차 = 서쪽 벽, 상차 = 동쪽 벽(칸마다 하나), 성 = 땅 가운데, 사장실 = 오른쪽 아래 구석 한 칸.
     /// 바닥 퍼즐(8m, 경계 = 6m + 8m × n)에 맞춘다: 성 · 적재함 = 퍼즐 가운데, 구역 테두리 = 퍼즐 경계나 반(4m). 게임 시작 · 성 업그레이드 · [최종 형태] 치트가 모두 이 표를 쓴다.
     /// R15: 표(순수 자료)만 남기고, 놓기 · 레일 깔기는 씬 서비스 <see cref="CastleArranger"/>로 (원본은 정적 함수가 SiteGrid · GameManager · RailTrack.Instance를 불렀다).
     /// </summary>
@@ -42,13 +42,13 @@ namespace APC.Site
             return Count;
         }
 
-        /// <summary>사장실 · 사무실 · 인사 담당실 칸. 구석이 사장실, 왼쪽으로 하나씩 늘어난다.</summary>
-        public static readonly string[] Rooms = { "BossRoom", "OfficeRoom", "HrRoom" };
+        public const string BossRoom = "BossRoom";
 
-        public static Vector2Int RoomCell(int stage, int room)
+        /// <summary>사장실 칸 = 땅 구석. 방은 사장실 하나뿐 (2026-12-28 사용자 — 옛: 단계마다 사무실 · 인사 담당실이 늘어남).</summary>
+        public static Vector2Int RoomCell(int stage)
         {
             var cells = Cells(stage);
-            return new Vector2Int(cells.xMax - 1 - room, cells.yMax - 1);
+            return new Vector2Int(cells.xMax - 1, cells.yMax - 1);
         }
 
         /// <summary>문이 안쪽(북쪽)을 보게.</summary>

@@ -1829,7 +1829,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: `CastleStages` = 단계별 땅 · 방 · 건물 · 레일 자리 표(자료만, R15), `CastleView` = 성 모델 3개 바꾸기, `CastleDecor` = 구역 테두리 메시 만들기(`FrameMesh`).
 - **연결**: `CastleView`는 `SiteExpansion` · `GameDatabase` · `VfxPool` 주입. 에디터는 [Editor/CastleBuilder.cs](../Scripts/Editor/CastleBuilder.cs)(모델) · [Editor/CastleSiteBaker.cs](../Scripts/Editor/CastleSiteBaker.cs)(1단계 굽기).
-- **주의**: 표를 고치면 `APC/Setup/Bake Castle Site` → 씬 저장 → `APC/Test/전체 맵 자가 점검`. 고용한 알바는 성 프리팹의 `StaffSpawn`에서 나온다(1단계에는 사무실이 없다).
+- **주의**: 표를 고치면 `APC/Setup/Bake Castle Site` → 씬 저장 → `APC/Test/전체 맵 자가 점검`. 고용한 알바는 성 프리팹의 `StaffSpawn`에서 나온다. 방은 사장실 하나(`CastleStages.RoomCell`).
 
 #### ZoneBuilding · MachinePart
 [Site/ZoneBuilding.cs](../Scripts/Site/ZoneBuilding.cs) · [Site/MachinePart.cs](../Scripts/Site/MachinePart.cs)
@@ -2260,7 +2260,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### PartShiftBanner
 [UI/PartShiftBanner.cs](../Scripts/UI/PartShiftBanner.cs)
 
-- **역할**: 파트 교대 배너 — 파트 전환(`PartService.OnShift`) 시 게임을 멈추지 않고(CanvasGroup `blocksRaycasts = false`) 화면 상단에 회전 다이얼 패널을 잠깐 띄웠다 사라진다. HUD Canvas `PartShiftBanner`(항상 활성) 아래 `Banner`(평소 비활성). 레벨업 배너가 떠 있으면 끝난 뒤 뜸(`waiting`), 떠 있거나 기다리는 동안 `Busy` = true → 레벨업 배너가 그 뒤로 미룸.
+- **역할**: 파트 교대 배너 — 파트 전환(`PartService.OnShift`) 시 게임을 멈추지 않고(CanvasGroup `blocksRaycasts = false`) 화면 상단에 회전 다이얼 패널을 잠깐 띄웠다 사라진다. HUD Canvas `PartShiftBanner`(항상 활성) 아래 `Banner`(평소 비활성). 레벨업 배너가 떠 있으면 끝난 뒤 뜸(`waiting`), 떠 있거나 기다리는 동안 `Busy` = true → 레벨업 배너가 그 뒤로 미룸. 사장실 화면(`BossRoomView.IsOpen`) 동안은 안 뜨고, 떠 있을 때 들어가면 바로 끈다.
 - **PartDialHud** (오른쪽 위 시계 패널): `startMonth` · `startDay`를 넣으면 `n일차` 대신 날짜(1일차부터 하루씩), `panelBg`를 비우면 파트 색을 안 칠한다 (`NewGame`). 튜토리얼 동안(`PartService.TutorialPhase`)은 파트 0(트럭 뒷문 전)이어도 오전 색 · '튜토리얼' · '하차'로 띄워 둔다 — 시간은 안 셈. 파트 0의 튜토리얼 여부는 파트 변경 없이 바뀔 수 있어 `Update`에서 확인.
 
 #### LevelUpBanner
@@ -2310,6 +2310,12 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: HUD 파트 시계(레벨 패널 아래) `2파트 상차 · 02:47` (1 = 하차, 2 = 상차). 계약 전(파트 0)엔 숨고, 10초 남으면 빨갛게. 튜토리얼 파트 중엔 시간 대신 `튜토리얼`.
 
+#### SettlementButton
+[UI/SettlementButton.cs](../Scripts/UI/SettlementButton.cs)
+
+- **역할**: 사장실 화면 동안 지나간 정산을 다시 보는 버튼 (GDD 13.1). 씬 `HudTop/SettlementButton`(꺼진 채, `BossRoom`보다 앞 순서라 사장실에 가려진다).
+- **동작**: `SettlementPopup.OnReady`가 사장실이 열려 있으면(`BossRoomView.IsOpen`) `PartService.Confirm`을 바로 부르고 `Show(result)`. 5초는 사장실을 닫은 때부터 세고, 크기 = 1 + 0.3 × sin. 누르면 `SettlementPopup.Review` — 보기만 하고 정산은 다시 안 한다. 여러 번 지나갔으면 마지막 것만.
+
 #### SettlementPopup
 [UI/SettlementPopup.cs](../Scripts/UI/SettlementPopup.cs)
 
@@ -2339,6 +2345,14 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **연결**: `SettlementPopup.Update`가 `ReceiptCurl.degrees`를 정한다. `ReceiptCurl.Awake`가 자식 Graphic에 `ReceiptCurlVertex`를 붙인다 (실행 중 자식을 더하면 `RegisterChildren`).
 - **절취선**: `ReceiptTear`가 있으면 정점은 말림 → 뜯기 순서로 변형. `ReceiptPaperGraphic`의 `PaperFlat`은 절취선이 보이면 `EmitTornFlat` = 몸통 · 남는 조각 2벌 격자(절취선 줄 정점 중복, 가로 `perforationPitch` 12 간격, 절취선 위 `bendHeight` 구간은 세로 10 간격) + 양옆 V 노치 + 점선(안 뜯긴 곳) + 톱니 단면 · 테두리(뜯긴 곳).
 - **주의**: 뒤로 넘어가는 말림이라 그리는 순서 = 루트(말린 부분) → 첫 자식 `PaperFlat`(평평한 부분) → 글씨. 말리는 구간에 글씨를 두지 않는다 (위 84 여백).
+
+#### ObjectBuyPage · ObjectBuyCard · ObjectInfoPopup
+[UI/ObjectBuyPage.cs](../Scripts/UI/ObjectBuyPage.cs) · [UI/ObjectBuyCard.cs](../Scripts/UI/ObjectBuyCard.cs) · [UI/ObjectInfoPopup.cs](../Scripts/UI/ObjectInfoPopup.cs)
+
+- **역할**: `NewGame` 주문 전화기의 오브젝트 구매 페이지와 설명 팝업 (UI 문서 33 · 34, GDD 13.1).
+- **동작**: 카탈로그(필수 제외)와 트럭 2종을 `ShopItem`으로 묶어 탭 3개로 나눈다 — 벽에 붙는 것(`mount`) · 역 = 주요 건물, 꾸미기(`kind`) = 꾸미기, 나머지 + 트럭 = 하위 건물. 카드 → `ObjectInfoPopup.Open(item)`. 합계 = `ObjectInventory.PriceOf(definition, ahead)` · `PlayerUpgrades.LoadTruckCostAt` · `UnloadTruckCostAt`를 수량만큼 더함. 돈 · 레벨 · 보관함 · 트럭이 바뀌면 다시 그린다.
+- **연결**: 씬 `HudTop/ObjectShop`(꺼진 채) — `Window` · `ObjectInfo`(꺼진 채), 카드는 `Scroll/CardTemplate` 복제. `BossRoomView.shop`이 연다. 하는 일 문구 = 카탈로그 `description`, 트럭 이름 · 문구 · 그림 = `ObjectBuyPage` 인스펙터.
+- **주의**: 낮은 화면(가로)에서는 창을 줄여 다 보인다. 상하차장 · 트럭 아이콘은 `Art/Icons/Objects`에 구운 임시 그림이고 상차장 5개는 색만 칠했다. 다른 시험 씬은 아직 클립보드의 `ObjectShopPanel`을 쓴다.
 
 #### ObjectShopPanel
 [UI/ObjectShopPanel.cs](../Scripts/UI/ObjectShopPanel.cs)
@@ -2430,10 +2444,11 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### ToastQueue
 [UI/ToastQueue.cs](../Scripts/UI/ToastQueue.cs)
 
-- **역할**: Toast 줄 (알바 기획서 v1.7 2.11, 2.12). `Toasts.Show(ToastKind, 글, 대상 위치?, 이름표?)`. 순위 `Runaway 1 · Unpaid 2 · TrashFull 3 · Shift 4 · Info 5`, 1 ~ 3 빨강 · 4 ~ 5 남색.
-- **동작**: HUD 바로 아래 한 번에 1개 2.5초(실제 시간), 위에서 0.2초 내려옴. 줄 3개 — 넘치면 순위 낮은 것(같으면 오래된 것) 버림, 꺼낼 땐 순위 높은 것(같으면 먼저 온 것). 탭 = `CameraRig.LookAt(대상)`. 대상이 화면 밖이면 가장자리 화살표(노랑 삼각형) + 안쪽 이름표 5초, 화면에 들어오면 숨김. 값은 모두 `임시` 상수.
+- **역할**: Toast 줄 (알바 기획서 v1.7 2.11, 2.12). `Toasts.Show(ToastKind, 글, 대상 위치?, 이름표?)`. 순위 `Runaway 1 · Unpaid 2 · TrashFull 3 · Shift 4 · Info 5`. 모양은 공용 안내 메시지(UI 문서 4) 하나.
+- **동작**: 760 × 140 패널(위 가운데 y600) 한 번에 1개 2초(실제 시간), 0.2초 팝. 글의 ` — `는 줄바꿈. `ShowNow` = 줄을 안 서고 바로 바꿈(`ObjectPlacer.notice` — 배치 화면 안내). 줄 3개 — 넘치면 순위 낮은 것(같으면 오래된 것) 버림, 꺼낼 땐 순위 높은 것(같으면 먼저 온 것). 탭 = `CameraRig.LookAt(대상)`(대상이 없으면 터치를 막지 않음). 대상이 화면 밖이면 가장자리 화살표 + 안쪽 이름표 5초, 화면에 들어오면 숨김. 값은 모두 `임시` 상수.
 - **연결**: 도망(`StaffService.TickArrivals` 일급 밀림 · `StaffWorker.WaitAngry` 못 쉼) · 일급 못 줌(`PartService` 확인 뒤, 파산 아니면) · 쓰레기통 꽉 참(`WaitAngry`, 못 쉬는 알바가 없다가 처음 생길 때) · 고용(`TryHire`) · 배치(`AssignRole` 지금 파트에 놓아 바로 출근) · 열쇠 잘못(`ForkliftKeyHud`).
-- **주의**: 처음 `Show` 때 코드로 만든 오버레이 캔버스(정렬 460). 진동 · 소리 · 위로 밀어 닫기는 없음.
+- **씬**: 프리팹 `Resources/NoticeUI`(오버레이 캔버스, 정렬 460) — `Panel` · `EdgeArrow` · `EdgeLabel`은 꺼진 채. `NewGame`은 루트에 놓여 있고, 안 놓인 시험 씬은 처음 `Show` 때 프리팹을 불러온다.
+- **주의**: `NewGame`의 옛 배치 토스트(`HUD Canvas/ObjectPlacer/UI/Toast`)는 꺼진 채 남아 있고 안 쓴다 — 시험 씬은 아직 그것을 쓴다. 진동 · 소리 · 위로 밀어 닫기는 없음.
 
 #### StaffInfoSheet
 [UI/StaffInfoSheet.cs](../Scripts/UI/StaffInfoSheet.cs)
@@ -2523,6 +2538,16 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **역할**: 바탕 위 움직이는 표시 — 내 위치 · 보는 곳 테두리 · 기차 · 거의 찬 곳. `MapBasic/Map` · `MapLarge/Map`에 하나씩.
 - **동작**: 씬에 놓아 둔 오브젝트를 0.2초마다 옮기고 켜고 끈다. 따로 Canvas(`Marks`)라 HUD 전체를 다시 묶지 않는다.
 - **주의**: 기차 토막 40개 · 빨간 점 24개까지만 보인다. 더 필요하면 씬에 늘린다.
+
+#### BossRoomView
+[UI/BossRoomView.cs](../Scripts/UI/BossRoomView.cs)
+
+- **역할**: `NewGame` 사장실 화면 (UI 문서 32, GDD 13.1). 들어가면 화면 전체를 덮는다.
+- **동작**: 걷는 중(`Playing`) 플레이어가 사장실 벽 안쪽(`Area.TryRoomRect`)에 들면 `OpenPopup(stopTime: false)` + `Body` · `BossRoomModels` 켜기. 물건 버튼 = `IDeskScreen.Open`, 주문 전화기는 `ObjectBuyPage.Open`, 창이 없으면 준비 중 알림(`Toasts.Show`). [센터로] = 문 밖 순간이동 후 닫기. 열 때 `Follow`가 버튼을 화면에 보이는 물건 자리에 맞춘다. 열린 동안 본 카메라 `cullingMask` 0(가려진 센터를 안 그림), 안내 화살표 끔.
+- **연결**: 씬 `HudTop/BossRoom`(UI)과 루트 `BossRoomModels`(3D 물건 6개 · 방 `Room` · 그림자 판 `FloorShadow` · 원근 카메라 `ModelCamera`). 방 전체를 `Art/Temp/HUD/BossRoom_Models.renderTexture`(1080 × 2400)에 찍고 `Body/Objects`의 `RawImage`가 화면에 꽉 채운다 — 폭은 늘 같고 짧은 화면은 위아래가 잘린다. 닫으면 텍스처를 놓아준다.
+- **크기 고치기**: `BossRoomModels`를 켜고 `<물건>`의 Position · Rotation · Scale을 바꾼다. 버튼과 이름표는 열 때 물건을 따라온다(버튼 크기를 직접 고쳐도 덮어쓴다). 이름표 높이는 `Body/Objects/<물건>/NameTag`의 Pos Y. 켜 둔 채 저장해도 시작할 때 꺼진다.
+- **모델**: `Art/Model/Prop_5/BossRoom/BossRoom_*.fbx` 물건 6개(각 900버텍스 이하)와 방 `BossRoom_Room`, 재질 하나 `M_BossRoom`(`APC/SoftTone`, 21색 팔레트). `Tools/Blender/boss_room_props.py`가 만든다 — 색 · 모양은 스크립트를 고치고 다시 내보낸다: `blender -b --factory-startup -P Tools/Blender/boss_room_props.py -- <프로젝트>/Assets/Art/Model/Prop_5/BossRoom -`. `Prop_5` 아래라 가져올 때 모서리 선 · AO가 구워진다.
+- **주의**: `BossRoomModels`는 (60, 300, −54)에 둔다 — 늘 열린 땅 위라 실내 색(시간대 색 없음), 높아서 바닥 그라데이션 없음. 열 때 본 카메라 방향만큼 돌려 빛이 늘 앞에서 온다. 물건 모델을 바꾸면 같은 이름 자식을 바꾸고 `BossRoomView.items[].model`에 그 렌더러를 넣는다. 바닥 그림자는 본 화면과 같은 방향광 · `M_FloorShadow`라 저사양 등급에선 없다. 가로 화면 배치는 없다.
 
 #### MiniMapView
 [UI/MiniMapView.cs](../Scripts/UI/MiniMapView.cs)
@@ -2923,6 +2948,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Editor/CastleBuilder.cs](../Scripts/Editor/CastleBuilder.cs) · [Editor/CastleSiteBaker.cs](../Scripts/Editor/CastleSiteBaker.cs) · [Editor/MiniMapIconBaker.cs](../Scripts/Editor/MiniMapIconBaker.cs) · [Editor/CastleFlowProbe.cs](../Scripts/Editor/CastleFlowProbe.cs)
 
 - **역할**: 성 맵 에디터 도구 (R15). `CastleBuilder` = 메뉴 `APC/Art/Build Castle`, 성 모델 3단계를 코드로 만든다(`Art/Castle/` · `Landmark_Castle.prefab`, 크기 `Sizes` · 충돌체 `bodies`). `CastleSiteBaker` = `APC/Setup/Bake Castle Site`, 열린 `NewGame`에 1단계 땅 · 건물을 실제 게임과 똑같이 깐다. `MiniMapIconBaker` = 미니맵 아이콘 굽기. `CastleFlowProbe` = 메뉴 `APC/Test/성 물류 측정 (4배속 5분)` · `성 물류 훑어보기 (4배속 1분)` · `성 물류 적은 인원 (…)` — Play 중 [최종 형태]를 만들고 출고 · 밀림을 잰다.
+- **기차역 건물** ([Editor/CastleBuilder.Station.cs](../Scripts/Editor/CastleBuilder.Station.cs), 2026-12-28): 메뉴 `APC/Art/Build Station` = 종탑 · 시계 · 현관이 있는 역 건물 모델과 `Station_Building` 프리팹을 굽는다. 도형 · 저장은 성과 같이 쓰고 색만 역 팔레트. 겉모습 + `BoxCollider`뿐이라 게임 기능(`RailStation` · `TrainLandmark`)에는 연결 안 함.
 - **연결**: 서비스는 `DebugServices.Get<T>()`, 목록은 `Registry<T>`(R15 — 원본 `Instance` · `All`). 상자 수는 `SharedStorage.Stored`.
 - **주의**: 표(`CastleStages` · `SiteLayout_Castle`)를 고치면 다시 굽고 `APC/Test/전체 맵 자가 점검`.
 

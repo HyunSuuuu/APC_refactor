@@ -44,7 +44,7 @@ namespace APC.Site
         public void Arrange(int stage)
         {
             foreach (var entry in grid.Entries) if (entry.instance != null) entry.instance.transform.DOKill(true); // 커지는 연출 중에 놓으면 자리가 틀어진다
-            MoveRooms(stage);
+            MoveRoom(stage);
 
             var left = new List<PlacedObject>();
             foreach (var placed in placedObjects) if (placed.gameObject.activeInHierarchy && !InRoom(placed.transform)) left.Add(placed);
@@ -91,27 +91,19 @@ namespace APC.Site
 
         static bool InRoom(Transform t) => t.GetComponentInParent<SiteModule>() is { } module && module.Kind != SiteModule.ModuleKind.Empty;
 
-        void MoveRooms(int stage)
+        void MoveRoom(int stage)
         {
-            for (var room = 0; room < stage; room++)
-            {
-                var id = CastleStages.Rooms[room];
-                if (!grid.IsUnlocked(id)) grid.Unlock(id);
-                SiteModule module = null;
-                foreach (var entry in grid.Entries) if (entry.id == id) module = entry.instance;
-                module.transform.DOKill(true);
-                var to = CastleStages.RoomCell(stage, room);
-                var other = grid.ModuleAt(to);
-                var from = grid.WorldToCell(module.transform.position);
-                var swap = new Dictionary<SiteModule, (Vector2Int, int)> { [module] = (to, CastleStages.RoomYaw) };
-                if (other != null && other != module) swap[other] = (from, SiteGrid.YawOf(other));
-                grid.ApplyArrangement(swap);
-                module.transform.DOKill(true);
-                if (room > 0) continue;
-                // 방이 늘면 그 방으로 책상이 옮겨 간다 — 사장실 것은 치운다
-                foreach (var placed in module.GetComponentsInChildren<PlacedObject>())
-                    if (stage >= 2 && placed.Id == "OfficeComputer" || stage >= 3 && placed.Id == "HrDesk") Remove(placed.gameObject);
-            }
+            if (!grid.IsUnlocked(CastleStages.BossRoom)) grid.Unlock(CastleStages.BossRoom);
+            SiteModule module = null;
+            foreach (var entry in grid.Entries) if (entry.id == CastleStages.BossRoom) module = entry.instance;
+            module.transform.DOKill(true);
+            var to = CastleStages.RoomCell(stage);
+            var other = grid.ModuleAt(to);
+            var from = grid.WorldToCell(module.transform.position);
+            var swap = new Dictionary<SiteModule, (Vector2Int, int)> { [module] = (to, CastleStages.RoomYaw) };
+            if (other != null && other != module) swap[other] = (from, SiteGrid.YawOf(other));
+            grid.ApplyArrangement(swap);
+            module.transform.DOKill(true);
         }
 
         static void Remove(GameObject go)

@@ -71,6 +71,8 @@ namespace APC.App
             Scene<UI.ContractPopup>(builder);
             builder.Register<Contracts.IDeskScreen>(r => r.Resolve<UI.ContractPopup>(), Lifetime.Scoped); // 컴퓨터 → 책상 화면 (R5-2)
             Scene<UI.SettingsPopup>(builder);
+            Scene<UI.BossRoomView>(builder);
+            Scene<UI.SettlementPopup>(builder);
             Scene<Site.StartSequence>(builder);
             // R2-5 Find 제거: 각자 FindFirstObjectByType으로 찾던 씬 하나짜리
             Scene<Characters.PlayerMover>(builder);

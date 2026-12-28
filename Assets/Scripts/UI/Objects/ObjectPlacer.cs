@@ -47,6 +47,7 @@ namespace APC.UI
         [SerializeField] Button closeButton;
         [SerializeField, Tooltip("[시점] 카메라를 시계 방향 90° (CameraRig.RotateClockwise — HUD [↻]와 같은 회전, 나가도 유지) (M43-3)")] Button viewButton;
         [SerializeField] TMP_Text hintLabel;
+        [SerializeField, Tooltip("공용 안내 메시지 — 넣으면 아래 옛 토스트 대신 쓴다")] ToastQueue notice;
         [Header("안내 토스트 (2026-12-02) — 캡슐 패널, 경고는 삼각 아이콘 · 연붉은 판 · 붉은 테두리 · 글로우")]
         [SerializeField, Tooltip("토스트 루트 (CanvasGroup · 가로 레이아웃 · 크기 맞춤)")] RectTransform toast;
         [SerializeField] Image toastBorder;
@@ -341,6 +342,11 @@ namespace APC.UI
         /// <summary>안내 토스트: 팝 → toastSeconds 뒤 사라짐. warn = 경고 모양 (삼각 아이콘 · 연붉은 판 · 붉은 테두리 · 글로우).</summary>
         void Hint(string text, bool warn = false)
         {
+            if (notice != null)
+            {
+                notice.ShowNow(text);
+                return;
+            }
             text = text.Replace(" — ", "\n"); // 문장 사이는 하이픈 대신 줄바꿈 (2026-12-02)
             if (hintLabel != null)
             {
@@ -385,6 +391,7 @@ namespace APC.UI
 
         void HideToast()
         {
+            if (notice != null) notice.Hide();
             if (toast == null) return;
             toast.DOKill();
             toast.gameObject.SetActive(false);

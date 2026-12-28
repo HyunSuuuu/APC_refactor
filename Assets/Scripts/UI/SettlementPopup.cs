@@ -31,6 +31,8 @@ namespace APC.UI
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Rules.IAds adService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] BossRoomView bossRoom; // NewGame만
+        [SerializeField, Tooltip("사장실에 있는 동안 지나간 정산을 다시 보는 버튼 (NewGame만)")] SettlementButton passedButton;
         [SerializeField] GameObject body;
         [SerializeField, Tooltip("배경 어둡게 + 출력 중 누르면 건너뛰기")] Button dim;
         [SerializeField, Range(0f, 1f)] float dimAlpha = 0.7f;
@@ -290,10 +292,24 @@ namespace APC.UI
 
         void Start()
         {
-            if (partService != null) partService.OnSettlementReady.Subscribe(Open).AddTo(this);
+            if (partService != null) partService.OnSettlementReady.Subscribe(OnReady).AddTo(this);
         }
 
-        void Open(SettlementResult result)
+        void OnReady(SettlementResult result)
+        {
+            if (bossRoom == null || !bossRoom.IsOpen)
+            {
+                Open(result, false);
+                return;
+            }
+            partService.Confirm(); // 사장실 화면 동안은 창 없이 바로 정산하고 시간을 이어 간다 (2026-12-28 사용자)
+            passedButton.Show(result);
+        }
+
+        /// <summary>이미 끝난 정산을 보기만 한다 (닫을 때 PartService.Confirm은 대기 중인 정산이 없어 아무 일도 안 한다).</summary>
+        public void Review(SettlementResult result) => Open(result, true);
+
+        void Open(SettlementResult result, bool review)
         {
             if (open) return;
             open = true;
@@ -349,7 +365,7 @@ namespace APC.UI
             confirmButton.gameObject.SetActive(true); // 처음부터 보임 — 출력 중 누르면 바로 완료 (M17-2)
 
             var reliefDay = partService != null ? partService.Day : result.Day;
-            var showAdRelief = !result.Tutorial
+            var showAdRelief = !review && !result.Tutorial
                 && (result.Bankrupt || result.Arrears > 0)
                 && (adService == null || adService.CanUseReliefToday(reliefDay));
             if (adReliefButton != null)

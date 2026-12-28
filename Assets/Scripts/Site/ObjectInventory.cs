@@ -93,11 +93,11 @@ namespace APC.Site
             return n;
         }
 
-        /// <summary>다음 1개 값 (M56-4): price × priceRate^(가진 수 − 시작 무료 수). 같은 `priceGroup`은 합쳐 셈.</summary>
-        public int PriceOf(ObjectDefinition definition)
+        /// <summary>다음 1개 값 (M56-4): price × priceRate^(가진 수 − 시작 무료 수). 같은 `priceGroup`은 합쳐 셈. ahead = 그만큼 더 산 뒤의 값 (여러 개 살 때 합계).</summary>
+        public int PriceOf(ObjectDefinition definition, int ahead = 0)
         {
             if (definition.priceRate <= 1f) return definition.price;
-            int owned = 0, free = 0;
+            int owned = ahead, free = 0;
             foreach (var other in catalog.Objects)
             {
                 if (other != definition && (string.IsNullOrEmpty(definition.priceGroup) || other.priceGroup != definition.priceGroup)) continue;

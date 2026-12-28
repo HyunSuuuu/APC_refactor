@@ -58,7 +58,7 @@ static class GogoPopupSkin
     static void Paint()
     {
         if (!Application.isPlaying) return;
-        // 알림 줄은 처음 뜰 때 코드로 만들어진다
+        // 알림 줄은 씬에 없으면 처음 뜰 때 프리팹에서 만들어진다
         var toast = UnityEngine.Object.FindFirstObjectByType<ToastQueue>();
         if (toast != null && !roots.Contains(toast.transform)) roots.Add(toast.transform);
         foreach (var root in roots)
