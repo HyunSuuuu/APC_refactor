@@ -48,12 +48,7 @@ namespace APC.Tests
         }
 
         /// <summary>모델이 선 자리 = 프리팹의 막는 상자.</summary>
-        static Rect Solid(CenterMap.Spot spot)
-        {
-            var box = Database.Objects.Get(spot.Id).prefab.GetComponentsInChildren<BoxCollider>(true).First(c => !c.isTrigger);
-            var at = spot.At + Quaternion.Euler(0f, spot.Yaw, 0f) * (box.transform.position + box.center);
-            return Box(new CenterMap.Spot(spot.Id, at.x, at.z, spot.Yaw), new Vector2(box.size.x, box.size.z));
-        }
+        static Rect Solid(CenterMap.Spot spot) => CenterRules.Solid(Database.Objects.Get(spot.Id).prefab, spot.At, spot.Yaw);
 
         static bool Overlaps(Rect a, Rect b) => a.xMin < b.xMax - Touch && b.xMin < a.xMax - Touch && a.yMin < b.yMax - Touch && b.yMin < a.yMax - Touch;
         static string Name(CenterMap.Spot s) => $"{s.Id} ({s.X}, {s.Z})";

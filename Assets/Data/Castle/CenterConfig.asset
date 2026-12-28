@@ -17,6 +17,7 @@ MonoBehaviour:
   layout: {fileID: 11400000, guid: 450e8aafeee56294fa9844cd99e433f7, type: 2}
   startingCash: 1200
   lockedAreaPrice: 400
+  sellRate: 0.5
   trainingSeconds: 30
   trainingPricePerStep: 200
   wrapBoxes: 4

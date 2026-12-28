@@ -1741,7 +1741,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### ObjectInventory
 [Site/ObjectInventory.cs](../Scripts/Site/ObjectInventory.cs)
 
-- **역할**: 오브젝트 보관함 (GDD 4.3). 산 · 배치에서 뺀 오브젝트를 **종류 + 단계별 개수**로 든다(칸 제한 없음 · 판매 없음). `GameManager.Objects`(MonoBehaviour 아님, `Wallet`처럼). 새 게임은 카탈로그 `startCount`만큼 들고 시작(M56-11: 하차장 · 갈색 상차장 1 · 갈색 선반 4 · 소파 · 자판기 · 쓰레기통 1) — 세이브를 불러오면 `Import`가 덮음.
+- **역할**: 오브젝트 보관함 (GDD 4.3). 산 · 배치에서 뺀 오브젝트를 **종류 + 단계별 개수**로 든다(칸 제한 없음 · 판매는 새 물류센터만 `SellPriceOf`). `GameManager.Objects`(MonoBehaviour 아님, `Wallet`처럼). 새 게임은 카탈로그 `startCount`만큼 들고 시작(M56-11: 하차장 · 갈색 상차장 1 · 갈색 선반 4 · 소파 · 자판기 · 쓰레기통 1) — 세이브를 불러오면 `Import`가 덮음.
 - **동작**: `Count(id, 단계)` · `CountAll(id)` · `Owned(id)` = 보관함 + 놓인 것(`PlacedObject.CountPlaced`). `CanBuy(id)` → `BuyBlock`(None · Unknown · Locked 해금 레벨 · Max 최대 개수 · NoMoney). `Buy(id)` = 돈 내고 +1(1단계). `Add(id, 단계)` · `Take(id, 단계)`(배치에서 뺌 · 놓음). `Entries` = 0개 아닌 (정의 · 단계 · 개수). `Changed`. `Export` · `Import(StoredObjectDto[])`(목록에 없는 id는 버림) — 세이브용.
 - **주의**: 게임 중 메모리만 — 지금 게임 세이브 없음. 처음엔 비어 있고, 시작 구역에 깔린 오브젝트는 '놓인 것'.
 
@@ -1846,6 +1846,13 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: `BuildingMenu` = 건물을 짧게 누르면 뜨는 원형 메뉴 (N1-1, GDD 11.3). `CenterDialogs` = 확인창(`Ask`) · 공용 알림창(`Show`), 하나씩 차례로. `UiKit` = 코드로 짓는 창의 색 · 글꼴 · 조각. `INotices` = 게임 층이 알림창을 부르는 포트.
 - **연결**: `FullMapLifetimeScope`가 새 물류센터에서만 만든다(다른 씬은 null). 단추를 더하려면 `BuildingMenu.Items`.
 - **주의**: 창이 떠 있는 동안 이동 · 상호작용만 막고 시간은 흐른다(`OpenPopup(stopTime: false)`). 알바를 누른 탭은 `StaffTaps`로 알아채 메뉴를 열지 않는다.
+
+#### CenterRules
+[Site/CenterRules.cs](../Scripts/Site/CenterRules.cs)
+
+- **역할**: 새 물류센터의 주요 · 하위 건물 규칙 (N1-3, GDD 4.3 · 4.4). `CenterBuilding.csv`로 관계와 사각형만 셈한다.
+- **동작**: `Solid` = 모델이 선 자리(프리팹의 막는 상자), `Zone` = 본체 + 범위, `ParentOf` = 범위 안에 드는 가장 가까운 주요 건물, `Family` = 따라다니는 하위 건물, `IsNeeded` = 없어지면 갈 곳 없는 하위 건물이 있나.
+- **연결**: `ObjectPlacer`가 새 물류센터에서만 만들어 `ObjectRules`에 준다(다른 씬은 null).
 
 #### CenterMap · CastleView · ZoneFrames
 [Site/CenterMap.cs](../Scripts/Site/CenterMap.cs) · [Site/CastleView.cs](../Scripts/Site/CastleView.cs) · [Site/ZoneFrames.cs](../Scripts/Site/ZoneFrames.cs)
@@ -2575,8 +2582,8 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **역할**: `ObjectPlacer`(화면 · 버튼)가 쓰는 부품.
   - `ObjectEditor` = 편집 동작: 고르기 · 끌기 · 보관함에서 꺼내기 · [확인] · 돌리기 · 빼기. 실제 오브젝트를 바로 움직인다(게임은 멈춤).
   - `ObjectEdits` = 건드린 오브젝트의 원래 상태 + [적용](필수 오브젝트 · 동선 확인 → 뺀 것 지우기 · A* 다시 굽기 · 알바 다시 판단) · [되돌리기].
-  - `ObjectRules` = 놓기 판정: 칸 0.5m, 뿌리 = 몸체 가운데, 못 놓음 = 모듈 밖 · 경계 넘음 · 허용 구역 아님 · 몸체 겹침 · 벨트 칸 · 다른 작업 존 덮음 · 레일 위. 벽에 붙는 오브젝트(`mount`)는 그 벽에 붙어야 한다. 걸린 상대는 `HasConflict` · `ConflictRect`.
-  - `ObjectRoutes` = 동선 검사: 0.5m 격자에서 사람이 설 수 있는 가장 큰 덩어리에 작업 존이 닿는가 — 열 때 닿던 존(`Before`)이 안 닿게 되면 막힘.
+  - `ObjectRules` = 놓기 판정: 칸 0.5m, 뿌리 = 몸체 가운데, 못 놓음 = 모듈 밖 · 경계 넘음 · 허용 구역 아님 · 몸체 겹침 · 벨트 칸 · 다른 작업 존 덮음 · 레일 위. 벽에 붙는 오브젝트(`mount`)는 그 벽에 붙어야 한다. 걸린 상대는 `HasConflict` · `ConflictRect`. 새 물류센터(N1-3)는 하위 건물이 제 주요 건물 범위 안이어야 하고, 주요 건물은 하위 건물 · 작업 자리에 대해 모델이 선 자리만 막는다.
+  - `ObjectRoutes` = 동선 검사: 0.5m 격자에서 사람이 설 수 있는 가장 큰 덩어리에 작업 존이 닿는가 — 열 때 닿던 존(`Before`)이 안 닿게 되면 막힘. 새 물류센터는 땅만 본다(떨어진 사장실 제외).
   - `ObjectPointer` = 손가락 · 마우스: 오브젝트 위면 고르고 끌기, 빈 곳이면 카메라 이동, 두 손가락 · 휠 = 줌.
   - `ObjectOverlay` = 바닥 그림: 0.5m 격자 + 작업 자리 + 몸체 칸(초록 · 빨강) + 걸린 상대 테두리.
   - `ObjectWallGeometry` · `ObjectWallPusher` = 벽(부지 바깥 벽 · 사무실 방 벽)과 모델의 겹침 판정, 겹치면 벽 안쪽 가장 바깥 1m 격자로 밀고 그래도 안 되면 가까운 놓을 수 있는 칸. 모듈 이동 · 회전 · 해금 · 배치 화면을 나간 뒤 팝 연출이 끝나면 한 번.

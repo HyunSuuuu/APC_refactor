@@ -17,6 +17,7 @@ namespace APC.UI
     {
         const float DoorGap = 1f; // 상 · 하차 입구 사이 최소 틈 = 벽 한 칸(SiteWalls.WallLength 1m) — 입구 사이엔 항상 벽이 하나 (2026-12-16 사용자)
         const float WallSpotSearch = 60f; // 벽을 따라 찾는 거리 (m) `임시`
+        const float LandSearch = 60f, LandStep = 1f; // 새 물류센터: 화면 가운데에 자리가 없을 때 땅 전체 (m) `임시`
 
         readonly Areas areas;
         readonly IPlacementSpace space;
@@ -27,13 +28,15 @@ namespace APC.UI
         readonly Rail.RailTrack railTrack; // 전체 맵에만 (R14, 원본 RailTrack.Instance) — 없으면 null
         readonly Registry<Rail.RailStation> railStations;
         readonly FullMap fullMap; // 전체 맵에만
+        readonly CenterRules center; // 새 물류센터에만 (N1-3) — 주요 · 하위 건물
         readonly List<Rect> ownZones = new();
 
         /// <summary>역 (전체 맵) — 레일 옆에만 놓고, 마지막 하나는 못 뺀다 (원본 R14).</summary>
         public const string StationId = Rail.RailStation.Id;
 
-        public ObjectRules(Areas areas, IPlacementSpace space, Registry<PlacedObject> placedObjects, Registry<InteractionZone> interactionZones, GameDatabase database, ObjectWallGeometry walls, Rail.RailTrack railTrack, Registry<Rail.RailStation> railStations, FullMap fullMap)
+        public ObjectRules(Areas areas, IPlacementSpace space, Registry<PlacedObject> placedObjects, Registry<InteractionZone> interactionZones, GameDatabase database, ObjectWallGeometry walls, Rail.RailTrack railTrack, Registry<Rail.RailStation> railStations, FullMap fullMap, CenterRules center)
         {
+            this.center = center;
             this.fullMap = fullMap;
             this.railTrack = railTrack;
             this.railStations = railStations;
@@ -182,11 +185,86 @@ namespace APC.UI
         /// <summary>뺄 수 있나 (원본 R14: 마지막 역은 못 뺀다). 안 되면 why.</summary>
         public bool CanRemove(PlacedObject obj, out string why)
         {
-            why = obj.TryGetComponent<Rail.RailStation>(out _) && railStations.Count <= 1 ? "마지막 역은 뺄 수 없어요" : null;
+            why = obj.TryGetComponent<Rail.RailStation>(out _) && railStations.Count <= 1 ? "마지막 역은 뺄 수 없어요"
+                : center != null && center.IsNeeded(obj) ? "하위 건물을 먼저 빼 주세요" : null;
             return why == null;
         }
 
         public bool CanPlace(PlacedObject obj, Vector3 center, float yaw, out string why) => CanPlaceAt(Catalog.Get(obj.Id), obj, center, yaw, out why);
+
+        /// <summary>지금 선 자리에 그대로 둘 수 있나 — 주요 건물은 따라온 하위 건물까지 (GDD 4.4).</summary>
+        public bool CanStay(PlacedObject obj, List<PlacedObject> family, out string why)
+        {
+            if (!CanPlace(obj, obj.transform.position, obj.transform.eulerAngles.y, out why)) return false;
+            foreach (var sub in family) if (!CanPlace(sub, sub.transform.position, sub.transform.eulerAngles.y, out why)) return false;
+            return true;
+        }
+
+        // ── 주요 · 하위 건물 (N1-3, 새 물류센터에만) ─────────────────
+
+        /// <summary>배치 화면에서 고를 수 있나 (센터 확장 건물은 고정).</summary>
+        public bool CanPick(PlacedObject obj) => center == null || CenterRules.Movable(obj.Id);
+
+        /// <summary>같이 옮겨지는 하위 건물들.</summary>
+        public List<PlacedObject> FamilyOf(PlacedObject obj) => center != null ? center.Family(obj) : new List<PlacedObject>();
+
+        /// <summary>바닥에 보일 범위: 주요 건물이면 제 범위, 하위 건물이면 딸릴 수 있는 주요 건물들의 범위.</summary>
+        public void Ranges(PlacedObject obj, Rect? land, List<Rect> result)
+        {
+            result.Clear();
+            if (center == null || obj == null) return;
+            if (center.IsMain(obj.Id)) Add(center.Zone(obj));
+            else foreach (var main in center.Parents(obj.Id)) Add(center.Zone(main));
+
+            void Add(Rect zone) // 땅 밖으로 나간 선은 안 그린다
+            {
+                if (land is { } l) zone = Rect.MinMaxRect(Mathf.Max(zone.xMin, l.xMin), Mathf.Max(zone.yMin, l.yMin), Mathf.Min(zone.xMax, l.xMax), Mathf.Min(zone.yMax, l.yMax));
+                result.Add(zone);
+            }
+        }
+
+        /// <summary>놓을 주요 건물이 아직 없는 하위 건물이면 그 주요 건물 이름, 아니면 null.</summary>
+        public string MissingParent(ObjectDefinition definition)
+        {
+            if (center == null || !center.IsSub(definition.id)) return null;
+            foreach (var _ in center.Parents(definition.id)) return null;
+            return center.ParentName(definition.id);
+        }
+
+        /// <summary>작업 자리를 막는 바닥: 주요 건물은 모델이 선 자리만 (본체 바닥은 걸어 다닌다).</summary>
+        Rect Blocking(string id, Vector3 at, float yaw, Rect body) => center != null && center.IsMain(id) ? center.Solid(id, at, yaw) : body;
+
+        Rect Blocking(PlacedObject obj) => Blocking(obj.Id, obj.transform.position, obj.transform.eulerAngles.y, BodyOf(obj));
+
+        const float LargestHalf = 6.5f; // 가장 큰 몸체(12m)의 반 + 여유
+
+        /// <summary>몸체를 재 보지 않아도 닿을 수 없는 거리인가 — 젠가를 끌면 선반 30개를 한꺼번에 봐서.</summary>
+        static bool Far(Rect rect, PlacedObject other)
+        {
+            var p = other.transform.position;
+            return p.x < rect.xMin - LargestHalf || p.x > rect.xMax + LargestHalf || p.z < rect.yMin - LargestHalf || p.z > rect.yMax + LargestHalf;
+        }
+
+        /// <summary>몸체가 겹치는 놓인 것. 하위 건물과 제 주요 건물은 모델이 선 자리끼리만 본다.</summary>
+        PlacedObject BodyHit(ObjectDefinition definition, Vector3 at, float yaw, Rect inner, PlacedObject self)
+        {
+            if (center == null || definition == null) return space.BodyOverlapping(inner, self);
+            foreach (var other in placedObjects)
+            {
+                if (other == self || Far(inner, other)) continue;
+                var mine = center.IsSubOf(other.Id, definition.id) ? Shrink(center.Solid(definition.id, at, yaw)) : inner;
+                if (mine.Overlaps(center.IsSubOf(definition.id, other.Id) ? Blocking(other) : BodyOf(other))) return other;
+            }
+            return null;
+        }
+
+        /// <summary>작업 자리를 덮는 놓인 것.</summary>
+        PlacedObject ZoneHit(Rect zone, PlacedObject self)
+        {
+            if (center == null) return space.BodyOverlapping(zone, self, 0.05f); // Shrink와 같은 0.05
+            foreach (var other in placedObjects) if (other != self && !Far(zone, other) && zone.Overlaps(Shrink(Blocking(other)))) return other;
+            return null;
+        }
 
         /// <summary>definition을 그 자리 · 방향에 놓을 수 있나 (self = 옮기는 오브젝트 자신, 새로 놓을 땐 null).</summary>
         public bool CanPlaceAt(ObjectDefinition definition, PlacedObject self, Vector3 center, float yaw, out string why)
@@ -222,8 +300,13 @@ namespace APC.UI
                 SetConflict(room);
                 return false;
             }
+            if (this.center != null && definition != null && this.center.IsSub(definition.id) && this.center.ParentOf(definition.id, rect) == null)
+            {
+                why = $"{this.center.ParentName(definition.id)} 범위 안에 놓으세요"; // GDD 4.3
+                return false;
+            }
             var inner = Shrink(rect);
-            if (space.BodyOverlapping(inner, self) is { } hit)
+            if (BodyHit(definition, center, yaw, inner, self) is { } hit)
             {
                 why = "다른 오브젝트와 겹쳐요";
                 SetConflict(BodyOf(hit));
@@ -255,12 +338,12 @@ namespace APC.UI
                 return false;
             }
             // 몸체가 다른 작업 자리를 덮음 (놓인 오브젝트 · 고정 시설 모두)
+            var blocking = definition != null ? Shrink(Blocking(definition.id, center, yaw, rect)) : inner;
             foreach (var zone in interactionZones)
             {
-                if (zone == null || !zone.isActiveAndEnabled || Unguarded(zone)) continue;
+                if (zone == null || !zone.isActiveAndEnabled || Unguarded(zone) || !blocking.Overlaps(zone.WorldRect)) continue;
                 var owner = zone.GetComponentInParent<PlacedObject>();
                 if (owner != null && owner == self) continue;
-                if (!inner.Overlaps(zone.WorldRect)) continue;
                 why = "작업 자리를 막을 수 없어요";
                 SetConflict(zone.WorldRect);
                 return false;
@@ -269,7 +352,7 @@ namespace APC.UI
             ZoneRects(self != null ? self.transform : definition?.prefab != null ? definition.prefab.transform : null, center, yaw, ownZones);
             foreach (var zoneRect in ownZones)
             {
-                if (space.BodyOverlapping(zoneRect, self, 0.05f) is { } blocker) // Shrink와 같은 0.05
+                if (ZoneHit(zoneRect, self) is { } blocker)
                 {
                     why = "작업 자리가 다른 오브젝트에 막혀요";
                     SetConflict(BodyOf(blocker));
@@ -314,14 +397,48 @@ namespace APC.UI
             var size = RotatedSize(definition, 0f);
             var origin = Snap(definition, center, size);
             if (definition.mount != WallMount.None) return FindWallSpot(definition, origin, out spot);
-            for (var r = 0; r <= Rings(search); r++)
+            if (FindAround(definition, origin, search, Step(definition), out spot)) return true;
+            if (this.center == null) return false;
+            // 새 물류센터: 화면 가운데에 없으면 하위 건물은 가까운 주요 건물 둘레, 나머지는 땅 전체 (1m씩)
+            if (definition.id == StationId) return FindRailSpot(definition, origin, size, out spot);
+            var parents = new List<PlacedObject>(this.center.Parents(definition.id));
+            if (parents.Count == 0) return !this.center.IsSub(definition.id) && FindAround(definition, origin, LandSearch, LandStep, out spot);
+            parents.Sort((a, b) => (a.transform.position - origin).sqrMagnitude.CompareTo((b.transform.position - origin).sqrMagnitude));
+            foreach (var main in parents)
+            {
+                if (FindAround(definition, Snap(definition, main.transform.position, size), this.center.Zone(main).width * 0.5f, Step(definition), out spot)) return true;
+            }
+            spot = origin;
+            return false;
+        }
+
+        /// <summary>정차 지점: 기찻길을 따라 가까운 자리.</summary>
+        bool FindRailSpot(ObjectDefinition definition, Vector3 origin, Vector2Int size, out Vector3 spot)
+        {
+            spot = origin;
+            if (railTrack == null) return false;
+            var best = float.MaxValue;
+            foreach (var p in railTrack.Samples)
+            {
+                var at = Snap(definition, p, size);
+                var distance = (at - origin).sqrMagnitude;
+                if (distance >= best || !CanPlaceAt(definition, null, at, 0f, out _)) continue;
+                best = distance;
+                spot = at;
+            }
+            return best < float.MaxValue;
+        }
+
+        bool FindAround(ObjectDefinition definition, Vector3 origin, float search, float step, out Vector3 spot)
+        {
+            for (var r = 0; r <= Mathf.RoundToInt(search / step); r++)
             {
                 for (var dx = -r; dx <= r; dx++)
                 {
                     for (var dz = -r; dz <= r; dz++)
                     {
                         if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz)) != r) continue; // 이번 고리만
-                        spot = origin + new Vector3(dx, 0f, dz) * Step(definition);
+                        spot = origin + new Vector3(dx, 0f, dz) * step;
                         if (CanPlaceAt(definition, null, spot, 0f, out _)) return true;
                     }
                 }

@@ -109,7 +109,7 @@ namespace APC.Rail
         /// <summary>그 자리(x = 월드 x, y = 월드 z)에서 reach(m) 안에 레일이 지나는가. 0 = 레일 위.</summary>
         public bool Covers(Rect body, float reach = 0f) => Covers(samples, body, reach);
 
-        internal IReadOnlyList<Vector3> Samples => samples;
+        public IReadOnlyList<Vector3> Samples => samples;
 
         internal static bool Covers(IReadOnlyList<Vector3> points, Rect body, float reach)
         {

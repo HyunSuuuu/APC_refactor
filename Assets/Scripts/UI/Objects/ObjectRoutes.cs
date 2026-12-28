@@ -24,10 +24,12 @@ namespace APC.UI
         readonly Registry<InteractionZone> interactionZones;
         readonly ObjectRules rules;
         readonly GameDatabase database;
+        readonly bool center; // 새 물류센터: 사장실은 떨어진 방(걸어서 못 감)이라 땅만 본다 (N1-3)
 
         public ObjectRoutes(Areas areas, SiteGrid siteGrid, Registry<PlacedObject> placedObjects, Registry<ConveyorBelt> conveyorBelts,
-            Registry<InteractionZone> interactionZones, ObjectRules rules, GameDatabase database)
+            Registry<InteractionZone> interactionZones, ObjectRules rules, GameDatabase database, bool center)
         {
+            this.center = center;
             this.areas = areas;
             this.siteGrid = siteGrid;
             this.placedObjects = placedObjects;
@@ -43,7 +45,7 @@ namespace APC.UI
         public void MarkBefore() => Before = ReachableZones();
 
         // 방 컴퓨터(ContractPC)도 센다 — 알바는 안 가도 플레이어는 닿아야 한다 (2026-12-08 사용자)
-        public static bool Counts(InteractionZone zone) => zone != null && zone.isActiveAndEnabled && !(zone is PurchasePad);
+        bool Counts(InteractionZone zone) => zone != null && zone.isActiveAndEnabled && !(zone is PurchasePad) && !(center && areas.At(zone.transform.position) is { IsOpenFloor: false });
 
         /// <summary>Before · 놓인 오브젝트의 존 중 지금 못 가는 것이 있나. blocked = 첫 존 (카메라), 전부는 blockedRects (빨갛게).</summary>
         public bool Blocked(List<Rect> blockedRects, out InteractionZone blocked)
@@ -78,7 +80,7 @@ namespace APC.UI
             var reached = new HashSet<InteractionZone>();
             if (siteGrid == null) return reached;
             var open = new List<Rect>();
-            foreach (var a in areas.Open) open.Add(a.Bounds);
+            foreach (var a in areas.Open) if (!center || a.IsOpenFloor) open.Add(a.Bounds);
             if (open.Count == 0) return reached;
             var area = open[0];
             foreach (var r in open) area = Rect.MinMaxRect(Mathf.Min(area.xMin, r.xMin), Mathf.Min(area.yMin, r.yMin), Mathf.Max(area.xMax, r.xMax), Mathf.Max(area.yMax, r.yMax));

@@ -18,6 +18,9 @@ namespace APC.Data
         [SerializeField, Min(0), Tooltip("바닥에 놓인 시작 돈 (₩)")] int startingCash = 1200;
         [SerializeField, Min(0), Tooltip("잠긴 구역을 여는 값 (₩, 나눠 낸다)")] int lockedAreaPrice = 400;
 
+        [Header("판매 (GDD 4.4)")]
+        [SerializeField, Range(0f, 1f), Tooltip("팔 때 돌려받는 비율 (마지막에 산 값 기준)")] float sellRate = 0.5f;
+
         [Header("교육 (GDD 10.6)")]
         [SerializeField, Min(0f), Tooltip("한 번 교육하는 시간 (초)")] float trainingSeconds = 30f;
         [SerializeField, Min(0), Tooltip("교육비 = 이 값 × 지금 단계 (₩)")] int trainingPricePerStep = 200;
@@ -33,6 +36,7 @@ namespace APC.Data
         public CenterLayoutTable Layout => layout;
         public int StartingCash => startingCash;
         public int LockedAreaPrice => lockedAreaPrice;
+        public float SellRate => sellRate;
         public float TrainingSeconds => trainingSeconds;
         public int TrainingPricePerStep => trainingPricePerStep;
         public int WrapBoxes => wrapBoxes;

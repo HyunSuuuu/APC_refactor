@@ -27,6 +27,7 @@ namespace APC.UI
     sealed class ObjectOverlay : System.IDisposable
     {
         const float OverlayHeight = 0.06f;
+        static readonly Color Range = new(1f, 0.85f, 0.25f, 0.95f);
 
         readonly ObjectRules rules;
         readonly Areas areas;
@@ -39,8 +40,11 @@ namespace APC.UI
         readonly List<int> tris = new();
         readonly List<Rect> zoneRects = new();
 
-        public ObjectOverlay(ObjectRules rules, Areas areas, Material baseMaterial, ObjectOverlayColors color)
+        readonly Rect? land; // 열린 땅 전체
+
+        public ObjectOverlay(ObjectRules rules, Areas areas, Rect? land, Material baseMaterial, ObjectOverlayColors color)
         {
+            this.land = land;
             this.rules = rules;
             this.areas = areas;
             this.color = color;
@@ -59,7 +63,8 @@ namespace APC.UI
             if (mesh != null) Object.Destroy(mesh);
         }
 
-        public void Draw(PlacedObject selected, List<Rect> blockedRects)
+        /// <summary>ok · conflict = 고른 것의 판정 (`ObjectEditor.Check`).</summary>
+        public void Draw(PlacedObject selected, bool ok, Rect? conflict, List<Rect> blockedRects)
         {
             const float s = ObjectDefinition.Cell;
             if (mesh == null) return;
@@ -76,7 +81,6 @@ namespace APC.UI
                     for (var x = 0; x <= Mathf.RoundToInt(m.width / s); x++) AddRect(new Vector2(m.xMin + x * s, m.center.y), new Vector2(0.04f, m.height), color.GridLine);
                     for (var z = 0; z <= Mathf.RoundToInt(m.height / s); z++) AddRect(new Vector2(m.center.x, m.yMin + z * s), new Vector2(m.width, 0.04f), color.GridLine);
                 }
-                var ok = rules.CanPlace(selected, t.position, t.eulerAngles.y, out _);
                 var c = ok ? color.Ok : color.Bad;
                 var work = new Color(c.r, c.g, c.b, c.a * color.WorkAlpha);
                 // 작업 자리 = 실제 상호작용 존 (연하게, 칸 수 아님) → 그 위에 몸체 칸
@@ -87,7 +91,9 @@ namespace APC.UI
                 {
                     for (var z = 0; z < Mathf.RoundToInt(body.height / s); z++) AddRect(new Vector2(body.xMin + (x + 0.5f) * s, body.yMin + (z + 0.5f) * s), new Vector2(s - 0.08f, s - 0.08f), c);
                 }
-                if (!ok && rules.HasConflict) AddFrame(rules.ConflictRect, Blink(color.Bad)); // 걸린 상대
+                rules.Ranges(selected, land, zoneRects);
+                foreach (var range in zoneRects) AddFrame(range, Range); // 주요 건물 범위 (N1-3)
+                if (!ok && conflict is { } hit) AddFrame(hit, Blink(color.Bad)); // 걸린 상대
             }
             // [적용]이 막힌 이유 = 알바가 못 가게 된 작업 자리 (ObjectEdits)
             foreach (var rect in blockedRects)

@@ -92,7 +92,7 @@ namespace APC.Site
         {
             new(Castle, 72f, -60f), new(Office, 72f, -72f),
             new("Unload", 60f, -57f), new(Sorter, 64f, -48f, 270f),
-            new(Storage, 84f, -48f), new("ShelfBrown", 80.5f, -43.5f), new("ShelfBlue", 87.5f, -43.5f), new("ShelfBrown", 80.5f, -52.5f), new("ShelfBlue", 87.5f, -52.5f),
+            new(Storage, 84f, -48f), new("ShelfBrown", 80.5f, -43.5f), new("ShelfBlue", 87f, -43.5f), new("ShelfBrown", 80.5f, -52.5f), new("ShelfBlue", 87f, -52.5f),
             new("LoadBrown", 88f, -61f, 180f), new("LoadBlue", 88f, -69f, 180f),
         };
 

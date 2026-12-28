@@ -26,8 +26,11 @@ namespace APC.UI
             public Transform parent;
             public Vector3 position;
             public Quaternion rotation;
-            public bool removed;   // [빼기] 함 (원래 있던 것은 꺼 둠)
+            public bool removed;   // [빼기] · [판매] 함 (원래 있던 것은 꺼 둠)
+            public bool sold;      // [판매] 함 — 보관함에 안 들어갔다
         }
+
+        const float ObstacleReach = 7f; // 가장 큰 건물(12m)의 가운데에서 모서리까지
 
         readonly List<Edit> edits = new();
         readonly ObjectRules rules;
@@ -146,7 +149,7 @@ namespace APC.UI
             }
             edits.Clear();
             BlockedRects.Clear();
-            StaffNav.NotifyObstacleChanged(points, 3f);
+            StaffNav.NotifyObstacleChanged(points, ObstacleReach);
             foreach (var worker in staffWorkers) worker.Replan();
             if (staffService != null) staffService.MarkSlotsDirty(); // 선반 수 = 보관 자리 수 (M53-5)
             if (siteExpansion != null) siteExpansion.PlacementApplied();
@@ -170,7 +173,7 @@ namespace APC.UI
                 }
                 if (edit.removed)
                 {
-                    inventory?.Take(edit.obj.Id, edit.obj.Stage);
+                    if (!edit.sold) inventory?.Take(edit.obj.Id, edit.obj.Stage);
                     edit.obj.gameObject.SetActive(true);
                 }
                 edit.obj.transform.SetParent(edit.parent, true);

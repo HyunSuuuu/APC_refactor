@@ -8,7 +8,7 @@ using UnityEngine;
 namespace APC.Site
 {
     /// <summary>
-    /// 오브젝트 보관함 (M31-3, GDD 4.3 2026-11-30): 산 오브젝트 · 배치에서 뺀 오브젝트를 **종류 + 단계별 개수**로 든다. 칸 제한 없음, 판매 · 환불 없음.
+    /// 오브젝트 보관함 (M31-3, GDD 4.3 2026-11-30): 산 오브젝트 · 배치에서 뺀 오브젝트를 **종류 + 단계별 개수**로 든다. 칸 제한 없음. 판매는 새 물류센터만 (`SellPriceOf`).
     /// 가진 개수 = 보관함 + 부지에 놓인 것(`PlacedObject`). 처음엔 카탈로그 `startCount`만 든다 (빨강 선반 4, M33-3 — 시작 구역에 깔린 것은 '놓인 것').
     /// 게임 중 메모리만 — 세이브(M31-9)는 `Export` · `Import`를 쓴다. `GameManager.Objects`.
     /// </summary>
@@ -25,10 +25,12 @@ namespace APC.Site
 
         readonly Core.Registry<PlacedObject> placed; // 놓인 것 (R3-1, 옛 정적 목록) — 없으면 0개
 
+        readonly float sellRate;
         readonly Func<WallMount, int?> dockCap; // 상하차 최대 수를 땅 단계로 (전체 맵만, R14: 옛 FullMap.Instance 분기) — null이면 레벨 표
 
-        public ObjectInventory(ObjectCatalog catalog, Wallet wallet, LevelProgress level, Core.Registry<PlacedObject> placed = null, Func<WallMount, int?> dockCap = null)
+        public ObjectInventory(ObjectCatalog catalog, Wallet wallet, LevelProgress level, Core.Registry<PlacedObject> placed = null, Func<WallMount, int?> dockCap = null, float sellRate = 0f)
         {
+            this.sellRate = sellRate;
             this.dockCap = dockCap;
             this.placed = placed;
             this.catalog = catalog;
@@ -94,7 +96,13 @@ namespace APC.Site
         }
 
         /// <summary>다음 1개 값 (M56-4): price × priceRate^(가진 수 − 시작 무료 수). 같은 `priceGroup`은 합쳐 셈.</summary>
-        public int PriceOf(ObjectDefinition definition)
+        public int PriceOf(ObjectDefinition definition) => NextPrice(definition, 0);
+
+        /// <summary>팔 때 돌려받는 돈 = 마지막에 산 1개 값 × `CenterConfig.SellRate` (N1-3, GDD 4.4).</summary>
+        public int SellPriceOf(ObjectDefinition definition) => Mathf.FloorToInt(NextPrice(definition, 1) * sellRate);
+
+        /// <summary>지금보다 back개 적게 가졌을 때의 다음 1개 값.</summary>
+        int NextPrice(ObjectDefinition definition, int back)
         {
             if (definition.priceRate <= 1f) return definition.price;
             int owned = 0, free = 0;
@@ -104,7 +112,7 @@ namespace APC.Site
                 owned += Owned(other.id);
                 free += other.startCount;
             }
-            return Rules.Pricing.NextPrice(definition.price, definition.priceRate, owned, free);
+            return Rules.Pricing.NextPrice(definition.price, definition.priceRate, owned - back, free);
         }
 
         /// <summary>id로 다음 1개 값. 없으면 int.MaxValue.</summary>
