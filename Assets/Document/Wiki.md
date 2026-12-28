@@ -2537,6 +2537,14 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **모델**: `Art/Model/Prop_5/BossRoom/BossRoom_*.fbx` 물건 6개(각 900버텍스 이하)와 방 `BossRoom_Room`, 재질 하나 `M_BossRoom`(`APC/SoftTone`, 21색 팔레트). `Tools/Blender/boss_room_props.py`가 만든다 — 색 · 모양은 스크립트를 고치고 다시 내보낸다: `blender -b --factory-startup -P Tools/Blender/boss_room_props.py -- <프로젝트>/Assets/Art/Model/Prop_5/BossRoom -`. `Prop_5` 아래라 가져올 때 모서리 선 · AO가 구워진다.
 - **주의**: `BossRoomModels`는 (60, 300, −54)에 둔다 — 늘 열린 땅 위라 실내 색(시간대 색 없음), 높아서 바닥 그라데이션 없음. 열 때 본 카메라 방향만큼 돌려 빛이 늘 앞에서 온다. 물건 모델을 바꾸면 같은 이름 자식을 바꾸고 `BossRoomView.items[].model`에 그 렌더러를 넣는다. 바닥 그림자는 본 화면과 같은 방향광 · `M_FloorShadow`라 저사양 등급에선 없다. 가로 화면 배치는 없다.
 
+#### MenuView
+[UI/MenuView.cs](../Scripts/UI/MenuView.cs)
+
+- **역할**: HUD 메뉴 (UI 문서 20, GDD 11.1). `MenuButton`을 누르면 X로 바뀌고 둥근 버튼 6개가 펼쳐진다.
+- **동작**: `Items`를 `SetActive`로 켜고 끈다. 펼친 동안 날짜 칸(`covered`)을 숨긴다. `GameState.Playing`이 아니게 되면(설정 · 사장실 · 정산) 스스로 접는다. 가로 화면은 높이에 맞춰 줄 전체를 줄인다(`Fit`).
+- **연결**: [설정] = `SettingsPopup.openButton`이 이 버튼(직접 듣는다), [게임 종료] = `SettingsPopup.AskQuit`, 나머지는 `soon`의 준비 중 안내(`Toasts`). 창을 만들면 `soon`에서 빼고 잇는다. 뒤로가기는 `SettingsPopup.menu`가 먼저 접는다.
+- **씬**: `HudTop/Menu`(늘 켜 둠) → `Items`(꺼진 채, 자체 캔버스 정렬 1 — 안내 화살표 0보다 앞). 아이콘 `Art/Temp/HUD/Hud_IconMission` · `Book` · `News` · `Gear` · `Bug` · `Power`는 임시 그림.
+
 #### MiniMapView
 [UI/MiniMapView.cs](../Scripts/UI/MiniMapView.cs)
 
@@ -2618,7 +2626,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### 설정 창 — SettingsPopup · PressButton · FpsNotchSelector · MorphToggle · MorphIcon · SettingsAccountView · UIRaycastArea · SettingsRows
 [UI/Settings/](../Scripts/UI/Settings/)
 
-- **`NewGame`** (UI 문서 6): 루트 `SettingsUI`(오버레이 캔버스, 정렬 465 — 안내 메시지 460 위 · 확인창 470 아래) → `SettingsPopup`(늘 켜 둠) → `Body`(꺼진 채: 어두운 배경 + `Window`). 가로 · 세로가 같은 창이라 `landscape`에만 넣고 `portrait`는 비운다. 줄 7개는 `SettingsRows`가 켜질 때 `GameOptions` · `FrameLimit` 값으로 채우고 바꾸면 바로 저장. 여는 버튼 = `HudTop/MenuButton`. `quitButton`이 비어 있어 닫힌 채 뒤로가기 = 종료 확인창. 아래 설명은 Game · 시험 씬의 옛 창이다.
+- **`NewGame`** (UI 문서 6): 루트 `SettingsUI`(오버레이 캔버스, 정렬 465 — 안내 메시지 460 위 · 확인창 470 아래) → `SettingsPopup`(늘 켜 둠) → `Body`(꺼진 채: 어두운 배경 + `Window`). 가로 · 세로가 같은 창이라 `landscape`에만 넣고 `portrait`는 비운다. 줄 7개는 `SettingsRows`가 켜질 때 `GameOptions` · `FrameLimit` 값으로 채우고 바꾸면 바로 저장. 여는 버튼 = HUD 메뉴의 [설정](`HudTop/Menu/Items/Settings`). `quitButton`이 비어 있어 닫힌 채 뒤로가기 = 종료 확인창. 아래 설명은 Game · 시험 씬의 옛 창이다.
 
 - **역할**: 설정 창 (시안 `설정샘플UI.html`). 열기 · 닫기 · 시간 정지 · 가로/세로 전환 · 두 화면 값 맞추기까지. 실제 기능(FPS 적용 · 그림자 · 계정 연동 · 게임 종료)은 `SettingsPopup` 이벤트로 넘김 — 기능 담당 팀원 몫. **추가**: 프레임 · 그림자는 디버그 메뉴와 같은 기능에 연결 — `Awake`에서 `onFpsChanged` → `FrameLimit.Set`(PlayerPrefs 저장), `onShadowChanged` → `BlobShadow.SetHidden(!on)`, `Open`마다 `SetFps(Application.targetFrameRate)` · `SetShadow(!BlobShadow.Hidden)`(디버그에서 바꾼 값도 보이게).
 - **하이어라키**: ContractPopup과 같은 구조. `HUD Canvas/SettingsPopup`(루트, 씬엔 꺼진 채 저장 → `UiBootstrap`이 켬, 실행 중 항상 켜 둠) → `Body`(가로) · `BodyPortrait`(세로) — 둘 다 꺼진 채 시작, 각자 `Dim`(뒤 터치 막음) · `Popup` → `DropShadow` · `Frame` · `HazardMask/Hazard`(`HUD_HazardStripe` Tiled, 둥근 `Mask`) · `Body` → `Header`(닫기 `CloseButton`) · `Fps` · `Shadow` · `Account` · `Actions`(`ResumeButton` · `QuitButton`). 가로 = 2열(프레임 | 그림자) + 계정 한 줄, 세로 = 1열. 설정 버튼 `HUD Canvas/SettingsButton`(톱니, 프레스) — 가로 = 시계 패널 왼쪽, 세로 = 시계 패널 아래(`OrientationRect`, 돈 패널과 겹쳐서).
