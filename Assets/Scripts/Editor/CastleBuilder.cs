@@ -623,8 +623,8 @@ namespace APC.EditorTools
         static Material BuildMaterial(string folder, string name, Color32[] palette)
         {
             string texturePath = $"{folder}/T_{name}.png", materialPath = $"{folder}/M_{name}.mat";
-            var texture = new Texture2D(16, 16, TextureFormat.RGB24, false);
-            for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) texture.SetPixel(x, y, palette[y / 4 * 4 + x / 4]);
+            var texture = new Texture2D(16, palette.Length, TextureFormat.RGB24, false); // 네 칸 한 줄 = 4px
+            for (var y = 0; y < palette.Length; y++) for (var x = 0; x < 16; x++) texture.SetPixel(x, y, palette[y / 4 * 4 + x / 4]);
             File.WriteAllBytes(texturePath, texture.EncodeToPNG());
             Object.DestroyImmediate(texture);
             AssetDatabase.ImportAsset(texturePath);

@@ -2960,7 +2960,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Editor/CastleBuilder.cs](../Scripts/Editor/CastleBuilder.cs) · [Editor/CastleSiteBaker.cs](../Scripts/Editor/CastleSiteBaker.cs) · [Editor/MiniMapIconBaker.cs](../Scripts/Editor/MiniMapIconBaker.cs) · [Editor/CastleFlowProbe.cs](../Scripts/Editor/CastleFlowProbe.cs)
 
 - **역할**: 성 맵 에디터 도구 (R15). `CastleBuilder` = 메뉴 `APC/Art/Build Castle`, 성 모델 3단계를 코드로 만든다(`Art/Castle/` · `Landmark_Castle.prefab`, 크기 `Sizes` · 충돌체 `bodies`). `CastleSiteBaker` = `APC/Setup/Bake Castle Site`, 열린 `NewGame`에 1단계 땅 · 건물을 실제 게임과 똑같이 깐다. `MiniMapIconBaker` = 미니맵 아이콘 굽기. `CastleFlowProbe` = 메뉴 `APC/Test/성 물류 측정 (4배속 5분)` · `성 물류 훑어보기 (4배속 1분)` · `성 물류 적은 인원 (…)` — Play 중 [최종 형태]를 만들고 출고 · 밀림을 잰다.
-- **기차역 건물** ([Editor/CastleBuilder.Station.cs](../Scripts/Editor/CastleBuilder.Station.cs), 2026-12-28): 메뉴 `APC/Art/Build Station` = 종탑 · 시계 · 현관이 있는 역 건물 모델과 `Station_Building` 프리팹을 굽는다. 도형 · 저장은 성과 같이 쓰고 색만 역 팔레트. 겉모습 + `BoxCollider`뿐이라 게임 기능(`RailStation` · `TrainLandmark`)에는 연결 안 함.
+- **기차역 건물** ([Editor/CastleBuilder.Station.cs](../Scripts/Editor/CastleBuilder.Station.cs), 2026-12-28): 메뉴 `APC/Art/Build Station` = 노란 판자집 · 줄무늬 차양 대기소 · 앞 선로가 있는 역 건물 모델을 굽는다. 도형 · 저장은 성과 같이 쓰고 색은 역 팔레트 32칸, 재질은 `M_Toon`의 변형(`APC/Toon`). 프리팹 `Station_Building`이 이미 있으면 메시 · 재질만 바꾼다(`Landmark_Train`이 이 프리팹을 자식 `Art`로 쓴다). 게임 기능은 `TrainLandmark` 쪽에만 있다.
 - **연결**: 서비스는 `DebugServices.Get<T>()`, 목록은 `Registry<T>`(R15 — 원본 `Instance` · `All`). 상자 수는 `SharedStorage.Stored`.
 - **주의**: 표(`CastleStages` · `SiteLayout_Castle`)를 고치면 다시 굽고 `APC/Test/전체 맵 자가 점검`.
 
