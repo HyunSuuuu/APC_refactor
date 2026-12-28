@@ -10,7 +10,7 @@ using VContainer;
 namespace APC.Visuals
 {
     /// <summary>
-    /// 벽이 아닌 오브젝트의 구멍 (2026-12-28 사용자): 플레이어를 가리는 것은 선반 · 나무 · 쌓인 상자 · 상하차 출구 · 간판 · 방(사무실 · 휴게실) 안 오브젝트만 빼고 모두 — 건물 · 대포 · 작업대 · 장식 · 트럭 · 기차 · 벨트.
+    /// 벽이 아닌 오브젝트의 구멍 (2026-12-28 사용자): 플레이어를 가리는 것은 선반 · 나무 · 쌓인 상자 · 상하차 출구 · 간판 · 기차 · 방(사무실 · 휴게실) 안 오브젝트만 빼고 모두 — 건물 · 대포 · 작업대 · 장식 · 트럭 · 벨트.
     /// 벽 · 기둥 · 가로등은 이름으로 찾는 스캔(WallCutout.cs), 사무실 방 벽은 SiteWalls가 맡는다.
     /// 구멍과 겹칠 때만 재질 사본을 끼운다(`CutShelf`). 뺄 것은 `Excluded` 한 곳에서 정한다.
     /// </summary>
@@ -102,13 +102,14 @@ namespace APC.Visuals
                 if (holed.Contains(r) || (!originals.ContainsKey(r) && !Excluded(r))) list.Add(r);
         }
 
-        /// <summary>구멍을 뚫지 않는 것 (방 안은 `ListUnits`에서 통째로 뺀다): 선반, 나무, 간판, 상하차 출구(`WallFadeTarget`이 Keep 비트를 켬), 캐릭터(플레이어 · 알바), 옮기는 중인 상자, 글자 · 효과 · 그림, 밑동(0.4m)보다 낮은 것, 컷아웃이 없는 셰이더. 벽은 다른 쪽이 맡는다.</summary>
+        /// <summary>구멍을 뚫지 않는 것 (방 안은 `ListUnits`에서 통째로 뺀다): 선반, 나무, 간판, 기차, 상하차 출구(`WallFadeTarget`이 Keep 비트를 켬), 캐릭터(플레이어 · 알바), 옮기는 중인 상자, 글자 · 효과 · 그림, 밑동(0.4m)보다 낮은 것, 컷아웃이 없는 셰이더. 벽은 다른 쪽이 맡는다.</summary>
         bool Excluded(Renderer r)
         {
             if (r is not (MeshRenderer or SkinnedMeshRenderer) || r.TryGetComponent<TMP_Text>(out _)) return true;
             if ((r.renderingLayerMask & KeepLayerBit) != 0 || r.bounds.max.y <= baseHeight || !CanCut(r.sharedMaterial) || IsWall(r.transform) || IsSign(r.transform)) return true;
             if (r is SkinnedMeshRenderer && r.GetComponentInParent<TruckRig>() == null) return true; // 스킨 모델 = 트럭 아니면 캐릭터
             if (r.GetComponentInParent<Shelf>() != null || r.GetComponentInParent<Cargo>() != null) return true;
+            if (r.GetComponentInParent<Rail.TrainService>() != null) return true; // 기관차 · 짐칸 (역 건물은 뚫음)
             for (var t = r.transform.parent; t != null; t = t.parent)
                 if (t.name == "Walls") return true; // 사무실 방 벽 (SiteWalls.ShowOfficeWalls)
             for (var t = r.transform; t != null; t = t.parent)
