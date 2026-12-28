@@ -24,7 +24,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: fab3f34b931f0e147a278e7a861c7fe7, type: 3}
   m_Parent: {fileID: 2100000, guid: aaac9c715a3995c4bb267614ab30547b, type: 2}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _EDGE_OFF
   m_InvalidKeywords:
   - _LAMBERT
   - _OUTLINECENTERNORMAL_ON
@@ -46,7 +47,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _EdgeOff: 1
     m_Colors:
     - _BaseColor: {r: 0.93, g: 0.36, b: 0.34, a: 1}
   m_BuildTextureStacks: []

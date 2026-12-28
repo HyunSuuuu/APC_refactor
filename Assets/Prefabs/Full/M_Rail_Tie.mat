@@ -25,6 +25,7 @@ Material:
   m_Parent: {fileID: 2100000, guid: fd094907694cfa14699bc231a34c8fbb, type: 2}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - _EDGE_OFF
   - _TOY_SURFACE
   m_InvalidKeywords:
   - _LAMBERT
@@ -47,6 +48,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _EdgeOff: 1
     - _ToyScale: 0.16
     m_Colors:
     - _BaseColor: {r: 0.78, g: 0.5499999, b: 0.35999995, a: 1}

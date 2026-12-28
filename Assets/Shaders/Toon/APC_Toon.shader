@@ -58,6 +58,7 @@ Shader "APC/Toon"
         // 지게차 탄 알바 (2026-12-10): 지붕 위로 솟은 머리 · 코스튬을 지붕 높이로 눌러 지붕 안에 숨긴다 (CharacterAnimator가 MPB로 넣음, 평소 100000)
         #define APC_OUTLINE_WS(p) float3((p).x, min((p).y, _ClipY), (p).z)
         #define APC_OUTLINE_INNER_LINE
+        #include "../WallCutout.hlsl" // _WALL_CUTOUT — 플레이어를 가린 동물 트럭 (WallCutout.cs가 재질 사본에 켬, 2026-12-28)
         #include "../Outline/APC_Outline.hlsl"
 
         struct Attributes
@@ -84,6 +85,13 @@ Shader "APC/Toon"
             output.normalWS = TransformObjectToWorldNormal(input.normalOS);
             return output;
         }
+
+        void Cutout(Varyings input)
+        {
+        #if defined(_WALL_CUTOUT)
+            WallCutoutClipAt(input.positionWS, input.positionCS.xy, false);
+        #endif
+        }
         ENDHLSL
 
         Pass
@@ -96,6 +104,7 @@ Shader "APC/Toon"
 
             HLSLPROGRAM
             #pragma vertex Vert
+            #pragma multi_compile_local _ _WALL_CUTOUT
             #pragma fragment Frag
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -105,6 +114,7 @@ Shader "APC/Toon"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                Cutout(input);
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 float3 albedo = tex.rgb * _BaseColor.rgb;
 
@@ -171,8 +181,9 @@ Shader "APC/Toon"
 
             HLSLPROGRAM
             #pragma vertex Vert
+            #pragma multi_compile_local _ _WALL_CUTOUT
             #pragma fragment DepthOnlyFrag
-            half DepthOnlyFrag(Varyings input) : SV_Target { return input.positionCS.z; }
+            half DepthOnlyFrag(Varyings input) : SV_Target { Cutout(input); return input.positionCS.z; }
             ENDHLSL
         }
 
@@ -186,8 +197,9 @@ Shader "APC/Toon"
 
             HLSLPROGRAM
             #pragma vertex Vert
+            #pragma multi_compile_local _ _WALL_CUTOUT
             #pragma fragment DepthNormalsFrag
-            half4 DepthNormalsFrag(Varyings input) : SV_Target { return half4(NormalizeNormalPerPixel(input.normalWS), 0); }
+            half4 DepthNormalsFrag(Varyings input) : SV_Target { Cutout(input); return half4(NormalizeNormalPerPixel(input.normalWS), 0); }
             ENDHLSL
         }
 
@@ -205,6 +217,7 @@ Shader "APC/Toon"
             HLSLPROGRAM
             #pragma vertex OutlineInnerLineMaskVert // 안쪽 선 LOD (APC_Outline.hlsl)
             #pragma fragment OutlineFrag
+            #pragma multi_compile_local _ _WALL_CUTOUT
             ENDHLSL
         }
 
@@ -220,6 +233,7 @@ Shader "APC/Toon"
             HLSLPROGRAM
             #pragma vertex OutlineHullVert
             #pragma fragment OutlineFrag
+            #pragma multi_compile_local _ _WALL_CUTOUT
             ENDHLSL
         }
 
@@ -235,6 +249,7 @@ Shader "APC/Toon"
             HLSLPROGRAM
             #pragma vertex OutlineOuterVert
             #pragma fragment OutlineOuterFrag
+            #pragma multi_compile_local _ _WALL_CUTOUT
             ENDHLSL
         }
     }

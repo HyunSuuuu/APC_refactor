@@ -15,10 +15,8 @@ namespace APC.Logistics
     /// 화면에는 제자리 칸 수(선반 1개 12 · 노랑 8)까지만 상자를 그린다 — 넘는 상자는 더미 뒤쪽에 데이터로만(`VisibleMax`) 두었다가
     /// 앞 칸이 비면 당겨져 보인다 (2026-12-10, R9-1: 모든 상자가 데이터 — 옛 `packed` 목록을 더미 하나로 합침).
     /// </summary>
-    public sealed class Shelf : MonoBehaviour, IOverflowStorage, APC.Core.ILateUpdate
+    public sealed class Shelf : MonoBehaviour, IOverflowStorage
     {
-        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
-        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         APC.Core.Registration<Shelf> registration; // 켜진 동안 Registry<Shelf>에 (옛 Find — 남김 다시 고치기)
         [Inject] void BindRegistry(APC.Core.Registry<Shelf> registry) => registration.Bind(registry, this);
 
@@ -46,8 +44,6 @@ namespace APC.Logistics
         readonly ReactiveProperty<int> count = new(0);
         CargoPile pile;
         ShelfModel[] models;
-        readonly System.Collections.Generic.List<Renderer> modelRenderers = new(); // 단계 모델 전부 (꺼진 것도) — 컷아웃
-        bool cutout;
         int capacity;
         int savedCapacity; // 고장 난 동안 (용량 0) 원래 용량
         bool broken;
@@ -73,8 +69,6 @@ namespace APC.Logistics
         {
             models = GetComponentsInChildren<ShelfModel>(true);
             if (models.Length == 0) GameLog.Warn($"[Shelf] {name} 아래에 선반 모델이 없습니다.", this);
-            GetComponentsInChildren(true, modelRenderers); // 아직 상자가 없는 때 — 모델(Model/Level*)과 글자뿐
-            if (countLabel != null) modelRenderers.Remove(countLabel.GetComponent<Renderer>());
             pile = new CargoPile(boxRoot, SlotPosition, () => database.Carry, () => cargoPool) { Scale = boxScale };
             ApplyStageLook();
             if (shakeRoot != null) ShakeTargets = new[] { shakeRoot };
@@ -84,18 +78,6 @@ namespace APC.Logistics
                 for (var i = 0; i < models.Length; i++) ShakeTargets[i] = models[i].transform;
             }
             Repair = StorageOverflow.Attach(gameObject, this, boxRoot, isShelf: true).Repair; // 90% 떨림 · 가득 5초 뒤 연기 내며 터짐 → 고장 (2026-12-09 · 10)
-        }
-
-        // 플레이어를 가리는 동안만 모델 · 상자에 구멍을 뚫는다 (2026-12-13). 날아오는 상자는 착지한 뒤부터 — 손에서 떠나자마자 사라져 보이지 않게
-        void APC.Core.ILateUpdate.OnLateUpdate()
-        {
-            var covers = false;
-            foreach (var r in modelRenderers)
-                if (r.gameObject.activeInHierarchy && Visuals.WallCutout.Covers(r.bounds)) { covers = true; break; }
-            if (covers == cutout) return;
-            cutout = covers;
-            foreach (var r in modelRenderers) Visuals.WallCutout.CutShelf(r, covers);
-            pile.Cut = covers; // 쌓인 상자 (날아오는 상자는 GameObject라 안 뚫림 — 착지한 뒤부터)
         }
 
         /// <summary>넘침 흔들림 · 고장 기울임 대상 (StorageOverflow, M47-4).</summary>
@@ -198,11 +180,6 @@ namespace APC.Logistics
             BaseCapacity = shelfCapacity;
             capacity = Stage > 1 ? CapacityAt(Stage) : shelfCapacity; // 단계를 먼저 올렸으면 그 용량 (M56-14: [최종 형태]에서 Setup이 늦게 돌아 30으로 돌아감)
 
-            if (cutout) // 구멍 뚫린 재질 사본을 칠하면 끌 때 색이 사라진다 → 원래 재질로 되돌려 칠하고 LateUpdate가 다시 뚫는다
-            {
-                foreach (var r in modelRenderers) Visuals.WallCutout.CutShelf(r, false);
-                cutout = false;
-            }
             foreach (var model in models)
                 if (model.IconRenderer != null) Visuals.TintedMaterials.Apply(model.IconRenderer, item.TapeColor);
 
@@ -313,14 +290,12 @@ namespace APC.Logistics
         void OnEnable()
         {
             registration.Enable(this);
-            tick.Start(this);
             pile.Shown = true;
         }
 
         void OnDisable()
         {
             registration.Disable(this);
-            tick.Stop(this);
             pile.Shown = false; // 보관함에 들어간 선반 — 상자는 데이터로 남고 안 그림 (M31-3)
         }
     }

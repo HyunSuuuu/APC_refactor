@@ -64,15 +64,6 @@ namespace APC.Logistics
 
         float scale = 1f;
 
-        /// <summary>플레이어를 가리는 동안 구멍 (선반과 같이, 2026-12-13).</summary>
-        public bool Cut
-        {
-            get => cut;
-            set { if (cut != value) { cut = value; Changed(); } }
-        }
-
-        bool cut;
-
         public Transform Root => root;
 
         /// <summary>그리는가 — 주인이 켜지고 꺼질 때 정한다 (보관함에 들어간 선반 · 꺼진 보관소, OnEnable · OnDisable).</summary>
@@ -392,6 +383,7 @@ namespace APC.Logistics
         // ── 그림 (CargoRenderer) ─────────────────────────────
         int ICargoDrawn.Version => version;
         CargoRenderer.PileCache ICargoDrawn.RenderCache { get; set; }
+        bool ICargoDrawn.Cut => false; // 쌓인 상자는 플레이어를 가려도 안 뚫는다 (2026-12-28 사용자)
         bool ICargoDrawn.Animating => Time.time < animateUntil;
         bool ICargoDrawn.Visible => shown && count > 0;
         int version;

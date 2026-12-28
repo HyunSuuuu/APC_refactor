@@ -636,6 +636,8 @@ namespace APC.EditorTools
             {
                 material = new Material(Shader.Find("APC/SoftTone")) { enableInstancing = true };
                 material.SetFloat("_RimIntensity", 0.25f);
+                material.SetFloat("_Rim", 1f);
+                material.EnableKeyword("_RIM");
                 AssetDatabase.CreateAsset(material, materialPath);
             }
             material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath));
