@@ -215,14 +215,14 @@ namespace APC.Site
 
         // ── 출근 · 퇴근 ───────────────────────────────────────
 
-        /// <summary>교대 시간이 지난 알바 중 가장 오래 기다린 알바. 일당을 못 내면 돈이 생길 때까지 안 온다 (첫 출근은 고용금에 포함).</summary>
+        /// <summary>교대 시간이 지난 알바 중 가장 오래 기다린 알바 (미분류도 온다 — 맵에서 직무를 기다린다). 일당을 못 내면 돈이 생길 때까지 안 온다 (첫 출근은 고용금에 포함).</summary>
         StaffWorker NextArrival()
         {
             var broke = wallet.Cash.CurrentValue < shiftPay;
             StaffWorker best = null;
             foreach (var worker in staff.Workers)
             {
-                if (worker == null || worker.gameObject.activeSelf || worker.Duty.InReserve || Time.time < worker.Commute.ReturnAt || broke && worker.Commute.ShiftOwed) continue;
+                if (worker == null || worker.gameObject.activeSelf || Time.time < worker.Commute.ReturnAt || broke && worker.Commute.ShiftOwed) continue;
                 if (best == null || worker.Commute.ReturnAt < best.Commute.ReturnAt) best = worker;
             }
             return best;

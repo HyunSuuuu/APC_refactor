@@ -213,7 +213,7 @@ namespace APC.UI
 
             header.color = role is { } r ? Color.Lerp(rules.GetRoleColor(r), Dark, 0.25f) : SubText; // 밝은 직무 색 위에서도 크림색 글이 읽히게
             codeLabel.text = $"STAFF #{worker.Number:00}";
-            roleLabel.text = role is { } named ? APC.Data.StaffRules.RoleName(named) + (info.Item3 ? "  <color=#FFD75E>열쇠</color>" : "") : "대기 명단";
+            roleLabel.text = role is { } named ? APC.Data.StaffRules.RoleName(named) + (info.Item3 ? "  <color=#FFD75E>열쇠</color>" : "") : "미분류";
             nameLabel.text = worker.DisplayName;
             wageLabel.text = $"일급 ₩{rules.GetWage(worker.Stats.Total):N0}";
             var stressText = $"스트레스 {info.Item6}/{Mathf.RoundToInt(stress.Max)}";

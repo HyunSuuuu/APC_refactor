@@ -29,6 +29,7 @@ namespace APC.Staff
         /// <summary>코스튬 알바 (아니면 물류 유니폼, GDD 10.1).</summary>
         public bool Costume { get; }
         public bool Hired { get; internal set; }
+        internal int Look; // 코스튬 모델 번호 — 카드 얼굴과 고용한 알바가 같게 (0 = 아직 안 정함, 저장 안 함)
     }
 
     /// <summary>고용할 수 없는 이유.</summary>
@@ -319,6 +320,15 @@ namespace APC.Staff
             candidatesChanged.OnNext(Unit.Default);
         }
 
+        int LookOf(StaffCandidate candidate)
+        {
+            if (candidate.Costume && candidate.Look == 0) candidate.Look = workerPrefab.RollCostumeLook();
+            return candidate.Look;
+        }
+
+        /// <summary>후보의 외형 (고용 카드 얼굴 사진용, 프리팹 안의 모델).</summary>
+        public GameObject ModelOf(StaffCandidate candidate) => workerPrefab.ModelAt(LookOf(candidate));
+
         public int GetHireCost(StaffCandidate candidate) => candidate.Free ? 0 : database.Staff.GetHireCost(candidate.Stats.Total);
 
         /// <summary>튜토리얼 첫 고용 (GDD 12): 첫 후보 자리를 무료 고정 알바로 바꾼다. 이미 있으면 그대로.</summary>
@@ -350,7 +360,7 @@ namespace APC.Staff
             if (block != HireBlock.None) return false;
 
             var gm = gameManager;
-            var worker = Spawn(StaffRole.Idle, candidate.Stats, candidate.Costume); // 새 알바는 대기 명단으로 → 배치 (M35-1 → M50-4)
+            var worker = Spawn(StaffRole.Idle, candidate.Stats, candidate.Costume, LookOf(candidate)); // 새 알바는 대기 명단으로 → 배치 (M35-1 → M50-4)
             if (worker == null) return false;
             worker.gameObject.SetActive(false); // 대기 명단 = 맵에 없음 (M50-4) — 놓으면 생성 지점에서 나온다
             ApplyPart(worker, CurrentPart);
@@ -486,6 +496,11 @@ namespace APC.Staff
             if (role == null || worker.Duty.StartsTomorrow) // 대기 명단 = 맵에 없음 (M50-4, 옛 대기실) · 내일부터 (M50-3)
             {
                 if (worker.Duty.InReserve && worker.Role != StaffRole.Idle) worker.Assign(StaffRole.Idle);
+                if (worker.Duty.InReserve && fullMap != null && fullMap.Config.Castle) // 성 맵: 미분류로 맵에 서 있다가 끌어다 놓은 곳의 직무가 된다 (2026-12-28 사용자)
+                {
+                    if (!Commutes) SetDuty(worker, true); // 대포가 있으면 대포가 쏜다 (CannonShow.NextArrival)
+                    return;
+                }
                 SetDuty(worker, false);
                 return;
             }
@@ -544,7 +559,7 @@ namespace APC.Staff
         }
 
         /// <summary>사무실 생성 지점(PC 책상 건너편)에 알바 1명을 만든다. 근처에 걸을 수 있는 A* 격자 칸이 없으면 null (2026-11-26, 예전 네비메시).</summary>
-        public StaffWorker Spawn(StaffRole role, StaffStats stats, bool costume)
+        public StaffWorker Spawn(StaffRole role, StaffStats stats, bool costume, int look = 0)
         {
             var spawn = StaffSpawnPoint.Current;
             var position = spawn != null ? spawn.transform.position : transform.position;
@@ -558,7 +573,7 @@ namespace APC.Staff
             var worker = Core.Spawn.Instantiate(workerPrefab, snapped, spawn != null ? spawn.transform.rotation : Quaternion.identity, transform);
             worker.Number = ++hireCount;
             worker.name = $"Staff_{worker.Number}";
-            worker.Setup(role, stats, costume);
+            worker.Setup(role, stats, costume, look);
             worker.Duty.PartShare = CurrentPartShare();
             var parts = partService;
             if (parts != null && parts.Part.CurrentValue > 0 && !parts.Tutorial && fullMap == null) // 고용한 파트만 그 직무 (M26-2 → M37 파트별 직무). 대기(Idle)면 원래 보관함
@@ -601,12 +616,13 @@ namespace APC.Staff
         /// <summary>한 번에 고용할 때 한 명 값 (알바 수 화면, 2026-12-23).</summary>
         public int BulkHireCost => database.Staff.GetHireCost(BulkStats.Total);
 
-        /// <summary>그 직무 알바 수를 count로 맞춘다: 모자라면 고용(자리 · 돈이 되는 만큼), 넘치면 늦게 온 알바부터 해고.</summary>
+        /// <summary>그 직무 알바 수를 count로 맞춘다: 모자라면 미분류 알바부터 쓰고 고용(자리 · 돈이 되는 만큼), 넘치면 늦게 온 알바부터 해고.</summary>
         public void SetHeadcount(StaffRole role, int count)
         {
             count = Mathf.Clamp(count, 0, SlotCount(role));
             for (var i = CountRole(role); i < count; i++)
             {
+                if (workers.Find(IsInReserve) is { } idle && Assign(idle, role)) continue;
                 if (HireFull || wallet.Cash.CurrentValue < BulkHireCost) return;
                 if (Spawn(role, BulkStats, database.Staff.RollCostume()) == null) return;
                 wallet.TrySpend(BulkHireCost);

@@ -303,9 +303,10 @@ namespace APC.Staff
         }
 
         /// <param name="costume">true면 models[1..] 중 무작위 코스튬, 아니면 models[0] 물류 유니폼 (GDD 10.1).</param>
-        public void Setup(StaffRole role, StaffStats stats, bool costume)
+        /// <param name="look">정해 둔 코스튬 모델 번호 (고용 카드에 보인 얼굴). 0 = 무작위.</param>
+        public void Setup(StaffRole role, StaffStats stats, bool costume, int look = 0)
         {
-            if (models != null && models.Length > 0) Wear(costume && models.Length > 1 ? Random.Range(1, models.Length) : 0);
+            if (models != null && models.Length > 0) Wear(look > 0 ? look : costume ? RollCostumeLook() : 0);
             rules = database.Staff;
             Stats = stats;
             interactor.Accuracy = rules.GetAccuracy(stats.accuracy); // 스캔 오분류 (M25-1). 단계 1 ~ 5 → 80 ~ 100% (M46-9)
@@ -315,6 +316,9 @@ namespace APC.Staff
             for (var p = 1; p <= StaffDuty.Parts; p++) Duty.SetRoleForPart(p, role); // 대기(Idle)면 셋 다 비어 보관함 (M37)
             SetRole(role);
         }
+
+        internal int RollCostumeLook() => models != null && models.Length > 1 ? Random.Range(1, models.Length) : 0;
+        internal GameObject ModelAt(int look) => models != null && look < models.Length ? models[look] : null;
 
         void Wear(int pick)
         {

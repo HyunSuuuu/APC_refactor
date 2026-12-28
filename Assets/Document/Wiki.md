@@ -1474,7 +1474,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
   - **출근 나눠 켜기** (최적화 2차 4.5): `ApplyDuty`는 꺼져 있던(출근할) 알바를 `arrivals` 줄에 넣고, `Update` 첫머리 `TickArrivals`가 프레임마다 `ArrivalsPerFrame`(2 `임시`)명씩 지금 파트로 `ApplyPart` — 한 프레임에 20명 켜면 에디터 4.8ms(명당 0.24ms)였다. 이미 켜진 알바 · 퇴근은 바로. 줄이 비면 `OnWorkersChanged`.
 
-- **성 맵** (R15): `CannonShow.Commutes`가 참이면 `Spawn`은 알바를 숨겨 두고(대포가 출근시킴), `ApplyPart`는 출근시키지 않고, `GetDayWage`는 0(일당은 출근 때). `SetHeadcount(role, n)` · `BulkHireCost` = 인사 책상 `알바 수` 화면(`HeadcountPanel`)의 한 번에 고용 · 해고. `SpawnTemp` = 대방출 임시 알바(명단 밖, `ShowWalker.Ground`로 대포 옆 바닥에).
+- **성 맵** (R15): `CannonShow.Commutes`가 참이면 `Spawn`은 알바를 숨겨 두고(대포가 출근시킴), `ApplyPart`는 출근시키지 않고, `GetDayWage`는 0(일당은 출근 때). `SetHeadcount(role, n)` · `BulkHireCost` = 인사 책상 `알바 수` 화면(`HeadcountPanel`)의 한 번에 고용 · 해고 — 미분류 알바가 있으면 돈 없이 먼저 쓴다. **미분류** (2026-12-28): 성 맵(`Config.Castle`)은 대기 명단(`InReserve`) 알바도 맵에 나온다 — `ApplyPart`가 퇴근시키지 않고 `CannonShow.NextArrival`이 쏜다. 직무가 `Idle`이라 서서 기다리다 `StaffDragger`로 직무를 받는다. `ModelOf(candidate)` = 후보 얼굴 사진용 모델(고용하면 같은 모습). `SpawnTemp` = 대방출 임시 알바(명단 밖, `ShowWalker.Ground`로 대포 옆 바닥에).
 - **연결**: `StaffSpawnPoint.Current`, `StaffRules`, `PartService`(후보 교체), `HirePanel`(고용 탭), `RosterPanel`(배치 탭), 디버그 메뉴 `Staff` 절.
 - **주의**: 네비메시가 없으면 `Spawn`은 null이고 고용도 실패한다 (돈은 나가지 않음).
 
@@ -2249,6 +2249,14 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **동작**: `Replace`가 배치 페이지의 옛 내용을 끄고 같은 자리에 가로 · 세로 크기에 맞춰 코드로 짓는다. 돈이 모자라면 [적용]이 꺼진다.
 - **연결**: `ContractPopup.ShowView`(성 맵일 때)가 만들고 `Spawn.Inject(go)` 뒤 Build. `StaffService.SetHeadcount` · `BulkHireCost`, `Wallet` · `GameDatabase` 주입.
 
+#### StaffPage · StaffHireCard · StaffRow
+[UI/StaffPage.cs](../Scripts/UI/StaffPage.cs) · [UI/StaffHireCard.cs](../Scripts/UI/StaffHireCard.cs) · [UI/StaffRow.cs](../Scripts/UI/StaffRow.cs)
+
+- **역할**: `NewGame` 인사 책상의 알바 페이지 — 고르기 · 고용 · 관리 · 능력치 · 해고 확인 (UI 문서 37 · 38 · 39 · 42, GDD 13.1).
+- **동작**: 창 네 개 중 하나만 켠다(`Show`). 고용 = `StaffService.TryHire`, 새로고침 = `TryPost`, 해고 = `Fire`. 후보 · 알바 · 돈이 바뀌면 열린 창만 다시 그린다. 얼굴은 `StaffPortrait`로 모델마다 한 번만 찍어 같이 쓴다.
+- **연결**: 씬 `HudTop/Staff`(꺼진 채) — `Desk` · `Hire` · `Manage` · `Stats` · `Confirm`, 알바 줄은 `RowTemplate` 복제. `BossRoomView.staffPage`가 연다. [인원수 조절] = `IDeskScreen.Open(Desk.Hr)` → `HeadcountPanel`.
+- **주의**: 성 맵은 스트레스가 쌓이지 않아 관리 창 게이지가 늘 0이다. 대포로 다시 출근하면 알바 모습이 바뀌어 얼굴도 바뀐다.
+
 #### CapsuleFillBar
 [UI/CapsuleFillBar.cs](../Scripts/UI/CapsuleFillBar.cs)
 
@@ -2543,7 +2551,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/BossRoomView.cs](../Scripts/UI/BossRoomView.cs)
 
 - **역할**: `NewGame` 사장실 화면 (UI 문서 32, GDD 13.1). 들어가면 화면 전체를 덮는다.
-- **동작**: 걷는 중(`Playing`) 플레이어가 사장실 벽 안쪽(`Area.TryRoomRect`)에 들면 `OpenPopup(stopTime: false)` + `Body` · `BossRoomModels` 켜기. 물건 버튼 = `IDeskScreen.Open`, 주문 전화기는 `ObjectBuyPage.Open`, 센터 모형 탁자는 화면을 닫고 `ObjectPlacer.Begin`(플레이어가 방 안에 있어 끝나면 다시 뜬다), 창이 없으면 준비 중 알림(`Toasts.Show`). [센터로] = 문 밖 순간이동 후 닫기. 열 때 `Follow`가 버튼을 화면에 보이는 물건 자리에 맞춘다. 열린 동안 본 카메라 `cullingMask` 0(가려진 센터를 안 그림), 안내 화살표 끔.
+- **동작**: 걷는 중(`Playing`) 플레이어가 사장실 벽 안쪽(`Area.TryRoomRect`)에 들면 `OpenPopup(stopTime: false)` + `Body` · `BossRoomModels` 켜기. 물건 버튼 = `IDeskScreen.Open`, 주문 전화기는 `ObjectBuyPage.Open`, 인사 책상은 `StaffPage.Open`, 센터 모형 탁자는 화면을 닫고 `ObjectPlacer.Begin`(플레이어가 방 안에 있어 끝나면 다시 뜬다), 창이 없으면 준비 중 알림(`Toasts.Show`). [센터로] = 문 밖 순간이동 후 닫기. 열 때 `Follow`가 버튼을 화면에 보이는 물건 자리에 맞춘다. 열린 동안 본 카메라 `cullingMask` 0(가려진 센터를 안 그림), 안내 화살표 끔.
 - **연결**: 씬 `HudTop/BossRoom`(UI)과 루트 `BossRoomModels`(3D 물건 6개 · 방 `Room` · 그림자 판 `FloorShadow` · 원근 카메라 `ModelCamera`). 방 전체를 `Art/Temp/HUD/BossRoom_Models.renderTexture`(1080 × 2400)에 찍고 `Body/Objects`의 `RawImage`가 화면에 꽉 채운다 — 폭은 늘 같고 짧은 화면은 위아래가 잘린다. 닫으면 텍스처를 놓아준다.
 - **크기 고치기**: `BossRoomModels`를 켜고 `<물건>`의 Position · Rotation · Scale을 바꾼다. 버튼과 이름표는 열 때 물건을 따라온다(버튼 크기를 직접 고쳐도 덮어쓴다). 이름표 높이는 `Body/Objects/<물건>/NameTag`의 Pos Y. 켜 둔 채 저장해도 시작할 때 꺼진다.
 - **모델**: `Art/Model/Prop_5/BossRoom/BossRoom_*.fbx` 물건 6개(각 900버텍스 이하)와 방 `BossRoom_Room`, 재질 하나 `M_BossRoom`(`APC/SoftTone`, 21색 팔레트). `Tools/Blender/boss_room_props.py`가 만든다 — 색 · 모양은 스크립트를 고치고 다시 내보낸다: `blender -b --factory-startup -P Tools/Blender/boss_room_props.py -- <프로젝트>/Assets/Art/Model/Prop_5/BossRoom -`. `Prop_5` 아래라 가져올 때 모서리 선 · AO가 구워진다.

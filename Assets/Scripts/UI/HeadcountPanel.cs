@@ -129,8 +129,8 @@ namespace APC.UI
                 inputs[i].SetTextWithoutNotify(wanted[i].ToString());
                 limits[i].text = $"/ {staff.SlotCount(Rows[i].role)}";
             }
-            total.text = $"지금 일하는 알바 {staff.Workers.Count}명";
-            var cost = hire * staff.BulkHireCost;
+            total.text = $"지금 일하는 알바 {staff.Workers.Count - staff.CountReserve()}명" + (staff.CountReserve() > 0 ? $" · 미분류 {staff.CountReserve()}명" : "");
+            var cost = Mathf.Max(0, hire - staff.CountReserve()) * staff.BulkHireCost; // 미분류 알바부터 쓴다
             var enough = wallet.Cash.CurrentValue >= cost;
             summary.text = hire == 0 && fire == 0 ? "바꿀 수를 정하세요"
                 : (hire > 0 ? $"고용 {hire}명 (₩{cost:N0})" : "") + (hire > 0 && fire > 0 ? "  ·  " : "") + (fire > 0 ? $"해고 {fire}명" : "") + (enough ? "" : "  <color=#D94A46>돈이 모자라요</color>");

@@ -394,9 +394,11 @@ namespace APC.Controls
                     {
                         StorageKind.Pallet => SharedStorage.HasSortTable(sharedStorages) ? StaffRole.Scan : StaffRole.Sort, // 팔레트에서 나르는 직무 (M58)
                         StorageKind.Scan => StaffRole.Scan,
-                        StorageKind.Sorted => StaffRole.Sort,
+                        StorageKind.Sorted or StorageKind.Transfer => StaffRole.Sort,
                         _ => null,
                     };
+                case APC.Rail.PlatformZone: // 성 맵 승강장도 보관이 나른다
+                    return StaffRole.Sort;
                 case ShelfZone:
                     return StaffRole.Pick; // 선반 = 상차 (2026-12-11 — 선반 → 트럭 바로, 옛 운반 M45-2)
                 case TruckLoadZone:
