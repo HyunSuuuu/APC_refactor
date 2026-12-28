@@ -11,7 +11,7 @@ namespace APC.EditorTools
     /// 성 3단계 모델(작은 · 중간 · 큰)과 `Landmark_Castle` 프리팹을 굽는다. 성 하나 = 메시 하나 · 재질 하나(드로 1번). 앞 = −z.
     /// 모양을 고치려면 아래 `Small` · `Medium` · `Large`를 고치고 메뉴를 다시 누른다 (프리팹 GUID는 그대로).
     /// </summary>
-    static class CastleBuilder
+    static partial class CastleBuilder
     {
         const string Folder = "Assets/Art/Castle";
         const string PrefabPath = "Assets/Prefabs/Full/Landmark_Castle.prefab";
@@ -38,7 +38,7 @@ namespace APC.EditorTools
         static void Build()
         {
             Directory.CreateDirectory(Folder);
-            var material = BuildMaterial();
+            var material = BuildMaterial(Folder, "Castle", Palette);
             var names = new[] { "Castle_Small", "Castle_Medium", "Castle_Large" };
             var shapes = new System.Action[] { Small, Medium, Large };
             var meshes = new Mesh[4];
@@ -597,11 +597,11 @@ namespace APC.EditorTools
 
         // ── 저장 ─────────────────────────────────────────────
 
-        static Mesh Save(string name)
+        static Mesh Save(string name, string folder = Folder)
         {
             for (var i = 0; i < t.Count; i += 3) // 앞뒤는 노멀에 맞춘다
                 if (Vector3.Dot(Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]), n[t[i]] + n[t[i + 1]] + n[t[i + 2]]) < 0f) (t[i + 1], t[i + 2]) = (t[i + 2], t[i + 1]);
-            var path = $"{Folder}/{name}.asset";
+            var path = $"{folder}/{name}.asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             var fresh = mesh == null;
             if (fresh) mesh = new Mesh();
@@ -620,11 +620,11 @@ namespace APC.EditorTools
             return mesh;
         }
 
-        static Material BuildMaterial()
+        static Material BuildMaterial(string folder, string name, Color32[] palette)
         {
-            const string texturePath = Folder + "/T_Castle.png", materialPath = Folder + "/M_Castle.mat";
+            string texturePath = $"{folder}/T_{name}.png", materialPath = $"{folder}/M_{name}.mat";
             var texture = new Texture2D(16, 16, TextureFormat.RGB24, false);
-            for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) texture.SetPixel(x, y, Palette[y / 4 * 4 + x / 4]);
+            for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) texture.SetPixel(x, y, palette[y / 4 * 4 + x / 4]);
             File.WriteAllBytes(texturePath, texture.EncodeToPNG());
             Object.DestroyImmediate(texture);
             AssetDatabase.ImportAsset(texturePath);
