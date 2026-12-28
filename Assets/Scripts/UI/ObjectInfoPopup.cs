@@ -8,15 +8,18 @@ namespace APC.UI
 {
     /// <summary>
     /// 오브젝트 설명 팝업 (2026-12-28, UI 문서 34): 그림 → 정보 3줄 → 수량 → 가격 → 구매하기. 구매 페이지 카드가 연다.
+    /// 건물 원형 메뉴(<see cref="BuildingMenu"/>)의 [정보]도 연다 — 파는 것이 아니면(`Buy` = null) 수량 · 가격 · 구매하기 없이 정보만.
     /// 수량은 남은 자리(최대 − 가진 수)까지, 가격은 하나마다 오르는 값을 더한 합계. 사면 닫히고 안내 메시지가 뜬다.
     /// </summary>
     public sealed class ObjectInfoPopup : MonoBehaviour
     {
         const float WindowSpace = 1320f; // 창 1240 + 위아래 여백
+        const float SaleHeight = 1240f, InfoHeight = 840f;
 
         [SerializeField] RectTransform window;
         [SerializeField] Button close, minus, plus, buy;
         [SerializeField] Image icon;
+        [SerializeField, Tooltip("파는 것일 때만 켜는 것 — 수량 · 가격 · 구매하기")] GameObject[] saleParts;
         [SerializeField] TMP_Text title, infoLabel, countLabel, priceLabel, buyLabel;
 
         [Inject] Wallet wallet;
@@ -44,6 +47,8 @@ namespace APC.UI
             title.text = item.Name;
             icon.sprite = item.Icon;
             icon.enabled = item.Icon != null;
+            foreach (var part in saleParts) part.SetActive(item.Buy != null);
+            window.sizeDelta = new Vector2(window.sizeDelta.x, item.Buy != null ? SaleHeight : InfoHeight);
             Refresh();
         }
 
@@ -55,6 +60,11 @@ namespace APC.UI
 
         public void Refresh()
         {
+            if (item.Buy == null)
+            {
+                infoLabel.text = $"크기: {item.Size}\n하는 일: {item.Description}\n단계: {item.Stage()}단계";
+                return;
+            }
             var owned = item.Owned();
             var left = item.Max() - owned;
             count = Mathf.Clamp(count, 1, Mathf.Max(1, left));

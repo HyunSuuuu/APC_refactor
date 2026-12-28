@@ -44,6 +44,9 @@ namespace APC.UI
         int staffTapFrame = -1;
         string opened;
 
+        /// <summary>잠긴 구역이 아닌 곳을 짧게 눌렀다 (화면 좌표) — 건물 원형 메뉴(<see cref="BuildingMenu"/>)가 듣는다.</summary>
+        public event System.Action<Vector2> TappedElsewhere;
+
         public bool IsOpen => bubble.gameObject.activeSelf;
 
         void Awake()
@@ -90,7 +93,12 @@ namespace APC.UI
                 if (IsOpen) Close();
                 return;
             }
-            if (Tapped(out var at)) Open(FindPad(at));
+            if (Tapped(out var at))
+            {
+                var target = FindPad(at);
+                Open(target);
+                if (target == null) TappedElsewhere?.Invoke(at);
+            }
             if (!IsOpen) return;
             if (pad == null || !pad.enabled) Close(); // 다 넣어 사라지는 중
         }

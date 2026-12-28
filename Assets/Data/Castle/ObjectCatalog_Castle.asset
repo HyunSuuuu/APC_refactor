@@ -15,7 +15,7 @@ MonoBehaviour:
   objects:
   - id: LandmarkMain
     displayName: "\uBD84\uB958\uAE30"
-    description: 
+    description: "\uC0C1\uC790\uB97C \uC0C9\uAE54\uBCC4\uB85C \uB098\uB220\uC694"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
@@ -34,10 +34,11 @@ MonoBehaviour:
     capacity: 0
     company: {fileID: 0}
     prefab: {fileID: 991097569170538817, guid: 22787bcc4f5bdae46ab661dd114f1501, type: 3}
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: bbd7751a0b1fc224ea5a259c7cb05593, type: 3}
   - id: LandmarkGreen
     displayName: "\uBCF4\uC628 \uCC3D\uACE0"
-    description: 
+    description: "\uBCF4\uC628 \uC0C1\uC790\uB97C \uB098\uB220 \uAC12\uC744 \uB354
+      \uBC1B\uC544\uC694"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
@@ -56,10 +57,11 @@ MonoBehaviour:
     capacity: 0
     company: {fileID: 0}
     prefab: {fileID: 6678376528771249379, guid: 69f7f364e87bc5349aeb47c6337973b8, type: 3}
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: 89016352db559214696eb97066b0b4ac, type: 3}
   - id: LandmarkCold
     displayName: "\uB0C9\uB3D9 \uCC3D\uACE0"
-    description: 
+    description: "\uB0C9\uB3D9 \uC0C1\uC790\uB97C \uB098\uB220 \uAC12\uC744 \uB354
+      \uBC1B\uC544\uC694"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
@@ -78,10 +80,10 @@ MonoBehaviour:
     capacity: 0
     company: {fileID: 0}
     prefab: {fileID: 7471865334163923441, guid: 2d912f3c6f3a82649bade6debb070686, type: 3}
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: 463573a2becc4c44eb3bc8d78db97ec2, type: 3}
   - id: LandmarkTrain
     displayName: "\uAE30\uCC28\uC5ED"
-    description: 
+    description: "\uAE30\uCC28\uB85C \uC0C1\uC790\uB97C \uC2E4\uC5B4 \uB0A0\uB77C\uC694"
     kind: 0
     body: {x: 4, y: 4}
     snap: 0.5
@@ -100,7 +102,7 @@ MonoBehaviour:
     capacity: 6
     company: {fileID: 11400000, guid: ae61e0246f9cd114ca74e2ad611dbd33, type: 2}
     prefab: {fileID: 4674230928544537857, guid: b031a0498aaa6194492bd937dafea4d5, type: 3}
-    icon: {fileID: 5026558574180510885, guid: 0409f12463135d94db3c7fe04dc6b918, type: 3}
+    icon: {fileID: 21300000, guid: bb41fa85dbffa46439ef594709d6f9c1, type: 3}
   - id: RailStation
     displayName: "\uC5ED (\uAE30\uCC28 \uC2B9\uAC15\uC7A5)"
     description: "\uAE30\uCC28\uAC00 \uC11C\uC11C \uC0C1\uC790\uB97C \uC2E3\uACE0
@@ -859,7 +861,7 @@ MonoBehaviour:
     icon: {fileID: 21300000, guid: d705b66e001a4d541b02f50f503b2b69, type: 3}
   - id: LandmarkCastle
     displayName: "\uC131"
-    description: 
+    description: "\uC131\uC774 \uC790\uB77C\uBA74 \uB545\uC774 \uB113\uC5B4\uC838\uC694"
     kind: 0
     body: {x: 14, y: 14}
     snap: 0.5
@@ -878,10 +880,10 @@ MonoBehaviour:
     capacity: 0
     company: {fileID: 0}
     prefab: {fileID: 3152649704800118221, guid: 14f9a16746d54054b883d8c98c178064, type: 3}
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: cf39c7dc41695d949a886bb40438d799, type: 3}
   - id: LandmarkRest
     displayName: "\uD734\uC2DD \uACF5\uAC04"
-    description: 
+    description: "\uC54C\uBC14\uAC00 \uB354 \uBE68\uB9AC \uAC78\uC5B4\uC694"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
@@ -900,10 +902,10 @@ MonoBehaviour:
     capacity: 0
     company: {fileID: 0}
     prefab: {fileID: 8405947104922676398, guid: 4a2c21c8c4c9cd347b98bc20d1db0fba, type: 3}
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: 3e812dc42bfa1a343a0e809f13a80bb3, type: 3}
   - id: LandmarkTraining
     displayName: "\uC54C\uBC14 \uAD50\uC721\uC7A5"
-    description: 
+    description: "\uC54C\uBC14\uAC00 \uD55C \uBC88\uC5D0 \uB354 \uB9CE\uC774 \uB4E4\uC5B4\uC694"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
@@ -922,10 +924,10 @@ MonoBehaviour:
     capacity: 0
     company: {fileID: 0}
     prefab: {fileID: 570854511474079766, guid: 29f8e3dcd978c3941b107b510e58d236, type: 3}
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: 4d83f085401b03949bf344f5302a18d3, type: 3}
   - id: LandmarkWorkshop
     displayName: "\uC124\uBE44 \uC218\uB9AC\uC18C"
-    description: 
+    description: "\uBD84\uB958\uAE30\uC5D0 \uB07C\uC6B8 \uBD80\uD488\uC744 \uD314\uC544\uC694"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
@@ -944,4 +946,4 @@ MonoBehaviour:
     capacity: 0
     company: {fileID: 0}
     prefab: {fileID: 8929050171609872233, guid: eed3bce0464cbf64b9d6e53bf9a9cf69, type: 3}
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: b1cf38b9eea76be42a86ee74387dca84, type: 3}

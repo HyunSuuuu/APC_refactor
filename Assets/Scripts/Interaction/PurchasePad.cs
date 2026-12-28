@@ -33,6 +33,7 @@ namespace APC.Interaction
         public int Cost => cost;
         public int Paid => paid;
         public int Remaining => cost - paid;
+        public string Title => nameLabel.text;
 
         [Inject] Wallet wallet; // R2-5
         Wallet Wallet => wallet;

@@ -117,6 +117,11 @@ namespace APC.UI
             Select(0);
         }
 
+        void OnDisable() // 설명 팝업은 이 페이지 밖에 있다 (건물 원형 메뉴도 쓴다)
+        {
+            if (info != null) info.gameObject.SetActive(false);
+        }
+
         void OnRectTransformDimensionsChange() => window.localScale = Vector3.one * Mathf.Min(1f, ((RectTransform)transform).rect.height / WindowSpace);
 
         void Select(int index)

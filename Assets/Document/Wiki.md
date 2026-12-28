@@ -2324,7 +2324,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: `NewGame` 주문 전화기의 오브젝트 구매 페이지와 설명 팝업 (UI 문서 33 · 34, GDD 13.1).
 - **동작**: 카탈로그(필수 제외)와 트럭 2종을 `ShopItem`으로 묶어 탭 3개로 나눈다 — 벽에 붙는 것(`mount`) · 역 = 주요 건물, 꾸미기(`kind`) = 꾸미기, 나머지 + 트럭 = 하위 건물. 카드 → `ObjectInfoPopup.Open(item)`. 합계 = `ObjectInventory.PriceOf(definition, ahead)` · `PlayerUpgrades.LoadTruckCostAt` · `UnloadTruckCostAt`를 수량만큼 더함. 돈 · 레벨 · 보관함 · 트럭이 바뀌면 다시 그린다.
-- **연결**: 씬 `HudTop/ObjectShop`(꺼진 채) — `Window` · `ObjectInfo`(꺼진 채), 카드는 `Scroll/CardTemplate` 복제. `BossRoomView.shop`이 연다. 하는 일 문구 = 카탈로그 `description`, 트럭 이름 · 문구 · 그림 = `ObjectBuyPage` 인스펙터.
+- **연결**: 씬 `HudTop/ObjectShop`(꺼진 채) · `HudTop/ObjectInfo`(꺼진 채, 건물 원형 메뉴 `BuildingMenu`와 같이 씀), 카드는 `Scroll/CardTemplate` 복제. `BossRoomView.shop`이 연다. 하는 일 문구 = 카탈로그 `description`, 트럭 이름 · 문구 · 그림 = `ObjectBuyPage` 인스펙터.
 - **주의**: 낮은 화면(가로)에서는 창을 줄여 다 보인다. 상하차장 · 트럭 아이콘은 `Art/Icons/Objects`에 구운 임시 그림이고 상차장 5개는 색만 칠했다. 다른 시험 씬은 아직 클립보드의 `ObjectShopPanel`을 쓴다.
 
 #### ObjectShopPanel
@@ -2537,6 +2537,15 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **크기 고치기**: `BossRoomModels`를 켜고 `<물건>`의 Position · Rotation · Scale을 바꾼다. 버튼과 이름표는 열 때 물건을 따라온다(버튼 크기를 직접 고쳐도 덮어쓴다). 이름표 높이는 `Body/Objects/<물건>/NameTag`의 Pos Y. 켜 둔 채 저장해도 시작할 때 꺼진다.
 - **모델**: `Art/Model/Prop_5/BossRoom/BossRoom_*.fbx` 물건 6개(각 900버텍스 이하)와 방 `BossRoom_Room`, 재질 하나 `M_BossRoom`(`APC/SoftTone`, 21색 팔레트). `Tools/Blender/boss_room_props.py`가 만든다 — 색 · 모양은 스크립트를 고치고 다시 내보낸다: `blender -b --factory-startup -P Tools/Blender/boss_room_props.py -- <프로젝트>/Assets/Art/Model/Prop_5/BossRoom -`. `Prop_5` 아래라 가져올 때 모서리 선 · AO가 구워진다.
 - **주의**: `BossRoomModels`는 (60, 300, −54)에 둔다 — 늘 열린 땅 위라 실내 색(시간대 색 없음), 높아서 바닥 그라데이션 없음. 열 때 본 카메라 방향만큼 돌려 빛이 늘 앞에서 온다. 물건 모델을 바꾸면 같은 이름 자식을 바꾸고 `BossRoomView.items[].model`에 그 렌더러를 넣는다. 바닥 그림자는 본 화면과 같은 방향광 · `M_FloorShadow`라 저사양 등급에선 없다. 가로 화면 배치는 없다.
+
+#### BuildingMenu
+[UI/BuildingMenu.cs](../Scripts/UI/BuildingMenu.cs)
+
+- **역할**: 주요 건물 원형 메뉴 (UI 문서 13, GDD 13.1).
+- **동작**: `LockedAreaPopup.TappedElsewhere`(잠긴 구역이 아닌 곳의 짧은 탭)를 받아 `Registry<PlacedObject>`의 랜드마크 중 광선에 가장 먼저 닿는 것을 연다. 잠긴 건물은 건너뛴다. 매 `LateUpdate`에 건물 중심으로 옮긴다.
+- **연결**: 정보 = `ObjectInfoPopup.Open`(`ShopItem.Buy` = null이면 정보만), 업그레이드 = `DialogUI.Confirm` → `PurchasePad.PayAll`. 성은 `SiteExpansion.Pad`, 나머지는 건물 아래 `ExpansionPad` 중 가장 싼 것. 단계 = `CastleWorks.Level` · `TrainLandmark.Level`. 뒤로가기 = `SettingsPopup.buildingMenu`.
+- **씬**: `HudTop/BuildingMenu`(늘 켜 둠) → `Ring`(꺼진 채, 자체 캔버스 정렬 1).
+- **주의**: 건물 이름 · 설명 · 그림은 `ObjectCatalog_Castle`. 그림은 `MiniMapIcons`에서 잘라 낸 것이라 모델이 바뀌면 다시 만든다.
 
 #### LockedAreaPopup
 [UI/LockedAreaPopup.cs](../Scripts/UI/LockedAreaPopup.cs)
