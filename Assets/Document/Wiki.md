@@ -1928,7 +1928,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 플레이어가 들고 가 끼우는 부품(톱니바퀴 · 엔진 · 로켓)과 그 모습.
 - **동작**: `CastleWorks.SpawnPart` → 빈손으로 닿으면 듦(`Interactor`를 꺼 상자 · 발판을 막음) → 기계 5m 안에 2초 서 있으면 끼움. 끼울 기계는 매번 다시 묻고, 처음 나올 때와 기계가 옮겨졌을 때 기계 앞 6m로 간다.
-- **연결**: 단계 · 부품 상태는 `CastleWorks`. 첫 것은 `LandmarkSorter` → `CastleWorks.DropFirstPart`, 다음은 분류기 원형 메뉴 → `TryBuyPart`. 값은 `FullMapConfig_Castle`의 `sorterPartPrices`. 디버그 [최종 형태]는 `CastleWorks.DebugMax`.
+- **연결**: 단계 · 부품 상태는 `CastleWorks`. 첫 것은 `LandmarkSorter` → `CastleWorks.DropFirstPart`, 다음은 분류기 원형 메뉴 → `TryBuyPart`. 값은 `FullMapConfig_Castle`의 `sorterPartPrices`. 디버그 [최종 형태]는 `CastleWorks.DebugMax`, [구간 건너뛰기]는 `DebugFit(1)`.
 
 #### MassLaunch
 [Site/MassLaunch.cs](../Scripts/Site/MassLaunch.cs)
@@ -2758,7 +2758,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Debugging/CenterSkip.cs](../Scripts/Debugging/CenterSkip.cs)
 
 - **역할**: 새 물류센터의 구간 건너뛰기 (GDD 15.3) — 시퀀스 구간 1 ~ 14 중 고른 것이 막 시작하는 상태를 만든다.
-- **동작**: `Go(구간, 씬)`이 씬을 새로 열고, 다시 열린 씬의 `DebugMenu.Start`가 `Resume`으로 잇는다 → `FullMapStart.Done`을 기다림 → 시작 화면 넘기기(`StartScreen.Enter`) → 앞 구간의 할 일을 차례로(표 `Spots` = 놓기 · `Crew` = 고용, 5에서 잠긴 구역 — `LockedArea`가 치워질 때까지 기다린다, 7 · 9에서 `SiteExpansion.Expand`) → 바닥 돈을 치우고 `Segments`의 돈을 준다 → `Arrived`. 13 · 14는 `FullMapFinalForm`(13은 기차 없이).
+- **동작**: `Go(구간, 씬)`이 씬을 새로 열고, 다시 열린 씬의 `DebugMenu.Start`가 `Resume`으로 잇는다 → `FullMapStart.Done`을 기다림 → 시작 화면 넘기기(`StartScreen.Enter`) → 앞 구간의 할 일을 차례로(표 `Spots` = 놓기 · `Crew` = 고용, 5에서 잠긴 구역 — `LockedArea`가 치워질 때까지 기다린다, 7 · 9에서 `SiteExpansion.Expand`, 분류기를 놓으면 공짜 톱니바퀴도 끼움 `CastleWorks.DebugFit`) → 바닥 돈을 치우고 `Segments`의 돈을 준다 → `Arrived`. 13 · 14는 `FullMapFinalForm`(13은 기차 없이).
 - **연결**: 놓기는 `IObjectPlacing.PlaceAt`이라 배치 화면과 같은 규칙이고, 못 놓으면 `[센터] … 못 놓음` 에러. 자동 검사는 테스트 `FinalFormTests`(+ `ObjectPlacer.DebugBroken` = 규칙에 안 맞게 놓인 것 목록).
 - **주의**: 자리는 그때 땅의 왼쪽 위에서 잰 m. 건물 크기 · 범위 · 배치 규칙을 바꾸면 표도 맞춘다.
 

@@ -61,10 +61,13 @@ namespace APC.Site
             () => LandmarkSorter.Of(sorters, Data.CargoBranch.Main) is { } sorter ? sorter.transform : null, () => SorterLevel++);
 
         /// <summary>디버그 [최종 형태]: 남은 부품을 치우고 끝까지 끼운 것으로.</summary>
-        public void DebugMax()
+        public void DebugMax() => DebugFit(Prices.Length);
+
+        /// <summary>디버그 [구간 건너뛰기]: 나와 있는 부품을 치우고 이만큼 끼운 것으로.</summary>
+        public void DebugFit(int count)
         {
             foreach (var part in parts.ToArray()) UnityEngine.Object.Destroy(part.gameObject);
-            SorterLevel = Prices.Length;
+            SorterLevel = count;
         }
 
         // ── 부품 (`MachinePart`) ─────────────────────────────

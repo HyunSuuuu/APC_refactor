@@ -64,6 +64,7 @@ namespace APC.Debugging
         [Inject] StaffService staff;
         [Inject] Wallet wallet;
         [Inject] Logistics.DroppedCash dropped;
+        [Inject] CastleWorks works;
         [Inject] GameDatabase database;
 
         /// <summary>씬을 다시 열어 그 구간으로. 나머지는 다시 열린 씬의 `DebugMenu`가 <see cref="Resume"/>으로 잇는다.</summary>
@@ -123,6 +124,7 @@ namespace APC.Debugging
                 if (at != segment) continue;
                 var yaw = database.Objects.Get(id).mount == WallMount.Right ? 180f : 0f;
                 if (placing.PlaceAt(id, new Vector3(land.xMin + x, 0f, land.yMax - y), yaw, out var why) == null) Debug.LogError($"[센터] 구간 {segment}의 {id} ({x}, {y})를 못 놓음 — {why}");
+                if (id == CenterMap.Sorter) works.DebugFit(1); // 공짜 톱니바퀴도 끼운 것으로 — 남겨 두면 플레이어가 시작하자마자 들어 상자를 못 든다
             }
             grid.NotifyMoved(); // 벽 · 길찾기 다시
             foreach (var (at, role, count) in Crew)
