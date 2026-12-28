@@ -19,6 +19,7 @@ namespace APC.Site
         CargoBranch Branch => sorter.Branch;
         protected override string Title => Branch == CargoBranch.Cold ? "냉동 창고 열기" : Config.Castle ? "보온 창고 열기" : "온실 창고 열기";
         protected override int Price => Config.AnnexPrice(Branch);
+        protected override string OpenedMessage => Branch == CargoBranch.Cold ? "냉동 창고가 열렸어요." : Config.Castle ? "보온 창고가 열렸어요." : "온실 창고가 열렸어요.";
 
         void Awake() => sorter = GetComponent<LandmarkSorter>(); // 프리팹에서 꺼져 있다 — 켜지면 열린 것
 

@@ -38,6 +38,7 @@ namespace APC.UI
 
         [SerializeField, Tooltip("HUD 설정(톱니) 버튼")] Button openButton;
         [SerializeField, Tooltip("HUD 메뉴 (UI 문서 20, NewGame만) — 펼쳐져 있으면 뒤로가기가 먼저 접는다")] MenuView menu;
+        [SerializeField, Tooltip("잠긴 구역 말풍선 (UI 문서 12, NewGame만) — 떠 있으면 뒤로가기가 먼저 닫는다")] LockedAreaPopup lockedArea;
         [SerializeField, Tooltip("가로 화면 (Body)")] View landscape = new();
         [SerializeField, Tooltip("세로 화면 (BodyPortrait)")] View portrait = new();
 
@@ -89,6 +90,7 @@ namespace APC.UI
             if (dialog.IsOpen) dialog.Close(); // 확인창 먼저 닫음 (= 취소)
             else if (IsOpen) Close();
             else if (menu != null && menu.IsOpen) menu.Close();
+            else if (lockedArea != null && lockedArea.IsOpen) lockedArea.Close();
             else if (!CanOpen()) return;
             else if (Current.quitButton != null) Open();
             else AskQuit();

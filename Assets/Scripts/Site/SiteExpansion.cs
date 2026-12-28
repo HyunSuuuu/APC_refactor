@@ -159,6 +159,7 @@ namespace APC.Site
             MovePadToPiggy();
             pad.name = $"StagePad_{stage.Value + 1}";
             pad.Setup(null, $"{stage.Value + 1}장 확장", NextStage.cost);
+            pad.SetOpensSpace($"땅이 {NextStage.size.x} × {NextStage.size.y}칸으로 넓어졌어요.");
             pad.FinishGate = () => EarnedReady;
             pad.Purchased += ExpandAndReveal;
             FacilityPop.Play(pad.transform, database.Logistics.FacilityPopDuration);

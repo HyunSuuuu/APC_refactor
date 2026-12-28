@@ -1744,6 +1744,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 모듈 해금 발판 (`PurchasePad`, GDD 4.4). 겉모습 = 중첩 프리팹 `Prefabs/UnlockBox_`(바닥에 눕힌 월드 캔버스: `Fill` 아래→위 게이지 = `GaugeRingView.fill`, `Frame`, 돈 아이콘, `CostText` = 남은 금액) + 모듈 이름(`NameLabel`). 바닥판(`floor`) 없음. 캔버스에 `GraphicRaycaster` 없음 · `raycastTarget` 끔 — 화면 터치를 막지 않게.
 - **동작**: `Setup(placementId, 이름, 비용)`. 다 내면 `SiteGrid.Unlock(placementId)`(id가 비면 안 함) → `Purchased` 이벤트 → XP +3(`RewardXp` false면 없음) → 사라짐.
+- **잠긴 구역**: `SetOpensSpace(알림 문장, 잠긴 건물)`을 부르면 그림이 자물쇠로 바뀌고 `OpensSpace` = true — `SiteExpansion`(땅) · `LockedLandmark`(첫 발판)가 부른다. 다 내면 `SpaceOpenings.Open`(씬 서비스, [Site/SpaceOpenings.cs](../Scripts/Site/SpaceOpenings.cs)).
 - **연결**: `SiteUnlocker` · `StartSequence`가 만든다. 프리팹은 `StandardModules.ExpansionPadPrefab` (M5에 있다가 v0.3에서 지웠던 것을 M11-3 때 되살림).
 
 #### StartSequence
@@ -2536,6 +2537,14 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **크기 고치기**: `BossRoomModels`를 켜고 `<물건>`의 Position · Rotation · Scale을 바꾼다. 버튼과 이름표는 열 때 물건을 따라온다(버튼 크기를 직접 고쳐도 덮어쓴다). 이름표 높이는 `Body/Objects/<물건>/NameTag`의 Pos Y. 켜 둔 채 저장해도 시작할 때 꺼진다.
 - **모델**: `Art/Model/Prop_5/BossRoom/BossRoom_*.fbx` 물건 6개(각 900버텍스 이하)와 방 `BossRoom_Room`, 재질 하나 `M_BossRoom`(`APC/SoftTone`, 21색 팔레트). `Tools/Blender/boss_room_props.py`가 만든다 — 색 · 모양은 스크립트를 고치고 다시 내보낸다: `blender -b --factory-startup -P Tools/Blender/boss_room_props.py -- <프로젝트>/Assets/Art/Model/Prop_5/BossRoom -`. `Prop_5` 아래라 가져올 때 모서리 선 · AO가 구워진다.
 - **주의**: `BossRoomModels`는 (60, 300, −54)에 둔다 — 늘 열린 땅 위라 실내 색(시간대 색 없음), 높아서 바닥 그라데이션 없음. 열 때 본 카메라 방향만큼 돌려 빛이 늘 앞에서 온다. 물건 모델을 바꾸면 같은 이름 자식을 바꾸고 `BossRoomView.items[].model`에 그 렌더러를 넣는다. 바닥 그림자는 본 화면과 같은 방향광 · `M_FloorShadow`라 저사양 등급에선 없다. 가로 화면 배치는 없다.
+
+#### LockedAreaPopup
+[UI/LockedAreaPopup.cs](../Scripts/UI/LockedAreaPopup.cs)
+
+- **역할**: 잠긴 구역 개방 말풍선 (UI 문서 12, GDD 13.1).
+- **동작**: UI 밖 짧은 탭(0.35초 · 20px) → `Registry<InteractionZone>`에서 `ExpansionPad.OpensSpace`인 것을 `IsHit`(발판 바닥 또는 잠긴 건물 경계)으로 찾아 연다. 매 `LateUpdate`에 발판 위로 옮기고, 화면 끝에서 밀리면 꼬리만 구역 쪽으로. 빈 곳 · 같은 구역 탭 · 다른 창 · 뒤로가기(`SettingsPopup.lockedArea`)에 닫힌다.
+- **연결**: [돈 넣기] = `PurchasePad.PayAll`. 알림창은 `SpaceOpenings.Opened`를 듣고 상태가 `Playing`이 되면 `DialogUI.Alert`(땅 보여 주기 연출 뒤).
+- **씬**: `HudTop/LockedArea`(늘 켜 둠) → `Bubble`(꺼진 채, 자체 캔버스 정렬 1). 그림 `Art/Temp/HUD/Hud_IconLock` · `Hud_Tail`은 임시.
 
 #### MenuView
 [UI/MenuView.cs](../Scripts/UI/MenuView.cs)
