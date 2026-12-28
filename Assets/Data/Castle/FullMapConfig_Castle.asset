@@ -49,15 +49,13 @@ MonoBehaviour:
     yaw: 270
   - at: {x: 66, y: 0, z: -78}
     yaw: 180
-  zonePrices: 900100008403000008070000
+  sorterPartPrices: 900100008403000008070000
   untrainedCarry: 2
-  restSpeed: 0.15
-  workshopSpeed: 0.25
   sorterSteps:
-  - 0.15
-  - 0.35
-  - 0.85
-  - 2
+  - 0.3
+  - 0.7
+  - 1.7
+  - 4
   trainSpeedStep: 2
   coldPrice: 6000
   greenPrice: 12000
