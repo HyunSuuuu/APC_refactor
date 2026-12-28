@@ -32,6 +32,7 @@ namespace APC.UI
         [SerializeField, Tooltip("이 화면 위에 그려지는 안내 화살표 캔버스 — 열린 동안 끈다")] GameObject guideArrow;
         [SerializeField, Tooltip("주문 전화기가 여는 구매 페이지")] ObjectBuyPage shop;
         [SerializeField, Tooltip("인사 책상이 여는 알바 페이지")] StaffPage staffPage;
+        [SerializeField, Tooltip("컴퓨터가 여는 플레이어 업그레이드 페이지")] PlayerUpgradePage upgradePage;
         [SerializeField] Item[] items;
 
         static readonly Vector3 DoorStep = new(0f, 0f, -6.5f); // 방 로컬, 문 밖
@@ -53,6 +54,7 @@ namespace APC.UI
         {
             shop.gameObject.SetActive(false);
             staffPage.gameObject.SetActive(false);
+            upgradePage.gameObject.SetActive(false);
             body.SetActive(false); // 씬에서 고치느라 켜 둔 채 저장해도 닫힌 채 시작
             models.SetActive(false);
             back.onClick.AddListener(Leave);
@@ -132,6 +134,7 @@ namespace APC.UI
             if (!string.IsNullOrEmpty(item.soon)) toasts.Show(ToastKind.Info, item.soon);
             else if (item.desk == Desk.Phone) shop.Open();
             else if (item.desk == Desk.Hr) staffPage.Open();
+            else if (item.desk == Desk.Boss) upgradePage.Open();
             else if (item.desk == Desk.Office) // 센터 모형 탁자 = 배치 페이지 (UI 문서 35). 플레이어는 방 안에 그대로라 닫으면 사장실 화면이 다시 뜬다
             {
                 Close();
