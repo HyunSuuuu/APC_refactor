@@ -265,7 +265,7 @@ namespace APC.Site
             var id = zone switch
             {
                 WorkZone.Middle or WorkZone.Lower => "Shelf",
-                _ => worker.Role switch { StaffRole.Unload => "Unload", StaffRole.Sort when placedObjects.CountPlaced(CenterMap.Sorter) > 0 => CenterMap.Sorter, _ => "Shelf" },
+                _ => worker.Role switch { StaffRole.Unload => "Unload", StaffRole.Scan or StaffRole.Sort when placedObjects.CountPlaced(CenterMap.Sorter) > 0 => CenterMap.Sorter, _ => "Shelf" },
             };
             var at = castle;
             var seen = 0;

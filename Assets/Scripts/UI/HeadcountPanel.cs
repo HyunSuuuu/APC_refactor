@@ -23,7 +23,7 @@ namespace APC.UI
 
         static readonly (StaffRole role, string name, string job)[] Rows =
         {
-            (StaffRole.Unload, "하차", "트럭에서 분류기로"), (StaffRole.Sort, "보관", "분류기에서 선반으로"), (StaffRole.Pick, "상차", "선반에서 트럭으로"),
+            (StaffRole.Unload, "하차", "트럭에서 하차 팔레트로"), (StaffRole.Scan, "분류", "하차 팔레트에서 분류기로"), (StaffRole.Sort, "보관", "분류기에서 선반으로"), (StaffRole.Pick, "상차", "선반에서 트럭으로"),
         };
         static readonly Color Ink = new Color32(84, 62, 66, 255), Teal = new Color32(40, 128, 130, 255), Red = new Color32(236, 92, 88, 255), Cream = new Color32(255, 240, 216, 255);
 
@@ -61,7 +61,7 @@ namespace APC.UI
         {
             var portrait = page.y > page.x;
             var width = Mathf.Min(page.x - 130f, 1240f);
-            var rowHeight = portrait ? 230f : 150f;
+            var rowHeight = portrait ? 230f : 124f;
             var top = portrait ? -190f : -150f;
             total = Text(transform, "Total", new Vector2(0f, top), new Vector2(width, 60f), 40f, TextAlignmentOptions.Center);
             for (var i = 0; i < Rows.Length; i++)

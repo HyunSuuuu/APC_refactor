@@ -144,6 +144,15 @@ namespace APC.UI
                     }
                     return null;
                 }
+                case CargoOrigin.Unscanned when works != null: // 새 물류센터: 분류기 → 선반 → 상차 트럭 차례로 받는 곳 (GDD 5.4)
+                {
+                    foreach (var z in interactionZones)
+                        if (z is StorageZone { Storage: { Kind: StorageKind.Scan } } zone && zone.Storage.CanAccept(cargo.Info)) return zone.transform.position;
+                    if (siteWarehouse != null && siteWarehouse.NearestShelfWithSpace(cargo.Item, from) is { } shelf) return shelf.transform.position;
+                    foreach (var z in interactionZones)
+                        if (z is TruckLoadZone zone && zone.RemainingFor(cargo.Item) > 0) return zone.transform.position;
+                    return null;
+                }
                 default:
                     return null;
             }

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using APC.Core;
 using APC.Data;
+using APC.Site;
 using APC.Orders;
 using DG.Tweening;
 using R3;
@@ -104,6 +105,7 @@ namespace APC.Logistics
         {
             get
             {
+                if (fullMap.IsCenter()) return 1; // 새 물류센터는 게이트마다 1대 (GDD 7.5)
                 var upgrades = playerUpgrades;
                 var all = registration.Registry;
                 var bays = all != null ? all.Count : 0;

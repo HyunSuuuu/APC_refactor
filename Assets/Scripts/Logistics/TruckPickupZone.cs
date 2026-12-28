@@ -34,8 +34,8 @@ namespace APC.Logistics
 
         protected override CargoOrigin GiveOrigin => FullMap ? CargoOrigin.Unscanned : CargoOrigin.Truck;
 
-        /// <summary>전체 맵: 하차 팔레트 없이 꺼낸 상자를 바로 분류기 입구로 나른다. 새 물류센터는 분류기를 사기 전이면 팔레트를 거쳐 선반으로 (N1-5 — 늘 팔레트를 거치는 것은 N2-1).</summary>
-        bool FullMap => fullMap != null && (fullMap.IsPreview() || LandmarkSorter.Of(sorters, CargoBranch.Main) != null);
+        /// <summary>발표 시안: 하차 팔레트 없이 꺼낸 상자를 바로 분류기 입구로 나른다. 새 물류센터는 늘 하차 팔레트를 거친다 (N2-1, GDD 7.2).</summary>
+        bool FullMap => fullMap.IsPreview();
 
         public InboundBay Bay => bay;
 

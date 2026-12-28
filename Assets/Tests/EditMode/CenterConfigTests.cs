@@ -57,6 +57,13 @@ namespace APC.Tests
 
         /// <summary>가장 비싼 알바만 뽑아도 게이트 2개 · 알바 2명 · 곰돌이 젠가 · 빨강 선반을 살 수 있다. 첫 트럭 = 8개.</summary>
         [Test]
+        public void Inbound_IsRedBeforeAnyLoadGate() // 상차 게이트가 하나도 없으면 빨강 (GDD 6.2)
+        {
+            var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset");
+            for (var i = 0; i < 20; i++) Assert.AreEqual("A", Logistics.SharedStorage.PickInboundItem(null, null, null, database, 15).Id);
+        }
+
+        [Test]
         public void StartingCash_ReachesFirstShelf()
         {
             const int firstLoad = 8;

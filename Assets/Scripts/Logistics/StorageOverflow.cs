@@ -189,6 +189,12 @@ namespace APC.Logistics
             var stored = storage.Stored;
             if (fullMap != null && (!isShelf || fullMap.IsPreview())) // 터짐 · 수리 없이 표시만: 발표 시안 전부 · 새 물류센터의 팔레트 · 분류기 (GDD 7.2 — 선반만 터진다)
             {
+                if (fullMap.IsCenter() && storage is SharedStorage { Kind: StorageKind.Pallet }) // 하차 팔레트는 휘청이기만
+                {
+                    var load = (float)stored / capacity;
+                    if (load >= config.OverflowWarnRatio) Warn(Mathf.InverseLerp(config.OverflowWarnRatio, 1f, load));
+                    else StopWarning();
+                }
                 if (Time.time < nextMark) return;
                 nextMark = Time.time + MarkInterval;
                 UpdateMark(stored, capacity, config.OverflowWarnRatio);

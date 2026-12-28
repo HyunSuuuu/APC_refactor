@@ -343,6 +343,8 @@ Settle — 밀린 일급 · 미납 횟수 갱신, 3번 미납이면 파산(알�
 5. 다 빠지거나 마지막으로 꺼낸 지 `inboundIdleSeconds`(60초)가 지나면 앞으로 나가 사라짐 → 남은 상자는 버림 → `InboundQueue.Returned` → 단계별 `inboundReturnSeconds`(50 · 40 · 30 · 20초) 뒤 다시 1.
 6. 황금 트럭(`GoldenTruckConfig`, 확률)은 금을 쏟고 정해진 시간 뒤 떠난다 — 지나가기만 해도 흡수.
 
+**새 물류센터(N2-1)**: 1의 조건이 다르다 — 첫 하차 알바를 놓은 뒤 시작(`InboundQueue.Ready`), 대수를 안 사고 하차 게이트마다 1대, 첫 트럭은 황금이 아니다. 하차 팔레트는 60까지만 받고(`SharedStorage.Limit`) 90%부터 휘청이기만 한다. 색은 상차 게이트가 놓인 색 중에서 뽑는다(`PickInboundItem`).
+
 트럭은 풀(`TruckPool`)에서 꺼내고 돌려준다. 도로 · 경로 없이 칸 방향만 써서 하차장이 벽 어디에 붙든 혼자 동작한다.
 
 ### 3.5 상차 트럭 한 대
@@ -360,6 +362,8 @@ MarkDocked ─ 상태 Docked → 이때부터 수요(GetDemand)에 잡힌다
 Complete ─ 상태 Departed → 수입(실은 수 × 그 색 단가) 지갑으로 + HUD로 지폐 연출 → 트럭이 나가 사라짐
    ▼  그 트럭은 색 · 단계별 outboundReturnSeconds 뒤 대기열로 (머리 위 '대기 n대')
 ```
+
+**새 물류센터(N2-1)**: 상차 게이트마다 1대(`AssignedTrucks` = 1), 선반이 없어도 온다(`OrderService.Free`), 첫 주문은 8개. 플레이어는 하차 팔레트의 상자를 정차한 트럭에 남은 수만큼 바로 실을 수 있다(`SharedStorage.LoadsDirect`).
 
 - 파트 · 하루가 바뀌어도 정차한 트럭은 다 실을 때까지 남는다.
 - 상차장 색 = 그 상차장 오브젝트 종류(`LoadBrown` 빨강 · `LoadBlue` 파랑 · `LoadPurple` 노랑 · `LoadGreen` 초록).
@@ -1292,6 +1296,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### TruckPickupZone
 [Logistics/TruckPickupZone.cs](../Scripts/Logistics/TruckPickupZone.cs)
 
+- **전체 맵**: 발표 시안(`IsPreview`)만 꺼낸 상자를 바로 분류기로 보낸다. 새 물류센터는 늘 하차 팔레트를 거친다 (N2-1).
 - **역할**: 주차한 트럭 뒷문 앞의 집기 존. `bay.DockedTruck`에서 화물을 꺼낸다. 트럭이 없거나 이동 중이면 아무것도 안 준다. `Bay` 프로퍼티로 베이를 노출한다 (알바가 예약할 트럭을 찾음). `HasCargoFor`(알바 판단용)는 트럭의 `Available > 0`이고 `Room > 0`일 때만 참이다. 둘 다 집는 알바의 자기 트럭 예약(`Interactor.Reserved(this, null)`)을 더해 본다(`TryGive`의 `Room`도).
 - **지게차**: D 트럭은 지게차 알바만 꺼낸다 (`LargeRoom > 0`, `Home` 없음 — 하차 팔레트 안 거침). 일반 트럭은 지게차가 못 꺼낸다.
 - **동작** (GDD 7.2): `Room` = 이 칸 공간 용량 − 공간 수 − 이 칸 트럭에서 꺼내 든 수(플레이어 · 알바, `Cargo.Home`) − 트럭 예약. 0이면 플레이어도 알바도 못 꺼낸다 → 공간이 넘치지 않는다. 플레이어가 막히면 트럭 위에 '공간 가득' (`CargoZone.Notice`, 1.5초마다 최대 1번). 꺼낸 화물에 `Home = bay.Storage`를 넣는다.
@@ -2283,7 +2288,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### HeadcountPanel
 [UI/HeadcountPanel.cs](../Scripts/UI/HeadcountPanel.cs)
 
-- **역할**: 성 맵 인사 책상의 `알바 수` 화면 (R15). 하차 · 보관 · 상차 수를 누르거나 입력하고 [적용]하면 한 번에 고용 · 해고.
+- **역할**: 새 물류센터 인사 책상의 `알바 수` 화면 (R15). 하차 · 분류 · 보관 · 상차 수를 누르거나 입력하고 [적용]하면 한 번에 고용 · 해고.
 - **동작**: `Replace`가 배치 페이지의 옛 내용을 끄고 같은 자리에 가로 · 세로 크기에 맞춰 코드로 짓는다. 돈이 모자라면 [적용]이 꺼진다.
 - **연결**: `ContractPopup.ShowView`(성 맵일 때)가 만들고 `Spawn.Inject(go)` 뒤 Build. `StaffService.SetHeadcount` · `BulkHireCost`, `Wallet` · `GameDatabase` 주입.
 

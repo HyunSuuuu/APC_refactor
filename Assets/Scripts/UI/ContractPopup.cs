@@ -270,8 +270,8 @@ namespace APC.UI
             var beltOpen = levelProgress.Level.CurrentValue >= database.Logistics.BeltUnlockLevel; // 벨트는 Lv.3부터 (M56-1, 옛 M45-4 Lv.2)
             if (fullMap != null && fullMap.Config.Castle) // 새 물류센터: 벨트 탭 없음, 인사는 알바 수 하나
             {
-                shownTabs = openDesk switch { Desk.Office => new[] { placeTab, facilityTab, truckTab }, Desk.Boss => new[] { upgradeTab }, Desk.Phone => new[] { objectTab, restTab, decorTab, truckTab }, _ => new[] { rosterTab } };
-                SetLabel(objectTab, "주요 건물"); // 사기 = 주요 건물 · 하위 건물 · 꾸미기 (N1-5, GDD 4.6). 트럭은 게이트마다 1대가 될 때(N2-1)까지만
+                shownTabs = openDesk switch { Desk.Office => new[] { placeTab, facilityTab, truckTab }, Desk.Boss => new[] { upgradeTab }, Desk.Phone => new[] { objectTab, restTab, decorTab }, _ => new[] { rosterTab } };
+                SetLabel(objectTab, "주요 건물"); // 사기 = 주요 건물 · 하위 건물 · 꾸미기 (N1-5, GDD 4.6). 트럭은 게이트마다 1대라 안 산다 (N2-1)
                 SetLabel(restTab, "하위 건물");
                 if (openDesk == Desk.Hr)
                 {

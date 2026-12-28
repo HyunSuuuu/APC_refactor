@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using APC.Contracts;
 using APC.Core;
 using APC.Data;
+using APC.Site;
 using APC.Logistics;
 using R3;
 using UnityEngine;
@@ -21,6 +22,7 @@ namespace APC.Orders
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] Contracts.ContractService contractService; // R2-5
+        [Inject] APC.Site.FullMap fullMap; // 새 물류센터: 선반보다 상차 트럭이 먼저 온다 (N2-1)
         readonly List<Order> orders = new(); // 상차 칸에 붙은 주문
         readonly Dictionary<ItemDefinition, int> reserved = new();
         readonly Subject<Order> removed = new();
@@ -101,7 +103,7 @@ namespace APC.Orders
             if (candidates.Count == 0) return null; // 선반에 아직 모자람
             var first = Rules.WeightedPick.Pick(candidates, c => c.Weight, Random.value); // 회사 가중치 비율 (GDD 7.5, 옛 StockBalancer)
             var total = first.GetOutboundCapacity(upgrades.LoadStage);
-            if (!firstOrderMade && Economy.PartService.TutorialPhase(partService)) total = Mathf.Min(total, Economy.PartService.TutorialBoxes); // 튜토리얼 첫 상차 트럭 8개 (튜토리얼_1 설정)
+            if (!firstOrderMade && (fullMap.IsCenter() || Economy.PartService.TutorialPhase(partService))) total = Mathf.Min(total, Economy.PartService.TutorialBoxes); // 튜토리얼 첫 상차 트럭 8개 (튜토리얼_1 설정)
             var lines = new List<OrderLine> { new(first, total) };
             firstOrderMade = true;
 
@@ -171,7 +173,8 @@ namespace APC.Orders
         /// <summary>
         /// 새 주문에 그 색을 몇 개까지 넣을 수 있나: **선반 재고와 상관없이** 선반이 있는 색이면 주문 수량 전부 (2026-12-02 —
         /// 선반에 있을 때만 트럭이 와서 시스템이 답을 아는 것처럼 보였다). 튜토리얼 첫 주문도 같다 (M46-11 — 트럭을 사면 바로 옴).
+        /// 새 물류센터는 선반이 없어도 온다 — 첫 상자는 하차 팔레트에서 트럭으로 바로 싣는다 (GDD 12.1 구간 3).
         /// </summary>
-        int Free(ItemDefinition item, int total) => warehouse.HasShelf(item) ? total : 0;
+        int Free(ItemDefinition item, int total) => fullMap.IsCenter() || warehouse.HasShelf(item) ? total : 0;
     }
 }
