@@ -538,7 +538,14 @@ namespace APC.Logistics
         bool ICargoDrawn.Forgotten => destroyed;
         int ICargoDrawn.Version => version;
         bool ICargoDrawn.Animating => false;
-        bool ICargoDrawn.Cut => false;
+        /// <summary>플레이어를 가리는 동안 벨트 위 상자에도 구멍 (WallCutout, 2026-12-28).</summary>
+        public bool Holed
+        {
+            set { if (holed != value) { holed = value; Changed(); } }
+        }
+
+        bool ICargoDrawn.Cut => holed;
+        bool holed;
         CargoRenderer.PileCache ICargoDrawn.RenderCache { get; set; }
         bool destroyed;
 

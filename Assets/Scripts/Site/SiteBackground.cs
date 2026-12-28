@@ -208,6 +208,7 @@ namespace APC.Site
                 if (filter.sharedMesh != null && IsFlower(filter.sharedMesh.name) && filter.TryGetComponent<MeshRenderer>(out var flower) && flower.enabled)
                 {
                     flower.enabled = false; // 합치기에서 빠짐 — UseMerged가 가까이서만 켠다
+                    flower.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // 높이 0.4m 이하 400개가 그림자 지도 삼각형의 대부분이었다 (2026-12-28)
                     sourceRenderers.Add(flower);
                 }
             }

@@ -177,18 +177,6 @@ namespace APC.Site
             // 북 · 서쪽 변에 붙은 모서리(남서 · 북동 포함)는 플레이어를 안 가림 → 컷아웃 제외 (2026-12-01 사용자)
             foreach (var (key, c) in corners) Place(corner, c.position, c.yaw, !backCorners.Contains(key));
 
-            // 북쪽을 보는 하차 · 상차장 주차장(WallFadeTarget — truck_parking · 기둥)도 컷아웃 제외. 모듈 이동 · 회전 때 다시 정한다 (2026-12-02 사용자)
-            var north = Quaternion.Euler(0f, Cameras.CameraRig.QuarterYaw, 0f) * (grid.CellCenter(Vector2Int.down) - grid.CellCenter(Vector2Int.zero)).normalized; // 화면 위쪽 (M38-1)
-            foreach (var target in wallFadeTargets)
-            {
-                var keep = IsTruckSide(target.GetComponentInParent<SiteModule>(), north);
-                foreach (var r in target.Renderers)
-                {
-                    if (r == null) continue;
-                    r.renderingLayerMask = keep ? r.renderingLayerMask | Visuals.WallCutout.KeepLayerBit : r.renderingLayerMask & ~Visuals.WallCutout.KeepLayerBit;
-                    if (!keep) Visuals.WallCutout.Adopt(r); // 처음 스캔 때 제외였으면 컷아웃 재질이 아직 없다 — 회전으로 풀릴 때 바꿔 줌 (2026-12-07 사용자)
-                }
-            }
             NoShadow(root);
             MarkOfficeWalls(grid);
 

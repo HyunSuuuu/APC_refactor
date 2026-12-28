@@ -16,7 +16,7 @@ namespace APC.Visuals
     /// "원래 재질(APC/Flat) 사본 + `_WALL_CUTOUT` 키워드"로 바꾼다 — 색 · 텍스처는 원래 재질 그대로 (최적화 2차 4.1, 2026-12-05).
     /// 끄면 원래 재질로 돌린다. 에셋 · 프리팹 · 기존 스크립트는 바꾸지 않는다.
     /// </summary>
-    public sealed class WallCutout : MonoBehaviour
+    public sealed partial class WallCutout : MonoBehaviour
     {
         [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // R3-1
         [Inject] APC.Core.GameManager gameManager; // R2-5
@@ -27,6 +27,9 @@ namespace APC.Visuals
         const string MatteShader = "APC/Matte"; // 품목 상자 M_BoxMatte (셰이더 그래프, 2026-12-18)
         const string ToyToneShader = "APC/ToyTone"; // 전체 맵 장난감 재질
         const string PropToneShader = "APC/PropTone"; // 옛 소품 언릿 3톤
+        const string FlatShader = "APC/Flat"; // 간판 · 유리 통 (2026-12-28)
+        const string ToonShader = "APC/Toon"; // 동물 트럭 (2026-12-28)
+        const string SignPrefix = "sign"; // 간판(sign_색 · 공사 울타리 Sign)은 안 뚫음 (2026-12-28 사용자)
         const string SoftToneShader = "APC/SoftTone"; // 소품 언릿 부드러운 톤 (2026-12-23)
         const int MaxTargets = 8; // WallCutout.hlsl WALL_CUTOUT_MAX와 같아야 한다
         // 기둥 표시 (WallCutout.hlsl WALL_CUTOUT_WHOLE_BIT). 재질을 나누지 않아 SRP Batcher 그대로, 이름 있는 레이어(0~3)와 안 겹침 (2026-12-01)
@@ -48,13 +51,13 @@ namespace APC.Visuals
         readonly Vector4[] centers = new Vector4[MaxTargets];
 
         [SerializeField, Tooltip("M_WallCutout — 셰이더(APC/MatCap, 2026-12-09)를 가려내고, 빌드에 _WALL_CUTOUT 변형이 들어가도록 참조로 둔다")] Material cutoutMaterial;
-        // 구조물 · 배경만 뚫는다. 상자 · 팔레트 · 트럭 · 책상 같은 필드 위 작업 물건, 캐릭터, 바닥(floor_ · crosswalk_)은 넣지 않는다. 선반은 이름이 아니라 Shelf가 CutShelf로 (2026-12-13)
+        // 구조물 · 배경만. 그 밖의 오브젝트(건물 · 트럭 · 책상 등)는 WallCutout.Occluders.cs가 찾는다 (2026-12-28)
         [SerializeField, Tooltip("이름이 이것으로 시작하면 구조물로 본다 (대소문자 무시). 렌더러 자신 또는 바로 위 부모 이름")]
         string[] structurePrefixes =
         {
             "wall_", "pillar_", "window_", "blind", "DoorPost", "DoorLintel", // 벽 · 기둥 · 창문 · 문틀
             "parking", "truck_parking",                                        // 주차장 구조물
-            "street_lamp", "sign_", "background",                              // 배경 (공장 밖 나무는 안 뚫음, 2026-12-12 사용자)
+            "street_lamp", "background",                                       // 배경 (공장 밖 나무는 안 뚫음, 2026-12-12 사용자)
             "ConstructionFence",                                               // 잠긴 칸 울타리
         };
         [SerializeField, Tooltip("이름과 상관없이 구멍을 뚫을 벽. 아래 렌더러 전부가 바뀐다")] Transform[] extraWalls;
@@ -179,7 +182,7 @@ namespace APC.Visuals
         /// <summary>그 재질의 구멍 사본 (뚫지 않는 셰이더 · 컷아웃 없음이면 원본). 인스턴싱으로 그리는 상자용 (R9-2).</summary>
         internal static Material CutoutOf(Material original) => Active != null && Active.cutoutMaterial != null ? Active.CutoutCopy(original) : original;
 
-        /// <summary>선반 조각에 구멍을 켜고 끈다 (Shelf). 끄면 원래 재질로. 쌓인 상자는 CargoRenderer가 `CutoutOf`로 (R9-2).</summary>
+        /// <summary>벽이 아닌 오브젝트에 구멍을 켜고 끈다 (WallCutout.Occluders.cs — 선반은 2026-12-28 뺌). 끄면 원래 재질로. 쌓인 상자는 CargoRenderer가 `CutoutOf`로 (R9-2).</summary>
         public static void CutShelf(Renderer r, bool cut)
         {
             var active = Active;
@@ -191,7 +194,10 @@ namespace APC.Visuals
             }
             else if (active.originals.Remove(r, out var materials))
             {
-                r.sharedMaterials = materials;
+                var now = r.sharedMaterials; // 구멍 난 동안 다른 재질로 바뀐 칸(황금 트럭 · 강화 색)은 그대로 둔다
+                for (var i = 0; i < now.Length && i < materials.Length; i++)
+                    if (now[i] == active.CutoutCopy(materials[i])) now[i] = materials[i];
+                r.sharedMaterials = now;
                 r.renderingLayerMask &= ~ShelfLayerBit;
             }
         }
@@ -215,8 +221,8 @@ namespace APC.Visuals
             centers[0] = new Vector4(center.x, center.y, center.z, radius);
             var feet = transform.position + Vector3.up * feetHeight;
             centers[1] = new Vector4(feet.x, feet.y, feet.z, feetRadius);
-            var count = 2;
-            if (padRadius > 0f)
+            var count = transform.localScale == Vector3.zero ? 0 : 2; // 대포 안(크기 0)에서는 보일 몸이 없다
+            if (count > 0 && padRadius > 0f)
             {
                 var zones = interactionZones;
                 for (var i = 0; i < zones.Count && count < MaxTargets; i++)
@@ -231,6 +237,8 @@ namespace APC.Visuals
             targets = count;
             Shader.SetGlobalVector(ParamsId, new Vector4(stepBlend, softness, depthBias, depthSoftness));
             Shader.SetGlobalVector(ShelfId, new Vector4(shelfRadius, shelfSoftness, shelfDepthSoftness, baseHeight));
+
+            UpdateOccluders();
 
             // 예전엔 0.5초마다 훑었다 — 실기기 TycoonTest에서 1회 12.7ms · GC 절반이라 바꿈 (2026-11-20)
             if (!dirty || cutoutMaterial == null) return;
@@ -265,7 +273,10 @@ namespace APC.Visuals
                         if (!originals.ContainsKey(r)) Swap(r);
         }
 
-        public bool IsWall(Transform t) => HasWallName(t.name) || (t.parent != null && HasWallName(t.parent.name));
+        public bool IsWall(Transform t) => !IsSign(t) && (HasWallName(t.name) || (t.parent != null && HasWallName(t.parent.name)));
+
+        // 씬에 저장된 이름 목록에는 sign_이 남아 있어 먼저 거른다
+        static bool IsSign(Transform t) => t.name.StartsWith(SignPrefix, StringComparison.OrdinalIgnoreCase) || (t.parent != null && t.parent.name.StartsWith(SignPrefix, StringComparison.OrdinalIgnoreCase));
 
         bool HasWallName(string objectName)
         {
@@ -290,7 +301,7 @@ namespace APC.Visuals
                || (t.parent != null && t.parent.name.StartsWith(WholePrefix, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>
-        /// cutoutMaterial과 같은 셰이더(APC/MatCap) 재질은 사본을 만들어 컷아웃 키워드를 켠다 — 반투명(APC/Flat)은 안 뚫음 (옛 URP Lit · fbx 내장 3ds Max 재질도 이제 APC/Flat — FlatMaterialImport).
+        /// cutoutMaterial과 같은 셰이더(APC/MatCap) 재질은 사본을 만들어 컷아웃 키워드를 켠다 — APC/Flat · APC/Toon도 (2026-12-28) (옛 URP Lit · fbx 내장 3ds Max 재질도 이제 APC/Flat — FlatMaterialImport).
         /// 이미 켜진 재질(M_Wall)과 다른 셰이더(TMP 등)는 그대로 둔다.
         /// APC/MatCapToon(P4 벽 M_P4Wall · 소품 M_Prop, 2026-12-11)도 뚫는다 — 컷아웃이 외곽선 패스에도 적용된다.
         /// </summary>
@@ -298,7 +309,7 @@ namespace APC.Visuals
         {
             if (original == null || original.IsKeywordEnabled(CutoutKeyword)) return original;
             var boxShader = original.shader.name is MatCapToonShader or MatteShader or ToyToneShader or PropToneShader or SoftToneShader;
-            if (original.shader != cutoutMaterial.shader && !boxShader) return original;
+            if (original.shader != cutoutMaterial.shader && !boxShader && original.shader.name is not (FlatShader or ToonShader)) return original;
             if (copies.TryGetValue(original, out var copy)) return copy;
             copy = new Material(original) { name = original.name + " (Cutout)" };
             copy.EnableKeyword(CutoutKeyword);
@@ -319,6 +330,9 @@ namespace APC.Visuals
                     r.renderingLayerMask &= ~(WholeLayerBit | ForceLayerBit | CornerLayerBit | ShelfLayerBit);
                 }
             originals.Clear();
+            holed.Clear();
+            occluders.Clear();
+            units.Clear();
             foreach (var copy in copies.Values) Destroy(copy);
             copies.Clear();
         }
