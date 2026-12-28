@@ -329,6 +329,14 @@ namespace APC.Staff
             Visuals.SkinnedCombine.Combine(models[pick]); // 스킨 메시 6개 → 재질별 하나 (드로 절반, 2026-11-27)
         }
 
+        /// <summary>교육을 마쳐 능력치가 올랐다 (GDD 10.6).</summary>
+        internal void Train(StaffStats stats)
+        {
+            Stats = stats;
+            ApplyPace();
+            ApplyRide();
+        }
+
         /// <summary>스트레스가 가득인데 쉴 자리가 없어 느리게 일하는 중 (새 물류센터, GDD 10.5).</summary>
         public bool Tired { get; private set; }
 

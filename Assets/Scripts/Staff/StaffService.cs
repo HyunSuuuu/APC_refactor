@@ -166,6 +166,7 @@ namespace APC.Staff
             Site.CenterMap.Sorter => StaffRole.Scan,
             Site.CenterMap.Workshop => StaffRole.Repair,
             Site.CenterMap.Wrap => StaffRole.Wrap,
+            Site.CenterMap.Training => StaffRole.Train,
             _ when id.StartsWith("Shelf", System.StringComparison.Ordinal) => StaffRole.Sort,
             _ when id.StartsWith("Load", System.StringComparison.Ordinal) => StaffRole.Pick,
             _ => null,

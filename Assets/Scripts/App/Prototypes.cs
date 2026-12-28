@@ -37,6 +37,7 @@ namespace APC.App
             builder.Register<UI.CenterDialogs>(_ => null, Lifetime.Scoped);
             builder.Register<Site.CenterShop>(_ => null, Lifetime.Scoped);
             builder.Register<Logistics.DroppedCash>(_ => null, Lifetime.Scoped);
+            builder.Register<Staff.TrainingDesk>(_ => null, Lifetime.Scoped);
         }
     }
 }

@@ -1358,6 +1358,13 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **분류 건너뛰기**: 플레이어가 하차 칸에서 바로 가져온 분류 전 상자(Origin = `Unscanned`)도 받는다. 알바는 안 됨.
 - **D**: 지게차가 D 선반에서 꺼낸 D(Origin = Shelf)를 바로 받는다(중간 공간은 D를 안 받음). **삭제**: 옛 지게차 예외(트럭에서 바로 꺼낸 D · `CanLoadDirect`) — D 전용 하차 트럭이 없어짐.
 
+#### TrainingDesk · TrainingPanel
+[Staff/TrainingDesk.cs](../Scripts/Staff/TrainingDesk.cs) · [UI/TrainingPanel.cs](../Scripts/UI/TrainingPanel.cs)
+
+- **역할**: 새 물류센터의 알바 교육 (GDD 10.6). `TrainingDesk` = 규칙 · 진행, `TrainingPanel` = 걷기 · 운동 · 상담 고르는 창.
+- **동작**: `StaffDragger`가 교육장에 놓으면 `Ask` → `Asked`(창) → `TryStart`(교육비 · 배치) → 교육장 앞에 서 있는 동안 시간 → `StaffWorker.Train`(능력치 +1) → 대기 + 알림 `msg_trained`. 자리(`Post`)가 바뀌면 교육비를 돌려준다.
+- **연결**: `FullMapLifetimeScope`가 `IsCenter()`일 때만, 다른 씬은 null(`Prototypes`). 수치는 `CenterConfig`(`trainingSeconds` · `trainingPricePerStep`). 서는 자리는 `StaffWaitSpot`(교육장 앞 7m).
+
 #### WrapHall · WrapZone · WrapDoneZone
 [Logistics/WrapHall.cs](../Scripts/Logistics/WrapHall.cs) · [Logistics/WrapZone.cs](../Scripts/Logistics/WrapZone.cs) · [Logistics/WrapDoneZone.cs](../Scripts/Logistics/WrapDoneZone.cs)
 

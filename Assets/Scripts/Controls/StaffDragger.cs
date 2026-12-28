@@ -33,6 +33,7 @@ namespace APC.Controls
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 바닥 표시를 맨 아래로
         [Inject] APC.Core.Registry<PlacedObject> placedObjects; // 새 물류센터의 건물 (GDD 10.3)
         [Inject] SiteGrid siteGrid;
+        [Inject] TrainingDesk trainingDesk; // 교육장에 놓으면 고르는 창 (GDD 10.6)
         CenterRules centerRules;
         const float BesideRadius = 8f; // 12m 건물 한가운데에서도 바깥이 닿게 (m)
         const int NoPointer = int.MinValue;
@@ -362,7 +363,7 @@ namespace APC.Controls
                 else if (at != null && StaffNav.Ensure(siteGrid) is { } nav && nav.TrySnap(lastGround, out var beside, BesideRadius)) worker.DragTo(beside); // 건물 모형 속에 놓으면 옆 바닥으로 — 안 그러면 길을 못 찾는다
                 worker.EndDrag();
                 // 명부와 같은 길로 바꾼다 (명부 갱신 · 빈 지게차 확인). 같은 직무면 그대로 일하러 간다
-                var assigned = at != null ? staffService.AssignTo(worker, at) : board ? staffService.ToggleKey(worker)
+                var assigned = at != null ? at.Id == CenterMap.Training ? trainingDesk.Ask(worker, at) : staffService.AssignTo(worker, at) : board ? staffService.ToggleKey(worker)
                     : role.HasValue && (role.Value == worker.Role || staffService.Assign(worker, role.Value));
                 if (!assigned) worker.DragTo(startPosition); // 작업 자리가 아니거나 못 바꾸면 제자리로
             }
