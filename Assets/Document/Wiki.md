@@ -526,7 +526,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 | [StampConfig](../Scripts/Data/StampConfig.cs) | `StampConfig` | 책상 창 **도장 연출**: 누르기 배율 · 시간, 카드 위 머무는 시간, 복귀 시간 · 이징, 자국 · 필터, 흔들림 · 사유 시간, 계약 후 팝업 닫힘 지연. **`GameDatabase`가 아니라** Build Site가 `Stamp` · `StampCard` · `ContractPopup`에 직접 연결 (없으면 만들고, 연결이 비면 기본값 `OrDefault`) |
 | [ObjectCatalog](../Scripts/Data/ObjectCatalog.cs) | `ObjectCatalog` | 오브젝트 목록: `ObjectDefinition` = id · 이름 · `ObjectKind`(기능/꾸미기) · 칸 수(**몸체만**, 프리팹 원점 = 몸체 가운데 — M32-3에서 `workRows` 삭제, 작업 자리 = 프리팹 상호작용 존) · `ObjectZone` 플래그(놓을 구역) · 필수 · 가격 · 해금 레벨 · 최대 개수 · 상자 수 · 선반 색 회사 · 프리팹(M31-2에서 채움) · 아이콘. `Get(id)`, `OnValidate`가 id 중복 · 크기 오류를 경고. `GameDatabase.Objects`. **R4-2**: 몸체 = `body`(m, 옛 0.5m 칸 수 `size` 삭제 — 칸 수는 `Cells`가 뽑는 색인) · `snap`(배치 간격 m, 하차 · 분류 작업대 1) · `walk`(`BodyWalk` 막음 / 충돌체만(선반 · 분류 작업대) / 위로(하차 · 상차)) — `ObjectPlacer`가 종류를 직접 고르지 않고 이 값을 읽는다. 지금 33종 — 기능 16(선반 4색 · 분류 팔레트 4색 · 분류 작업대 · 방 컴퓨터 3 · 저금통 · 휴게실 3) + 꾸미기 17(사무실 7 · 식물 5 · 물류 소품 5 `Objects/Decor_*`, 모델 = Prop fbx + `M_Prop`, 모델 가운데를 뿌리에 맞추고 BoxCollider), 수치 `임시` |
 | [PlacementCameraConfig](../Scripts/Data/PlacementCameraConfig.cs) | `PlacementCameraConfig` | 배치 화면 카메라: 각도 60° · 거리 18(10~30) · 줌 · 끌기 감도 · 옮겨 가는 시간 · 시야각. `Pose(focus, distance)`로 자리 · 회전. `GameDatabase.PlacementCamera`(비면 기본값 `OrDefault`). `startModules`(2 `임시`) = 오브젝트 배치를 열 때 가까운 구역 가운데로 모듈 N칸 넓이를 담게 줌아웃(`ObjectPlacer.ZoneBounds`) |
-| [NavGridConfig](../Scripts/Data/NavGridConfig.cs) | `NavGridConfig` | A* 격자: 칸 0.5m · 장애물 키우기 0.5 · 타일 2m · 장애물 높이 띠 0.3~2.0 · 붙이기 반경 2m · 프레임당 길찾기 20. `GameDatabase.NavGrid`(비면 기본값 `OrDefault`, A* 토글) · 측정 도구는 에셋 경로로 |
+| [NavGridConfig](../Scripts/Data/NavGridConfig.cs) | `NavGridConfig` | A* 격자: 칸 0.5m · 장애물 키우기 0.5 · 타일 2m · 장애물 높이 띠 0.3~2.0 · 붙이기 반경 2m · 프레임당 길찾기 20 · 옆으로 벌어지는 폭 `laneOffset` 1m · 걷는 속도 차이 `paceSpread` ±8%(둘 다 0 = 예전처럼 한 줄). `GameDatabase.NavGrid`(비면 기본값 `OrDefault`, A* 토글) · 측정 도구는 에셋 경로로 |
 | [NavBenchmarkConfig](../Scripts/Data/NavBenchmarkConfig.cs) | `NavBenchmarkConfig` | 길찾기 비교 측정: 알바 수 · 예열 · 측정 · 반복, 보정(실제 알바 직무별 수 · 뽑는 간격 0.1초), 길 쌍 수 · 길이 비율 한도, 레일 크기 · 개수, Profiler 기록. 메뉴가 에셋 경로로 읽음 |
 | [DataTypes](../Scripts/Data/DataTypes.cs) | — | 공용 구조체 `IntRange`(`Roll`로 무작위), `WeightedInt` |
 
@@ -601,6 +601,22 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 #### NavCrowd
 - **역할**: 알바 이동 — 모든 알바를 한 `Tick`에서, 웨이포인트를 일정 속도로, 회피 · 가속 없음. `PathTouchesRooms` = 다시 구운 방을 지나는 알바만 다시 길찾기. 마커 `Nav.Move`.
+
+#### NavLanes
+[Navigation/NavLanes.cs](../Scripts/Navigation/NavLanes.cs)
+
+- **역할**: 같은 길을 가는 알바끼리 겹치지 않게 A* 길을 알바마다 옆으로 민다 (`Spread`), 걷는 속도 배수 (`Pace`).
+- **동작**: 출발 · 도착은 그대로, 가운데 점마다 좌우로 빈 폭을 재고(`LineOfSight`, 최대 `laneOffset`) 그 안의 자기 줄(`Of(번호)`, −1 ~ 1)에 세운다. 막히면 원래 길. 짧은 길은 길이의 15%까지만.
+- **연결**: `StaffNav.Walk`가 길을 찾은 뒤 한 번. 길 하나에 약 13µs(PC 에디터), 매 프레임 비용은 없다.
+- **주의**: 서로를 보고 피하는 것은 아니다 — 좁은 통로에 여럿이 몰리면 조금 겹친다. Flow 이동(비교용)에는 안 들어간다.
+
+#### FlowField (이동 방식 비교용)
+[Navigation/FlowField.cs](../Scripts/Navigation/FlowField.cs)
+
+- **역할**: 목표 하나로 모이는 길 지도. 한 번 깔면 어느 칸에서든 탐색 없이 다음 칸을 안다 (`Build` · `Next` · `Distance`).
+- **동작**: 목표에서 거꾸로 퍼뜨린다. 비용 규칙은 `GridAStar`와 같고(10 · 14, 모서리 자르기 금지), 한 걸음이 최대 14라 힙 대신 양동이 15개를 돌려 쓴다. 칸마다 거리 2바이트 + 방향 1바이트. 마커 `Nav.Flow`.
+- **연결**: `NavCrowd.SetFlow`가 칸마다 따라가다가 자기 자리가 보이면(`LineOfSight`) 곧장 간다. Flow 끝에서도 안 보이면 `Strayed`에 넣고 `StaffNav`가 남은 길만 A*로 잇는다. 켜기 = `StaffNav.Mode`(DEBUG `Move:` 버튼).
+- **주의**: 기본은 꺼짐(`AStar`) — A*보다 느리다(Optimization 2.4). 격자가 바뀌면 낡으므로 `StaffNav`가 전부 버린다.
 
 #### NavMarkers · NavSelfTest
 - **역할**: Profiler 마커 이름. 자기 검사(테스트 프레임워크 대신) `NavSelfTest.Run` → "OK 32" — MCP `execute_code`로 실행.
@@ -902,6 +918,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Characters/CharacterAnimator.cs](../Scripts/Characters/CharacterAnimator.cs)
 
 - **역할**: 캐릭터 모델 애니 (플레이어 · 알바 공용). 상태 = 빈손 `idle` / `walk`, 맨손으로 들기 `carry_idle` / `carry_move`, 밀기 도구(`UsePush`) `idle` / `push` (서기 / 걷기).
+- **박자**: `Stride`(초) 지점부터 클립을 튼다. `StaffWorker`가 알바마다 0 ~ 1초로 무작위 — 여럿이 걸어도 발이 안 맞는다. 본 베이킹(`BoneSkin.Play`)도 같다.
 - **지게차**: `UseRiding`이면 늘 `riding` (컨트롤러 상태는 `CharacterArt.PrepareAssets`가 더함).
 - **잡혀 끌림**: `UseHandling`이면 늘 `handling` — 다른 모든 상태보다 먼저. `StaffWorker.BeginDrag` · `EndDrag`가 켜고 끈다. 지게차 탄 알바는 안 켬(탄 모습 그대로).
 - **수리**: `UsePacking`이면 `packing`(컨트롤러 상태 추가) — `handling` 다음, `riding`보다 먼저. `StorageRepair`가 켜고 끈다.
@@ -1539,6 +1556,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
   - 도착 후 3초 + 대기 시간 동안 존이 잡히지 않으면 경고 로그 `작업 지점 … 밖에 있습니다`.
 
+  - **옷장** (2026-12-28): `Wear`가 입은 모델만 `Model` 아래 두고 나머지는 알바 옆 꺼진 `알바이름 Wardrobe`로 옮긴다(걸을 때 자식 수만큼 비싸서). 알바가 지워지면 같이 지움 — 모델은 `models` · `Model`로 찾고 자식에서 찾지 않는다.
   - 외형 (GDD 10.1): 프리팹 `Model` 아래 `models` = [0] `uniformT`(물류 유니폼) · [1..] macaron · rabbit · macaron2 · **oceansunfish · takoyaki**(코스튬, M22 — Animator `Character`, fbx 아바타 `Create From This Model`, 재질 `M_Char_worker_oceansunfish`(조개 메시 `M`만 `M_Char_worker_oceansunfishM` = 텍스처 `oceansunfishM_P`) · `M_Char_worker_takoyaki`) · **minticecream**(`CharacterArt.Model`로 추가 — 재질 `M_Char_worker_minticecream` = `worker_minticecream_P.psd`, 아바타, Read/Write 켬) · **mushroom**([7] — 같은 방식, 재질 `M_Char_worker_mushroom` = 민트 재질 복사(APC/Toon) + `worker_mushroom_P.psd`, fbx 애니 Generic · 아바타 · Read/Write 켬) · **puppy**([8] — 같은 방식, 재질 `M_Char_worker_puppy` = 버섯 재질 복사(APC/Toon) + `worker_puppy_P.psd`. 꼬리 = `Character.controller` 2번째 레이어 `Tail`(가중치 1, Override, 마스크 `PuppyTail.mask` = `Bip001 Tail` 줄기만) 상태 `wag` = `Ani/puppy_tail.anim`(루프 켬, 0.47초) — 다른 모델엔 그 뼈가 없어 영향 없음. `.bip`은 Unity가 못 읽어 안 씀). 코스튬 fbx는 Read/Write를 켜야 `SkinnedCombine`이 메시를 합친다. `APC/Art/Apply Character Models`의 `Workers` 배열엔 3개뿐이라 그 메뉴로 다시 만들면 macaron2 · oceansunfish · takoyaki · minticecream · mushroom이 빠진다(프리팹은 손으로 관리). macaron2 = macaron 모델 복제 + 재질 `M_Char_worker_macaron2`(텍스처 `macaron2_P`) — 텍스처만 다른 코스튬은 이렇게 모델을 복제해 재질만 바꾸고 `models`에 넣는다. 마카롱 두 모델의 Animator = `Character_Macaron.overrideController`(`Character.controller`에서 `idle`만 `idle_macaron`, 루프 켬). SBS는 플레이어 아바타 `player_SBS`로 옮겨 빠짐. `Setup`에서 `costume`이면 코스튬 중 무작위, 아니면 유니폼을 켠다 (`Costume`). 역할 색은 모델이 아니라 발밑 원판 `RoleRing`(`body`)에 칠한다. 퇴사 연출은 `Model`째 뛴다. (4.5): 원판은 `DecalBatch.AddRing(body)`로 모든 알바 것을 메시 하나로 그리고 `body` 렌더러는 끈다 — `SetColor`는 `Decal.Color`만 바꾼다(묶음이 없으면 옛 MaterialPropertyBlock). 퇴근 중(`leaving`)엔 판단(`Think`)을 건너뛰고 길만 따라간다.
 
   - 해고(`Fire`): 바로 `StaffService` 명단에서 빠진다. 배달하러 가는 중 · 내려놓는 중이면 끝내고, 아니면 일을 멈춘다. 손에 화물이 있으면 배달부터 하고, 빈손이 되면 `Leave` — 생성 지점으로 걸어가 도착하면 `Destroy`.
@@ -1996,7 +2014,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 플레이어 · 걷는 알바의 발자국. **Game 씬에만** 있는 `Footprints` 오브젝트(ParticleSystem 하나를 모두가 같이 씀 = 드로 1).
 - **동작**: `LateUpdate`에서 `Registry<StaffWorker>`와 플레이어가 `stride`(0.7m) 움직일 때마다 왼 · 오른쪽(`side` 0.2m) 번갈아 `Emit` 1개, 방향 = 움직인 방향. 지게차를 탔거나(`Riding`) 끌려가는 중(`Dragged`) · 2.8m 넘게 순간이동이면 안 찍음. **LOD**: 걸음마다 화면 안인지 재서 밖이면 안 찍고, `CameraRig.ZoomedOut`(40m 넘음 — 외곽선 · 용량 글자와 같은 기준)이면 아무도 안 찍음.
 - **연결**: 수명 1초 · 크기 0.7 · 색 · 옅어짐(0.3초 뒤부터)은 같은 오브젝트의 ParticleSystem 인스펙터에서.
-- **주의**: TycoonTest는 Game 씬을 복사해 만들므로 `TycoonTestBuilder.BuildScene`이 지운다. 걷는 먼지(`VFX_WalkDust`, 캐릭터마다 붙음)는 따로, 그대로.
+- **주의**: TycoonTest는 Game 씬을 복사해 만들므로 `TycoonTestBuilder.BuildScene`이 지운다. 걷기 먼지(`VFX_WalkDust`)도 여기서 걸음마다 뿜는다 — 알바마다 붙이지 않는다(2026-12-28 뺌, 100명이면 매 프레임 비용). 플레이어 것은 그대로 붙어 있다.
 
 #### SunShadows
 [Visuals/SunShadows.cs](../Scripts/Visuals/SunShadows.cs) · 셰이더 `Shaders/FloorShadow.shader`(`APC/FloorShadow`) · `Shaders/ShadowCaster.hlsl` · 재질 `Resources/M_FloorShadow`
@@ -2013,6 +2031,14 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **동작**: `Start`에서 한 번, 그리고 `Refresh(root)`(아래 전부)를 부를 때만 월드 y 회전(`Rotation`, 90° 단위)의 버퍼를 붙인다. 매 프레임 보지 않는다.
 - **연결**: `Refresh` 호출 = `ObjectPlacer.RotateSelected` · 되돌리기, `SiteGrid` 모듈 옮기기 · 돌리기(`ApplyArrangement` · 기존 모듈 자리 바꿈). `ApcTestTool`이 붙이고 채운다.
 - **주의**: 실행 중 오브젝트를 돌리는 코드를 새로 넣으면 `Refresh`를 부른다. 버퍼를 붙인 렌더러는 정적 · 동적 배칭에서 빠진다(SRP 배처는 유지).
+
+#### BoneSkin
+[Visuals/BoneSkin.cs](../Scripts/Visuals/BoneSkin.cs)
+
+- **역할**: 본 베이킹 시제품(비교용, 기본 끔) — Animator · 스킨 메시 대신 구운 뼈 행렬 텍스처로 셰이더(`Shaders/BoneSkin.hlsl`)가 정점을 옮긴다. 유니폼 알바의 idle · walk만.
+- **동작**: `Play(상태)`가 구운 상태면 자식 `BakedSkin`(`MeshRenderer`)을 켜고 Animator · 스킨을 끈다. 아니면 Animator를 보이던 자세에서 이어 켜고 false. 굽기 · 넘기는 값은 Optimization 2.5.
+- **연결**: `StaffWorker.Wear` → `SkinnedCombine.Combine(…, boneUv: true)`가 붙임, `CharacterAnimator`가 상태마다 부름. 켜기 = `DebugMenu` `Anim:` 버튼(`BoneSkin.Enabled`). `ObserveOutline`(탭) · `WallCutout`(가림 제외)은 이름 `BakedSkin`으로 알아본다.
+- **주의**: `APC/Toon`에 패스를 더하면 `APC_BONE_SKIN`도 넣는다. 섞는 시간 0.12초 · 30fps는 셰이더와 같은 값이어야 한다. `M_Toon`의 GPU 인스턴싱을 끄면 빌드에서 변형이 빠진다.
 
 #### SkinnedCombine
 [Visuals/SkinnedCombine.cs](../Scripts/Visuals/SkinnedCombine.cs)
@@ -2649,7 +2675,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Debugging/StaffMoveBench.cs](../Scripts/Debugging/StaffMoveBench.cs) · [Staff/StaffMarkers.cs](../Scripts/Staff/StaffMarkers.cs)
 
 - **역할**: 알바 100명 이동 비용 비교. 에디터와 기기에서 같은 코드. DEBUG `Bench 100 workers` 또는 실행 인자 `-staffbench[=초]`(5초 미만 = 동작 확인용 한 바퀴)로 시작한다.
-- **동작**: 최종 형태를 만들고 알바를 100명으로 맞춘 뒤 장면 idle → busy → walk(`StaffWorker.DebugRoam`), 화면 near · far에서 방식 base · moveOff(`StaffNav.Frozen`) · animOff · bodyOff를 차례를 바꿔 가며 잰다. 결과 = `persistentDataPath/StaffBench/시각.csv`, 개발 빌드는 오래 걸린 항목 25개도 `시각-top.csv`.
+- **동작**: 최종 형태를 만들고 알바를 100명(전원 유니폼)으로 맞춘 뒤 장면 idle → busy → walk(`StaffWorker.DebugRoam`), 화면 near · far에서 방식 base · moveOff(`StaffNav.Frozen`) · managerFlow(`StaffNav.Mode`, walk · busy만) · boneSkin(`BoneSkin.Enabled`, 〃) · animOff · bodyOff를 차례를 바꿔 가며 잰다. 결과 = `persistentDataPath/StaffBench/시각.csv`, 개발 빌드는 오래 걸린 항목 25개도 `시각-top.csv`.
 - **연결**: 구간 마커 `StaffMarkers`(`Staff.Think` · `Staff.WaitSpot` · `Staff.ChooseStand`), 횟수 `StaffMover.ParkRequests` · `StaffThinkBudget.TotalThinks`.
 - **주의**: 이번 실행은 저장하지 않는다(`DebugBlockSave`). walk로 바꾼 알바는 되돌리지 않으므로 끝나면 다시 켠다. 구간 값은 에디터 · 개발 빌드에만 있고 릴리즈는 NA.
 
@@ -2926,6 +2952,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 | `CargoMaterialTests` | 상자 모델 재질이 GPU 인스턴싱을 켰는지 |
 | `NumberTextTests` | 문자열 없는 숫자 글자가 `ToString("N0")`와 같은지 |
 | `TickerTests` | `Ticker` 드나들기 · 순서 · 예외 |
+| `FlowFieldTests` | `FlowField` 길이가 A*와 같음 · 막힌 섬 · 닫힌 방, `NavCrowd.SetFlow`가 자기 자리에 정확히 섬 · 벽 뒤면 `Strayed` |
 | `SceneSmokeTests` | **Explicit** (Category `SceneSmoke`) — 씬 5개(`Game` · `NewGame` · `NewGame_Teams` · `ToyLook_Test` · `TycoonTest`)를 10초씩 Play, 에러 · 예외 로그 0 |
 
 - `SceneSmokeTests`는 Play를 돌리므로 따로 고른 때만 돈다. `Game` 씬은 **사용자 세이브를 덮어쓴다** — 세이브 폴더(`%USERPROFILE%/AppData/LocalLow/DefaultCompany/<제품>`)와 PlayerPrefs를 백업한 뒤 돌린다.

@@ -4,7 +4,7 @@
 > 이 문서는 **지금 상태와 남은 일만** 적는다. 지난 작업 이력(M0 ~ M59, 2026-11 ~ 12-23)은 git `551d60e3`의 이 파일과 커밋 기록에 있다.
 > 체크 방법: 작업이 끝나면 `- [ ]` → `- [x]` + 들여쓴 메모 1 ~ 3줄. 사람 손 테스트를 안 했으면 결과 줄에 "아직".
 
-## 인수인계 (2026-12-28)
+## 인수인계 (2026-12-29)
 
 - **지금 상태**: 리팩터 구조(VContainer 주입 · 어셈블리 층 · CSV 표 · 세이브 버전) 위에 원본 `APC_proto`의 기능이 전부 들어왔다(원본 `5560c7a3` = PR #85까지, RefactorCheckList R14 · R15). 저장소 `HyunSuuuu/APC_refactor` main.
 - **R15로 바뀐 것**: `NewGame`이 장난감 성 맵이 됐다(GDD 13.1 · 13.2) — 성 3단계 · 하차 서 / 상차 동 · 구역 담당제(`StaffZones`) · 승강장 기차(역 앞 파레트 없음) · 대포 출퇴근(`StaffCommute`) · 부품 끼우기 · 큰 주문 · 대방출. 실시간 그림자(`SunShadows`, 기본 켬) · `APC/SoftTone` 재질은 Game에도 들어간다.
@@ -13,7 +13,9 @@
 - **가림 처리 (2026-12-28 사용자)**: 구멍(컷아웃) 대상을 플레이어를 가리는 모든 오브젝트로 넓히고 선반 · 나무 · 쌓인 상자 · 상하차 출구 · 간판 · 기차 · 방(사무실 · 휴게실) 안 오브젝트는 뺌 (GDD 3.3 확정). 핵심 `WallCutout.Occluders.cs`, 동물 트럭용으로 `APC/Toon`에도 구멍. MCP Play(NewGame): 성 · 대포 · 분류장 · 상차장 구멍, 선반 · 나무 · 출구 · 사무실 책상 · 간판 그대로, 대포 타면 꺼짐. EditMode 41/41 · 씬 연기 2/2(NewGame · Teams). **벨트 화면 · Game 씬 · 사람 손 테스트 · 기기 빌드 아직.**
 - **SoftTone 그늘 Hue Shift (2026-12-28 사용자, `feat/softTone-shader-edit`)**: `APC/SoftTone`의 `ShadeColor` · `_HueShift` 0.04, 1 넘는 색 누르기 (GDD 14.1 확정). **바뀜**: 진한 색 소품의 그늘이 밝고 진해짐, 흰색 · 회색은 그대로. 컴파일 0 오류(D3D · Vulkan · GLES3) · EditMode 통과 41 · 건너뜀 7(실패 0) · MCP Play(NewGame) 낮 · 밤색 화면 비교, 에러 0. **기기 성능 · 사람 손 확인 아직.**
 - **SoftTone 최적화 (2026-12-28 사용자, 같은 브랜치)**: 키워드 `_HUE_OFF` · `_EDGE_OFF` · `_RIM`으로 안 쓰는 계산을 빼고, 명암 · 바닥 그라데이션 · 빛 정규화를 정점으로 옮김. 배경 꽃 · 풀은 그림자 끔(`SiteBackground`). **바뀜**: 모서리 데이터 없는 메시(대포 · 도로)에 uv1을 잘못 읽어 생기던 밝은 줄이 사라짐. 픽셀 비용 0.377 → 0.307ms(모서리 끔 0.259), 소품 비교 화면 차이 최대 2/255. **기기 성능 아직.**
-- **알바 이동 최적화 비교 (2026-12-28 사용자, `feat/worker-move-optimization`, 이슈 #9)**: 측정 도구 `StaffMoveBench`로 휴대폰(NAV X1) Before를 쟀다 — 100명 걷기에서 이동 몫 약 2ms, 길찾기는 약 0.01ms (Optimization 2.1). 게임 동작은 그대로. 남은 것: 릴리즈 전체 측정 · 나머지 시간의 원인 · 세 방식 중 만들 것 결정. 계획 = `docs/superpowers/plans/2026-12-28-worker-move-optimization.md`. EditMode 통과 41 · 건너뜀 7(실패 0), 씬 연기 테스트는 아직.
+- **알바 흩어져 걷기 (2026-12-29 사용자, 같은 브랜치)**: 같은 출발 · 도착이라도 줄 · 속도(±8%) · 발 박자가 알바마다 다르다 (GDD 대기 · 길찾기 절). 핵심 `NavLanes` · `CharacterAnimator.Stride`. 20명을 한 점에서 동시에 보내 같은 자리(0.1m 안)에 겹친 쌍 100% → 0%, 0.3m 안 100% → 8.4%, 전원 도착. 휴대폰 · 사람 손 확인은 아직.
+- **알바 이동 최적화 비교 (2026-12-28 사용자, `feat/worker-move-optimization`, 이슈 #9)**: 측정 도구 `StaffMoveBench`로 휴대폰(NAV X1) Before를 쟀다 — 100명 걷기에서 이동 몫 약 2ms, 길찾기는 약 0.01ms (Optimization 2.1). 게임 동작은 그대로. 나머지 약 1.4ms의 원인은 에디터에서 찾음 — 알바마다 붙은 걷기 먼지 파티클 100개 · 꺼진 코스튬까지 움직이는 비용(위치 수집). **둘 다 고침**: 프리팹 먼지 뺌(`Footprints` 공용만) · 안 입은 모델은 옷장(`StaffWorker.Wear`) — PC 에디터 100명 걷기 약 −0.2 ~ −0.4ms, 체감 개선이 아니라 정리 (Optimization 2.2). **바뀜**: 40m 넘게 줌아웃하면 · `Footprints`가 없는 씬(TycoonTest)에서는 알바 먼지가 없다. 휴대폰 33ms의 내역도 쟀다(Optimization 2.3). **범위 (2026-12-29 사용자)**: 이 브랜치는 알바 이동만 — 이득이 작아도 구현 방법과 수치를 남기는 것이 목적. 고정비 작업(`NavMeshObstacle` 제거 등)은 git stash로 빼 둠. **Flow 두 방식 구현 · 비교 끝**: `FlowField` · `NavCrowd.SetFlow` · `StaffNav.Mode`(기본 A*) — 따라가기는 10배 싸지만 까는 비용(3.3ms)이 커서 지금 A*보다 느림 (Optimization 2.4). **본 베이킹 시제품 구현**(유니폼 1종 · idle · walk): `BoneSkin` · `BoneSkin.hlsl`, 디버그 메뉴 `Anim:`(기본 끔) — 모양은 Animator와 거의 같음. PC 에디터 유니폼 100명 걷기 5.61 → 4.90ms(줌아웃) · 6.47 → 5.56ms(가까이), 드로 212 → 98 — 세 방식 중 유일하게 이득 (Optimization 2.5). 남은 것: 본 베이킹을 나머지 상태 · 모델로 넓힐지 결정 · 휴대폰 After · 진 방식 코드를 지울지 결정 · 사람 손 테스트. 계획 = `docs/superpowers/plans/2026-12-28-worker-move-optimization.md`. EditMode 45/45(새 `FlowFieldTests` 4개 포함). 씬 연기 5/5 · 최종 형태 2/2. **남은 버그(이동과 무관)**: `NewGame`에서 레벨이 최대로 맞춰지기 전에 [최종 형태]를 부르면 에디터가 멈춤 — `LevelProgress.LevelUpNow`가 땅 단계가 끝난 뒤(3)에는 레벨을 못 올려 `while (!IsMax)`가 끝나지 않는다. 2026-12-29 시험 중 한 번.
+- **알바 이동 최적화 이어서**: 휴대폰 After 측정에서 멈춤 (APK 아직 없음). 순서 · 주의는 `docs/superpowers/plans/2026-12-28-worker-move-optimization.md`의 "이어서 하기".
 - **다음 작업**: T-3 손 테스트에 성 맵(원본 `5560c7a3`과 나란히) 포함 → T-1 사람 손 통플레이 → D-1 분류 작업대 결정(노랑 · 초록 상자가 Game에서 안 들어옴) → T-4 기기 성능.
 - **문서**: 2026-12-24 GDD · CheckList · ParameterList · ConfigGuide · Optimization · Wiki 3장(흐름)을 지금 상태 기준으로 다시 씀. 끝난 시안 · 실험 · 계획 문서(Capsule · Full · LightBaking · ECS_준비 · ReceiptTear_기획 · WIP · docs/)는 삭제(git `551d60e3`에 있음).
 
@@ -92,9 +94,9 @@
 
 | 무엇 | 결과 | 날짜 |
 |---|---|---|
-| EditMode (`APC.Tests`) | 41/41 통과 | 2026-12-24 |
-| 씬 연기 테스트 (`SceneSmokeTests`, 씬 5개 × 10초) | 5/5 에러 0 | 2026-12-24 |
-| 최종 형태 (`FinalFormTests`) | 2/2 · Game 333개 · NewGame 성 10 × 10 알바 80명 (R15 원본 A/B 아직) | 2026-12-24 |
+| EditMode (`APC.Tests`) | 51/51 통과 | 2026-12-29 |
+| 씬 연기 테스트 (`SceneSmokeTests`, 씬 5개 × 10초) | 5/5 에러 0 | 2026-12-29 |
+| 최종 형태 (`FinalFormTests`) | 2/2 · Game 333개 · NewGame 성 10 × 10 알바 80명 (R15 원본 A/B 아직) | 2026-12-29 |
 | 전체 맵 자가 점검 (`FullMapSelfTest`) | 통과 | 2026-12-24 |
 | 세이브 왕복 | 같음 | 2026-12-24 |
 | 사람 손 통플레이 | 아직 | — |

@@ -8,6 +8,31 @@
 
 **브랜치:** `feat/worker-move-optimization` · **이슈:** [HyunSuuuu/APC_refactor#9](https://github.com/HyunSuuuu/APC_refactor/issues/9)
 
+## 이어서 하기 (2026-12-29 멈춘 자리)
+
+**끝난 것:** 1 ~ 6번의 시제품과 PC 측정, 알바 흩어져 걷기(`NavLanes`). 수치는 `Optimization.md` 2.1 ~ 2.5.
+**멈춘 곳:** 7번 휴대폰 After. 새 빌드의 APK가 아직 없고, 휴대폰에 설치한 것도 새로 잰 값도 없다.
+
+**다음 순서**
+1. Unity를 Android로 전환하고 릴리즈 빌드(`APC/Build/Android — 성능 비교 · 릴리즈`). 결과 `Builds/Android/Perf/APC_Refactor_Release.apk`
+   - 2026-12-29 첫 시도는 "Building Gradle Symbols"에서 7시간 넘게 끝나지 않았다 (원인 모름).
+   - "Unsupported Input Handling on Android" 창이 뜨면 Ignore (입력 설정이 Both라서 나는 경고, 그동안 빌드가 멈춰 있다).
+   - Unity 창이 뒤에 있으면 `EditorApplication.delayCall`이 안 돌 수 있다. 메뉴도 이것을 쓰므로 창을 앞에 둔다.
+   - 빌드가 중간에 끊기면 `ProjectSettings.asset`에 임시 값(앱 ID `….refactor…` · 이름 `APC Refactor` · `androidUseCustomKeystore: 0`)이 남는다. 커밋하지 말고 되돌린다.
+2. `adb install -r`. 휴대폰(NAV X1)의 측정용 앱은 `com.UnityTechnologies.com.unity.template.urpblank.refactor.dev.refactor`(릴리즈) · `….refactor.dev.refactor.dev`(개발)이고, 12-28에 쓴 PC의 디버그 키로 서명됐다.
+   - 지금 `PerfCompareBuilds`가 만드는 ID는 `….refactor`다. 같은 ID의 앱이 이미 있는데 **다른 키로 서명됐고 세이브가 들어 있다**. 지우지 말고, 측정용 ID로 빌드하거나 새 ID를 쓴다.
+   - 다른 PC에서 빌드하면 키가 달라 측정용 앱도 덮어쓰기가 거부된다.
+3. 실행: `adb shell am start -n 앱ID/com.unity3d.player.UnityPlayerGameActivity -e unity -staffbench=2`로 짧게 확인한 뒤 `-staffbench=8:walk`(걷기만, 약 7분). `:walk`는 컴파일만 했고 아직 돌려 보지 않았다.
+4. 결과: `/sdcard/Android/data/앱ID/files/StaffBench/시각.csv`. **같은 빌드 안에서** `boneSkin` · `animOff` · `moveOff` · `managerFlow`를 `base`와 비교한다. 12-28 Before는 코스튬 절반 · 한 줄 걷기라 직접 비교하지 않는다.
+   - 12-28 릴리즈에서는 `gpuMs`가 NA였다. 본 베이킹의 GPU 부담은 `frameMs` · `renderMs`로 짐작한다.
+5. 구간별 원인이 필요하면 개발 빌드로 한 번 더. 그다음 사용자가 고른다: 본 베이킹을 나머지 상태 · 모델 14종으로 넓힐지, 진 Flow 코드를 지울지.
+
+**알아둘 것**
+- 본 베이킹은 기본 꺼짐. DEBUG `Anim:` 버튼으로 켠다. Flow는 `Move:` 버튼.
+- `FinalFormTests`(Game)는 세이브의 파트가 테스트 중에 바뀌면 "알바 16 → 0"으로 실패한다 (오전 알바 퇴근). 다시 돌려 확인한다.
+- `NewGame`에서 레벨을 올리는 디버그 치트(`while (!level.IsMax) level.LevelUpNow(…)`)를 시작 직후 부르면 에디터가 멈춘다. 이 브랜치의 변경이 아니며 아직 안 고쳤다.
+- `NavMeshObstacle` 제거는 이 브랜치와 별개라 넣지 않았다. 12-28 ~ 29에 쓴 PC의 git stash에만 있다.
+
 **요구 사항 (사용자, 2026-12-28)**
 1. 본 베이킹(텍스처), Animator 없이 본 회전만
 2. 특별한 목적 없는 이동은 Flow를 깔아서
@@ -62,7 +87,9 @@
 - [x] 1안의 최대 이득: Animator를 끈 상태, 알바 렌더러까지 끈 상태를 각각 측정
 - [x] 2 · 3안의 최대 이득: `Nav.Path` 값
 - [x] 4 · 5번에 더한 항목의 최대 이득: `Staff.WaitSpot` · `Staff.Think` · `Staff.ChooseStand` · `Nav.Move` 값
-- [ ] **멈춤 지점:** 결과를 사용자에게 보이고, 휴대폰에서 최대 이득이 0.5ms(`임시`)보다 작은 안을 시제품까지 만들지 정한다
+- [x] 이동 몫 중 이름 없던 약 1.4ms의 원인 (에디터, Optimization 2.1): 걷기 먼지 파티클 · 꺼진 코스튬까지 든 큰 계층. 휴대폰 확인은 아직
+- [x] 먼지 · 안 입은 코스튬 정리 (Optimization 2.2, 에디터 약 −0.2 ~ −0.4ms, 정리 수준). 휴대폰 After는 아직
+- [x] **멈춤 지점:** 이득이 작아도 모두 구현하고 방법 · 수치를 남긴다 (2026-12-29 사용자)
 
 ### 3. Flow 공용 부품 (2 · 3안)
 
@@ -73,11 +100,12 @@
 - `bool Build(int goalCell)`: 목표에서 거꾸로 퍼뜨려 칸마다 거리와 다음 칸을 채움. 목표가 막혔으면 false
 - `int Next(int cell)`: 다음 칸. 목표이거나 닿지 못하면 -1
 - `float Distance(int cell)`: 남은 거리(m). 닿지 못하면 `float.PositiveInfinity`
-- `NavCrowd.SetFlow(int agent, FlowField flow, NavGrid grid, Vector3 to)`: Flow를 따라가다가 자기 자리 `to`가 `grid.LineOfSight`로 보이면 곧장 감
+- `bool NavCrowd.SetFlow(int agent, FlowField flow, NavGrid grid, Vector3 to, int snapCells)`: Flow를 따라가다가 자기 자리 `to`가 `grid.LineOfSight`로 보이면 곧장 감
 
-- [ ] 테스트 먼저: 벽을 돌아가 목표에 닿음 · 벽 모서리를 대각선으로 자르지 않음(`GridAStar`와 같은 규칙) · 막힌 섬은 `Next` = -1 · 닫힌 방을 지나지 않음
-- [ ] `NavCrowd` 테스트: Flow로 출발한 알바가 `to`에 정확히 서고 `RemainingDistance`가 0이 됨
-- [ ] 구현 뒤 EditMode 전체 통과 확인
+- [x] 테스트 먼저: 벽을 돌아가 목표에 닿음 · 벽 모서리를 대각선으로 자르지 않음(`GridAStar`와 같은 규칙) · 막힌 섬은 `Next` = -1 · 닫힌 방을 지나지 않음
+- [x] `NavCrowd` 테스트: Flow로 출발한 알바가 `to`에 정확히 서고 `RemainingDistance`가 0이 됨
+- [x] 구현 뒤 EditMode 45/45 통과
+- [x] 씬 연기 5/5 · 최종 형태 2/2 통과 (2026-12-29). 한 번 에디터가 멈춘 것은 이동 코드와 무관한 디버그 치트의 무한 반복 (CheckList 인수인계)
 
 ### 4. 2안: 목적 없는 알바
 
@@ -85,14 +113,14 @@
 
 **파일:** 고침 `StaffNav.cs` · `StaffMover.cs` · `StaffTripStates.cs` · `StaffWaitSpot.cs` · `DebugMenu.cs`
 
-- [ ] 토글 `StaffNav.MoveMode { AStar, IdleFlow, ManagerFlow }`, 기본 `AStar`. 디버그 메뉴에 버튼
-- [ ] **이동:** `ParkTripState`만 대기 구역(`StaffWaitSpot.Zone`)별 Flow를 씀. 휴게 · 퇴근 · 지게차는 목적이 있으므로 그대로
-- [ ] Flow는 구역별로 한 번 만들어 재사용. 격자를 다시 구우면(`Finish` · `NotifyObstacleChanged`) 버리고, 따라가던 알바는 `RefreshPath`
-- [ ] Flow로 닿지 못하면 A*로 되돌아감. 캡슐 맵 2층도 A*
-- [ ] **대기 위치 고르기 (별도 토글):** 지금은 알바마다 후보 수십 곳을 다른 알바 전원과 비교한다. 구역마다 대기 자리 목록을 한 번 만들고 빈자리를 나눠 주는 방식으로 바꿈
-- [ ] 정확성: 자리 겹침 없음 · 존을 막지 않음 · 알바가 사라지면 자리 반납
+- [x] 토글 `StaffNav.MoveMode { AStar, IdleFlow, ManagerFlow }`, 기본 `AStar`. 디버그 메뉴에 버튼
+- [x] **이동:** `ParkTripState`만 대기 구역(`StaffWaitSpot.Zone`)별 Flow를 씀. 휴게 · 퇴근 · 지게차는 목적이 있으므로 그대로
+- [x] Flow는 구역별로 한 번 만들어 재사용. 격자를 다시 구우면(`Finish` · `NotifyObstacleChanged`) 버리고, 따라가던 알바는 `RefreshPath`
+- [x] Flow로 닿지 못하면 A*로 되돌아감. 캡슐 맵 2층도 A*
+- [x] **만들지 않음** (휴대폰 `Staff.WaitSpot` 0.000ms, 2.4) — 대기 위치 고르기 (별도 토글): 지금은 알바마다 후보 수십 곳을 다른 알바 전원과 비교한다. 구역마다 대기 자리 목록을 한 번 만들고 빈자리를 나눠 주는 방식으로 바꿈
+- [x] (위와 같이 만들지 않음) 정확성: 자리 겹침 없음 · 존을 막지 않음 · 알바가 사라지면 자리 반납
 - [ ] Play 확인: 해금 · 재배치 · 벨트 설치 중에 멈추거나 벽을 뚫는 알바가 없는지
-- [ ] 1번 도구의 한가함 장면으로 측정
+- [x] 1번 도구의 한가함 장면으로 측정
 
 ### 5. 3안: 목적지가 있는 이동
 
@@ -100,23 +128,23 @@
 
 **파일:** 고침 `StaffNav.cs` · `StaffMover.cs` · `StaffTripStates.cs` · `StaffWorkStates.cs`
 
-- [ ] **매니저 Flow:** 같은 구역으로 가는 알바 중 첫 번째가 매니저. 매니저는 A*로 가고 그 구역의 Flow를 깐다. 나머지는 Flow를 따르다가 각자 서는 자리로 감
-- [ ] 매니저가 일을 바꾸거나 해고 · 휴식에 들어가도 Flow는 남고, 다음 알바가 매니저가 됨
-- [ ] 따라갈 Flow가 없거나 닿지 못하면 A*
-- [ ] **이동 중 계산 줄이기 (별도 토글, 2번에서 몫이 보일 때만):**
+- [x] **매니저 Flow:** 같은 구역으로 가는 알바 중 첫 번째가 매니저. 매니저는 A*로 가고 그 구역의 Flow를 깐다. 나머지는 Flow를 따르다가 각자 서는 자리로 감
+- [x] 매니저가 일을 바꾸거나 해고 · 휴식에 들어가도 Flow는 남고, 다음 알바가 매니저가 됨
+- [x] 따라갈 Flow가 없거나 닿지 못하면 A*
+- [x] **만들지 않음** (걷기에서 `Tick.StaffWorker` 전체가 0.18ms) — **이동 중 계산 줄이기 (별도 토글, 2번에서 몫이 보일 때만):**
   - 도착 판정: 매 프레임 남은 길 전체를 더하는 대신, 마지막 구간에 들어섰을 때만 거리를 잼
   - 목표 재확인: 지금은 가는 내내 0.25초마다 확인. 멀 때는 드물게, 가까워지면 지금대로. 헛걸음 수가 늘지 않는지 같이 셈
 - [ ] 4번과 같은 Play 확인 + 짐을 든 채 멈추는 알바가 없는지, 바쁨 장면으로 측정
 
 ### 6. 1안: 본 베이킹
 
-**파일:** 새 `Assets/Scripts/Visuals/BoneBake.cs` · `Assets/Shaders/BoneSkin.hlsl`, 고침 `CharacterAnimator.cs` · `SkinnedCombine.cs` · `APC_Toon.shader`와 알바에 그려지는 외곽선 셰이더
+**파일:** 새 `Assets/Scripts/Visuals/BoneSkin.cs` · `Assets/Shaders/BoneSkin.hlsl`, 고침 `CharacterAnimator.cs` · `SkinnedCombine.cs` · `APC_Toon.shader`와 알바에 그려지는 외곽선 셰이더
 
-- [ ] **모델 1종 · idle과 walk만** 먼저: 클립을 30fps로 샘플링해 본마다 회전 + 위치를 텍스처에 저장
-  - 회전만 저장하면 셰이더가 부모 본을 차례로 계산해야 하고 엉덩이 높낮이도 사라진다. 그래서 모델 기준 회전에 위치를 함께 굽는다
-- [ ] `MeshRenderer` + GPU 인스턴싱으로 그리고, 알바마다 클립 번호 · 시간 · 이전 클립(0.12초 섞기)만 넘김
-- [ ] 색 · 외곽선 · 그림자 · 깊이 패스가 모두 같은 본 계산을 쓰는지 확인
-- [ ] **멈춤 지점:** 이 모델로 100명을 재서 이득이 없으면 여기서 끝냄
+- [x] **모델 1종 · idle과 walk만** 먼저: 클립을 30fps로 샘플링해 본마다 회전 + 위치를 텍스처에 저장
+  - 회전만 저장하면 셰이더가 부모 본을 차례로 계산해야 하고 엉덩이 높낮이도 사라진다. 그래서 모델 기준 회전에 위치를 함께 굽는다 → 모델에 축마다 다른 크기가 있어 3 × 4 행렬로 구움 (2026-12-29)
+- [x] `MeshRenderer` + GPU 인스턴싱으로 그리고, 알바마다 클립 번호 · 시간 · 이전 클립(0.12초 섞기)만 넘김
+- [x] 색 · 외곽선 · 그림자 · 깊이 패스가 모두 같은 본 계산을 쓰는지 확인
+- [x] **멈춤 지점:** 이 모델로 100명을 재서 이득이 없으면 여기서 끝냄 → 이득 있음: PC 에디터 −0.7 ~ −0.9ms (−13 ~ −14%), Optimization 2.5
 - [ ] 이득이 있으면 11개 상태 · 꼬리 레이어(`wag`) · 모델 14종으로 넓힘
 - [ ] 확인: 손에 든 상자 위치, 지게차 지붕 자르기(`_ClipY`), 관찰 외곽선, 정보 시트 초상화, 끌기 · 대포 비행. 플레이어는 Animator 그대로
 - [ ] GLES3 · Vulkan 기기에서 모습 확인 후 측정
@@ -150,4 +178,4 @@
 
 ## 확인할 것
 
-- Before 결과(Optimization 2.1)를 보고 어느 안을 시제품까지 만들지
+- Flow 두 방식은 A*보다 느림 (Optimization 2.4, PC). 코드를 지울지, 휴대폰 비교까지 남길지
