@@ -1828,7 +1828,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### CastleWorks · CenterArranger
 [Site/CastleWorks.cs](../Scripts/Site/CastleWorks.cs) · [Site/CenterArranger.cs](../Scripts/Site/CenterArranger.cs)
 
-- **역할**: 성 맵 씬 서비스 2개 (R15 — 원본의 정적 단계 · 목록 · `Arrange`를 옮김). `CastleWorks` = 구역 건물 단계 · 분류기에 끼운 부품 · 떨어진 / 든 부품 · 화살표가 가리킬 곳(`Pointing`), `CenterArranger` = 시작 세트 · 가득 찬 배치 · 땅 넓히기 때 실제로 놓고 옮기기(N1-7, 옛 `CastleArranger`).
+- **역할**: 성 맵 씬 서비스 2개 (R15 — 원본의 정적 단계 · 목록 · `Arrange`를 옮김). `CastleWorks` = 구역 건물 단계 · 분류기에 끼운 부품 · 떨어진 / 든 부품 · 화살표가 가리킬 곳(`Pointing`), `CenterArranger` = 시작 세트 · 가득 찬 배치 · 땅 넓히기 때 실제로 놓고 옮기기(N1-7, 옛 `CastleArranger`). 넓힐 때 갈 자리는 `CenterMove`가 정하고, 자리가 없는 하위 건물은 보관함으로 보내며 토스트로 알린다(N1-2).
 - **동작**: `PlaceStart` · `PlaceFull`은 있던 것을 자리로(`IObjectPlacing.MoveTo`), 없는 것은 새로, 남는 것은 보관함으로. `Expand(전, 후)`는 `CenterMap.Follow`로 가까운 벽을 따라 옮긴다(겹침 풀기는 N1-2). 끝나면 구역 선(`Frames`, 본체 + 범위) · 대포 · 벽 · 길찾기를 다시. `LayRail()`은 기차를 열 때 고리와 정차 지점을 놓는다. `CastleWorks.WalkScale` · `StaffCarry` · `SorterScale`은 건물 단계에서 계산.
 - **연결**: 둘 다 `FullMapLifetimeScope` 함수 등록, Game · 다른 시안 씬은 `Prototypes.RegisterNoCastle`로 null — 부르는 쪽이 null이면 강화 · 배치 없음. 쓰는 곳 `FullMapStart` · `SiteExpansion` · `TrainLandmark` · `FullMapFinalForm` · `StaffWorker` · `LandmarkSorter` · `ZoneBuilding` · `MachinePart` · `UI.GuideArrow`(`Pointing`).
 - **주의**: 게임 층이라 UI를 모른다 — 화살표는 `GuideArrow`가 `Pointing`을 읽는다(원본은 부품이 `GuideArrow.TutorialTarget`을 직접 씀).
@@ -1847,12 +1847,12 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **연결**: `FullMapLifetimeScope`가 새 물류센터에서만 만든다(다른 씬은 null). 단추를 더하려면 `BuildingMenu.Items`.
 - **주의**: 창이 떠 있는 동안 이동 · 상호작용만 막고 시간은 흐른다(`OpenPopup(stopTime: false)`). 알바를 누른 탭은 `StaffTaps`로 알아채 메뉴를 열지 않는다.
 
-#### CenterRules
-[Site/CenterRules.cs](../Scripts/Site/CenterRules.cs)
+#### CenterRules · CenterMove
+[Site/CenterRules.cs](../Scripts/Site/CenterRules.cs) · [Site/CenterMove.cs](../Scripts/Site/CenterMove.cs)
 
 - **역할**: 새 물류센터의 주요 · 하위 건물 규칙 (N1-3, GDD 4.3 · 4.4). `CenterBuilding.csv`로 관계와 사각형만 셈한다.
 - **동작**: `Solid` = 모델이 선 자리(프리팹의 막는 상자), `Zone` = 본체 + 범위, `ParentOf` = 범위 안에 드는 가장 가까운 주요 건물, `Family` = 따라다니는 하위 건물, `IsNeeded` = 없어지면 갈 곳 없는 하위 건물이 있나.
-- **연결**: `ObjectPlacer`가 새 물류센터에서만 만들어 `ObjectRules`에 준다(다른 씬은 null).
+- **연결**: `ObjectPlacer`가 새 물류센터에서만 만들어 `ObjectRules`에 준다(다른 씬은 null). `CenterMove`(순수 계산, 테스트 `CenterMoveTests`) = 땅이 넓어질 때 갈 자리(`Plan`)와 사람이 따라갈 자리(`Shift`) — `CenterRules.Describe` · `Link`가 놓인 것을 셈용 물건으로 바꿔 준다.
 
 #### CenterMap · CastleView · ZoneFrames
 [Site/CenterMap.cs](../Scripts/Site/CenterMap.cs) · [Site/CastleView.cs](../Scripts/Site/CastleView.cs) · [Site/ZoneFrames.cs](../Scripts/Site/ZoneFrames.cs)

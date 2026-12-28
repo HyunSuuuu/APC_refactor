@@ -11,8 +11,6 @@ namespace APC.Site
     /// </summary>
     public sealed class CenterRules
     {
-        const float Touch = 0.01f; // 딱 맞닿는 것은 안에 든 것이다
-
         readonly GameDatabase database;
         readonly Registry<PlacedObject> placed;
 
@@ -61,8 +59,6 @@ namespace APC.Site
             return new Rect(center.x - width * 0.5f, center.z - depth * 0.5f, width, depth);
         }
 
-        static bool Holds(Rect zone, Rect body) => body.xMin >= zone.xMin - Touch && body.xMax <= zone.xMax + Touch && body.yMin >= zone.yMin - Touch && body.yMax <= zone.yMax + Touch;
-
         /// <summary>그 하위 건물이 딸릴 수 있는 놓인 주요 건물들.</summary>
         public IEnumerable<PlacedObject> Parents(string id)
         {
@@ -78,7 +74,7 @@ namespace APC.Site
             var nearest = float.MaxValue;
             foreach (var main in Parents(id))
             {
-                if (main == except || !Holds(Zone(main), body)) continue;
+                if (main == except || !CenterMove.Holds(Zone(main), body)) continue;
                 var at = main.transform.position;
                 var distance = (new Vector2(at.x, at.z) - body.center).sqrMagnitude;
                 if (distance >= nearest) continue;
@@ -102,6 +98,45 @@ namespace APC.Site
             foreach (var sub in placed)
                 if (sub.gameObject.activeInHierarchy && IsSubOf(sub.Id, main.Id) && ParentOf(sub.Id, BodyOf(sub)) == main) list.Add(sub);
             return list;
+        }
+
+        // ── 땅이 넓어질 때 (N1-2) ─────────────────────────────
+
+        /// <summary>놓인 것(또는 프리팹) 하나를 옮기기 셈의 물건으로. 하위 관계는 <see cref="Link"/>.</summary>
+        public CenterMove.Item Describe(string id, Transform root, Vector3 at, float yaw)
+        {
+            var definition = database.Objects.Get(id);
+            var row = Row(id);
+            var main = row is { kind: CenterBuildingKind.Main };
+            var zones = new List<Rect>();
+            PlacedObject.ZoneRects(root, Vector3.zero, yaw, zones);
+            var body = Around(Vector3.zero, definition.body.x, definition.body.y, yaw);
+            return new CenterMove.Item
+            {
+                Id = id, At = at, To = at, Body = body, Zones = zones.ToArray(),
+                Solid = main ? Solid(definition.prefab, Vector3.zero, yaw) : body,
+                Range = main ? Around(Vector3.zero, row.Value.width + row.Value.range * 2f, row.Value.depth + row.Value.range * 2f, yaw) : default,
+            };
+        }
+
+        /// <summary>하위 건물마다 제 주요 건물 = 범위 안에 드는 것 중 가장 가까운 것.</summary>
+        public void Link(IReadOnlyList<CenterMove.Item> items)
+        {
+            foreach (var item in items) Link(item, items);
+        }
+
+        public void Link(CenterMove.Item item, IReadOnlyList<CenterMove.Item> items)
+        {
+            item.Parent = null;
+            if (Row(item.Id) is not { kind: CenterBuildingKind.Sub } row) return;
+            var nearest = float.MaxValue;
+            foreach (var main in items)
+            {
+                var distance = (main.At - item.At).sqrMagnitude;
+                if (main.Id != row.parent || distance >= nearest || !CenterMove.Holds(CenterMove.Move(main.Range, main.At), CenterMove.Move(item.Body, item.At))) continue;
+                nearest = distance;
+                item.Parent = main;
+            }
         }
 
         /// <summary>main이 없어지면 딸릴 주요 건물이 없는 하위 건물이 있나 (있으면 빼기 · 판매를 막는다).</summary>

@@ -27,7 +27,8 @@ namespace APC.App
             builder.Register(r => new Staff.StaffZones(r.Resolve<Site.FullMap>(), r.Resolve<Rail.RailTrack>(), r.Resolve<Rail.RailNetwork>(), r.Resolve<Rail.TrainService>(),
                 r.Resolve<Core.Registry<Logistics.LandmarkSorter>>(), r.Resolve<Core.Registry<Rail.RailStation>>()), Lifetime.Scoped);
             builder.Register(r => new Site.CenterArranger(r.Resolve<Site.SiteGrid>(), r.Resolve<Data.GameDatabase>(), r.Resolve<Site.ObjectInventory>(), r.Resolve<Site.FullMap>(),
-                r.Resolve<Core.Registry<Site.PlacedObject>>(), r.Resolve<Site.IObjectPlacing>(), r.Resolve<Rail.RailTrack>(), r.Resolve<Site.CannonShow>()), Lifetime.Scoped);
+                r.Resolve<Core.Registry<Site.PlacedObject>>(), r.Resolve<Site.IObjectPlacing>(), r.Resolve<Rail.RailTrack>(), r.Resolve<Site.CannonShow>(),
+                r.Resolve<Core.Registry<Staff.StaffWorker>>(), r.Resolve<Characters.PlayerMover>(), r.Resolve<Core.Toasts>()), Lifetime.Scoped);
             // 새 물류센터의 확인창 · 공용 알림창 (N1-1) — 시안 씬은 null
             builder.Register(r => r.Resolve<Site.FullMap>().IsCenter() ? UI.CenterDialogs.Create(r) : null, Lifetime.Scoped);
             builder.Register<Core.INotices>(r => r.Resolve<UI.CenterDialogs>(), Lifetime.Scoped);

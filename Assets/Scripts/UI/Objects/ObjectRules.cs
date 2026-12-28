@@ -128,26 +128,6 @@ namespace APC.UI
         public Rect Body(ObjectDefinition definition, Vector3 center, float yaw) => space.Body(definition, center, yaw);
         public Rect BodyOf(PlacedObject placed) => space.BodyOf(placed);
 
-        /// <summary>놓기 판정에서 작업 자리를 칸 단위로 지키지 않는 존 — 구매 발판, 방 컴퓨터(ContractPC: 알바는 안 가고, 플레이어가 닿는지는 [적용] 동선 검사만, 2026-12-08 사용자).</summary>
-        public static bool Unguarded(InteractionZone zone) => zone is PurchasePad || zone is Contracts.ContractPC;
-
-        /// <summary>root(놓인 오브젝트 또는 프리팹) 아래 상호작용 존들을 center · yaw에 놓았을 때의 월드 사각형.</summary>
-        public static void ZoneRects(Transform root, Vector3 center, float yaw, List<Rect> result)
-        {
-            result.Clear();
-            if (root == null) return;
-            var place = Matrix4x4.TRS(center, Quaternion.Euler(0f, yaw, 0f), Vector3.one) * root.worldToLocalMatrix;
-            foreach (var zone in root.GetComponentsInChildren<InteractionZone>(true))
-            {
-                if (Unguarded(zone)) continue;
-                var m = place * zone.transform.localToWorldMatrix;
-                var half = zone.Size * 0.5f;
-                var a = m.MultiplyPoint3x4(new Vector3(-half.x, 0f, -half.y));
-                var b = m.MultiplyPoint3x4(new Vector3(half.x, 0f, half.y));
-                result.Add(Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.x, b.x), Mathf.Max(a.z, b.z)));
-            }
-        }
-
         static Rect Shrink(Rect r) => new(r.x + 0.05f, r.y + 0.05f, r.width - 0.1f, r.height - 0.1f);
 
         static Rect Grow(Rect r, float by) => new(r.x - by, r.y - by, r.width + by * 2f, r.height + by * 2f);
@@ -341,7 +321,7 @@ namespace APC.UI
             var blocking = definition != null ? Shrink(Blocking(definition.id, center, yaw, rect)) : inner;
             foreach (var zone in interactionZones)
             {
-                if (zone == null || !zone.isActiveAndEnabled || Unguarded(zone) || !blocking.Overlaps(zone.WorldRect)) continue;
+                if (zone == null || !zone.isActiveAndEnabled || PlacedObject.Unguarded(zone) || !blocking.Overlaps(zone.WorldRect)) continue;
                 var owner = zone.GetComponentInParent<PlacedObject>();
                 if (owner != null && owner == self) continue;
                 why = "작업 자리를 막을 수 없어요";
@@ -349,7 +329,7 @@ namespace APC.UI
                 return false;
             }
             // 내 작업 자리를 다른 몸체가 덮음
-            ZoneRects(self != null ? self.transform : definition?.prefab != null ? definition.prefab.transform : null, center, yaw, ownZones);
+            PlacedObject.ZoneRects(self != null ? self.transform : definition?.prefab != null ? definition.prefab.transform : null, center, yaw, ownZones);
             foreach (var zoneRect in ownZones)
             {
                 if (ZoneHit(zoneRect, self) is { } blocker)

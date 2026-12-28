@@ -84,7 +84,7 @@ namespace APC.UI
                 var c = ok ? color.Ok : color.Bad;
                 var work = new Color(c.r, c.g, c.b, c.a * color.WorkAlpha);
                 // 작업 자리 = 실제 상호작용 존 (연하게, 칸 수 아님) → 그 위에 몸체 칸
-                ObjectRules.ZoneRects(t, t.position, t.eulerAngles.y, zoneRects);
+                PlacedObject.ZoneRects(t, t.position, t.eulerAngles.y, zoneRects);
                 foreach (var zoneRect in zoneRects) AddRect(zoneRect.center, zoneRect.size - new Vector2(0.08f, 0.08f), work);
                 var body = rules.BodyOf(selected);
                 for (var x = 0; x < Mathf.RoundToInt(body.width / s); x++)
