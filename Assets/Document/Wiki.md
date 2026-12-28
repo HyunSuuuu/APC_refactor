@@ -2352,7 +2352,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/PlayerUpgradePage.cs](../Scripts/UI/PlayerUpgradePage.cs)
 
 - **역할**: `NewGame` 컴퓨터의 플레이어 업그레이드 페이지 · 업그레이드 창 (UI 문서 40 · 41, GDD 13.1).
-- **동작**: 창 두 개(`Page` · `Ability`) 중 하나만 켠다(`Show`). 확인창 [네] → `PlayerUpgrades.TryBuy` → 알림창. 돈이 바뀌면 열린 창을 다시 그린다. 플레이어 그림은 `StaffPortrait`로 한 번 찍는다. 정확도는 `Abilities`에 종류가 없어(null) 늘 잠긴다.
+- **동작**: 창 두 개(`Page` · `Ability`) 중 하나만 켠다(`Show`). 확인창(`DialogUI`) [네] → `PlayerUpgrades.TryBuy` → 알림창. 돈이 바뀌면 열린 창을 다시 그린다. 플레이어 그림은 `StaffPortrait`로 한 번 찍는다. 정확도는 `Abilities`에 종류가 없어(null) 늘 잠긴다.
 - **연결**: 씬 `HudTop/PlayerUpgrade`(꺼진 채) — `Page` · `Ability` · `Confirm` · `Done`. `BossRoomView.upgradePage`가 연다. [설비 · 트럭] = `IDeskScreen.Open(Desk.Office)`.
 
 #### UpgradePanel
@@ -2420,6 +2420,15 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **동작**: 드래그 중엔 `CanvasGroup.blocksRaycasts = false`로 아래 카드가 잡히게 하고, 놓으면 `EventSystem.RaycastAll`로 `StampCard`를 찾는다. 찍혔으면 꾹 누르듯 커졌다 돌아와 카드 위에 잠깐 머문 뒤 제자리로, 못 찍었으면 바로 제자리로 (앞모습으로 바뀜). 제자리(`home`)는 `Awake`의 위치, 계약 팝업 가로 · 세로 배치가 바뀌면 `SetHome`으로 다시 잡는다. 값은 `StampConfig`(누르기 1.25배 · 머무름 0.35초 · 복귀 0.35초 기본), `SetUpdate(true)`.
 - **주의**: Screen Space Overlay 캔버스 기준 (월드 좌표 = 화면 좌표). 스프라이트는 Multiple 모드여도 Build Site의 `LoadSprite`가 첫 스프라이트를 쓴다. MCP 스크린샷은 찍는 순간 Game 뷰 해상도를 바꾸므로, 자동 테스트에서 드롭 좌표는 같은 호출 안에서 구한다.
 
+#### DialogUI
+[UI/DialogUI.cs](../Scripts/UI/DialogUI.cs)
+
+- **역할**: 공용 확인창(네 · 아니오, UI 문서 2) · 알림창(버튼 하나, UI 문서 3). 새 확인 · 알림은 화면마다 만들지 않고 `[Inject] DialogUI`로 이것을 쓴다.
+- **동작**: `Confirm(제목, 문구, yes)` — [네]면 닫고 `yes`, [아니오]는 닫기만. `Alert(제목, 문구, 그림?)` — 그림을 주면 그림 칸이 켜지고 창이 440 → 820으로 커진다. `Close` = 아무 일 없이 닫기, `IsOpen`. 한 번에 하나만 뜬다. 0.2초 팝(시간 정지 중에도).
+- **연결**: `PlayerUpgradePage` · `ObjectUpgradePopup` · `StaffPage` · `ObjectPlacer` · `SettingsPopup`(게임 종료) · `RosterPanel`(옛 해고).
+- **씬**: 프리팹 `Resources/DialogUI`(오버레이 캔버스, 정렬 470 — 안내 메시지 460 위) — `Confirm` · `Alert`는 꺼진 채. `NewGame`은 루트에 놓여 있고, 안 놓인 씬은 `GameLifetimeScope`가 프리팹을 불러온다.
+- **주의**: 루트 `DialogUI`는 늘 켜 두고 두 창만 `SetActive`로 바꾼다. Game · 시험 씬의 옛 `QuitConfirm` · `DiscardConfirm` · 명단 `Confirm`은 꺼진 채 남아 있고 안 쓴다.
+
 #### ToastQueue
 [UI/ToastQueue.cs](../Scripts/UI/ToastQueue.cs)
 
@@ -2441,7 +2450,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: 클립보드 책상 팝업의 `명부` 탭 (인덱스 개편). 상단 `PartTabs`(오전·오후·새벽) 아래 직무별 인덱스 `RoleIndexBar`(`RosterRoleTab` × 6: 하차·분류·운반·상차·검수·지게차 — M45-2에서 `RoleTab_Inspect` · `Column_Inspect`는 씬에서 꺼 둠)를 두고, 선택된 직무 칸(`PartBox/List`)만 표시한다. 보관함(`Column_Reserve`)은 파트 구분 없이 미배치 알바(`StaffService.IsInReserve`)를 이름 사각형(`RosterReserveChip`)으로 표시하며, 클릭(터치) 시 동일 가로의 스테이터스 팝업(`InspectOverlay` + `InspectCard`)을 연다.
 - **동작**: `StaffService.OnWorkersChanged` · `OnEnable`마다 `Refresh` — `StaffService.IsInReserve`인 알바는 `RosterReserveChip`으로 보관함에, `GetRoleForPart(selectedPart) == selectedRole`인 알바는 활성 직무 칸에 `RosterCard`로 배치한다. 드래그 앤 드롭으로 보관함 → 직무 인덱스/직무 칸(`DropWorkerToRole`), 직무 카드 → 다른 직무 인덱스(`DropWorkerToRole`) 또는 보관함(`StaffService.MoveToReserve`) 이동을 지원한다.
-- **연결**: `RosterRoleTab` × 6, `RosterColumn` × 7(`Column_Reserve` + 직무 6개), `CardTemplate` / `InspectCard` (세로 `820 × 218`, 가로 `790 × 218`), `ReserveChipTemplate` (`RosterReserveChip`), `InspectOverlay`, 해고 확인 `Confirm`.
+- **연결**: `RosterRoleTab` × 6, `RosterColumn` × 7(`Column_Reserve` + 직무 6개), `CardTemplate` / `InspectCard` (세로 `820 × 218`, 가로 `790 × 218`), `ReserveChipTemplate` (`RosterReserveChip`), `InspectOverlay`, 해고 확인 `DialogUI`.
 - **주의**: 탭이 꺼지면 확인 창과 `InspectOverlay`도 닫힌다.
 - **대기실 연결** (M35-1 + UI 개편 머지, → **바뀜 M37 2026-12-03**): 보관함 = 어느 파트에도 직무가 없는 알바(화면에 없음 — `StaffWorker.HideInReserve`, `StaffRole.Idle`). 파트 탭은 그 파트 직무 칸(`StaffWorker.GetRoleForPart`)으로 보여 주고, 파트 탭에서 직무에 놓으면 `StaffService.AssignRole` = **그 파트 칸만** 바뀜, 보관함에 놓으면 `MoveToReserve` = 세 칸 비움. 칸 고르고 누르기(`SelectCard` → `SelectColumn`)와 끌어 놓기 둘 다 된다.
 
@@ -2566,12 +2575,12 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### ObjectPlacer
 [UI/Objects/ObjectPlacer.cs](../Scripts/UI/Objects/ObjectPlacer.cs)
 
-- **배치 페이지** (`NewGame`, UI 문서 35, GDD 13.1): `saveButton`을 넣으면 켜진다. UI는 씬 `HudTop/ObjectPlace`(꺼진 채) — `Top`(제목 줄 · 탭 · 목록 `CardTemplate`) · `SelectPanel` · `DiscardConfirm` · `Saved`. `ObjectEditor.saveLater` = [배치]마다 적용하지 않고 [배치 저장](`Save`)에서 한꺼번에. 탭 분류 = `ObjectBuyPage.TabOf`, 빈 칸 = `ObjectRules.FreeCells` → `ObjectOverlay.DrawFree`(고른 것 · 놓인 수가 바뀔 때만 다시). 시험 씬은 옛 화면(`HUD Canvas/ObjectPlacer/UI`) 그대로.
+- **배치 페이지** (`NewGame`, UI 문서 35, GDD 13.1): `saveButton`을 넣으면 켜진다. UI는 씬 `HudTop/ObjectPlace`(꺼진 채) — `Top`(제목 줄 · 탭 · 목록 `CardTemplate`) · `SelectPanel`, 확인 · 알림은 `DialogUI`. `ObjectEditor.saveLater` = [배치]마다 적용하지 않고 [배치 저장](`Save`)에서 한꺼번에. 탭 분류 = `ObjectBuyPage.TabOf`, 빈 칸 = `ObjectRules.FreeCells` → `ObjectOverlay.DrawFree`(고른 것 · 놓인 수가 바뀔 때만 다시). 시험 씬은 옛 화면(`HUD Canvas/ObjectPlacer/UI`) 그대로.
 - **고른 것의 버튼** (UI 문서 36): `SelectPanel`(가로 레이아웃) — `ObjectEditor.Select`가 종류에 따라 켜고 끄고 `PlaceAboveBody`가 자리를 잡는다. 취소 = `ObjectEdits.Cancel`, 판매 = `TakeAway(true)` → `Edit.sold` → 저장 때 `Wallet.Add(SellPrice)`(첫 개 값 × `LogisticsConfig.BeltRefundRate`, 벨트 철거와 같은 값). 테두리 = `ObjectOverlayColors.Frame`.
 - **업그레이드** (UI 문서 43): [ObjectUpgradePopup](../Scripts/UI/ObjectUpgradePopup.cs), 씬 `HudTop/ObjectPlace/Upgrade` — 값 `EconomyConfig.ShelfStageCosts`, 올리기 `Warehouse.RaiseShelfStage`.
 - **주의**: 몸체 안에 작업 자리가 있는 물건은 카탈로그 `walk`를 `Colliders`나 `Over`로 둔다 — `Block`이면 늘 못 가는 자리로 세어 저장이 막힌다(성 맵 랜드마크가 그랬다, 2026-12-28).
 - **역할**: 오브젝트 배치 화면 (GDD 4.3). 사장실 [배치] 탭의 [오브젝트] → 팝업을 닫고 3D 부지를 비스듬히 위에서(`PlacementCameraConfig`) 본다. 게임은 멈춘다. 이 클래스 = 열기 · 닫기 · 확인창 · 카드 줄(보관함, 테두리 = 강화 단계) · 안내 토스트 · 화살표, 나머지는 부품([9.2](#92-uiobjects--오브젝트-배치-화면)).
-- **동작**: `Begin` = `CameraRig.BeginTopDown` + 격자 · 카드 줄, `BeginWith(id, onEnd)` = 그 물건을 바로 놓기로 열고 닫은 뒤 돌아감(전화기). 고른 오브젝트 위 [확인] · [돌리기] · [빼기], 오른쪽 아래 [시점 회전] · [되돌리기]. 적용 안 한 변경이 있으면 [닫기]에서 확인창 → [버리기]면 되돌리고 나간다. 열 때 장 확장 팝(`FacilityPop`)이 돌던 모듈은 멈춘 시간에도 다시 재생.
+- **동작**: `Begin` = `CameraRig.BeginTopDown` + 격자 · 카드 줄, `BeginWith(id, onEnd)` = 그 물건을 바로 놓기로 열고 닫은 뒤 돌아감(전화기). 고른 오브젝트 위 [확인] · [돌리기] · [빼기], 오른쪽 아래 [시점 회전] · [되돌리기]. 적용 안 한 변경이 있으면 [닫기]에서 확인창(`DialogUI`) → [네]면 되돌리고 나간다. 열 때 장 확장 팝(`FacilityPop`)이 돌던 모듈은 멈춘 시간에도 다시 재생.
 - **연결**: `IObjectPlacing` 구현(`PlaceAt` → `ObjectAutoFill`, `MoveTo`) — `GameLifetimeScope`가 `Scene<ObjectPlacer>` + 포트 등록. 디버그 `DebugFill` · `DebugPlaceAt` · `DebugMoveTo`. 튜토리얼은 정적 `HintId`(그 오브젝트 카드 → 자리를 가리킴, 몸체 자리 고정).
 - **주의**: 씬 `HUD Canvas/ObjectPlacer` 하이어라키(버튼 · 카드 템플릿 · 선택 패널 `SelectPanel`의 Confirm · Rotate · Remove)가 빠지면 Awake에서 예외 — 시험 씬도 같은 구성을 갖춘다.
 
@@ -2611,7 +2620,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: 설정 창 (시안 `설정샘플UI.html`). 열기 · 닫기 · 시간 정지 · 가로/세로 전환 · 두 화면 값 맞추기까지. 실제 기능(FPS 적용 · 그림자 · 계정 연동 · 게임 종료)은 `SettingsPopup` 이벤트로 넘김 — 기능 담당 팀원 몫. **추가**: 프레임 · 그림자는 디버그 메뉴와 같은 기능에 연결 — `Awake`에서 `onFpsChanged` → `FrameLimit.Set`(PlayerPrefs 저장), `onShadowChanged` → `BlobShadow.SetHidden(!on)`, `Open`마다 `SetFps(Application.targetFrameRate)` · `SetShadow(!BlobShadow.Hidden)`(디버그에서 바꾼 값도 보이게).
 - **하이어라키**: ContractPopup과 같은 구조. `HUD Canvas/SettingsPopup`(루트, 씬엔 꺼진 채 저장 → `UiBootstrap`이 켬, 실행 중 항상 켜 둠) → `Body`(가로) · `BodyPortrait`(세로) — 둘 다 꺼진 채 시작, 각자 `Dim`(뒤 터치 막음) · `Popup` → `DropShadow` · `Frame` · `HazardMask/Hazard`(`HUD_HazardStripe` Tiled, 둥근 `Mask`) · `Body` → `Header`(닫기 `CloseButton`) · `Fps` · `Shadow` · `Account` · `Actions`(`ResumeButton` · `QuitButton`). 가로 = 2열(프레임 | 그림자) + 계정 한 줄, 세로 = 1열. 설정 버튼 `HUD Canvas/SettingsButton`(톱니, 프레스) — 가로 = 시계 패널 왼쪽, 세로 = 시계 패널 아래(`OrientationRect`, 돈 패널과 겹쳐서).
-- **동작**: `SettingsPopup` — 설정 버튼 · 뒤로가기(Input System `Keyboard.escapeKey` = Android Back · PC Esc)로 열고, X · 게임 재개 · 뒤로가기로 닫는다. 열 때 `GameManager.OpenPopup`(timeScale 0) · 닫을 때 `ClosePopup`. `ScreenLayout.IsPortrait`에 맞는 한 벌만 켜고, 열린 채 회전하면 바꿔 켬. 다른 팝업이 열려 있으면(State = Popup) 뒤로가기로 열지 않음. 한 화면에서 바꾼 프레임 · 그림자는 다른 화면에 이벤트 없이 맞춤. [게임 종료] → 화면마다 있는 `QuitConfirm`(설정 창과 같은 사선 틀 · 헤더 "게임 종료" · 안내 글 · [취소] 서브 · [종료] 빨강 프레스, 한 번 더 Dim, 꺼 둠)을 두 화면 같이 켜고 `Dialog`가 0.85 → 1 OutBack으로 튐. [취소] · 뒤로가기 = 확인창만 닫음, 설정 창을 닫으면 확인창도 닫힘. [종료] = `onQuitConfirmed` → `GameSave.Save`의 Task(서버 쓰기까지)를 최대 3초 기다림(뒤끝 DB가 비동기라) → `Application.Quit`(에디터는 Play 멈춤). 3초 넘으면 그냥 끄고 로컬 `save_pending.json`이 다음 실행 때 올라감. `PressButton` — 누르면 `Face`가 그림자 쪽으로 내려가고(OutQuad) 떼면 OutBack으로 튀며 올라옴, 터치 영역은 루트 `UIRaycastArea`라 고정. `FpsNotchSelector` — 30 · 60 · 120 칸, 노치가 OutBack(1.6)으로 미끄러지고 고른 글자 밝게 · 위로. `MorphToggle` — 썸 이동 + 아이콘 회전(오른쪽 = 시계 −360°, 왼쪽 = 반시계) + `MorphIcon` X ↔ 체크 모프, OutBack(1.2) 약 5% 지나쳤다 돌아옴(위치 · 회전만, 모양 · 색은 0~1로 자름). `SettingsAccountView.SetLinked` — 상태 글 · 배지 · 버튼 색만 바꿈(Google만).
+- **동작**: `SettingsPopup` — 설정 버튼 · 뒤로가기(Input System `Keyboard.escapeKey` = Android Back · PC Esc)로 열고, X · 게임 재개 · 뒤로가기로 닫는다. 열 때 `GameManager.OpenPopup`(timeScale 0) · 닫을 때 `ClosePopup`. `ScreenLayout.IsPortrait`에 맞는 한 벌만 켜고, 열린 채 회전하면 바꿔 켬. 다른 팝업이 열려 있으면(State = Popup) 뒤로가기로 열지 않음. 한 화면에서 바꾼 프레임 · 그림자는 다른 화면에 이벤트 없이 맞춤. [게임 종료] → 공용 확인창(`DialogUI`). [아니오] · 뒤로가기 = 확인창만 닫음, 설정 창을 닫으면 확인창도 닫힘. [네] = `onQuitConfirmed` → `GameSave.Save`의 Task(서버 쓰기까지)를 최대 3초 기다림(뒤끝 DB가 비동기라) → `Application.Quit`(에디터는 Play 멈춤). 3초 넘으면 그냥 끄고 로컬 `save_pending.json`이 다음 실행 때 올라감. `PressButton` — 누르면 `Face`가 그림자 쪽으로 내려가고(OutQuad) 떼면 OutBack으로 튀며 올라옴, 터치 영역은 루트 `UIRaycastArea`라 고정. `FpsNotchSelector` — 30 · 60 · 120 칸, 노치가 OutBack(1.6)으로 미끄러지고 고른 글자 밝게 · 위로. `MorphToggle` — 썸 이동 + 아이콘 회전(오른쪽 = 시계 −360°, 왼쪽 = 반시계) + `MorphIcon` X ↔ 체크 모프, OutBack(1.2) 약 5% 지나쳤다 돌아옴(위치 · 회전만, 모양 · 색은 0~1로 자름). `SettingsAccountView.SetLinked` — 상태 글 · 배지 · 버튼 색만 바꿈(Google만).
 - **연결**: 기능 쪽은 주입받은 `SettingsPopup`의 두 화면 공통 이벤트 `onFpsChanged`(int FPS) · `onShadowChanged`(bool) · `onGoogleClicked` · `onQuitConfirmed`(종료 직전) · `onOpenChanged`(bool)를 구독. 저장값 표시는 `SetFps` · `SetShadow` · `SetLinked`(두 화면 다, 이벤트 없음). `Open` · `Close` · `IsOpen`. 만드는 메뉴 = `SettingsPopupBuilder`(4.11).
 - **주의**: 트윈은 전부 `SetUpdate(true)`(시간 정지 중에도 움직임). `TutorialCanvas`(정렬 49)가 HUD Canvas보다 위라 튜토리얼 배너가 설정 창 위에 그려질 수 있다. 에디터에선 Game 뷰에 포커스가 없으면 Esc가 안 들어온다(Input System 설정).
 
@@ -2763,7 +2772,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### SettingsPopupBuilder
 [Editor/SettingsPopupBuilder.cs](../Scripts/Editor/SettingsPopupBuilder.cs)
 
-- **역할**: 메뉴 `APC/UI/Build Settings Popup` — 열린 씬 `HUD Canvas`에 설정 창(4.9 설정 창)을 가로 `Body` · 세로 `BodyPortrait` 두 벌 하이어라키로, 설정 버튼 `SettingsButton`(시계 패널 옆, 세로 값 `OrientationRect`)을 만들고 씬 저장. 틀(`BuildFrame`) · 헤더(`BuildHeader`)는 설정 창과 게임 종료 확인창(`BuildQuitConfirm`)이 같이 쓴다. 치수 = 시안 px × 배율(가로 2.3 · 세로 2.8), 폰트 TmoneyRoundWind ExtraBold.
+- **역할**: 메뉴 `APC/UI/Build Settings Popup` — 열린 씬 `HUD Canvas`에 설정 창(4.9 설정 창)을 가로 `Body` · 세로 `BodyPortrait` 두 벌 하이어라키로, 설정 버튼 `SettingsButton`(시계 패널 옆, 세로 값 `OrientationRect`)을 만들고 씬 저장. 틀(`BuildFrame`) · 헤더(`BuildHeader`)는 설정 창이 쓴다. 치수 = 시안 px × 배율(가로 2.3 · 세로 2.8), 폰트 TmoneyRoundWind ExtraBold.
 - **주의**: 이미 있으면 멈춘다. `APC/UI/Rebuild Settings Popup`은 지우고 다시 만든다 — **손으로 고친 값이 사라짐**.
 
 #### RoomSignBuilder

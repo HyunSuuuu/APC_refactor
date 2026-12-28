@@ -49,18 +49,11 @@ namespace APC.UI
         [SerializeField] Image abilityIcon;
         [SerializeField] TMP_Text abilityTitle, abilityStage, abilityEffect, abilityCost, upgradeLabel;
 
-        [Header("확인창 (UI 문서 2) · 알림창 (UI 문서 3)")]
-        [SerializeField] GameObject confirmPanel;
-        [SerializeField] TMP_Text confirmLabel;
-        [SerializeField] Button confirmYes, confirmNo;
-        [SerializeField] GameObject donePanel;
-        [SerializeField] TMP_Text doneLabel;
-        [SerializeField] Button doneOk;
-
         [Inject] PlayerUpgrades upgrades;
         [Inject] Wallet wallet;
         [Inject] PlayerMover player;
         [Inject] IDeskScreen deskScreen;
+        [Inject] DialogUI dialog;
 
         RenderTexture photo;
         int picked;
@@ -80,9 +73,6 @@ namespace APC.UI
             }
             abilityClose.onClick.AddListener(() => Show(pagePanel));
             upgrade.onClick.AddListener(Ask);
-            confirmNo.onClick.AddListener(() => confirmPanel.SetActive(false));
-            confirmYes.onClick.AddListener(Upgrade);
-            doneOk.onClick.AddListener(() => donePanel.SetActive(false));
             wallet.Cash.Subscribe(_ => Refresh()).AddTo(this);
         }
 
@@ -111,8 +101,6 @@ namespace APC.UI
         {
             pagePanel.SetActive(panel == pagePanel);
             abilityPanel.SetActive(panel == abilityPanel);
-            confirmPanel.SetActive(false);
-            donePanel.SetActive(false);
             Refresh();
         }
 
@@ -166,17 +154,14 @@ namespace APC.UI
         {
             var (title, ability) = Abilities[picked];
             if (!upgrades.TryGetNext(ability.Value, out var next)) return;
-            confirmLabel.text = $"{title}을(를) {Stage(ability.Value) + 1}단계로 올릴까요?\n비용 {next.cost:N0}";
-            confirmPanel.SetActive(true);
+            dialog.Confirm($"{title} 업그레이드", $"{title}을(를) {Stage(ability.Value) + 1}단계로 올릴까요?\n비용 {next.cost:N0}", Upgrade);
         }
 
         void Upgrade()
         {
-            confirmPanel.SetActive(false);
             var (title, ability) = Abilities[picked];
             if (!upgrades.TryBuy(ability.Value)) return;
-            doneLabel.text = $"{title}이(가) {Stage(ability.Value)}단계가 됐어요";
-            donePanel.SetActive(true);
+            dialog.Alert($"{title} 업그레이드", $"{title}이(가) {Stage(ability.Value)}단계가 됐어요");
             Refresh(); // 돈이 먼저 빠지고 단계가 나중에 올라 Cash 구독만으로는 옛 단계가 보인다
         }
     }

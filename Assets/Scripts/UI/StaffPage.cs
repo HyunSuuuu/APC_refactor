@@ -56,20 +56,16 @@ namespace APC.UI
         [SerializeField] TMP_Text statsName, statsRole;
         [SerializeField, Tooltip("이동 속도 · 힘 · 정확도 · 스트레스 순서")] Gauge[] gauges;
 
-        [Header("해고 확인창 (UI 문서 2)")]
-        [SerializeField] GameObject confirmPanel;
-        [SerializeField] TMP_Text confirmLabel;
-        [SerializeField] Button confirmYes, confirmNo;
-
         [Inject] GameDatabase database;
         [Inject] StaffService staff;
         [Inject] Wallet wallet;
         [Inject] IDeskScreen deskScreen;
+        [Inject] DialogUI dialog;
 
         readonly List<StaffRow> rows = new();
         readonly Dictionary<string, RenderTexture> faces = new(); // 모델 이름 → 사진. 알바가 많아도 모델 수만큼만 찍는다
         StaffCandidate picked;
-        StaffWorker firing;
+        StaffWorker firing; // 해고할지 묻는 중인 알바
         GameObject statsFrom;
 
         void Awake()
@@ -83,12 +79,6 @@ namespace APC.UI
             refresh.onClick.AddListener(() => staff.TryPost());
             stamp.onClick.AddListener(Hire);
             headcount.onClick.AddListener(() => deskScreen.Open(Desk.Hr));
-            confirmNo.onClick.AddListener(() => confirmPanel.SetActive(false));
-            confirmYes.onClick.AddListener(() =>
-            {
-                confirmPanel.SetActive(false);
-                staff.Fire(firing);
-            });
             staff.OnCandidatesChanged.Subscribe(_ => Refresh()).AddTo(this);
             staff.OnWorkersChanged.Subscribe(_ => Refresh()).AddTo(this);
             wallet.Cash.Subscribe(_ => Refresh()).AddTo(this);
@@ -131,7 +121,6 @@ namespace APC.UI
         void Show(GameObject panel)
         {
             foreach (var each in new[] { deskPanel, hirePanel, managePanel, statsPanel }) each.SetActive(each == panel);
-            confirmPanel.SetActive(false);
             Refresh();
         }
 
@@ -139,7 +128,13 @@ namespace APC.UI
         {
             if (hirePanel.activeSelf) RefreshHire();
             if (managePanel.activeSelf) RefreshRows();
-            if (confirmPanel.activeSelf && !staff.CanFire(firing)) confirmPanel.SetActive(false); // 그 사이 돈이 줄었거나 떠났다
+            if (firing == null) return;
+            if (!dialog.IsOpen) firing = null; // [아니오]
+            else if (!staff.CanFire(firing)) // 그 사이 돈이 줄었거나 떠났다
+            {
+                firing = null;
+                dialog.Close();
+            }
         }
 
         // ── 고용 ──
@@ -214,8 +209,11 @@ namespace APC.UI
         {
             firing = worker;
             var unpaid = worker.Duty.UnpaidWage > 0 ? $"\n밀린 일급 {worker.Duty.UnpaidWage:N0}원을 함께 내요" : "";
-            confirmLabel.text = $"{worker.DisplayName}을(를) 해고할까요?\n<size=75%>고용금은 돌려받지 않습니다{unpaid}</size>";
-            confirmPanel.SetActive(true);
+            dialog.Confirm("알바 해고", $"{worker.DisplayName}을(를) 해고할까요?\n<size=75%>고용금은 돌려받지 않습니다{unpaid}</size>", () =>
+            {
+                firing = null;
+                staff.Fire(worker);
+            });
         }
 
         // ── 능력치 ──

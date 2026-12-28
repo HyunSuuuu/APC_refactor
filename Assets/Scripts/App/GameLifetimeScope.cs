@@ -71,6 +71,8 @@ namespace APC.App
             Scene<UI.ContractPopup>(builder);
             builder.Register<Contracts.IDeskScreen>(r => r.Resolve<UI.ContractPopup>(), Lifetime.Scoped); // 컴퓨터 → 책상 화면 (R5-2)
             Scene<UI.SettingsPopup>(builder);
+            var dialog = Find<UI.DialogUI>();
+            builder.Register(_ => dialog != null ? dialog : UnityEngine.Object.Instantiate(UnityEngine.Resources.Load<UI.DialogUI>("DialogUI")), Lifetime.Scoped); // 공용 확인창 · 알림창 — NewGame만 씬에 놓여 있다
             Scene<UI.BossRoomView>(builder);
             Scene<UI.SettlementPopup>(builder);
             Scene<Site.StartSequence>(builder);
