@@ -264,6 +264,7 @@ GameSave — 세이브가 있으면 불러오기(경제 → 구조 → 놓인 �
 ContractService (한 프레임 뒤) — 레벨이 된 색(회사)을 입고 시작 → OrderService · PartService가 구독
    ▼
 전체 맵(NewGame)만: FullMapStart — 튜토리얼 건너뛰기 · 시작 세트 놓기 (IObjectPlacing.PlaceAt)
+   └ 새 물류센터는 그 위에 StartScreen — 로그인 → 다운로드 확인창 → 화면 누르기까지 HUD를 끄고 조작을 막는다 (시간은 흐름)
 ```
 
 - `StartSequence`(빈 땅에서 건물 세우기, 옛 GDD 9.6)는 Game 씬에 없다. 정적 값 `TrucksOpen` · `OfficeBuilt`만 남아 튜토리얼이 트럭을 묶는 데 쓴다.
@@ -1886,6 +1887,13 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: `BuildingMenu` = 건물을 짧게 누르면 뜨는 원형 메뉴 (N1-1, GDD 11.3). `CenterDialogs` = 확인창(`Ask`) · 공용 알림창(`Show`), 하나씩 차례로. `UiKit` = 코드로 짓는 창의 색 · 글꼴 · 조각. `INotices` = 게임 층이 알림창을 부르는 포트.
 - **연결**: `FullMapLifetimeScope`가 새 물류센터에서만 만든다(다른 씬은 null). 단추를 더하려면 `BuildingMenu.Items`. 분류기 `업그레이드`는 `CastleWorks.TryBuyPart`(N2-5), 기차역 `기찻길`은 `IRailDrawing.Begin`(N7-1).
 - **주의**: 창이 떠 있는 동안 이동 · 상호작용만 막고 시간은 흐른다(`OpenPopup(stopTime: false)`). 알바를 누른 탭은 `StaffTaps`로 알아채 메뉴를 열지 않는다.
+
+#### StartScreen
+[UI/StartScreen.cs](../Scripts/UI/StartScreen.cs)
+
+- **역할**: 새 물류센터의 시작 화면 (N8-1, GDD 15.2). 로그인 · 다운로드는 모양만.
+- **동작**: 땅이 열리면 `CameraRig.Spotlight`로 땅 전체를 비춘다 → [로그인] → `CenterDialogs.Ask` → 화면 전체 단추 → `Enter()`: HUD를 켜고 카메라 · 조작을 돌려준 뒤 0.5초에 걸쳐 사라진다. 치트 · 자동 검사는 `Enter()`를 바로 부른다.
+- **연결**: `FullMapLifetimeScope` 빌드 콜백이 `StartScreen.Create(resolver)`. 캔버스 순서 475(확인창 480 바로 아래). `CenterConfig.StartScreen`이 꺼져 있으면 안 만든다.
 
 #### CenterRules · CenterMove
 [Site/CenterRules.cs](../Scripts/Site/CenterRules.cs) · [Site/CenterMove.cs](../Scripts/Site/CenterMove.cs)

@@ -15,6 +15,8 @@ MonoBehaviour:
   buildings: {fileID: 11400000, guid: b382c1f7a91c0034f8e69d9ad5ecf585, type: 2}
   levels: {fileID: 11400000, guid: 5f51978dffbbf8f40b5c52c91517fa74, type: 2}
   layout: {fileID: 11400000, guid: 450e8aafeee56294fa9844cd99e433f7, type: 2}
+  startScreen: 1
+  downloadMegabytes: 120
   startingCash: 1200
   cashBundle: {fileID: 3304086136639343708, guid: fb1e7fb4a57e4904ab2a6e3a2668e8ef, type: 3}
   lockModel: {fileID: 6177358044422172894, guid: f923fb690a05ea8459726198048a00b4, type: 3}

@@ -54,6 +54,15 @@ namespace APC.UI
             return text;
         }
 
+        /// <summary>글자 바깥으로만 두르는 갈색 외곽선 — `outlineWidth`만 키우면 절반이 글자 안쪽을 먹어 뭉개진다.</summary>
+        public static void Outline(TMP_Text text, float width)
+        {
+            text.outlineColor = Brown;
+            text.outlineWidth = width;
+            text.fontMaterial.SetFloat(ShaderUtilities.ID_FaceDilate, width);
+            text.UpdateMeshPadding();
+        }
+
         /// <summary>둥근 단추 + 가운데 글.</summary>
         public static Button Button(string name, Transform parent, Color fill, float textSize, out TextMeshProUGUI label)
         {

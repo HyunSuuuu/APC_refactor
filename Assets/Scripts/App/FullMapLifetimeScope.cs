@@ -46,6 +46,7 @@ namespace APC.App
                 UI.BuildingMenu.Create(resolver);
                 UI.TrainingPanel.Create(resolver);
                 UI.ShopNews.Attach(resolver);
+                UI.StartScreen.Create(resolver);
             });
         }
 
