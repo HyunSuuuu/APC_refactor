@@ -2645,6 +2645,14 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **동작**: 모델마다 처음 자리 둘레(`featuredRadius` · `othersRadius`)를 걷다 쉰다(idle · walk). 드래그 = 화면 이동, 휠 = 확대 · 축소, O = 외곽선(`OutlinePasses.Enabled`, 게임 기본 = 끔). 왼쪽 위 [상자 들기] 버튼(IMGUI) = 모두 자식 `Box`를 켜고 carry_idle · carry_move — 상자는 게임의 색 상자(`Item_A` ~ `D`의 모델 · 재질), 자리는 `StackAnchor`와 같음. 빛 방향 · 바닥 그림자는 `CameraRig` · `SunShadows`와 같은 값.
 - **주의**: 모델은 씬에 놓인 fbx 인스턴스 — 프리팹에 모델을 더하면 씬에도 `Featured`나 `Others` 자식으로 넣는다(빈 오브젝트 아래 모델 + Animator 컨트롤러 + `M_Char_*` 재질 + 꺼진 `Box`). 컨테이너가 없어 주입에 기대는 기능(직무 링 · 관찰 테두리 · 스트레스)은 안 나온다.
 
+#### StaffMoveBench
+[Debugging/StaffMoveBench.cs](../Scripts/Debugging/StaffMoveBench.cs) · [Staff/StaffMarkers.cs](../Scripts/Staff/StaffMarkers.cs)
+
+- **역할**: 알바 100명 이동 비용 비교. 에디터와 기기에서 같은 코드. DEBUG `Bench 100 workers` 또는 실행 인자 `-staffbench[=초]`(5초 미만 = 동작 확인용 한 바퀴)로 시작한다.
+- **동작**: 최종 형태를 만들고 알바를 100명으로 맞춘 뒤 장면 idle → busy → walk(`StaffWorker.DebugRoam`), 화면 near · far에서 방식 base · moveOff(`StaffNav.Frozen`) · animOff · bodyOff를 차례를 바꿔 가며 잰다. 결과 = `persistentDataPath/StaffBench/시각.csv`, 개발 빌드는 오래 걸린 항목 25개도 `시각-top.csv`.
+- **연결**: 구간 마커 `StaffMarkers`(`Staff.Think` · `Staff.WaitSpot` · `Staff.ChooseStand`), 횟수 `StaffMover.ParkRequests` · `StaffThinkBudget.TotalThinks`.
+- **주의**: 이번 실행은 저장하지 않는다(`DebugBlockSave`). walk로 바꾼 알바는 되돌리지 않으므로 끝나면 다시 켠다. 구간 값은 에디터 · 개발 빌드에만 있고 릴리즈는 NA.
+
 #### OptimizationProbe
 [Debugging/OptimizationProbe.cs](../Scripts/Debugging/OptimizationProbe.cs)
 
