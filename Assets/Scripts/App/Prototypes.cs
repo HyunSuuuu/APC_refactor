@@ -33,6 +33,7 @@ namespace APC.App
             builder.Register<Site.CastleWorks>(_ => null, Lifetime.Scoped);
             builder.Register<Site.CenterArranger>(_ => null, Lifetime.Scoped);
             builder.Register<Staff.StaffZones>(_ => null, Lifetime.Scoped);
+            builder.Register<Core.INotices>(_ => null, Lifetime.Scoped);
         }
     }
 }

@@ -18,6 +18,7 @@ namespace APC.Site
     /// 넓어지면: 그 장의 빈 공간 칸(SiteLayout `stage`)이 열리고, 넓어진 쪽 가장자리에서 바깥을 보던 하차 · 상차 구역은 새 가장자리로 한 칸 밀린다
     /// (PPT '상차 구역은 이 줄로 내려간다'), 배경(도로 · 주차장)을 다시 깐다.
     /// 저금통 발판은 사무실(사장실) 저금통 옆에 놓는다. SiteGrid 오브젝트에 붙는다.
+    /// **새 물류센터(NewGame)는 발판이 없다** (N1-1, GDD 9.1): 센터 확장 건물 원형 메뉴 → 확인 `네` → `TryUpgrade`가 값(`CenterLevel.csv`)을 한 번에 받고, 보여 주기는 공용 알림창을 닫으면 끝난다.
     /// 발판으로 넓히면 새로 열린 칸을 보여 준다(2026-12-08 사용자): 게임 멈춤 → 카메라가 새 칸으로 → 칸이 빛남 → 시간이 지나거나 탭하면 돌아옴.
     /// </summary>
     public sealed class SiteExpansion : MonoBehaviour
@@ -31,6 +32,8 @@ namespace APC.Site
         [Inject] Core.GameSave save; // R2-5
         [Inject] FullMap fullMap; // 전체 맵에만 (R14) — 상하차가 오브젝트라 가장자리 맞바꿈 없음
         [Inject] CenterArranger center; // 새 물류센터에만
+        [Inject] INotices notices; // 새 물류센터에만 — 공용 알림창
+        [Inject] Wallet wallet;
         [SerializeField, Tooltip("저금통 발판 위치: 사무실 저금통(PiggyBankView) 로컬 (m, −z = 앞)")] Vector3 padOffset = new(0f, 0f, -2.2f);
         [Header("새 칸 보여 주기")]
         [SerializeField, Tooltip("새 칸 빛 색 (알파 = 가장 밝을 때) `임시`")] Color revealColor = new(1f, 0.9f, 0.35f, 0.55f);
@@ -52,7 +55,18 @@ namespace APC.Site
         /// <summary>다음 장 조건 (마지막 장이면 default).</summary>
         public SiteLayout.Stage NextStage => IsMaxStage ? default : layout.Stages[stage.Value];
 
-        /// <summary>저금통 발판 (넣은 돈 = Paid). 마지막 장이면 null.</summary>
+        /// <summary>새 물류센터: 다음 레벨로 넓히는 값 (끝까지 넓혔으면 0).</summary>
+        public int UpgradePrice => IsMaxStage ? 0 : database.Center.Levels.Rows[stage.Value].price;
+
+        /// <summary>새 물류센터: 값을 내고 한 단계 넓힌다. 돈이 모자라거나 끝까지 넓혔으면 false.</summary>
+        public bool TryUpgrade()
+        {
+            if (IsMaxStage || !wallet.TrySpend(UpgradePrice)) return false;
+            ExpandAndReveal();
+            return true;
+        }
+
+        /// <summary>저금통 발판 (넣은 돈 = Paid). 마지막 장이거나 새 물류센터면 null.</summary>
         public ExpansionPad Pad => pad;
 
         /// <summary>누적 금액 조건이 됐나.</summary>
@@ -134,8 +148,7 @@ namespace APC.Site
             titleStage = stage.Value;
             titleReady = ready;
             var next = NextStage;
-            if (fullMap != null && fullMap.Config.Castle) pad.Retitle($"센터 넓히기\n<size=70%>땅 {next.size.x} × {next.size.y}</size>");
-            else pad.Retitle(ready ? $"{stage.Value + 1}장 확장" : $"{stage.Value + 1}장 확장\n<size=70%>누적 ₩{earned:N0} / ₩{next.earnedRequired:N0}</size>");
+            pad.Retitle(ready ? $"{stage.Value + 1}장 확장" : $"{stage.Value + 1}장 확장\n<size=70%>누적 ₩{earned:N0} / ₩{next.earnedRequired:N0}</size>");
         }
 
         int titleEarned = -1, titleStage = -1;
@@ -147,7 +160,7 @@ namespace APC.Site
 
         void SpawnPad()
         {
-            if (IsMaxStage) return;
+            if (IsMaxStage || fullMap.IsCenter()) return;
             var unlocker = GetComponent<SiteUnlocker>();
             piggy = FirstPiggy();
             if (unlocker == null || unlocker.PadPrefab == null || piggy == null)
@@ -270,8 +283,18 @@ namespace APC.Site
             if (rig != null)
             {
                 gm.OpenPopup();
-                yield return rig.Spotlight(center, revealZoom, revealFly).WaitForCompletion();
-                for (var t = 0f; t < revealHold && !Tapped(); t += Time.unscaledDeltaTime) yield return null;
+                if (fullMap.IsCenter() && grid.TryGetOpenRect(out var land)) // 사방으로 넓어졌다 — 새 땅 전체를 보이고 알림창을 닫을 때까지
+                {
+                    yield return rig.Spotlight(new Vector3(land.center.x, 0f, land.center.y), rig.ZoomToFit(land), revealFly).WaitForCompletion();
+                    var size = layout.Stages[stage.Value - 1].size;
+                    notices.Show("센터 확장", $"센터가 {size.x} × {size.y}칸으로 넓어졌어요!");
+                    while (notices.IsOpen) yield return null;
+                }
+                else
+                {
+                    yield return rig.Spotlight(center, revealZoom, revealFly).WaitForCompletion();
+                    for (var t = 0f; t < revealHold && !Tapped(); t += Time.unscaledDeltaTime) yield return null;
+                }
                 rig.EndSpotlight();
                 gm.ClosePopup();
             }

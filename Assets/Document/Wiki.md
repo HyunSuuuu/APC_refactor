@@ -432,7 +432,7 @@ FullMapStart → CenterArranger.PlaceStart (레벨 1 땅 · 사장실 입구 · 
 트럭이 떠남 → CannonShow.Shipped → MassLaunch 게이지 (`bigEvents`를 켰을 때만)
 
 알바: CannonShow가 꺼진 알바를 쏨 → StaffFlight → Commute.Land → 계속 일함 (N0-3: 퇴근 · 체력 · 일당 없음. 대방출 임시 알바만 대포로 걸어가 Board → Vanish)
-성 발판(SiteExpansion) → CenterArranger.Expand(전, 후) → CannonShow.Follow · 길찾기 다시 굽기
+센터 확장 건물 탭(BuildingMenu) → 확인창(CenterDialogs.Ask) → SiteExpansion.TryUpgrade → CenterArranger.Expand(전, 후) → CannonShow.Follow · 길찾기 다시 굽기 → 새 땅 보여 주기 + 알림창(INotices)
 ```
 
 - 센터 레벨 = 3 × 3 → 5 × 5 → 7 × 7 → 10 × 10칸. 넓어지면 놓인 것이 가까운 벽을 따라 옮겨진다. 가득 찬 배치는 `CenterLayout.csv`([최종 형태]).
@@ -1717,6 +1717,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 #### SiteExpansion
 - **넓어진 칸 보여 주기**: 발판 `Purchased` → `ExpandAndReveal` = `Expand` 앞뒤 열린 칸(`SiteGrid.IsCellOpen`) 차이 → `Reveal` 코루틴: 새 칸마다 바닥 위 사각형(메시 하나, `M_BeltOverlay` 복사본 알파 깜빡임) + `GameManager.OpenPopup` · `CameraRig.Spotlight`(튜토리얼과 같은 방식) → `revealHold`초 또는 탭 → `EndSpotlight` · `ClosePopup` → 빛 0.6초 사라짐. 인스펙터 `새 칸 보여 주기`(색 · 줌 · 이동 · 보여 주는 시간). 불러오기(`Restore`) · 디버그는 `Expand`를 바로 불러 안 보여 줌.
+- **새 물류센터(N1-1)**: 발판이 없다. `TryUpgrade` = `UpgradePrice`(`CenterLevel.csv`)를 한 번에 내고 `ExpandAndReveal` — 땅 전체가 보이게 물러나고(`CameraRig.ZoomToFit`) `INotices` 알림창을 닫을 때까지 보여 준다.
 - **최적화 2차 4.6**: `Update`는 누적 번 돈 · 장 · 준비 상태가 바뀔 때만 발판 이름 글자를 다시 만든다(전엔 매 프레임 문자열). `MovePadToPiggy`는 그대로 매 프레임.
 - **구역 구매**: `Catalog`(시작 세트 · 빈 공간이 아닌 배치 = PPT 레벨표 항목) · `Owns` · `Inventory`(샀지만 안 놓은 것) · `Buy(id)`(레벨 · 한 번 · `TrySpend`) · `NotifyPlaced` · `OnShopChanged`. 산 상태는 이 컴포넌트의 `owned`(저장 없음).
 [Site/SiteExpansion.cs](../Scripts/Site/SiteExpansion.cs)
@@ -1838,6 +1839,13 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 사장실 드나들기 (N1-4, GDD 4.6). 입구 건물의 발판을 밟으면 화면을 가리고 떨어진 방으로, 방 문으로 가면 입구 앞으로.
 - **연결**: `PlayerMover.Teleport` · `CameraRig.SnapToTarget`. 방 자리는 `CenterMap.RoomCell`.
 - **주의**: 방은 `ModulePlacement.separate`라 땅 크기 · 카메라 범위 · 미니맵 · 알바 길에서 빠진다.
+
+#### BuildingMenu · CenterDialogs · UiKit
+[UI/BuildingMenu.cs](../Scripts/UI/BuildingMenu.cs) · [UI/CenterDialogs.cs](../Scripts/UI/CenterDialogs.cs) · [UI/UiKit.cs](../Scripts/UI/UiKit.cs) · [Core/INotices.cs](../Scripts/Core/INotices.cs)
+
+- **역할**: `BuildingMenu` = 건물을 짧게 누르면 뜨는 원형 메뉴 (N1-1, GDD 11.3). `CenterDialogs` = 확인창(`Ask`) · 공용 알림창(`Show`), 하나씩 차례로. `UiKit` = 코드로 짓는 창의 색 · 글꼴 · 조각. `INotices` = 게임 층이 알림창을 부르는 포트.
+- **연결**: `FullMapLifetimeScope`가 새 물류센터에서만 만든다(다른 씬은 null). 단추를 더하려면 `BuildingMenu.Items`.
+- **주의**: 창이 떠 있는 동안 이동 · 상호작용만 막고 시간은 흐른다(`OpenPopup(stopTime: false)`). 알바를 누른 탭은 `StaffTaps`로 알아채 메뉴를 열지 않는다.
 
 #### CenterMap · CastleView · ZoneFrames
 [Site/CenterMap.cs](../Scripts/Site/CenterMap.cs) · [Site/CastleView.cs](../Scripts/Site/CastleView.cs) · [Site/ZoneFrames.cs](../Scripts/Site/ZoneFrames.cs)
@@ -2256,7 +2264,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### LevelView
 [UI/LevelView.cs](../Scripts/UI/LevelView.cs)
 
-- **역할**: HUD 좌상단 `Lv.N`(줄바꿈 없이 자동 크기) + 경험치 아이콘(`Art/Temp/Star`, Build Site, **XP가 오를 때마다 통통 튐** `xpIconPunch`) + 경험치 바 + **누적** `TotalXp/NextLevelXp` (Lv.1 `0/30` → Lv.2 `30/80`). 바는 이번 레벨 안에서 찬 비율로 부드럽게 차고, 레벨이 오르면 패널이 튄다. **M46-1**: 글자 = `₩누적/₩다음 장 조건`, 바 = (누적 − 이번 장 조건) / 두 조건 차, 최대 레벨이면 `MAX` · 바 가득. 성 맵(R15)은 레벨 대신 `성 N단계`와 다음 성까지 넣은 돈(`FullMap` · `SiteExpansion` 주입).
+- **역할**: HUD 좌상단 `Lv.N`(줄바꿈 없이 자동 크기) + 경험치 아이콘(`Art/Temp/Star`, Build Site, **XP가 오를 때마다 통통 튐** `xpIconPunch`) + 경험치 바 + **누적** `TotalXp/NextLevelXp` (Lv.1 `0/30` → Lv.2 `30/80`). 바는 이번 레벨 안에서 찬 비율로 부드럽게 차고, 레벨이 오르면 패널이 튄다. **M46-1**: 글자 = `₩누적/₩다음 장 조건`, 바 = (누적 − 이번 장 조건) / 두 조건 차, 최대 레벨이면 `MAX` · 바 가득. 새 물류센터는 레벨 대신 `센터 Lv.N` · `땅 N × N칸`(N1-1).
 
 #### HeadcountPanel
 [UI/HeadcountPanel.cs](../Scripts/UI/HeadcountPanel.cs)
