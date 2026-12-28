@@ -99,11 +99,14 @@ namespace APC.EditorTools
             preview.camera.Render();
             var texture = preview.EndStaticPreview();
             Object.DestroyImmediate(go);
-            if (definition.company != null) Dot(texture, definition.company.Items[0].TapeColor);
+            if (definition.company != null && ByColor(definition.prefab)) Dot(texture, definition.company.Items[0].TapeColor);
             return texture;
         }
 
-        /// <summary>색마다 하나씩인 것(선반 · 상차 게이트)은 모형이 똑같다 — 오른쪽 아래에 받는 색 점.</summary>
+        /// <summary>색마다 하나씩인 것 = 선반 · 상차 게이트. 기차역 · 정차 지점도 `company`가 있지만 색과 상관없다.</summary>
+        static bool ByColor(GameObject prefab) => prefab.GetComponentInChildren<Logistics.Shelf>(true) != null || prefab.GetComponentInChildren<Logistics.OutboundBay>(true) != null;
+
+        /// <summary>색마다 하나씩인 것은 모형이 똑같다 — 오른쪽 아래에 받는 색 점.</summary>
         static void Dot(Texture2D texture, Color color)
         {
             const int radius = 30, rim = 5, margin = 8;

@@ -2871,7 +2871,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Editor/ObjectIconBaker.cs](../Scripts/Editor/ObjectIconBaker.cs)
 
 - **역할**: 메뉴 `APC > Objects > Bake Icons` — `ObjectCatalog` 프리팹마다 `PreviewRenderUtility`로 비스듬히 위(35°, −35°)에서 찍어 `Assets/Art/Icons/Objects/{id}.png`(256, 스프라이트)로 저장하고 목록 `icon`에 넣는다. 수량 글자(TMP)는 빼고 찍는다.
-- **주의**: 정적 미리보기가 알파를 남기지 않아 바탕 = 카드 크림색(투명 아님, shortcut). 받는 회사가 있는 것(선반 · 상차 게이트)은 모양이 같아 오른쪽 아래에 색 점을 찍는다. 새 물류센터는 메뉴 `Bake Center Icons`(건물 표에 있는 것만, `Objects/Center/`). 아트 아이콘이 나오면 교체.
+- **주의**: 정적 미리보기가 알파를 남기지 않아 바탕 = 카드 크림색(투명 아님, shortcut). 선반 · 상차 게이트(프리팹에 `Shelf` · `OutboundBay`)는 색마다 모양이 같아 오른쪽 아래에 색 점을 찍는다. 프리팹 모습을 바꾸면 다시 굽는다. 새 물류센터는 메뉴 `Bake Center Icons`(건물 표에 있는 것만, `Objects/Center/`). 아트 아이콘이 나오면 교체.
 
 #### ApcTestTool
 [Editor/ApcTestTool.cs](../Scripts/Editor/ApcTestTool.cs)

@@ -103,7 +103,7 @@
 - [x] **N1-4 사장실 별도 방** — 입구를 밟으면 화면을 가리고 이동, 문으로 돌아옴, 물류는 계속 돎 (GDD 4.6)
   - `OfficeTrips`. 방은 땅에서 떨어진 칸(`CenterMap.RoomCell`)에 있고 `ModulePlacement.separate`로 땅 크기 · 미니맵에서 빠진다. Play에서 들어가고 나오기 확인, 손 테스트는 아직.
 - [x] **N1-5 구매 UI** — 탭 `주요 건물 · 하위 건물 · 꾸미기`, 확인창 → 완료창, 잠긴 카드의 까닭, 새 건물이 열리면 상점 추가 안내 (GDD 4.6 · 9.2 · 11.3)
-  - `CenterShop`(잠긴 까닭 · 최대 개수 · 묶음, 값은 `CenterBuilding.csv`) → `ObjectInventory` · `ObjectShopPanel`, 안내 = `ShopNews`. 건물 그림 26종을 구움(메뉴 `APC/Objects/Bake Center Icons`).
+  - `CenterShop`(잠긴 까닭 · 최대 개수 · 묶음, 값은 `CenterBuilding.csv`) → `ObjectInventory` · `ObjectShopPanel`, 안내 = `ShopNews`. 건물 그림을 구움(메뉴 `APC/Objects/Bake Center Icons`). **바뀜** (2026-12-29): 상차 게이트 그림에 고양이가 나오게 다시 굽고, 기차역 · 정차 지점의 뜻 없는 색 점을 뺌.
   - **바뀜**: 시작 땅에 센터 확장 건물 · 사장실 입구만 남기고 나머지는 산다(GDD 4.1). 그래서 분류기가 없을 때 하차 → 팔레트 → 선반이 되게 하고, 분류기가 없으면 운반 알바가 성 안에 착지해 갇히던 것을 고침. Play: ₩1,200으로 게이트 2 · 젠가 · 선반 · 알바 3명 → 첫 출하 +₩200, 분류기를 나중에 놓아도 계속 돎.
   - 임시로 둔 것: 기찻길 · 기차 카드(N7). 손 테스트는 아직.
 - [x] **N1-6 임시 모형 11종** — 기본 도형 + 이름표, 나중에 프리팹만 바꿈 (GDD 14.3)
