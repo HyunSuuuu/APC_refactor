@@ -12,6 +12,7 @@ Material:
   m_Parent: {fileID: 2100000, guid: 1399c3e04ec6afa4aab9fdee84091e86, type: 2}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - _RIM
   - _TOY_SURFACE
   m_InvalidKeywords:
   - _LAMBERT
@@ -35,6 +36,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Gloss: 0.75
+    - _Rim: 1
     - _RimIntensity: 0.18
     - _SurfaceKind: 1
     - _SurfaceScale: 0.2

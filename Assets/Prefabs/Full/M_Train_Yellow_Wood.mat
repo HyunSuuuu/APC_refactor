@@ -12,6 +12,7 @@ Material:
   m_Parent: {fileID: 2100000, guid: 2a369b91402f6714f9ad0219ecd22521, type: 2}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - _EDGE_OFF
   - _TOY_SURFACE
   m_InvalidKeywords:
   - _LAMBERT
