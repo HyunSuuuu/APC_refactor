@@ -8,15 +8,16 @@ namespace APC.UI
     /// <summary>격자 색 (씬 값은 ObjectPlacer 인스펙터).</summary>
     readonly struct ObjectOverlayColors
     {
-        public readonly Color Ok, Bad, GridLine, Free;
+        public readonly Color Ok, Bad, GridLine, Free, Frame;
         public readonly float WorkAlpha;
 
-        public ObjectOverlayColors(Color ok, Color bad, Color gridLine, Color free, float workAlpha)
+        public ObjectOverlayColors(Color ok, Color bad, Color gridLine, Color free, Color frame, float workAlpha)
         {
             Ok = ok;
             Bad = bad;
             GridLine = gridLine;
             Free = free;
+            Frame = frame;
             WorkAlpha = workAlpha;
         }
     }
@@ -123,6 +124,7 @@ namespace APC.UI
                 {
                     for (var z = 0; z < Mathf.RoundToInt(body.height / s); z++) AddRect(new Vector2(body.xMin + (x + 0.5f) * s, body.yMin + (z + 0.5f) * s), new Vector2(s - 0.08f, s - 0.08f), c);
                 }
+                if (color.Frame.a > 0f) AddFrame(body, color.Frame, 0.3f); // 고른 물건 강조 (UI 문서 36)
                 if (!ok && rules.HasConflict) AddFrame(rules.ConflictRect, Blink(color.Bad)); // 걸린 상대
             }
             // [적용]이 막힌 이유 = 알바가 못 가게 된 작업 자리 (ObjectEdits)
@@ -135,10 +137,9 @@ namespace APC.UI
             Fill(mesh);
         }
 
-        /// <summary>사각형 테두리 (두께 0.15m).</summary>
-        void AddFrame(Rect rect, Color c)
+        /// <summary>사각형 테두리 (w = 두께, m).</summary>
+        void AddFrame(Rect rect, Color c, float w = 0.15f)
         {
-            const float w = 0.15f;
             AddRect(new Vector2(rect.center.x, rect.yMin), new Vector2(rect.width + w, w), c);
             AddRect(new Vector2(rect.center.x, rect.yMax), new Vector2(rect.width + w, w), c);
             AddRect(new Vector2(rect.xMin, rect.center.y), new Vector2(w, rect.height + w), c);

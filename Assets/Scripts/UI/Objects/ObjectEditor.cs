@@ -12,15 +12,17 @@ namespace APC.UI
     readonly struct ObjectEditorView
     {
         public readonly GameObject SelectPanel;
-        public readonly Button RemoveButton;
+        public readonly Button RemoveButton, UpgradeButton, SellButton; // 뒤 둘은 배치 페이지만 (UI 문서 36)
         public readonly Vector2 PanelOffset;
         public readonly int SpotSearch, RotateSearch;
         public readonly float EdgePan, EdgePanSpeed;
 
-        public ObjectEditorView(GameObject selectPanel, Button removeButton, Vector2 panelOffset, int spotSearch, int rotateSearch, float edgePan, float edgePanSpeed)
+        public ObjectEditorView(GameObject selectPanel, Button removeButton, Button upgradeButton, Button sellButton, Vector2 panelOffset, int spotSearch, int rotateSearch, float edgePan, float edgePanSpeed)
         {
             SelectPanel = selectPanel;
             RemoveButton = removeButton;
+            UpgradeButton = upgradeButton;
+            SellButton = sellButton;
             PanelOffset = panelOffset;
             SpotSearch = spotSearch;
             RotateSearch = rotateSearch;
@@ -171,7 +173,10 @@ namespace APC.UI
             view.SelectPanel.SetActive(obj != null);
             if (obj == null) return;
             var definition = Catalog.Get(obj.Id);
-            view.RemoveButton.gameObject.SetActive(definition != null && !definition.required); // 필수는 뺄 수 없음
+            var loose = definition != null && !definition.required; // 필수는 뺄 수 없음
+            view.RemoveButton.gameObject.SetActive(loose);
+            if (view.SellButton != null) view.SellButton.gameObject.SetActive(loose);
+            if (view.UpgradeButton != null) view.UpgradeButton.gameObject.SetActive(obj.TryGetComponent<Shelf>(out _)); // 단계가 있는 것 = 선반
         }
 
         public void PlaceSelectPanel()
@@ -181,7 +186,28 @@ namespace APC.UI
             var canvas = view.SelectPanel.GetComponentInParent<Canvas>();
             var scale = canvas != null ? canvas.scaleFactor : 1f;
             var rt = (RectTransform)view.SelectPanel.transform;
+            if (saveLater)
+            {
+                PlaceAboveBody(rt, scale);
+                return;
+            }
             rt.position = (Vector2)screen + view.PanelOffset * scale;
+        }
+
+        /// <summary>배치 페이지: 몸체 바로 위 한 줄. 화면 옆과 위쪽 띠를 넘지 않게 민다 (UI 문서 36).</summary>
+        void PlaceAboveBody(RectTransform rt, float scale)
+        {
+            const float topStrip = 560f; // 제목 · 탭 · 목록 높이
+            const float margin = 20f;
+            var body = rules.BodyOf(Selected);
+            var camera = Camera.main;
+            var top = float.MinValue;
+            for (var i = 0; i < 4; i++) top = Mathf.Max(top, camera.WorldToScreenPoint(new Vector3((i & 1) == 0 ? body.xMin : body.xMax, 0f, (i & 2) == 0 ? body.yMin : body.yMax)).y);
+            var center = camera.WorldToScreenPoint(Selected.transform.position);
+            var half = rt.rect.size * 0.5f * scale;
+            var side = half.x + margin * scale;
+            rt.position = new Vector2(Mathf.Clamp(center.x, side, Mathf.Max(side, Screen.width - side)),
+                Mathf.Clamp(top + view.PanelOffset.y * scale, half.y, Screen.height - topStrip * scale - half.y));
         }
 
         // ── [적용] · [되돌리기] ────────────────────────────────
@@ -290,7 +316,20 @@ namespace APC.UI
             hint("돌렸어요", false); // 옆으로 옮겨도 안내 안 함 (2026-12-13 사용자)
         }
 
-        public void RemoveSelected()
+        /// <summary>[취소]: 고른 것만 처음대로 돌리고 고르기를 푼다.</summary>
+        public void CancelSelected()
+        {
+            if (Selected == null) return;
+            if (edits.Cancel(Selected, out var why)) Select(null);
+            else hint($"원래 자리로 돌릴 수 없어요 — {why}", true);
+        }
+
+        public void RemoveSelected() => TakeAway(false);
+
+        /// <summary>[판매]: 치워 두고 [배치 저장] 때 돈을 받는다.</summary>
+        public void SellSelected() => TakeAway(true);
+
+        void TakeAway(bool sell)
         {
             if (Selected == null) return;
             var definition = Catalog.Get(Selected.Id);
@@ -303,10 +342,10 @@ namespace APC.UI
             edits.Remember(Selected);
             var boxes = (Selected.TryGetComponent<Shelf>(out var shelf) ? shelf.Count.CurrentValue : 0)
                 + (Selected.TryGetComponent<SharedStorage>(out var storage) ? storage.Count.CurrentValue : 0);
-            var stage = Selected.Stage;
-            inventory.Add(Selected.Id, stage);
+            if (!sell) inventory.Add(Selected.Id, Selected.Stage);
             var edit = edits.Find(Selected);
-            if (edit.isNew)
+            edit.sold = sell;
+            if (edit.isNew && !sell)
             {
                 edits.Forget(edit);
                 Object.Destroy(Selected.gameObject);
@@ -319,7 +358,8 @@ namespace APC.UI
             Select(null);
             // [빼기]는 바로 확인 (2026-12-15 — [적용] 버튼이 없어짐). 원래 있던 것은 올라간 상자가 사라진다
             if (!saveLater && edits.HasChanges) Apply();
-            hint(boxes > 0 ? $"보관함에 넣었어요 — 올라간 상자 {boxes}개는 사라졌어요" : "보관함에 넣었어요", false);
+            if (sell) hint($"{definition.displayName}을(를) 치웠어요 — [배치 저장]하면 {edits.SellPrice(definition):N0}을 받아요{(boxes > 0 ? $" (상자 {boxes}개는 사라져요)" : "")}", false);
+            else hint(boxes > 0 ? $"보관함에 넣었어요 — 올라간 상자 {boxes}개는 사라졌어요" : "보관함에 넣었어요", false);
         }
     }
 }

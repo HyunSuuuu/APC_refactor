@@ -41,6 +41,7 @@ namespace APC.UI
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] Core.GameSave save; // R2-5
         [Inject] SettingsPopup settings; // R2-5
+        [Inject] Wallet wallet; // [판매]
         [Inject] APC.Rail.RailTrack railTrack; // 전체 맵에만 (R14) — 레일 위 · 역 자리 판정
         [Inject] APC.Core.Registry<APC.Rail.RailStation> railStations; // R14: 원본 RailStation.All
         [SerializeField, Tooltip("위 버튼 줄 · 아래 카드 줄 묶음 (꺼진 채)")] GameObject ui;
@@ -101,6 +102,11 @@ namespace APC.UI
         [SerializeField] ScrollRect cardScroll;
         [SerializeField, Tooltip("목록이 오른쪽에 더 있을 때 > 표시")] GameObject moreMark;
         [SerializeField, Tooltip("놓을 수 있는 빈 칸 색 (투명 = 안 그림)")] Color freeColor;
+        [SerializeField, Tooltip("고른 물건 테두리 색 (투명 = 안 그림)")] Color frameColor;
+        [SerializeField, Tooltip("UI 문서 36: 고른 것만 처음대로")] Button cancelButton;
+        [SerializeField] Button upgradeButton;
+        [SerializeField] Button sellButton;
+        [SerializeField, Tooltip("UI 문서 43")] ObjectUpgradePopup upgradePopup;
 
         int tab;
         bool Page => saveButton != null;
@@ -147,9 +153,9 @@ namespace APC.UI
             var walls = new ObjectWallGeometry(siteWalls, siteGrid, areas);
             rules = new ObjectRules(areas, space, placedObjects, interactionZones, gameDatabase, walls, railTrack, railStations);
             routes = new ObjectRoutes(areas, siteGrid, placedObjects, conveyorBelts, interactionZones, rules, gameDatabase);
-            edits = new ObjectEdits(rules, routes, areas, placedObjects, staffWorkers, inventoryService, staffService, siteExpansion, save, this);
+            edits = new ObjectEdits(rules, routes, areas, placedObjects, staffWorkers, inventoryService, staffService, siteExpansion, save, this, wallet, gameDatabase.Logistics.BeltRefundRate);
             editor = new ObjectEditor(rules, edits, areas, placedObjects, inventoryService,
-                new ObjectEditorView(selectPanel, removeButton, selectPanelOffset, spotSearch, rotateSearch, edgePan, edgePanSpeed), Hint, Page);
+                new ObjectEditorView(selectPanel, removeButton, upgradeButton, sellButton, selectPanelOffset, spotSearch, rotateSearch, edgePan, edgePanSpeed), Hint, Page);
             pointer = new ObjectPointer(editor, wheelZoom);
             wallPusher = new ObjectWallPusher(rules, walls, areas, placedObjects, staffWorkers, inventoryService, toasts, gameDatabase, gameObject, () => IsActive);
             autoFill = new ObjectAutoFill(rules, routes, areas, siteGrid, placedObjects, interactionZones, inventoryService);
@@ -219,6 +225,13 @@ namespace APC.UI
             ui.SetActive(false);
             if (!Page) return;
             savedPanel.SetActive(false);
+            cancelButton.onClick.AddListener(() => editor.CancelSelected());
+            sellButton.onClick.AddListener(() => editor.SellSelected());
+            upgradeButton.onClick.AddListener(() =>
+            {
+                HideToast(); // 안내 메시지가 팝업을 가리지 않게
+                upgradePopup.Open(editor.Selected.GetComponent<Logistics.Shelf>(), gameDatabase.Objects.Get(editor.Selected.Id));
+            });
             saveButton.onClick.AddListener(Save);
             savedOk.onClick.AddListener(() => savedPanel.SetActive(false));
             for (var i = 0; i < tabs.Length; i++)
@@ -305,7 +318,7 @@ namespace APC.UI
             ui.SetActive(true);
             editor.Rig = rig;
             editor.Reset();
-            overlay = new ObjectOverlay(rules, areas, gameDatabase.Logistics.BeltOverlayMaterial, new ObjectOverlayColors(okColor, badColor, gridLineColor, freeColor, workAlpha));
+            overlay = new ObjectOverlay(rules, areas, gameDatabase.Logistics.BeltOverlayMaterial, new ObjectOverlayColors(okColor, badColor, gridLineColor, freeColor, frameColor, workAlpha));
             edits.Begin();
             var inventory = inventoryService;
             inventorySub = inventory?.Changed.Subscribe(_ => BuildCards());

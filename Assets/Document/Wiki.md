@@ -2588,6 +2588,8 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/Objects/ObjectPlacer.cs](../Scripts/UI/Objects/ObjectPlacer.cs)
 
 - **배치 페이지** (`NewGame`, UI 문서 35, GDD 13.1): `saveButton`을 넣으면 켜진다. UI는 씬 `HudTop/ObjectPlace`(꺼진 채) — `Top`(제목 줄 · 탭 · 목록 `CardTemplate`) · `SelectPanel` · `DiscardConfirm` · `Saved`. `ObjectEditor.saveLater` = [배치]마다 적용하지 않고 [배치 저장](`Save`)에서 한꺼번에. 탭 분류 = `ObjectBuyPage.TabOf`, 빈 칸 = `ObjectRules.FreeCells` → `ObjectOverlay.DrawFree`(고른 것 · 놓인 수가 바뀔 때만 다시). 시험 씬은 옛 화면(`HUD Canvas/ObjectPlacer/UI`) 그대로.
+- **고른 것의 버튼** (UI 문서 36): `SelectPanel`(가로 레이아웃) — `ObjectEditor.Select`가 종류에 따라 켜고 끄고 `PlaceAboveBody`가 자리를 잡는다. 취소 = `ObjectEdits.Cancel`, 판매 = `TakeAway(true)` → `Edit.sold` → 저장 때 `Wallet.Add(SellPrice)`(첫 개 값 × `LogisticsConfig.BeltRefundRate`, 벨트 철거와 같은 값). 테두리 = `ObjectOverlayColors.Frame`.
+- **업그레이드** (UI 문서 43): [ObjectUpgradePopup](../Scripts/UI/ObjectUpgradePopup.cs), 씬 `HudTop/ObjectPlace/Upgrade` — 값 `EconomyConfig.ShelfStageCosts`, 올리기 `Warehouse.RaiseShelfStage`.
 - **주의**: 몸체 안에 작업 자리가 있는 물건은 카탈로그 `walk`를 `Colliders`나 `Over`로 둔다 — `Block`이면 늘 못 가는 자리로 세어 저장이 막힌다(성 맵 랜드마크가 그랬다, 2026-12-28).
 - **역할**: 오브젝트 배치 화면 (GDD 4.3). 사장실 [배치] 탭의 [오브젝트] → 팝업을 닫고 3D 부지를 비스듬히 위에서(`PlacementCameraConfig`) 본다. 게임은 멈춘다. 이 클래스 = 열기 · 닫기 · 확인창 · 카드 줄(보관함, 테두리 = 강화 단계) · 안내 토스트 · 화살표, 나머지는 부품([9.2](#92-uiobjects--오브젝트-배치-화면)).
 - **동작**: `Begin` = `CameraRig.BeginTopDown` + 격자 · 카드 줄, `BeginWith(id, onEnd)` = 그 물건을 바로 놓기로 열고 닫은 뒤 돌아감(전화기). 고른 오브젝트 위 [확인] · [돌리기] · [빼기], 오른쪽 아래 [시점 회전] · [되돌리기]. 적용 안 한 변경이 있으면 [닫기]에서 확인창 → [버리기]면 되돌리고 나간다. 열 때 장 확장 팝(`FacilityPop`)이 돌던 모듈은 멈춘 시간에도 다시 재생.
