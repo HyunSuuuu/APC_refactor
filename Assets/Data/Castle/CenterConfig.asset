@@ -20,9 +20,16 @@ MonoBehaviour:
   lockModel: {fileID: 6177358044422172894, guid: f923fb690a05ea8459726198048a00b4, type: 3}
   lockedAreaPrice: 400
   sellRate: 0.5
+  staffMax: 100
+  tiredPace: 0.5
+  cafeRecover: 0.5
+  playgroundRelief: 0.3
+  workbenchRepair: 0.5
+  craneRepair: 1
   trainingSeconds: 30
   trainingPricePerStep: 200
   wrapBoxes: 4
   wrapHandSlots: 2
   wrapSeconds: 2
+  wrapBoxModel: {fileID: 8537500512061624867, guid: 73486be1447976540926acd1b7d4bcae, type: 3}
   wrapDoneMax: 10

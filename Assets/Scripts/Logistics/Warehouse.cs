@@ -167,6 +167,9 @@ namespace APC.Logistics
             return orders != null && GetStock(item) == 0 && orders.GetDemand(item) > 0;
         }
 
+        /// <summary>알바가 든 그 색 래핑 박스 수 (N5).</summary>
+        public int CountWrapped(ItemDefinition item) => carried.Wrapped(item);
+
         /// <summary>플레이어 · 알바가 지금 들고 있는 화물 + 벨트 위(GDD 7.7) · 기차에 실린 화물(전체 맵) 중 조건에 맞는 수.</summary>
         public int CountCarried(ItemDefinition item, CargoOrigin origin) // R3-1: 인스턴스로 (벨트 목록 주입)
         {

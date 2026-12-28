@@ -70,11 +70,14 @@ namespace APC.EditorTools
                 var text = name.GetComponent<TextMeshPro>();
                 text.text = row.name;
                 text.enabled = true;
+                if (prop.Id == CenterMap.Wrap) AddWrapHall(root, name);
                 PrefabUtility.SaveAsPrefabAsset(root, $"{PropFolder}/Center_{prop.Id}.prefab");
                 Object.DestroyImmediate(root);
                 report += $" {row.name} {mesh.vertexCount}";
             }
             BuildLock(material);
+            BuildWrapBox(material);
+            BuildCatGates(material);
             UpdateCatalog(buildings);
             AssetDatabase.SaveAssetIfDirty(AssetDatabase.LoadAssetAtPath<ObjectCatalog>(CatalogPath));
             foreach (var prop in Props) AssetDatabase.SaveAssetIfDirty(AssetDatabase.LoadAssetAtPath<Mesh>($"{Folder}/Center_{prop.Id}.asset"));
@@ -106,6 +109,109 @@ namespace APC.EditorTools
             Set(config, "lockModel", p => p.objectReferenceValue = prefab);
             AssetDatabase.SaveAssetIfDirty(mesh);
             AssetDatabase.SaveAssetIfDirty(config);
+        }
+
+        /// <summary>랩핑 건물의 일하는 자리 (N5): 앞 왼쪽 = 내려놓고 묶기, 앞 오른쪽 = 완성품 가져가기. 상자는 건물 양옆에 쌓인다.</summary>
+        static void AddWrapHall(GameObject root, GameObject label)
+        {
+            var hall = root.AddComponent<Logistics.WrapHall>();
+            var bench = new GameObject("Bench").transform;
+            bench.SetParent(root.transform, false);
+            bench.localPosition = new Vector3(-0.4f, 0.9f, -2.6f);
+            Set(hall, "bench", p => p.objectReferenceValue = bench);
+            Zone<Logistics.WrapZone>("WrapZone", -3.4f, new Vector3(-1.1f, 0f, 0.3f), new Vector3(0.2f, 0f, 0.3f), new Vector3(1.4f, 0f, 0.3f));
+            Zone<Logistics.WrapDoneZone>("DoneZone", 3.4f, new Vector3(-0.8f, 0f, 0.3f), new Vector3(0.8f, 0f, 0.3f));
+            Set(hall, "inLabel", p => p.objectReferenceValue = Text("InLabel", -4.7f, "묶을 상자 0"));
+            Set(hall, "doneLabel", p => p.objectReferenceValue = Text("DoneLabel", 4.75f, "래핑 박스 0"));
+
+            void Zone<T>(string name, float x, params Vector3[] slots) where T : Interaction.InteractionZone
+            {
+                var zone = new GameObject(name).AddComponent<T>();
+                zone.transform.SetParent(root.transform, false);
+                zone.transform.localPosition = new Vector3(x, 0f, -4.6f);
+                Set(zone, "size", p => p.vector2Value = new Vector2(4.2f, 2.2f));
+                Set(zone, "hall", p => p.objectReferenceValue = hall);
+                for (var i = 0; i < slots.Length; i++)
+                {
+                    var slot = new GameObject($"WorkSlot_{i + 1}").AddComponent<Interaction.WorkSlot>();
+                    slot.transform.SetParent(zone.transform, false);
+                    slot.transform.localPosition = slots[i];
+                }
+            }
+
+            TextMeshPro Text(string name, float x, string text)
+            {
+                var go = Object.Instantiate(label, root.transform);
+                go.name = name;
+                go.transform.localPosition = new Vector3(x, 4.4f, -1.4f);
+                go.transform.localScale = label.transform.localScale * 0.8f;
+                var t = go.GetComponent<TextMeshPro>();
+                t.text = text;
+                return t;
+            }
+        }
+
+        /// <summary>래핑 박스 (N5) — 상자 4개(이름 `bottom` = 상자 색으로 칠함)를 비닐 띠로 묶은 모양. `CenterConfig.wrapBoxModel`.</summary>
+        static void BuildWrapBox(Material material)
+        {
+            (v, n, uv, t) = (new(), new(), new(), new());
+            foreach (var x in new[] { -0.265f, 0.265f }) foreach (var z in new[] { -0.265f, 0.265f }) RBox(new Vector3(x, 0.39f, z), new Vector3(0.52f, 0.76f, 0.52f), C.WallLight, 0.05f);
+            var boxes = Save("Center_WrapBox");
+            (v, n, uv, t) = (new(), new(), new(), new());
+            RBox(new Vector3(0f, 0.4f, 0f), new Vector3(1.12f, 0.3f, 1.12f), C.WallLight, 0.05f); // 비닐 띠
+            RBox(new Vector3(0f, 0.4f, 0f), new Vector3(1.14f, 0.1f, 1.14f), C.TealLight, 0.04f);
+            foreach (var turn in new[] { 0f, 90f }) RBox(new Vector3(0f, 0.4f, 0f), new Vector3(0.14f, 0.82f, 1.15f), C.TealLight, 0.04f, Quaternion.Euler(0f, turn, 0f));
+            foreach (var e in new[] { -1f, 1f }) Ball(new Vector3(e * 0.15f, 0.88f, 0f), new Vector3(0.16f, 0.09f, 0.1f), C.Pink, 8); // 리본
+            var film = Save("Center_WrapFilm");
+            var root = new GameObject("Center_WrapBox");
+            Model("Boxes_bottom", boxes, material, root.transform);
+            Model("Film", film, material, root.transform);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{PropFolder}/Center_WrapBox.prefab");
+            Object.DestroyImmediate(root);
+            var config = AssetDatabase.LoadAssetAtPath<GameDatabase>(DatabasePath).Center;
+            Set(config, "wrapBoxModel", p => p.objectReferenceValue = prefab);
+            AssetDatabase.SaveAssetIfDirty(boxes);
+            AssetDatabase.SaveAssetIfDirty(film);
+            AssetDatabase.SaveAssetIfDirty(config);
+        }
+
+        static readonly string[] LoadGates = { "LoadBrown", "LoadBlue", "LoadPurple", "LoadGreen" };
+
+        /// <summary>고양이 상차 게이트 (N1-6): 전체 맵 상차 게이트(`LoadDock_*_Full`)에 고양이 얼굴 · 발을 얹은 변형 프리팹.</summary>
+        static void BuildCatGates(Material material)
+        {
+            (v, n, uv, t) = (new(), new(), new(), new());
+            CatFace();
+            var mesh = Save("Center_CatGate");
+            foreach (var id in LoadGates)
+            {
+                var source = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/Full/LoadDock_{id.Substring(4)}_Full.prefab");
+                var gate = (GameObject)PrefabUtility.InstantiatePrefab(source);
+                var cat = Model("CatGate", mesh, material, gate.transform);
+                cat.transform.localPosition = new Vector3(-1.65f, 0f, 0f); // 출구 틀의 안쪽 면
+                cat.transform.localRotation = Quaternion.Euler(0f, 270f, 0f); // 앞(−z) = 땅 안쪽
+                PrefabUtility.SaveAsPrefabAsset(gate, $"{PropFolder}/Center_{id}.prefab");
+                Object.DestroyImmediate(gate);
+            }
+            AssetDatabase.SaveAssetIfDirty(mesh);
+        }
+
+        static void CatFace()
+        {
+            const float y = 5.35f;
+            Ball(new Vector3(0f, y, 0f), new Vector3(1.35f, 1.05f, 0.5f), C.WallLight, 18);
+            foreach (var e in new[] { -1f, 1f })
+            {
+                Tube(new Vector3(e * 0.85f, y + 0.6f, 0f), 0.48f, 0.05f, 0.95f, 8, C.Gold);
+                Tube(new Vector3(e * 0.85f, y + 0.66f, -0.22f), 0.26f, 0.03f, 0.6f, 8, C.Pink);
+                Ball(new Vector3(e * 0.5f, y + 0.12f, -0.43f), new Vector3(0.13f, 0.17f, 0.08f), C.Ink, 10);
+                Ball(new Vector3(e * 0.82f, y - 0.2f, -0.36f), new Vector3(0.18f, 0.11f, 0.06f), C.Pink, 8);
+                Ball(new Vector3(e * 0.18f, y - 0.26f, -0.46f), new Vector3(0.22f, 0.17f, 0.12f), C.Wall, 8);
+                foreach (var tilt in new[] { -9f, 9f }) RBox(new Vector3(e * 1.35f, y - 0.2f + tilt * e * 0.008f, -0.32f), new Vector3(0.75f, 0.05f, 0.05f), C.Ink, 0.02f, Quaternion.Euler(0f, 0f, tilt)); // 수염
+                Ball(new Vector3(e * 2.75f, 0.32f, -0.15f), new Vector3(0.42f, 0.34f, 0.55f), C.WallLight, 12); // 앞발
+                foreach (var toe in new[] { -0.16f, 0f, 0.16f }) Ball(new Vector3(e * 2.75f + toe, 0.28f, -0.68f), Vector3.one * 0.08f, C.Pink, 6);
+            }
+            Ball(new Vector3(0f, y - 0.1f, -0.52f), new Vector3(0.12f, 0.08f, 0.07f), C.Red, 8);
         }
 
         // 새 물류센터에 없는 것 (GDD v0.5): 냉온 창고와 그 상자
@@ -153,6 +259,7 @@ namespace APC.EditorTools
                 item.FindPropertyRelative("maxCount").intValue = row.max > 0 ? row.max : 100;
                 if (System.Array.Exists(Props, p => p.Id == row.id))
                     item.FindPropertyRelative("prefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>($"{PropFolder}/Center_{row.id}.prefab");
+                else if (System.Array.IndexOf(LoadGates, row.id) >= 0) item.FindPropertyRelative("prefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>($"{PropFolder}/Center_{row.id}.prefab");
                 else if (row.id == "Unload") item.FindPropertyRelative("prefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Objects/UnloadDock.prefab"); // 하차 팔레트까지 한 세트 (GDD 4.5)
             }
             so.ApplyModifiedPropertiesWithoutUndo();

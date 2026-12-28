@@ -139,9 +139,11 @@ namespace APC.UI
                         if (truck == null) continue;
                         foreach (var item in stack.Items)
                         {
-                            if (truck.Order.GetRemaining(item.Item) > 0) return zone.transform.position;
+                            if (truck.Order.GetRemaining(item.Item) >= item.Boxes) return zone.transform.position;
                         }
                     }
+                    foreach (var z in interactionZones) // 실을 트럭이 없으면 랩핑 건물 (N5)
+                        if (z is WrapZone wrap && cargo.State == CargoState.Normal && wrap.Hall.Accepts(cargo.Item)) return wrap.transform.position;
                     return null;
                 }
                 case CargoOrigin.Unscanned when works != null: // 새 물류센터: 분류기 → 선반 → 상차 트럭 차례로 받는 곳 (GDD 5.4)

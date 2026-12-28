@@ -49,7 +49,7 @@ MonoBehaviour:
     unlockLevel: 1
     maxCount: 1
     maxPerLevel: 
-    limitGroup: Shelf
+    limitGroup: 
     startCount: 0
     capacity: 6
     company: {fileID: 11400000, guid: ae61e0246f9cd114ca74e2ad611dbd33, type: 2}
@@ -70,7 +70,7 @@ MonoBehaviour:
     unlockLevel: 1
     maxCount: 6
     maxPerLevel: 
-    limitGroup: Shelf
+    limitGroup: 
     startCount: 0
     capacity: 6
     company: {fileID: 11400000, guid: ae61e0246f9cd114ca74e2ad611dbd33, type: 2}
@@ -620,7 +620,7 @@ MonoBehaviour:
     startCount: 0
     capacity: 0
     company: {fileID: 11400000, guid: ae61e0246f9cd114ca74e2ad611dbd33, type: 2}
-    prefab: {fileID: 4966437528591180552, guid: d5feead7e1065d4479dc63ac3bb0937c, type: 3}
+    prefab: {fileID: 5179925849384133309, guid: 23cb1b5d2c3c663409629f5112c24c63, type: 3}
     icon: {fileID: -87577468270965852, guid: e0fac9169539140449181f60573469ef, type: 3}
   - id: LoadGreen
     displayName: "\uCD08\uB85D \uC0C1\uCC28 \uAC8C\uC774\uD2B8"
@@ -641,7 +641,7 @@ MonoBehaviour:
     startCount: 0
     capacity: 0
     company: {fileID: 11400000, guid: da80bd5f1993a934b80589a33b5313d6, type: 2}
-    prefab: {fileID: 3472041676931715614, guid: ad445e4290e2f414e8e093d17e903f38, type: 3}
+    prefab: {fileID: 480160217125450998, guid: 107b0a68edfa43b4eb922bec58836188, type: 3}
     icon: {fileID: 3804544082698651666, guid: dc069119852e64443996839c6ee2ec5d, type: 3}
   - id: LoadBlue
     displayName: "\uD30C\uB791 \uC0C1\uCC28 \uAC8C\uC774\uD2B8"
@@ -662,7 +662,7 @@ MonoBehaviour:
     startCount: 0
     capacity: 0
     company: {fileID: 11400000, guid: 3c0e5a1b7d2f4e6a9b8c1d2e3f4a5b6c, type: 2}
-    prefab: {fileID: 2427868892604878643, guid: a62c2ad731deb9c47b3b397c7cc5a8d2, type: 3}
+    prefab: {fileID: 4233379494958134642, guid: 3ad8dbc0a71a71b4eb13f6631780b6a7, type: 3}
     icon: {fileID: -4745886102970621427, guid: 32b8427a743996747bba2de9ee890078, type: 3}
   - id: LoadPurple
     displayName: "\uB178\uB791 \uC0C1\uCC28 \uAC8C\uC774\uD2B8"
@@ -683,7 +683,7 @@ MonoBehaviour:
     startCount: 0
     capacity: 0
     company: {fileID: 11400000, guid: 4d1f6b2c8e3a4f7b0c9d2e3f4a5b6c7d, type: 2}
-    prefab: {fileID: 8046692026936605638, guid: a781bb1f0604715459eac51ecc6fedef, type: 3}
+    prefab: {fileID: 6124751806124159956, guid: 7f91f2b8cd22a2b4e80475b67af5b051, type: 3}
     icon: {fileID: 4466160783311079697, guid: 5c91f1fa575c96445a74ef730c8d7c3a, type: 3}
   - id: LandmarkCastle
     displayName: "\uC13C\uD130 \uD655\uC7A5 \uAC74\uBB3C"

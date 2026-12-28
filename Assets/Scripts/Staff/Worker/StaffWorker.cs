@@ -130,7 +130,7 @@ namespace APC.Staff
         internal bool Unplaced => Role == StaffRole.Idle && fullMap.IsCenter();
 
         /// <summary>제 건물 옆에서 기다리는 직무 (일하는 존이 그 건물에 없다).</summary>
-        internal bool WaitsAtPost => Role is StaffRole.Repair or StaffRole.Train && Post != null;
+        internal bool WaitsAtPost => Role is StaffRole.Repair or StaffRole.Wrap or StaffRole.Train && Post != null;
 
         internal bool Carrying => stack.Count.CurrentValue > 0;
 
@@ -368,6 +368,7 @@ namespace APC.Staff
         {
             Role = role;
             SetColor(rules.GetRoleColor(role));
+            interactor.Wraps = role == StaffRole.Wrap;
             ApplyRide();
         }
 
@@ -608,7 +609,7 @@ namespace APC.Staff
             }
 
             if ((Role == StaffRole.Repair || !fullMap.IsCenter()) && WorkTripState.TryRepair(this)) return; // 고장 난 보관함은 아무 직무나 한 명이 고친다 (2026-12-10). 새 물류센터는 수리소 알바만 (GDD 7.6)
-            if (Role == StaffRole.Scan && WorkTripState.TryScan(this)) return; // 분류할 것이 있으면 분류부터, 없으면 아래에서 하차 팔레트 → 작업대로 나른다 (M58)
+            if (Role is StaffRole.Scan or StaffRole.Wrap && WorkTripState.TryScan(this)) return; // 분류할 것이 있으면 분류부터, 없으면 아래에서 하차 팔레트 → 작업대로 나른다 (M58)
 
             if (targeting.Find(drop: false, out var pickTarget))
             {

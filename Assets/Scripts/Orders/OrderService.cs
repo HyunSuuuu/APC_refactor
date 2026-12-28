@@ -24,7 +24,9 @@ namespace APC.Orders
         [Inject] Contracts.ContractService contractService; // R2-5
         [Inject] APC.Site.FullMap fullMap; // 새 물류센터: 선반보다 상차 트럭이 먼저 온다 (N2-1)
         readonly List<Order> orders = new(); // 상차 칸에 붙은 주문
+        [Inject] GameDatabase database;
         readonly Dictionary<ItemDefinition, int> reserved = new();
+        readonly Dictionary<ItemDefinition, int> reservedWraps = new(); // 래핑 박스 (N5)
         readonly Subject<Order> removed = new();
         readonly List<CompanyDefinition> candidates = new();
         readonly Dictionary<CompanyDefinition, int> free = new(); // 재사용: 빈 상차 칸마다 매 프레임 부른다 (새로 만들면 8칸 × 프레임당 8.6KB GC, 2026-11-25)
@@ -142,9 +144,36 @@ namespace APC.Orders
         /// </summary>
         public int GetDemand(ItemDefinition item)
         {
+            var open = OpenDemand(item);
+            var wraps = WrapsUnderway(item);
+            return wraps == 0 ? open : open - Mathf.Min(wraps, CountWrapFits(item)) * database.Center.WrapBoxes; // 실을 트럭이 있는 래핑 박스만 뺀다 — 4개 미만 남은 트럭은 일반 상자가 채운다
+        }
+
+        int OpenDemand(ItemDefinition item)
+        {
             reserved.TryGetValue(item, out var booked);
             return GetDockedRemaining(item) - warehouse.CountCarried(item, CargoOrigin.Shelf) - booked;
         }
+
+        int WrapsUnderway(ItemDefinition item) => warehouse.CountWrapped(item) + (reservedWraps.TryGetValue(item, out var n) ? n : 0);
+
+        /// <summary>정차한 트럭들이 받을 수 있는 그 색 래핑 박스 수 (한 대에 4개 넘게 남은 만큼, GDD 7.7).</summary>
+        public int CountWrapFits(ItemDefinition item)
+        {
+            if (database.Center == null) return 0;
+            var n = 0;
+            foreach (var order in orders)
+                if (order.State.CurrentValue == OrderState.Docked) n += order.GetRemaining(item) / database.Center.WrapBoxes;
+            return n;
+        }
+
+        public int WrapHandSlots => database.Center != null ? database.Center.WrapHandSlots : 1;
+
+        /// <summary>더 가져와도 되는 래핑 박스 수 — 이미 나르는 상자 · 래핑 박스 · 예약을 뺀다.</summary>
+        public int GetWrapDemand(ItemDefinition item)
+            => database.Center == null ? 0 : Mathf.Min(CountWrapFits(item), OpenDemand(item) / database.Center.WrapBoxes) - WrapsUnderway(item);
+
+        public void ReserveWraps(ItemDefinition item, int count) => reservedWraps[item] = Mathf.Max(0, (reservedWraps.TryGetValue(item, out var n) ? n : 0) + count);
 
         /// <summary>정차한 상차 트럭들이 아직 받을 그 품목 수.</summary>
         public int GetDockedRemaining(ItemDefinition item)

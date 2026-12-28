@@ -804,6 +804,8 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
   - 진행: `MarkDocked` → `Complete`(빼고 보상 금액 반환, 출고 XP 없음).
 
+  - 래핑 박스 (N5): `CountWrapFits`(정차 트럭들이 받을 수) · `GetWrapDemand`(더 가져와도 되는 수) · `ReserveWraps`. `GetDemand`는 실을 수 있는 래핑 박스 × 4를 뺀다.
+
   - 수요: `GetDemand(item)` = Docked 주문의 남은 수 − 선반에서 꺼내 들고 있는 수 − 예약 수.
 
   - 예약: `Reserve` / `Unreserve` — M6 알바가 작업을 고를 때 쓴다.
@@ -1355,6 +1357,14 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 출고 트럭 뒷문 앞 상차 존. Origin = Shelf이고 정차한 트럭 주문에 남은 품목만 받는다. 받기만 한다.
 - **분류 건너뛰기**: 플레이어가 하차 칸에서 바로 가져온 분류 전 상자(Origin = `Unscanned`)도 받는다. 알바는 안 됨.
 - **D**: 지게차가 D 선반에서 꺼낸 D(Origin = Shelf)를 바로 받는다(중간 공간은 D를 안 받음). **삭제**: 옛 지게차 예외(트럭에서 바로 꺼낸 D · `CanLoadDirect`) — D 전용 하차 트럭이 없어짐.
+
+#### WrapHall · WrapZone · WrapDoneZone
+[Logistics/WrapHall.cs](../Scripts/Logistics/WrapHall.cs) · [Logistics/WrapZone.cs](../Scripts/Logistics/WrapZone.cs) · [Logistics/WrapDoneZone.cs](../Scripts/Logistics/WrapDoneZone.cs)
+
+- **역할**: 새 물류센터의 랩핑 건물 (GDD 7.7). 같은 색 상자 4개를 래핑 박스 1개로 묶는다.
+- **동작**: 색마다 줄 하나(`Lane`: 묶을 상자 8 · 완성 10 · 오는 중 · 가져갈 예약). `WrapZone`(앞 왼쪽)이 상자를 받고 서 있는 동안 `WrapHall.Work`, `WrapDoneZone`(앞 오른쪽)이 정차 트럭에 실을 수 있는 만큼만(`OrderService.GetWrapDemand`) 준다. 랩핑 알바가 든 상자는 Origin = `ToWrap`, 완성품은 `CargoState.Wrapped` + Origin = `Shelf`.
+- **연결**: 랩핑재 보관대(`WrapRack`)가 놓여야 받는다. 알바는 `StaffTargeting`(가져오기 = `ShelfZone`, 묶기 = `IScanStation`). 수치는 `CenterConfig`. 보관함에 넣을 때 `ClearCargo`(`ObjectEdits`).
+- **주의**: 손 칸은 `CarryStack.Count`가 아니라 `Load`로 센다(래핑 박스 = 2칸). 트럭에 실은 수는 `Cargo.Boxes`.
 
 #### DroppedCash
 [Logistics/DroppedCash.cs](../Scripts/Logistics/DroppedCash.cs)
@@ -2962,7 +2972,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### CastleBuilder · CenterPropBuilder · CenterSiteBaker · MiniMapIconBaker · CastleFlowProbe
 [Editor/CastleBuilder.cs](../Scripts/Editor/CastleBuilder.cs) · [Editor/CenterPropBuilder.cs](../Scripts/Editor/CenterPropBuilder.cs) · [Editor/CenterSiteBaker.cs](../Scripts/Editor/CenterSiteBaker.cs) · [Editor/MiniMapIconBaker.cs](../Scripts/Editor/MiniMapIconBaker.cs) · [Editor/CastleFlowProbe.cs](../Scripts/Editor/CastleFlowProbe.cs)
 
-- **역할**: 성 맵 에디터 도구 (R15). `CastleBuilder` = 메뉴 `APC/Art/Build Castle`, 성 모델 3단계를 코드로 만든다(`Art/Castle/` · `Landmark_Castle.prefab`, 크기 `Sizes` · 충돌체 `bodies`). `CenterPropBuilder` = `APC/Art/Build Center Props`, 임시 모형 10종(`Prefabs/Center/`)과 오브젝트 목록 줄을 만든다. `CenterSiteBaker` = `APC/Setup/Bake Center Site`, `CenterLevel.csv`로 `SiteLayout_Castle`을 맞추고 열린 `NewGame`에 레벨 1 땅 · 사장실 방 · 시작 세트를 깐다. `MiniMapIconBaker` = 미니맵 아이콘 굽기. `CastleFlowProbe` = 메뉴 `APC/Test/성 물류 측정 (4배속 5분)` · `성 물류 훑어보기 (4배속 1분)` · `성 물류 적은 인원 (…)` — Play 중 [최종 형태]를 만들고 출고 · 밀림을 잰다.
+- **역할**: 성 맵 에디터 도구 (R15). `CastleBuilder` = 메뉴 `APC/Art/Build Castle`, 성 모델 3단계를 코드로 만든다(`Art/Castle/` · `Landmark_Castle.prefab`, 크기 `Sizes` · 충돌체 `bodies`). `CenterPropBuilder` = `APC/Art/Build Center Props`, 임시 모형 11종(`Prefabs/Center/`)과 오브젝트 목록 줄을 만든다. `CenterSiteBaker` = `APC/Setup/Bake Center Site`, `CenterLevel.csv`로 `SiteLayout_Castle`을 맞추고 열린 `NewGame`에 레벨 1 땅 · 사장실 방 · 시작 세트를 깐다. `MiniMapIconBaker` = 미니맵 아이콘 굽기. `CastleFlowProbe` = 메뉴 `APC/Test/성 물류 측정 (4배속 5분)` · `성 물류 훑어보기 (4배속 1분)` · `성 물류 적은 인원 (…)` — Play 중 [최종 형태]를 만들고 출고 · 밀림을 잰다.
 - **연결**: 서비스는 `DebugServices.Get<T>()`, 목록은 `Registry<T>`(R15 — 원본 `Instance` · `All`). 상자 수는 `SharedStorage.Stored`.
 - **주의**: 표(`CenterLevel.csv` · `CenterMap.Start`)를 고치면 다시 굽고 `APC/Test/전체 맵 자가 점검`.
 

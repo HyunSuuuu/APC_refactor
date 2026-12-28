@@ -24,8 +24,8 @@ namespace APC.Logistics
             return truck != null
                    && (cargo.Origin == CargoOrigin.Shelf
                        || (cargo.Origin == CargoOrigin.Unscanned && !fullMap.IsPreview() && !who.RestrictToTarget)) // 플레이어는 분류를 건너뛰고 하차 상자를 바로 (M45-2)
-                   && cargo.State == CargoState.Normal
-                   && truck.Order.GetRemaining(cargo.Item) > 0;
+                   && cargo.State is CargoState.Normal or CargoState.Wrapped
+                   && truck.Order.GetRemaining(cargo.Item) >= cargo.Boxes; // 래핑 박스는 4개 자리가 남아야 (GDD 7.7)
         }
 
         protected override void Receive(Cargo cargo, Interactor who) => bay.DockedTruck.Receive(cargo);

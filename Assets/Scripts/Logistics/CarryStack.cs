@@ -25,6 +25,7 @@ namespace APC.Logistics
         readonly List<Cargo> items = new();
         readonly ReactiveProperty<int> count = new(0);
         readonly ReactiveProperty<int> capacity = new(1);
+        readonly ReactiveProperty<int> load = new(0);
 
         CarryConfig config;
         Transform homeAnchor;
@@ -43,7 +44,13 @@ namespace APC.Logistics
 
         public ReadOnlyReactiveProperty<int> Count => count;
         public ReadOnlyReactiveProperty<int> Capacity => capacity;
-        public bool IsFull => items.Count >= capacity.Value;
+        /// <summary>찬 칸 수 — 래핑 박스는 2칸 (GDD 7.7). 그 밖에는 `Count`와 같다.</summary>
+        public ReadOnlyReactiveProperty<int> Load => load;
+        public int Room => Mathf.Max(0, capacity.Value - load.Value);
+        public bool IsFull => load.Value >= capacity.Value;
+
+        /// <summary>그만큼 칸을 차지하는 것을 더 들 수 있나. 빈손이면 늘 1개는 든다.</summary>
+        public bool Fits(int slots) => items.Count == 0 || Room >= slots;
         public float BoxHeight => config != null ? config.BoxHeight : 0.5f;
 
         void Awake() => config = gameManager != null ? database.Carry : null;
@@ -58,6 +65,7 @@ namespace APC.Logistics
         {
             count.Dispose();
             capacity.Dispose();
+            load.Dispose();
         }
 
         /// <summary>
@@ -96,6 +104,7 @@ namespace APC.Logistics
             items.Add(cargo);
             settled = false;
             Version++;
+            load.Value += cargo.HandSlots;
             count.Value = items.Count;
 
             var t = cargo.transform;
@@ -120,6 +129,7 @@ namespace APC.Logistics
                 items.RemoveAt(i);
                 settled = false;
                 Version++;
+                load.Value -= cargo.HandSlots;
                 count.Value = items.Count;
                 cargo.transform.DOKill();
                 cargo.Visual.localPosition = Vector3.zero;

@@ -49,7 +49,7 @@ namespace APC.Staff
                 job.PickBudget = PickBudget(w.stack, sortZone.Storage); // 출발할 때 선반에 갈 상자만 (GDD 7.3)
                 if (sortZone.Storage.Stored >= sortZone.Storage.Capacity * StaffWorker.OnFootFill) w.onFoot = true; // 많이 밀렸으면 기차를 기다리지 않고 직접 나른다 (원본 R15)
             }
-            if (!drop) job.Reservation.Reserve(target, w.stack, w.siteWarehouse, w.orderService);
+            if (!drop) job.Reservation.Reserve(target, w.interactor, w.stack, w.siteWarehouse, w.orderService);
             Depart(w);
         }
 
@@ -95,7 +95,7 @@ namespace APC.Staff
         /// <summary>보관 알바가 이번에 집을 최대 수: 지금 선반에 갈 스캔된 상자 (적재 수까지).</summary>
         static int PickBudget(CarryStack stack, SharedStorage storage)
         {
-            var room = stack.Capacity.CurrentValue - stack.Count.CurrentValue;
+            var room = stack.Room;
             var total = storage.PlanForShelves(room, ScratchPlan);
             return stack.Count.CurrentValue + Mathf.Min(room, total);
         }

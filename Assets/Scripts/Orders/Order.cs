@@ -87,13 +87,14 @@ namespace APC.Orders
 
         /// <summary>그 품목 1개를 실었다고 기록한다. 더 필요 없으면 false.</summary>
         /// <param name="bonus">더 받는 비율 (창고를 거친 상자, 전체 맵). 0 = 그대로.</param>
-        public bool TryLoad(ItemDefinition item, float bonus = 0f)
+        /// <param name="count">한 번에 싣는 상자 수 (래핑 박스 = 4).</param>
+        public bool TryLoad(ItemDefinition item, float bonus = 0f, int count = 1)
         {
             foreach (var line in lines)
             {
-                if (line.Item != item || line.Remaining <= 0) continue;
-                line.Loaded++;
-                bonusReward += Bonus(line.Company.ContractUnitPrice, bonus);
+                if (line.Item != item || line.Remaining < count) continue;
+                line.Loaded += count;
+                bonusReward += Bonus(line.Company.ContractUnitPrice, bonus) * count;
                 changed.OnNext(Unit.Default);
                 return true;
             }

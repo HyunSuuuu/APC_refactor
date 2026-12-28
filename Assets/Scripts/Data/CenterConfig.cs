@@ -43,6 +43,7 @@ namespace APC.Data
         [SerializeField, Min(1), Tooltip("래핑 박스 1개에 묶는 상자 수")] int wrapBoxes = 4;
         [SerializeField, Min(1), Tooltip("래핑 박스 1개가 손에서 차지하는 칸")] int wrapHandSlots = 2;
         [SerializeField, Min(0f), Tooltip("래핑 박스 1개를 묶는 시간 (초)")] float wrapSeconds = 2f;
+        [SerializeField, Tooltip("래핑 박스 모형 — 이름에 bottom이 든 조각이 상자 색")] GameObject wrapBoxModel;
         [SerializeField, Min(1), Tooltip("완성 자리에 색마다 쌓는 수")] int wrapDoneMax = 10;
 
         public CenterBuildingTable Buildings => buildings;
@@ -64,6 +65,7 @@ namespace APC.Data
         public int WrapBoxes => wrapBoxes;
         public int WrapHandSlots => wrapHandSlots;
         public float WrapSeconds => wrapSeconds;
+        public GameObject WrapBoxModel => wrapBoxModel;
         public int WrapDoneMax => wrapDoneMax;
     }
 }
