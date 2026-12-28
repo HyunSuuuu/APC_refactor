@@ -14,7 +14,7 @@ namespace APC.Logistics
     /// <summary>
     /// 상차 베이 1곳 (GDD 7.5). 상차장 오브젝트 안에 있다.
     /// 칸이 비면 **새 주문을 바로 만들어**(OrderService.CreateForTruck) 그 트럭이 주차 칸 바깥쪽에 나타나 **후진으로 곧장** 주차하고,
-    /// 주문을 다 실으면 앞으로 나가 사라지며 보상이 지갑에 바로 들어간다 (GDD 7.5 · 8.2, M53-9 — 옛: 옆 현금 존에 쌓임). InboundBay와 같은 방식이라 모듈이 어디에 붙든 혼자 동작한다.
+    /// 주문을 다 실으면 앞으로 나가 사라지며 보상이 지갑에 바로 들어간다 (M53-9). 새 물류센터는 게이트 앞 바닥에 떨어진다 (`DroppedCash`, GDD 7.5). InboundBay와 같은 방식이라 모듈이 어디에 붙든 혼자 동작한다.
     /// 파트 · 하루가 바뀌어도 정차한 트럭은 주문을 다 실을 때까지 남는다 (M26-1 — 옛: 하루 끝에 덜 실은 채 떠남).
     /// **M56-5 (2026-12-16, 레벨디자인 v2)**: 트럭은 색 없이 산다(`PlayerUpgrades.LoadTrucks`) — 상차장마다 고르게 나눠(1곳 최대 `LoadTrucksPerDock`) 이 칸 색을 따른다.
     /// 트럭마다 떠난 뒤 돌아오는 시간(이 색 · 단계)이 따로 돌고, 다 돈 트럭은 대기열에 서서(머리 위 `대기 n대`) 칸이 비고 주문이 생기면 차례로 들어온다. 트럭이 없으면 안 옴.
@@ -33,11 +33,13 @@ namespace APC.Logistics
         [Inject] APC.Orders.OrderService orderService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] Visuals.CashFlyEffect cashFly; // R2-5
+        [Inject] DroppedCash dropped; // 새 물류센터에만 (N2-2) — 돈을 게이트 앞 바닥에
         [Inject] APC.Site.Areas areas; // R4-1
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 대기 트럭을 아이콘 줄로
         [Inject] APC.Site.CannonShow cannonShow; // 성 맵에만 (R15) — 출하를 대방출 게이지에 · 큰 주문
         APC.Orders.BigOrder BigOrder => cannonShow != null ? cannonShow.BigOrder : null; // 대포를 세울 때 생긴다 (원본 정적 BigOrder.Instance)
         const float AppearDuration = 0.25f;
+        const float CashAside = 2f; // 돈이 떨어지는 자리 = 싣는 자리 옆 (m) `임시`
 
         [SerializeField] OutboundTruck truckPrefab;
         [SerializeField, Tooltip("주차 위치 · 방향. 앞(+z) = 바깥쪽, 뒷문은 물류센터 쪽")] Transform parkPoint;
@@ -278,6 +280,13 @@ namespace APC.Logistics
         {
             ShippedCount++;
             if (reward <= 0) return;
+            if (dropped != null)
+            {
+                var gate = GetComponentInParent<Site.PlacedObject>().transform;
+                var zone = gate.GetComponentInChildren<TruckLoadZone>().transform;
+                dropped.Drop(reward, zone.position + zone.right * CashAside, gate);
+                return;
+            }
             wallet.AddToPiggy(reward); // DirectToCash = 지갑 · 번 돈(장 확장 조건)에도 셈
             var fly = cashFly;
             if (fly == null) return;

@@ -16,6 +16,7 @@ namespace APC.Data
 
         [Header("시작 (GDD 4.5 · 8.1)")]
         [SerializeField, Min(0), Tooltip("바닥에 놓인 시작 돈 (₩)")] int startingCash = 1200;
+        [SerializeField, Tooltip("바닥에 떨어진 돈 다발 1개 모형 (재질은 GPU Instancing을 켜 둔다)")] GameObject cashBundle;
         [SerializeField, Min(0), Tooltip("잠긴 구역을 여는 값 (₩, 나눠 낸다)")] int lockedAreaPrice = 400;
 
         [Header("판매 (GDD 4.4)")]
@@ -35,6 +36,7 @@ namespace APC.Data
         public CenterLevelTable Levels => levels;
         public CenterLayoutTable Layout => layout;
         public int StartingCash => startingCash;
+        public GameObject CashBundle => cashBundle;
         public int LockedAreaPrice => lockedAreaPrice;
         public float SellRate => sellRate;
         public float TrainingSeconds => trainingSeconds;

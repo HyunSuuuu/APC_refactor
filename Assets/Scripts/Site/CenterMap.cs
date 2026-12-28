@@ -91,5 +91,8 @@ namespace APC.Site
         public static readonly Spot[] Start = { new(Castle, 72f, -60f), new(Office, 72f, -72f) };
 
         public static Vector3 PlayerStart => new(72f, 0.1f, -54.5f);
+
+        /// <summary>시작 돈이 놓인 바닥 (GDD 8.1).</summary>
+        public static Vector3 StartingCashAt => new(72f, 0f, -50.5f);
     }
 }

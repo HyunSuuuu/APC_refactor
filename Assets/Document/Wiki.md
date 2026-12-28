@@ -1307,7 +1307,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **주차 자리 ('입구와 더 가깝게')**: `Module_LotOutbound(_M)`의 `ParkPoint` x −11.14 → **−8.64**(하차 칸과 같음) — 트럭 뒷면이 모듈 로컬 x −6.44(입구 벽, 모듈 끝 −6)에 붙음. 싣는 존(`LoadZone` −4.32)은 그대로.
 - **역할**: 상차 베이 1곳. 상차장 오브젝트 안에 있다. [3.5](#35-상차-트럭-한-대)의 트럭 부분을 코루틴으로 반복한다.
-- **동작**: 칸이 비고 `PartService.OutboundOpen`(사무실 전 또는 상차 파트)이면 `OrderService.CreateForTruck`으로 새 주문 → 트럭 생성 · 후진 주차 → `MarkDocked` → 주문이 다 차면 마지막 상자가 들어갈 때까지 기다림 → **출발하는 순간** `Complete` → 돈(줄마다 실은 수 × 색 단가)을 `cashZone`에 쌓음 → 출발 → `OutboundRespawnDelay` 뒤 다음 트럭. 트럭은 `TruckPool.Get` · `Release`(시작 때 `Prewarm(2)` `임시`).
+- **동작**: 칸이 비고 `PartService.OutboundOpen`(사무실 전 또는 상차 파트)이면 `OrderService.CreateForTruck`으로 새 주문 → 트럭 생성 · 후진 주차 → `MarkDocked` → 주문이 다 차면 마지막 상자가 들어갈 때까지 기다림 → **출발하는 순간** `Complete` → 돈(줄마다 실은 수 × 색 단가)을 지갑에 바로(새 물류센터는 `DroppedCash`로 게이트 앞 바닥에) → 출발 → `OutboundRespawnDelay` 뒤 다음 트럭. 트럭은 `TruckPool.Get` · `Release`(시작 때 `Prewarm(2)` `임시`).
 - **연결**: `OrderService`(주입), `truckPrefab`(OutboundTruck), `parkPoint`, `spawnPoint`, `cashZone`. 하차 베이(`InboundBay`)와 구조가 같다. 켜진 상차 칸은 `Registry<OutboundBay>`, 하차 칸은 `Registry<InboundBay>`.
 
 > **M26**: `WorkCheck` 삭제 — 남은 시간 보너스가 없어짐.
@@ -1352,6 +1352,19 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 출고 트럭 뒷문 앞 상차 존. Origin = Shelf이고 정차한 트럭 주문에 남은 품목만 받는다. 받기만 한다.
 - **분류 건너뛰기**: 플레이어가 하차 칸에서 바로 가져온 분류 전 상자(Origin = `Unscanned`)도 받는다. 알바는 안 됨.
 - **D**: 지게차가 D 선반에서 꺼낸 D(Origin = Shelf)를 바로 받는다(중간 공간은 D를 안 받음). **삭제**: 옛 지게차 예외(트럭에서 바로 꺼낸 D · `CanLoadDirect`) — D 전용 하차 트럭이 없어짐.
+
+#### DroppedCash
+[Logistics/DroppedCash.cs](../Scripts/Logistics/DroppedCash.cs)
+
+- **역할**: 새 물류센터의 떨어진 돈 (GDD 7.5 · 8.1). 상차 트럭이 떨어뜨린 돈과 시작 돈.
+- **동작**: `Drop(금액, 자리, 게이트)` → 게이트마다 한 더미로 합침 → 플레이어가 `CashPickupRadius` 안에 오면 다발이 하나씩 날아가 닿는 순간 `Wallet.AddToPiggy`. 게이트가 없어지면 남은 돈은 바로 지갑.
+- **연결**: `OutboundBay.Pay` · `FullMapStart`가 부른다. 다른 씬에서는 null(`Prototypes`) — 상차 돈이 지갑에 바로.
+- **주의**: 다발은 GameObject 없이 `RenderMeshInstanced`로 그려, 재질 `M_Cash` · `M_CashBand`의 GPU Instancing이 꺼지면 안 보인다(테스트 `CashBundle_DrawsInBuild`).
+
+#### CashPile
+[Logistics/CashPile.cs](../Scripts/Logistics/CashPile.cs)
+
+- **역할**: 돈 더미 하나의 셈(순수 클래스). 최대 다발 수를 넘는 금액은 보이는 다발에 고르게 나눠 싣는다.
 
 #### CashCollector
 [Logistics/CashCollector.cs](../Scripts/Logistics/CashCollector.cs)
@@ -1826,7 +1839,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### FullMapStart
 [Site/FullMapStart.cs](../Scripts/Site/FullMapStart.cs)
 
-- **역할**: 전체 맵 새 게임 시작: 튜토리얼 · 안내를 건너뛰고 시작 세트를 놓는다(새 물류센터 = `CenterArranger.PlaceStart` + 첫 분류기 부품 + `CannonShow.Begin`, `NewGame_Teams` = 메인 랜드마크 · 하차 1 · 상차 2 · 적재함 4). 레벨 최대(해금은 땅 단계와 돈으로만), 트럭 상 · 하차 1대씩, 돈 ₩0 · 알바 0명 `임시`.
+- **역할**: 전체 맵 새 게임 시작: 튜토리얼 · 안내를 건너뛰고 시작 세트를 놓는다(새 물류센터 = `CenterArranger.PlaceStart` + 첫 분류기 부품 + `CannonShow.Begin`, `NewGame_Teams` = 메인 랜드마크 · 하차 1 · 상차 2 · 적재함 4). 레벨 최대(해금은 땅 단계와 돈으로만), 트럭 상 · 하차 1대씩, 알바 0명. 시작 돈은 새 물류센터만 바닥에(`DroppedCash`), 나머지는 ₩0 `임시`.
 - **동작**: 레벨 · 트럭을 정한 뒤 `TutorialProgress.SkipAll`, 오브젝트는 `IObjectPlacing.PlaceAt(id, point, yaw, out why)` — 못 놓으면 `[전체 맵] 시작 세트를 못 놓음: … — 이유` 에러.
 - **주의**: 자리는 `ObjectCatalog_Full` · `ObjectCatalog_Castle`의 몸체(`body`) · 벽 붙음(`mount`)과 맞아야 한다. 씬 연기 테스트(`SceneSmokeTests`)가 이 에러를 잡는다.
 

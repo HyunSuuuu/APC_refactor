@@ -33,6 +33,7 @@ namespace APC.App
             builder.Register(r => r.Resolve<Site.FullMap>().IsCenter() ? UI.CenterDialogs.Create(r) : null, Lifetime.Scoped);
             builder.Register<Core.INotices>(r => r.Resolve<UI.CenterDialogs>(), Lifetime.Scoped);
             builder.Register(r => r.Resolve<Site.FullMap>().IsCenter() ? new Site.CenterShop(r.Resolve<Data.GameDatabase>(), r.Resolve<Site.SiteExpansion>(), r.Resolve<Core.Registry<Site.PlacedObject>>()) : null, Lifetime.Scoped);
+            builder.Register(r => r.Resolve<Site.FullMap>().IsCenter() ? Logistics.DroppedCash.Create(r) : null, Lifetime.Scoped); // 떨어진 돈 (N2-2)
             Scene<UI.RailPlacer>(builder);
             builder.Register<Rail.IRailDrawing>(r => r.Resolve<UI.RailPlacer>(), Lifetime.Scoped);
             builder.RegisterBuildCallback(resolver =>

@@ -31,7 +31,7 @@ namespace APC.Site
         [VContainer.Inject] FullMap fullMap;
         [VContainer.Inject] CannonShow cannonShow; // 대포 출퇴근이 있는 씬에만
         [VContainer.Inject] CenterArranger center; // 새 물류센터에만
-        [VContainer.Inject] Wallet wallet;
+        [VContainer.Inject] Logistics.DroppedCash dropped; // 새 물류센터에만
         [VContainer.Inject] Data.GameDatabase database;
         [VContainer.Inject] CastleWorks works; // 성 맵에만 (R15, 원본 정적 ZoneBuilding)
 
@@ -49,7 +49,7 @@ namespace APC.Site
             if (fullMap.Config.Castle)
             {
                 center.PlaceStart();
-                wallet.Add(database.Center.StartingCash); // `임시` 바로 지갑에 — 바닥에서 줍기는 N2-2
+                dropped.Drop(database.Center.StartingCash, CenterMap.StartingCashAt);
             }
             else foreach (var p in placements)
             {

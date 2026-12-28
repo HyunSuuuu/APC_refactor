@@ -57,6 +57,25 @@ namespace APC.Tests
 
         /// <summary>가장 비싼 알바만 뽑아도 게이트 2개 · 알바 2명 · 곰돌이 젠가 · 빨강 선반을 살 수 있다. 첫 트럭 = 8개.</summary>
         [Test]
+        public void CashPile_GivesBackEveryWon([Values(1, 80, 1200, 4807)] int amount)
+        {
+            var pile = new Logistics.CashPile(10, 40);
+            pile.Add(amount);
+            Assert.LessOrEqual(pile.Bundles, 40);
+            var sum = pile.Take();
+            pile.Add(200); // 줍는 도중에 또 떨어져도
+            while (pile.Bundles > 0) sum += pile.Take();
+            Assert.AreEqual(amount + 200, sum);
+            Assert.AreEqual(0, pile.Amount);
+        }
+
+        [Test]
+        public void CashBundle_DrawsInBuild() // 인스턴싱이 꺼진 재질은 기기에서 안 보인다
+        {
+            foreach (var renderer in Config.CashBundle.GetComponentsInChildren<UnityEngine.MeshRenderer>(true)) Assert.IsTrue(renderer.sharedMaterial.enableInstancing, renderer.sharedMaterial.name);
+        }
+
+        [Test]
         public void Inbound_IsRedBeforeAnyLoadGate() // 상차 게이트가 하나도 없으면 빨강 (GDD 6.2)
         {
             var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset");
