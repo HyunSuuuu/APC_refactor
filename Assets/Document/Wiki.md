@@ -1877,7 +1877,14 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 새 물류센터 상점 규칙 (N1-5, GDD 4.6 · 9.2) — 카드 묶음(`GroupOf`) · 잠긴 까닭(`LockOf`) · 최대 개수(`MaxOf`, 0 = 제한 없음) · 레벨마다 열리는 것(`OpenedAt`). `ShopNews` = 업그레이드 연출 뒤 상점 추가 안내.
 - **연결**: `ObjectInventory.CanBuy` · `MaxOf`와 `ObjectShopPanel`이 쓴다. 다른 씬은 null — 카탈로그의 `unlockLevel` · `maxCount`를 쓴다. `ShopNews`는 `SiteExpansion.Upgraded`를 듣는다([최종 형태] 치트에는 안 뜸).
-- **주의**: `AreaOpen`은 잠긴 구역(N2-3)이 생길 때까지 늘 true — 파랑을 처음부터 살 수 있다.
+- **주의**: `AreaOpen`(잠긴 구역)을 열기 전에는 파랑이 잠기고 상차 게이트는 색을 합쳐 1개까지다.
+
+#### LockedArea
+[Site/LockedArea.cs](../Scripts/Site/LockedArea.cs)
+
+- **역할**: 잠긴 구역 (GDD 4.5). 첫 상차 게이트 옆 벽 자리의 자물쇠와 돈 발판(`ExpansionPad`). 다 내면 `CenterShop.AreaOpen` + 공용 알림창.
+- **동작**: 0.4초마다 게이트 · 놓인 것을 보고 자리(`SpotBeside`, 순수 셈)를 맞춘다. 게이트를 빼면 숨고 낸 돈은 남는다. 파랑이 이미 놓였으면([최종 형태]) 저절로 열리고 사라진다.
+- **연결**: `FullMapLifetimeScope`가 새 물류센터에서만 만든다. 값 · 모형 = `CenterConfig.lockedAreaPrice` · `lockModel`(메뉴 `APC/Art/Build Center Props`가 구움).
 
 #### CenterMap · CastleView · ZoneFrames
 [Site/CenterMap.cs](../Scripts/Site/CenterMap.cs) · [Site/CastleView.cs](../Scripts/Site/CastleView.cs) · [Site/ZoneFrames.cs](../Scripts/Site/ZoneFrames.cs)

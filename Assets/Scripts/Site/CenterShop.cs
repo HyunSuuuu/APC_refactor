@@ -21,8 +21,10 @@ namespace APC.Site
             this.placed = placed;
         }
 
-        /// <summary>잠긴 구역을 열었나 — 잠긴 구역이 생길 때(N2-3)까지는 열린 것으로 본다. 아니면 파랑을 살 길이 없다.</summary>
-        public bool AreaOpen { get; set; } = true;
+        /// <summary>잠긴 구역을 열었나 (`LockedArea`). 열기 전에는 상차 게이트가 1개까지다.</summary>
+        public bool AreaOpen { get; set; }
+
+        public static bool IsLoadGate(CenterBuildingRow row) => row.kind == CenterBuildingKind.Gate && row.priceGroup == "Load";
 
         CenterBuildingTable Table => database.Center.Buildings;
 
@@ -41,15 +43,22 @@ namespace APC.Site
         /// <summary>열리는 센터 레벨 (카드 차례).</summary>
         public int LevelOf(string id) => Table.TryGet(id, out var row) ? row.level : 1;
 
-        /// <summary>잠긴 까닭. 살 수 있으면 null.</summary>
-        public string LockOf(string id)
+        /// <summary>잠긴 까닭. 살 수 있으면 null. owned = 가진 개수(보관함 + 놓인 것).</summary>
+        public string LockOf(string id, System.Func<string, int> owned)
         {
             if (!Table.TryGet(id, out var row)) return null;
             if (expansion.Stage.CurrentValue < row.level) return $"센터 Lv.{row.level}에 열려요";
-            if (row.afterArea && !AreaOpen) return "잠긴 구역을 먼저 여세요";
+            if (!AreaOpen && (row.afterArea || IsLoadGate(row) && LoadGates(owned) > 0)) return "잠긴 구역을 먼저 여세요";
             if (!string.IsNullOrEmpty(row.parent) && placed.CountPlaced(row.parent) == 0 && Table.TryGet(row.parent, out var main))
                 return $"{Korean.Object(main.name)} 먼저 놓으세요";
             return null;
+        }
+
+        int LoadGates(System.Func<string, int> owned)
+        {
+            var n = 0;
+            foreach (var row in Table.Rows) if (IsLoadGate(row)) n += owned(row.id);
+            return n;
         }
 
         /// <summary>최대 개수. 제한 없으면 int.MaxValue, 표에 없으면 null.</summary>

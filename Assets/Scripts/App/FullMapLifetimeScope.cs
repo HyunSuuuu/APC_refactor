@@ -40,6 +40,7 @@ namespace APC.App
             {
                 UI.MiniMap.Create(resolver);
                 if (!resolver.Resolve<Site.FullMap>().IsCenter()) return;
+                Site.LockedArea.Create(resolver); // 잠긴 구역 (N2-3)
                 UI.OfficeTrips.Create(resolver);
                 UI.BuildingMenu.Create(resolver);
                 UI.ShopNews.Attach(resolver);

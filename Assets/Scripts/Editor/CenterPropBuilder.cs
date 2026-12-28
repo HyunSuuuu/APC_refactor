@@ -74,10 +74,38 @@ namespace APC.EditorTools
                 Object.DestroyImmediate(root);
                 report += $" {row.name} {mesh.vertexCount}";
             }
+            BuildLock(material);
             UpdateCatalog(buildings);
             AssetDatabase.SaveAssetIfDirty(AssetDatabase.LoadAssetAtPath<ObjectCatalog>(CatalogPath));
             foreach (var prop in Props) AssetDatabase.SaveAssetIfDirty(AssetDatabase.LoadAssetAtPath<Mesh>($"{Folder}/Center_{prop.Id}.asset"));
             Debug.Log($"[임시 모형] 구움 (정점):{report}");
+        }
+
+        /// <summary>잠긴 구역 자물쇠 (N2-3) — 놓는 물건이 아니라 `CenterConfig.lockModel`. 가운데를 축으로 돈다.</summary>
+        static void BuildLock(Material material)
+        {
+            (v, n, uv, t) = (new(), new(), new(), new());
+            const int arc = 9;
+            for (var i = 0; i < arc; i++) // 고리
+            {
+                var a = Mathf.PI * i / (arc - 1);
+                RBox(new Vector3(Mathf.Cos(a) * 0.4f, 0.55f + Mathf.Sin(a) * 0.4f, 0f), new Vector3(0.17f, 0.2f, 0.17f), C.StoneDark, 0.05f, Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg));
+            }
+            foreach (var x in new[] { -0.4f, 0.4f }) RBox(new Vector3(x, 0.4f, 0f), new Vector3(0.17f, 0.4f, 0.17f), C.StoneDark, 0.05f);
+            RBox(new Vector3(0f, -0.2f, 0f), new Vector3(1.3f, 1f, 0.5f), C.Gold, 0.14f);
+            foreach (var z in new[] { -0.26f, 0.26f }) // 열쇠 구멍 (앞뒤)
+            {
+                Disc(new Vector3(0f, -0.1f, z), 0.14f, 0.04f, C.Ink, Quaternion.identity);
+                RBox(new Vector3(0f, -0.32f, z), new Vector3(0.12f, 0.32f, 0.04f), C.Ink, 0.02f);
+            }
+            var mesh = Save("Center_Lock");
+            var root = Model("Center_Lock", mesh, material, null);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{PropFolder}/Center_Lock.prefab");
+            Object.DestroyImmediate(root);
+            var config = AssetDatabase.LoadAssetAtPath<GameDatabase>(DatabasePath).Center;
+            Set(config, "lockModel", p => p.objectReferenceValue = prefab);
+            AssetDatabase.SaveAssetIfDirty(mesh);
+            AssetDatabase.SaveAssetIfDirty(config);
         }
 
         // 새 물류센터에 없는 것 (GDD v0.5): 냉온 창고와 그 상자

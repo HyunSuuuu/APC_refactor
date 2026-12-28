@@ -127,7 +127,7 @@ namespace APC.Site
         {
             var definition = catalog.Get(id);
             if (definition == null) return BuyBlock.Unknown;
-            if (shop != null ? shop.LockOf(id) != null : level.Level.CurrentValue < definition.unlockLevel) return BuyBlock.Locked;
+            if (shop != null ? shop.LockOf(id, Owned) != null : level.Level.CurrentValue < definition.unlockLevel) return BuyBlock.Locked;
             if (OwnedForLimit(definition) >= MaxOf(definition)) return BuyBlock.Max;
             if (wallet.Cash.CurrentValue < PriceOf(definition)) return BuyBlock.NoMoney;
             return BuyBlock.None;

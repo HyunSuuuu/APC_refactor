@@ -55,7 +55,6 @@ namespace APC.Tests
             Assert.AreEqual(1, shop.MaxOf(CenterMap.Rest));
         }
 
-        /// <summary>가장 비싼 알바만 뽑아도 게이트 2개 · 알바 2명 · 곰돌이 젠가 · 빨강 선반을 살 수 있다. 첫 트럭 = 8개.</summary>
         [Test]
         public void CashPile_GivesBackEveryWon([Values(1, 80, 1200, 4807)] int amount)
         {
@@ -82,6 +81,20 @@ namespace APC.Tests
             for (var i = 0; i < 20; i++) Assert.AreEqual("A", Logistics.SharedStorage.PickInboundItem(null, null, null, database, 15).Id);
         }
 
+        [Test]
+        public void LockedArea_StandsBesideTheGate() // 잠긴 구역 자리 (GDD 4.5)
+        {
+            Assert.IsNotNull(Config.LockModel);
+            var land = CenterMap.Land(CenterMap.Cells(3));
+            var gate = new UnityEngine.Vector3(88f, 0f, -49f);
+            var none = new UnityEngine.Rect[0];
+            Assert.AreEqual(-56f, LockedArea.SpotBeside(land, gate, none).z, "위는 땅 밖 → 아래 옆자리");
+            var taken = new[] { new UnityEngine.Rect(86f, -59f, 4f, 6f) };
+            Assert.AreEqual(-63f, LockedArea.SpotBeside(land, gate, taken).z, "옆이 차면 그 다음");
+            Assert.AreEqual(84f, LockedArea.SpotBeside(land, gate, new[] { land }).x, "벽이 다 차도 열 수 있게 게이트 앞");
+        }
+
+        /// <summary>가장 비싼 알바만 뽑아도 게이트 2개 · 알바 2명 · 곰돌이 젠가 · 빨강 선반을 살 수 있다. 첫 트럭 = 8개.</summary>
         [Test]
         public void StartingCash_ReachesFirstShelf()
         {

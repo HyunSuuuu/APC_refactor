@@ -648,7 +648,7 @@ namespace APC.UI
 
         string OwnedText(ObjectDefinition definition, bool locked)
         {
-            if (locked) return shop != null ? shop.LockOf(definition.id) : $"Lv.{definition.unlockLevel}에 열림";
+            if (locked) return shop != null ? shop.LockOf(definition.id, objectInventory.Owned) : $"Lv.{definition.unlockLevel}에 열림";
             var owned = objectInventory.OwnedForLimit(definition);
             var max = objectInventory.MaxOf(definition);
             return max == int.MaxValue ? $"가진 개수 {owned}" : $"가진 개수 {owned}/{max}";

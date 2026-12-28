@@ -17,6 +17,7 @@ MonoBehaviour:
   layout: {fileID: 11400000, guid: 450e8aafeee56294fa9844cd99e433f7, type: 2}
   startingCash: 1200
   cashBundle: {fileID: 3304086136639343708, guid: fb1e7fb4a57e4904ab2a6e3a2668e8ef, type: 3}
+  lockModel: {fileID: 6177358044422172894, guid: f923fb690a05ea8459726198048a00b4, type: 3}
   lockedAreaPrice: 400
   sellRate: 0.5
   trainingSeconds: 30
