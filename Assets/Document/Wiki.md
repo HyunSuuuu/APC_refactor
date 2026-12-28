@@ -118,6 +118,7 @@ graph TD
 | `Player` | PlayerMover · PlayerSetup · Interactor · CarryStack · CarryMaxIndicator · CashCollector |
 | `CargoPool` | CargoPool |
 | `HUD Canvas` | UiBootstrap + HUD · 팝업 · 배치 화면 (꺼진 채 저장 → UiBootstrap이 켬) |
+| `HudTop` (`NewGame`만) | 늘 떠 있는 HUD: 조이스틱 · 재화 2칸 · 날짜 · 메뉴 · 미니맵. 기준 1080 × 1920, 정렬 −1(창보다 뒤). 안 쓰는 레벨 · 카메라 · 설정 버튼 · 지게차 패널은 꺼진 `Unused` 아래 — `HUD Canvas`에 두면 UiBootstrap이 켠다 |
 | `Site` | SiteGrid · SiteExpansion · StartSequence + 시작 모듈 프리팹 인스턴스, 아래 `Logistics`(Warehouse · ContractService · OrderService · PartService · StaffService) |
 
 ---
@@ -211,7 +212,6 @@ void OnDisable() => registration.Disable(this);
 | Game → UI (컴퓨터) | `Contracts.IDeskScreen` | `UI.ContractPopup` |
 | Game → UI (오브젝트 놓기) | `Site.IObjectPlacing` (`PlaceAt` · `MoveTo`) | `UI.ObjectPlacer` |
 | Game → UI (레일 그리기) | `Rail.IRailDrawing` | `UI.RailPlacer` (전체 맵만) |
-| App → UI (미니맵) | — | `FullMapLifetimeScope` 빌드 콜백이 `UI.MiniMap.Create` |
 
 월드에 뜨는 표시(`Billboard` · `LabelSpread` · `FloatingNotice` · `CashFlyEffect` · `StorageGauge` · `UIShape`)는 게임 층이 쓰므로 UI가 아닌 `Visuals`에 있다.
 
@@ -859,7 +859,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Controls/FloatingJoystick.cs](../Scripts/Controls/FloatingJoystick.cs)
 
 - **역할**: UI가 아닌 곳을 누르면 그 자리에 나타나는 조이스틱. `Value`(크기 0~1)를 낸다.
-- **동작**: 누른 포인터 id를 붙잡고 따라간다. 반경은 1920×1080 기준 px(`joystickRadius`). 입력이 막힌 상태이거나 `InputEnabled = false`(자유 카메라)면 놓는다.
+- **동작**: 누른 포인터 id를 붙잡고 따라간다. 반경은 1920×1080 기준 px(`joystickRadius`). 입력이 막힌 상태이거나 `InputEnabled = false`(자유 카메라)면 놓는다. `areaHeight`(캔버스 단위, 0 = 전체)를 넣으면 화면 아래 그 높이 안을 눌러야 나타난다 — 잡은 뒤에는 밖으로 끌어도 유지. `NewGame` = 640.
 
 ### 7.7 Cameras — 카메라
 
@@ -2261,7 +2261,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/PartShiftBanner.cs](../Scripts/UI/PartShiftBanner.cs)
 
 - **역할**: 파트 교대 배너 — 파트 전환(`PartService.OnShift`) 시 게임을 멈추지 않고(CanvasGroup `blocksRaycasts = false`) 화면 상단에 회전 다이얼 패널을 잠깐 띄웠다 사라진다. HUD Canvas `PartShiftBanner`(항상 활성) 아래 `Banner`(평소 비활성). 레벨업 배너가 떠 있으면 끝난 뒤 뜸(`waiting`), 떠 있거나 기다리는 동안 `Busy` = true → 레벨업 배너가 그 뒤로 미룸.
-- **PartDialHud** (오른쪽 위 시계 패널): 튜토리얼 동안(`PartService.TutorialPhase`)은 파트 0(트럭 뒷문 전)이어도 오전 색 · '튜토리얼' · '하차'로 띄워 둔다 — 시간은 안 셈. 파트 0의 튜토리얼 여부는 파트 변경 없이 바뀔 수 있어 `Update`에서 확인.
+- **PartDialHud** (오른쪽 위 시계 패널): `startMonth` · `startDay`를 넣으면 `n일차` 대신 날짜(1일차부터 하루씩), `panelBg`를 비우면 파트 색을 안 칠한다 (`NewGame`). 튜토리얼 동안(`PartService.TutorialPhase`)은 파트 0(트럭 뒷문 전)이어도 오전 색 · '튜토리얼' · '하차'로 띄워 둔다 — 시간은 안 셈. 파트 0의 튜토리얼 여부는 파트 변경 없이 바뀔 수 있어 `Update`에서 확인.
 
 #### LevelUpBanner
 [UI/LevelUpBanner.cs](../Scripts/UI/LevelUpBanner.cs)
@@ -2373,6 +2373,13 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/TapHint.cs](../Scripts/UI/TapHint.cs)
 
 - **역할**: 튜토리얼 손짓 화살표(정적) — `CreateArrow` · `TapPoint`(콕콕 누르는 자리) · `Show(ref 화살표, 부모, 대상)`. `ObjectPlacer`(카드 → [확인] → [닫기]) · `ContractPopup`([배치] 탭)이 쓴다.
+
+#### TutorialPointer
+[UI/TutorialPointer.cs](../Scripts/UI/TutorialPointer.cs)
+
+- **역할**: 튜토리얼 강조 링 · 화살표 (UI 대상 전용). **만들어만 둠 — 부르는 곳 없음**, 지금 튜토리얼은 옛 배너 · `TapHint`를 그대로 쓴다.
+- **동작**: `Show(RectTransform)` = 링(대상 + 40) + 화살표(100 × 120, 대상 자리에 따라 위 · 옆 · 아래에서), `Show(null)` = 숨김. 대상이 화면 밖이면 링 없이 화면 가장자리에서 그쪽을 가리킨다.
+- **연결**: 프리팹 `Prefabs/UI/TutorialUI`(정렬 49, 1080 × 1920 기준) — `Bubble`(600 × 170, x240 · y140) · `Ring` · `Arrow`가 꺼진 채. `NewGame` 씬 `Site/Logistics`에만 있다. 그림은 `Art/Temp/Tutorial`.
 
 #### ContractPopup
 [UI/ContractPopup.cs](../Scripts/UI/ContractPopup.cs)
@@ -2505,9 +2512,24 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### MiniMap
 [UI/MiniMap.cs](../Scripts/UI/MiniMap.cs)
 
-- **역할**: 전체 맵 미니맵 (HUD 왼쪽 위): 연 땅 · 분류기 · 적재함 · 레일 · 역 · 기차 · 거의 찬 곳(빨강) · 지금 보는 곳 · 내 위치.
-- **동작**: 화면과 같은 방향으로 돌아가 있다. 그래픽 하나에 다 그리고 0.2초마다 다시 만든다.
-- **연결**: `FullMapLifetimeScope` 빌드 콜백이 `MiniMap.Create(resolver)` — 만들고 주입한다. 목록(`Registry<…>`) · `RailTrack` · `TrainService` · `CameraRig` 주입.
+- **역할**: 미니맵 바탕을 `RenderTexture` 한 장(1024², 밉맵, 5.3MB)에 굽는다: 연 땅 · 분류기 · 적재함 · 레일 · 역 · 문 · 방 · 건물.
+- **동작**: 0.2초마다 상태(땅 · 단계 · 배치 자리 · 레일 · 카메라 방향)를 비교해 **바뀌고 멈춘 뒤 한 번만** 다시 굽는다(같은 장에 덮어씀). 텍스처 내용이 사라졌을 때(`IsCreated`)도 다시 굽는다. 걷는 중이 아니면 쉰다. `Point` = 월드 → 지도 단위(한 변 360, 가운데 0), `TryFind(id)` = 건물 무리 자리.
+- **연결**: 씬 `HudTop/MiniMap`에 붙는다. 바탕을 보여 주는 것은 `MiniMapMarks`, 켜고 끄기는 `MiniMapView`.
+- **주의**: Canvas를 거치지 않고 그려서 정점 색을 직접 선형으로 바꾼다. 바탕에 그리는 것을 늘리면 `State()`에도 넣는다.
+
+#### MiniMapMarks
+[UI/MiniMapMarks.cs](../Scripts/UI/MiniMapMarks.cs)
+
+- **역할**: 바탕 위 움직이는 표시 — 내 위치 · 보는 곳 테두리 · 기차 · 거의 찬 곳. `MapBasic/Map` · `MapLarge/Map`에 하나씩.
+- **동작**: 씬에 놓아 둔 오브젝트를 0.2초마다 옮기고 켜고 끈다. 따로 Canvas(`Marks`)라 HUD 전체를 다시 묶지 않는다.
+- **주의**: 기차 토막 40개 · 빨간 점 24개까지만 보인다. 더 필요하면 씬에 늘린다.
+
+#### MiniMapView
+[UI/MiniMapView.cs](../Scripts/UI/MiniMapView.cs)
+
+- **역할**: 미니맵 세 모습 `MapButton` · `MapBasic` · `MapLarge` 중 하나만 `SetActive(true)`. 씬 `HudTop/MiniMap`에 붙는다.
+- **동작**: 걷는 중(`Playing`)이 아니면 `Body`를 끈다. 거의 찬 곳이 있으면 지도 버튼에 느낌표(`Alert`). 확대 지도의 이름표는 `tags`(건물 이름 앞부분 · 오브젝트 · 옮기는 px) — 그 건물이 있을 때만 켜고 자리를 따라간다.
+- **주의**: `NewGame`에만 있다 — `NewGame_Teams`에는 미니맵이 없다.
 
 #### OfflineRewardPopup
 [UI/OfflineRewardPopup.cs](../Scripts/UI/OfflineRewardPopup.cs)
@@ -2697,7 +2719,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [App/FullMapLifetimeScope.cs](../Scripts/App/FullMapLifetimeScope.cs) · [App/TeamShowLifetimeScope.cs](../Scripts/App/TeamShowLifetimeScope.cs) · [App/CapsuleLifetimeScope.cs](../Scripts/App/CapsuleLifetimeScope.cs) · [App/Prototypes.cs](../Scripts/App/Prototypes.cs)
 
 - **역할**: 프로토타입 씬 컨테이너. `GameLifetimeScope`를 물려받아 `ConfigurePrototypes`만 바꾼다. `Prototypes.RegisterNone` = Game 씬용 null 자리(`FullMap` · `CapsuleMap` · `CannonShow` · `TeamShow` + `RegisterNoRail`: `RailTrack` · `TrainService` · `RailNetwork` · `IRailDrawing` + `RegisterNoCastle`: `CastleWorks` · `CastleArranger` · `StaffZones`).
-- **동작**: `FullMapLifetimeScope`(`NewGame`) = `FullMap` · `CannonShow` · 레일 · 기차 · `RailNetwork` · `RailPlacer`(+ `IRailDrawing`) 등록, 성 맵 서비스 `CastleWorks` · `CastleArranger` · `StaffZones`는 함수 등록(R15), `Saves => false`(세이브 · 부재중 정산 없음), 빌드 콜백에서 `MiniMap.Create`. `TeamShowLifetimeScope`(`NewGame_Teams`) = 그 위에 `ConfigureShow`로 진짜 `TeamShow`. `CapsuleLifetimeScope`(`ToyLook_Test`) = `CapsuleMap`만, 세이브는 있음.
+- **동작**: `FullMapLifetimeScope`(`NewGame`) = `FullMap` · `CannonShow` · 레일 · 기차 · `RailNetwork` · `RailPlacer`(+ `IRailDrawing`) 등록, 성 맵 서비스 `CastleWorks` · `CastleArranger` · `StaffZones`는 함수 등록(R15), `Saves => false`(세이브 · 부재중 정산 없음). `TeamShowLifetimeScope`(`NewGame_Teams`) = 그 위에 `ConfigureShow`로 진짜 `TeamShow`. `CapsuleLifetimeScope`(`ToyLook_Test`) = `CapsuleMap`만, 세이브는 있음.
 - **주의**: 새 프로토타입 기능은 `Prototypes`(null)와 씬 스코프(진짜) 두 곳에 적는다 ([14.6](#146-새-프로토타입-기능)).
 
 ---

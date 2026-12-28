@@ -42,6 +42,7 @@
 | 벽 구멍은 이벤트 때만 | `WallCutout` (시작 · 넓히기 · 옮기기 · 레벨) | 0.5초마다 하던 렌더러 전체 스캔 12.7ms 제거 |
 | 하위 Canvas | `LevelUpBanner` 등 매 프레임 움직이는 UI | HUD 전체를 다시 묶지 않음 |
 | `sharedMaterial(s)`만 | 툰 · 외곽선 · 벨트 · 트럭 | `material(s)` 인스턴스 → SetPass · 메모리 증가 막음 |
+| 미니맵 바탕은 바뀔 때만 굽기 (2026-12-28) | `MiniMap` → `RenderTexture` 한 장(1024², 5.3MB), 표시는 `MiniMapMarks` | 지도 메시를 0.2초마다 다시 만들지 않음 (전후 시간은 아직 안 잼) |
 
 ### 1.3 CPU
 

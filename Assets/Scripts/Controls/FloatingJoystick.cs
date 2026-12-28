@@ -6,7 +6,7 @@ using VContainer;
 namespace APC.Controls
 {
     /// <summary>
-    /// 플로팅 조이스틱 (GDD 3.1). UI가 아닌 곳을 터치하면 그 자리에 나타나고, 손을 떼면 사라진다.
+    /// 플로팅 조이스틱 (GDD 3.1). UI가 아닌 곳(areaHeight를 넣으면 화면 아래 그 높이 안)을 터치하면 그 자리에 나타나고, 손을 떼면 사라진다.
     /// 출력 Value는 크기 0~1 (최대 반경에서 1).
     /// </summary>
     public sealed class FloatingJoystick : MonoBehaviour
@@ -16,6 +16,7 @@ namespace APC.Controls
         [SerializeField] Canvas canvas;
         [SerializeField, Tooltip("조이스틱 바탕. 처음엔 꺼 둔다")] RectTransform baseRect;
         [SerializeField] RectTransform knobRect;
+        [SerializeField, Min(0f), Tooltip("화면 아래에서 이 높이(캔버스 단위) 안을 눌러야 나타남. 0 = 화면 전체")] float areaHeight;
 
         const int NoPointer = int.MinValue;
 
@@ -56,7 +57,7 @@ namespace APC.Controls
         {
             foreach (var pointer in PointerInput.Active)
             {
-                if (pointer.Phase != TouchPhase.Began || UiHitTest.IsOverUi(pointer.Position) || StaffDragger.ClaimsPointer(pointer.Id)) continue; // 알바 끌기가 먼저 (M24-5)
+                if (pointer.Phase != TouchPhase.Began || (areaHeight > 0f && pointer.Position.y > areaHeight * canvas.scaleFactor) || UiHitTest.IsOverUi(pointer.Position) || StaffDragger.ClaimsPointer(pointer.Id)) continue; // 알바 끌기가 먼저 (M24-5)
 
                 pointerId = pointer.Id;
                 origin = pointer.Position;

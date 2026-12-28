@@ -17,8 +17,10 @@ namespace APC.UI
     {
         [Inject] APC.Economy.PartService partService; // R2-5
         [SerializeField] GameObject root;
-        [SerializeField] Image panelBg;
+        [SerializeField, Tooltip("파트 색으로 칠할 바탕. 비우면 바탕 · 글자 색을 씬에 칠한 대로 둠")] Image panelBg;
         [SerializeField] TMP_Text dayLabel;
+        [SerializeField, Tooltip("1일차의 월 · 일. 월이 0이면 `n일차`로 표시")] int startMonth;
+        [SerializeField] int startDay = 1;
         [SerializeField] TMP_Text partLabel;
         [SerializeField] Image partIcon;
         [SerializeField] TMP_Text timeLabel;
@@ -36,6 +38,16 @@ namespace APC.UI
         int shownTimeNumber = -1, shownSeconds = -1; // RefreshTime이 보인 값 (R10-1)
         bool shownTimeTutorial, shownWarning;
         bool shownIdle; // 튜토리얼 시작 전(파트 0)인데 '튜토리얼'로 보이는 중
+        Color sceneTimeColor;
+
+        void Awake() => sceneTimeColor = timeLabel != null ? timeLabel.color : Color.white;
+
+        string DayText(int day)
+        {
+            if (startMonth <= 0) return $"{day}일차";
+            var date = new System.DateTime(2026, startMonth, startDay).AddDays(day - 1);
+            return $"{date.Month}월 {date.Day}일";
+        }
 
         void Update()
         {
@@ -87,12 +99,12 @@ namespace APC.UI
             }
 
             if (dayLabel != null)
-                dayLabel.text = tutorial ? "튜토리얼" : $"{parts.Day}일차";
+                dayLabel.text = tutorial ? "튜토리얼" : DayText(parts.Day);
 
             if (partLabel != null)
             {
                 partLabel.text = tutorial ? "튜토리얼" : PartService.PartName(number);
-                partLabel.color = fgColor;
+                if (panelBg != null) partLabel.color = fgColor;
             }
 
             if (partIcon != null)
@@ -131,7 +143,7 @@ namespace APC.UI
             if (tutorial) timeLabel.text = number == PartService.InboundPart ? "하차" : "상차";
             else timeLabel.SetClock(seconds);
 
-            var normalColor = number == 1 ? PartDialArt.InkBrown : PartDialArt.PanelIvory;
+            var normalColor = panelBg == null ? sceneTimeColor : number == 1 ? PartDialArt.InkBrown : PartDialArt.PanelIvory;
             timeLabel.color = isWarning ? warningColor : normalColor;
         }
     }

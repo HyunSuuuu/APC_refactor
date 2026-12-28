@@ -4,7 +4,7 @@ namespace APC.App
 {
     /// <summary>
     /// 전체 맵 프로토타입 씬 `NewGame` 컨테이너 (R14, 원본 M59 · GDD 13.1): Game 등록 + 전체 맵 · 기차 · 대포 시안.
-    /// 세이브 · 부재중 정산은 없다. 미니맵은 여기서 만든다 (원본은 FullMap이 UI를 직접 불렀다 — 게임 층이 UI를 모르게).
+    /// 세이브 · 부재중 정산은 없다. 미니맵은 씬에 놓아 둔다 (`HudTop/MiniMap`).
     /// </summary>
     public class FullMapLifetimeScope : GameLifetimeScope
     {
@@ -29,7 +29,6 @@ namespace APC.App
                 r.Resolve<Core.Registry<Site.PlacedObject>>(), r.Resolve<Site.IObjectPlacing>(), r.Resolve<Rail.RailTrack>(), r.Resolve<Site.CannonShow>()), Lifetime.Scoped);
             Scene<UI.RailPlacer>(builder);
             builder.Register<Rail.IRailDrawing>(r => r.Resolve<UI.RailPlacer>(), Lifetime.Scoped);
-            builder.RegisterBuildCallback(resolver => UI.MiniMap.Create(resolver));
         }
 
         /// <summary>조별 출동 시안(`NewGame_Teams`)만 진짜 TeamShow.</summary>

@@ -4,12 +4,17 @@
 > 이 문서는 **지금 상태와 남은 일만** 적는다. 지난 작업 이력(M0 ~ M59, 2026-11 ~ 12-23)은 git `551d60e3`의 이 파일과 커밋 기록에 있다.
 > 체크 방법: 작업이 끝나면 `- [ ]` → `- [x]` + 들여쓴 메모 1 ~ 3줄. 사람 손 테스트를 안 했으면 결과 줄에 "아직".
 
-## 인수인계 (2026-12-24)
+## 인수인계 (2026-12-28)
 
 - **지금 상태**: 리팩터 구조(VContainer 주입 · 어셈블리 층 · CSV 표 · 세이브 버전) 위에 원본 `APC_proto`의 기능이 전부 들어왔다(원본 `5560c7a3` = PR #85까지, RefactorCheckList R14 · R15). 저장소 `HyunSuuuu/APC_refactor` main.
 - **R15로 바뀐 것**: `NewGame`이 장난감 성 맵이 됐다(GDD 13.1 · 13.2) — 성 3단계 · 하차 서 / 상차 동 · 구역 담당제(`StaffZones`) · 승강장 기차(역 앞 파레트 없음) · 대포 출퇴근(`StaffCommute`) · 부품 끼우기 · 큰 주문 · 대방출. 실시간 그림자(`SunShadows`, 기본 켬) · `APC/SoftTone` 재질은 Game에도 들어간다.
 - **자동 확인** (R15 뒤): 컴파일 0 오류 · EditMode 41/41 · 씬 연기 테스트 5/5 · 최종 형태 2/2(Game 오브젝트 333개 · 다시 열어도 같음, NewGame 성 10 × 10: 하차 10 · 상차 9 · 적재함 36 · 역 6 · 알바 80명) · 전체 맵 자가 점검 통과. R15는 원본과 A/B를 아직 안 했다. **사람 손 테스트 아직.**
 - **새 알바 모델 3종 (2026-12-27, `feat/add-new-model`)**: 마카롱(`macaron_T_pose`) · 꿀벌 · 고양이를 `StaffWorker.models`(11 → 14종, 코스튬)에 연결 — 재질 `M_Char_macaron` · `macaronS` · `honeybee` · `cat`(APC/Toon). 모아 보기 씬 `Scenes/Worker.unity`(`WorkerShowcase`): 서성거림 · 드래그 · 휠 · O 외곽선 · 상자 들기 버튼. MCP Play(Worker 씬): 에러 0, 새 3종 `SkinnedCombine` 됨. **Game 씬에서 고용해 보기 · 사람 손 테스트는 아직.** 꿀벌 날개는 앞면만 있어 뒤에서 안 보인다(모델 수정 필요).
+- **기준 씬 = `NewGame` (2026-12-28 사용자)**: 앞으로 작업은 `Scenes/NewGame.unity` 기준.
+- **튜토리얼 말풍선 · 강조 링 · 화살표 (2026-12-28, `Faet/UI`)**: 프리팹 `Prefabs/UI/TutorialUI` + `TutorialPointer`를 만들어 `NewGame`에 꺼진 채 놓음. **게임에는 아직 연결 안 함** (옛 배너 · `TapHint` 그대로). MCP Play(NewGame, 1080 × 2340)에서 켜 봄: 에러 0. 말풍선이 HUD 레벨 · 돈 칸을 일부 가림. **사람 손 테스트 아직.**
+- **NewGame HUD 새 배치 (2026-12-28, `Faet/UI`)**: `HudTop` 캔버스에 재화 2칸(유료 = 0 고정) · 날짜(12월 25일부터) · 메뉴 · 미니맵 접기 · 조이스틱 아래 640 (GDD 11.1 확정). MCP Play(NewGame, 1080 × 1920 · 1080 × 2340): 자리 · 크기 일치, 조이스틱 영역 안팎 · 미니맵 접기 · 메뉴 누름 확인, EditMode 41/41. **남음**: 메뉴 창(UI 문서 20), 가이드 화살표가 날짜 칸을 가림. **가로 화면 · 사람 손 테스트 아직.**
+- **미니맵 씬 배치 · 확대 (2026-12-28)**: 지도 버튼 · 기본 · 확대 지도를 `HudTop/MiniMap`에 놓고 `MiniMapView`가 `SetActive`로 바꾼다(코드로 만들던 것 없앰). MCP Play(NewGame 1단계 · 최종 형태): 여섯 전환 · 창이 뜨면 숨김 확인, 오류 0, EditMode 41/41. **앞으로 모든 UI는 씬 하이어라키에 만들어 두고 `SetActive`로 관리 (사용자).** 사람 손 테스트 아직.
+- **미니맵 굽기 (2026-12-28)**: 바탕은 바뀔 때만 `RenderTexture` 한 장에 굽고(`MiniMap`), 움직이는 표시만 옮긴다(`MiniMapMarks`). 확대 버튼 180 × 65 한 줄. MCP Play: 가만히 있으면 안 굽고 · 배치 이동 · 카메라 회전 · 텍스처 소실에 한 번씩 다시 구움, EditMode 41/41. 거의 찬 곳 빨간 점 · 기기 성능 · 사람 손 테스트 아직.
 - **다음 작업**: T-3 손 테스트에 성 맵(원본 `5560c7a3`과 나란히) 포함 → T-1 사람 손 통플레이 → D-1 분류 작업대 결정(노랑 · 초록 상자가 Game에서 안 들어옴) → T-4 기기 성능.
 - **문서**: 2026-12-24 GDD · CheckList · ParameterList · ConfigGuide · Optimization · Wiki 3장(흐름)을 지금 상태 기준으로 다시 씀. 끝난 시안 · 실험 · 계획 문서(Capsule · Full · LightBaking · ECS_준비 · ReceiptTear_기획 · WIP · docs/)는 삭제(git `551d60e3`에 있음).
 
