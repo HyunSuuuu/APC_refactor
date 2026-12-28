@@ -15,7 +15,7 @@ namespace APC.UI
 {
     /// <summary>
     /// 건물 원형 메뉴 (N1-1, GDD 9.1 · 11.3): 건물을 짧게 누르면 그 위에 둥글게 단추가 뜬다. 다른 곳을 누르거나 창이 열리면 닫힌다.
-    /// 지금은 센터 확장 건물의 `업그레이드`만 — 건물마다 무엇이 뜨는지는 <see cref="Items"/>에 더한다. 새 물류센터(`FullMapLifetimeScope`)에서만 만든다.
+    /// 센터 확장 건물 = 땅 넓히기, 분류기 = 다음 부품 사기(N2-5). 건물마다 무엇이 뜨는지는 <see cref="Items"/>에 더한다. 새 물류센터(`FullMapLifetimeScope`)에서만 만든다.
     /// </summary>
     public sealed class BuildingMenu : MonoBehaviour
     {
@@ -36,6 +36,7 @@ namespace APC.UI
         [Inject] SiteExpansion expansion;
         [Inject] Wallet wallet;
         [Inject] CenterDialogs dialogs;
+        [Inject] CastleWorks works;
 
         RectTransform ring;
         PlacedObject target;
@@ -108,6 +109,10 @@ namespace APC.UI
         /// <summary>그 건물의 단추들. 메뉴가 없는 건물은 null.</summary>
         List<Item> Items(PlacedObject placed)
         {
+            if (placed.Id == CenterMap.Sorter)
+                return new List<Item> { works.SorterMaxed ? new Item("업그레이드", "최고 단계", null)
+                    : works.PartWaiting || works.SorterLevel == 0 ? new Item("업그레이드", "부품부터 끼우기", null)
+                    : new Item("업그레이드", $"{works.NextPartName} ₩{works.NextPartPrice:N0}", AskPart) };
             if (placed.Id != CenterMap.Castle) return null;
             return new List<Item> { expansion.IsMaxStage ? new Item("업그레이드", "최고 레벨", null) : new Item("업그레이드", $"₩{expansion.UpgradePrice:N0}", AskUpgrade) };
         }
@@ -118,6 +123,12 @@ namespace APC.UI
             var price = expansion.UpgradePrice;
             var lack = price - wallet.Cash.CurrentValue;
             dialogs.Ask("센터 확장", $"땅을 {size.x} × {size.y}칸으로 넓힐까요?\n₩{price:N0}", () => expansion.TryUpgrade(), lack > 0 ? $"₩{lack:N0} 모자라요" : null);
+        }
+
+        void AskPart()
+        {
+            var lack = works.NextPartPrice - wallet.Cash.CurrentValue;
+            dialogs.Ask("분류기 강화", $"{Korean.Object(works.NextPartName)} 살까요? ₩{works.NextPartPrice:N0}\n분류기 앞에 나오면 들어서 끼우세요.", () => works.TryBuyPart(), lack > 0 ? $"₩{lack:N0} 모자라요" : null);
         }
 
         void Open(PlacedObject placed)

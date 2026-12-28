@@ -54,6 +54,14 @@ namespace APC.Site
             return null;
         }
 
+        /// <summary>그 색이 열렸나 — 그 색 상차 게이트가 열리는 센터 레벨 · 잠긴 구역 (GDD 6.1).</summary>
+        public bool ColorOpen(CompanyDefinition company)
+        {
+            foreach (var row in Table.Rows)
+                if (IsLoadGate(row) && database.Objects.Get(row.id)?.company == company) return expansion.Stage.CurrentValue >= row.level && (AreaOpen || !row.afterArea);
+            return false;
+        }
+
         int LoadGates(System.Func<string, int> owned)
         {
             var n = 0;

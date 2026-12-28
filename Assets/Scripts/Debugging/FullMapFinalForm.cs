@@ -29,6 +29,7 @@ namespace APC.Debugging
         [VContainer.Inject] Characters.PlayerMover player;
         [VContainer.Inject] Registry<PlacedObject> placedObjects;
         [VContainer.Inject] CenterArranger center;
+        [VContainer.Inject] CastleWorks works;
         [VContainer.Inject] Registry<Logistics.OutboundBay> outboundBays;
         [VContainer.Inject] Registry<RailStation> railStations;
 
@@ -102,7 +103,7 @@ namespace APC.Debugging
             yield return null;
             yield return null; // 새 랜드마크의 Start 뒤
             foreach (var landmark in Object.FindObjectsByType<TrainLandmark>(FindObjectsSortMode.None)) landmark.DebugMax();
-            foreach (var building in Object.FindObjectsByType<ZoneBuilding>(FindObjectsSortMode.None)) building.DebugMax();
+            works.DebugMax();
             grid.NotifyMoved();
             foreach (var role in new[] { StaffRole.Unload, StaffRole.Scan, StaffRole.Sort, StaffRole.Pick })
                 for (var i = Mathf.Min(staff.SlotCount(role), MostPerRole) - staff.CountRole(role); i > 0; i--) staff.Spawn(role);

@@ -33,7 +33,6 @@ namespace APC.Site
         [VContainer.Inject] CenterArranger center; // 새 물류센터에만
         [VContainer.Inject] Logistics.DroppedCash dropped; // 새 물류센터에만
         [VContainer.Inject] Data.GameDatabase database;
-        [VContainer.Inject] CastleWorks works; // 성 맵에만 (R15, 원본 정적 ZoneBuilding)
 
         // R14: 튜토리얼 · 배치 화면은 UI 층 — 포트(TutorialProgress.SkipAll · IObjectPlacing)로 부른다 (원본 정적 Instance)
         IEnumerator Start()
@@ -57,7 +56,6 @@ namespace APC.Site
             }
             if (cannonShow != null) cannonShow.Begin();
             siteGrid.NotifyMoved(); // 벽 · 길찾기 다시
-            if (fullMap.Config.Castle) works.DropSorterPart(new Vector3(76f, 0f, -53f)); // 첫 톱니바퀴는 공짜
 
             var controller = player.GetComponent<CharacterController>();
             controller.enabled = false; // 켜 두면 위치를 직접 못 바꾼다

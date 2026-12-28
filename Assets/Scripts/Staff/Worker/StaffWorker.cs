@@ -52,7 +52,6 @@ namespace APC.Staff
         [Inject] internal Rail.RailTrack railTrack; // 전체 맵에만 (R14) — 레일 위에 서지 않음
         [Inject] internal Registry<LandmarkSorter> sorters; // R14: 원본 LandmarkSorter.Of
         [Inject] internal Site.CannonShow cannonShow; // 성 맵에만 (R15) — 대포 출퇴근
-        [Inject] internal Site.CastleWorks works; // 성 맵에만 (R15) — 휴식 공간 · 교육장 강화
         [Inject] internal Rail.RailNetwork network; // 전체 맵에만 (R15) — 기차에 태울 승강장
         [Inject] internal Rail.TrainService trains; // 전체 맵에만 (R15)
         [Inject] internal StaffZones zones; // 성 맵에만 (R15) — 보관 알바 구역 담당
@@ -321,14 +320,7 @@ namespace APC.Staff
             Visuals.SkinnedCombine.Combine(models[pick]); // 스킨 메시 6개 → 재질별 하나 (드로 절반, 2026-11-27)
         }
 
-        float WalkSpeed => rules.GetMoveSpeed(Stats.moveSpeed) * (works != null ? works.WalkScale : 1f) * Commute.SpeedScale;
-
-        /// <summary>휴식 공간 · 교육장을 강화했다 (성 맵 `CastleWorks`): 이동 속도와 드는 수를 다시.</summary>
-        internal void ApplyZoneBoost()
-        {
-            mover.Speed = WalkSpeed;
-            ApplyRide();
-        }
+        float WalkSpeed => rules.GetMoveSpeed(Stats.moveSpeed) * Commute.SpeedScale;
 
         /// <summary>맵에서 사라진다: 해고면 지우고, 퇴근이면 다음 근무까지 꺼 둔다 (M26-2). 대포 퇴근이면 다음 교대 시각도.</summary>
         internal void Vanish()

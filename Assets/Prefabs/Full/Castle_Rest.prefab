@@ -87,15 +87,7 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5480974789572219667, guid: 9ab1f076adae6be49a4987d9548c67d6, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4861919864879560748}
-    - targetCorrespondingSourceObject: {fileID: 5480974789572219667, guid: 9ab1f076adae6be49a4987d9548c67d6, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 7371379386109525565}
   m_SourcePrefab: {fileID: 100100000, guid: 9ab1f076adae6be49a4987d9548c67d6, type: 3}
---- !u!4 &360100092370572889 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 4343982367537637860, guid: 9ab1f076adae6be49a4987d9548c67d6, type: 3}
-  m_PrefabInstance: {fileID: 4086939502465089469}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &8405947104922676398 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 5480974789572219667, guid: 9ab1f076adae6be49a4987d9548c67d6, type: 3}
@@ -114,18 +106,3 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.Site.PlacedObject
   id: LandmarkRest
---- !u!114 &7371379386109525565
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8405947104922676398}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fad4873b85bacaa47abd615a6fe73647, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::APC.Site.ZoneBuilding
-  kind: 0
-  art: {fileID: 360100092370572889}
-  padSpot: {x: 0, y: 0, z: -4.8}
