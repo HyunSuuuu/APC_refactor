@@ -31,6 +31,8 @@ namespace APC.Site
         [VContainer.Inject] FullMap fullMap;
         [VContainer.Inject] CannonShow cannonShow; // 대포 출퇴근이 있는 씬에만
         [VContainer.Inject] CenterArranger center; // 새 물류센터에만
+        [VContainer.Inject] Wallet wallet;
+        [VContainer.Inject] Data.GameDatabase database;
         [VContainer.Inject] CastleWorks works; // 성 맵에만 (R15, 원본 정적 ZoneBuilding)
 
         // R14: 튜토리얼 · 배치 화면은 UI 층 — 포트(TutorialProgress.SkipAll · IObjectPlacing)로 부른다 (원본 정적 Instance)
@@ -44,7 +46,11 @@ namespace APC.Site
             tutorial.SkipAll(); // 열림 안내는 최대 레벨 기준으로 끝낸 것으로
             StartSequence.ReleaseTutorial(parts); // 트럭 · 파트 시계 시작
 
-            if (fullMap.Config.Castle) center.PlaceStart();
+            if (fullMap.Config.Castle)
+            {
+                center.PlaceStart();
+                wallet.Add(database.Center.StartingCash); // `임시` 바로 지갑에 — 바닥에서 줍기는 N2-2
+            }
             else foreach (var p in placements)
             {
                 if (placing.PlaceAt(p.id, p.at, p.yaw, out var why) == null) Debug.LogError($"[전체 맵] 시작 세트를 못 놓음: {p.id} {p.at} — {why}");

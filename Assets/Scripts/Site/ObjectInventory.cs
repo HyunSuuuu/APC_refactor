@@ -28,8 +28,11 @@ namespace APC.Site
         readonly float sellRate;
         readonly Func<WallMount, int?> dockCap; // 상하차 최대 수를 땅 단계로 (전체 맵만, R14: 옛 FullMap.Instance 분기) — null이면 레벨 표
 
-        public ObjectInventory(ObjectCatalog catalog, Wallet wallet, LevelProgress level, Core.Registry<PlacedObject> placed = null, Func<WallMount, int?> dockCap = null, float sellRate = 0f)
+        readonly CenterShop shop; // 새 물류센터: 잠김 · 최대 개수는 건물 표 (N1-5) — 다른 씬은 null
+
+        public ObjectInventory(ObjectCatalog catalog, Wallet wallet, LevelProgress level, Core.Registry<PlacedObject> placed = null, Func<WallMount, int?> dockCap = null, float sellRate = 0f, CenterShop shop = null)
         {
+            this.shop = shop;
             this.sellRate = sellRate;
             this.dockCap = dockCap;
             this.placed = placed;
@@ -76,9 +79,10 @@ namespace APC.Site
             return list;
         }
 
-        /// <summary>지금 레벨의 최대 개수 (M46-10: `maxPerLevel`, 없으면 `maxCount`).</summary>
+        /// <summary>지금 레벨의 최대 개수 (M46-10: `maxPerLevel`, 없으면 `maxCount`). 새 물류센터는 건물 표, 제한 없으면 int.MaxValue.</summary>
         public int MaxOf(ObjectDefinition definition)
-            => definition.mount != WallMount.None && dockCap?.Invoke(definition.mount) is { } dock ? dock // 상하차는 땅 단계로 (GDD 13.1)
+            => shop?.MaxOf(definition.id) is { } max ? max
+                : definition.mount != WallMount.None && dockCap?.Invoke(definition.mount) is { } dock ? dock // 상하차는 땅 단계로 (GDD 13.1)
                 : definition.maxPerLevel != null && definition.maxPerLevel.Length > 0
                 ? definition.maxPerLevel[Mathf.Clamp(level.Level.CurrentValue - 1, 0, definition.maxPerLevel.Length - 1)]
                 : definition.maxCount;
@@ -86,7 +90,7 @@ namespace APC.Site
         /// <summary>최대 개수에 세는 수 = 같은 `limitGroup` 종류 합 (선반 4색, M46-10). 그룹 없으면 그 종류만.</summary>
         public int OwnedForLimit(ObjectDefinition definition)
         {
-            if (string.IsNullOrEmpty(definition.limitGroup)) return Owned(definition.id);
+            if (shop != null || string.IsNullOrEmpty(definition.limitGroup)) return Owned(definition.id);
             var n = 0;
             foreach (var other in catalog.Objects)
             {
@@ -123,7 +127,7 @@ namespace APC.Site
         {
             var definition = catalog.Get(id);
             if (definition == null) return BuyBlock.Unknown;
-            if (level.Level.CurrentValue < definition.unlockLevel) return BuyBlock.Locked;
+            if (shop != null ? shop.LockOf(id) != null : level.Level.CurrentValue < definition.unlockLevel) return BuyBlock.Locked;
             if (OwnedForLimit(definition) >= MaxOf(definition)) return BuyBlock.Max;
             if (wallet.Cash.CurrentValue < PriceOf(definition)) return BuyBlock.NoMoney;
             return BuyBlock.None;

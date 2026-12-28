@@ -87,14 +87,8 @@ namespace APC.Site
             return list;
         }
 
-        /// <summary>센터 레벨 1의 시작 세트 `임시` — 구매 화면(N1-5)이 생기면 센터 확장 건물 · 사장실 입구만 남긴다 (GDD 4.1).</summary>
-        public static readonly Spot[] Start =
-        {
-            new(Castle, 72f, -60f), new(Office, 72f, -72f),
-            new("Unload", 60f, -57f), new(Sorter, 64f, -48f, 270f),
-            new(Storage, 84f, -48f), new("ShelfBrown", 80.5f, -43.5f), new("ShelfBlue", 87f, -43.5f), new("ShelfBrown", 80.5f, -52.5f), new("ShelfBlue", 87f, -52.5f),
-            new("LoadBrown", 88f, -61f, 180f), new("LoadBlue", 88f, -69f, 180f),
-        };
+        /// <summary>새 게임에 놓여 있는 것 — 나머지는 사서 놓는다 (GDD 4.1).</summary>
+        public static readonly Spot[] Start = { new(Castle, 72f, -60f), new(Office, 72f, -72f) };
 
         public static Vector3 PlayerStart => new(72f, 0.1f, -54.5f);
     }

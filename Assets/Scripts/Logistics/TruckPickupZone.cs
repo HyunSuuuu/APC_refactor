@@ -2,6 +2,7 @@ using System.Collections;
 using APC.Core;
 using APC.Data;
 using APC.Interaction;
+using APC.Site;
 using DG.Tweening;
 using UnityEngine;
 using VContainer;
@@ -33,8 +34,8 @@ namespace APC.Logistics
 
         protected override CargoOrigin GiveOrigin => FullMap ? CargoOrigin.Unscanned : CargoOrigin.Truck;
 
-        /// <summary>전체 맵: 하차 팔레트 없이 꺼낸 상자를 바로 분류기 입구로 나른다.</summary>
-        bool FullMap => fullMap != null;
+        /// <summary>전체 맵: 하차 팔레트 없이 꺼낸 상자를 바로 분류기 입구로 나른다. 새 물류센터는 분류기를 사기 전이면 팔레트를 거쳐 선반으로 (N1-5 — 늘 팔레트를 거치는 것은 N2-1).</summary>
+        bool FullMap => fullMap != null && (fullMap.IsPreview() || LandmarkSorter.Of(sorters, CargoBranch.Main) != null);
 
         public InboundBay Bay => bay;
 
@@ -111,7 +112,7 @@ namespace APC.Logistics
         // 어디 서야 꺼내는지 바닥에 늘 보인다 (M58)
         void Start()
         {
-            var mark = FloorMarks.Create(transform, database.Logistics.BeltOverlayMaterial, FullMap, MarksNear);
+            var mark = FloorMarks.Create(transform, database.Logistics.BeltOverlayMaterial, fullMap != null, MarksNear);
             mark.Add(new Rect(-Size * 0.5f, Size), MarkColor, 0.2f);
             mark.Apply();
         }

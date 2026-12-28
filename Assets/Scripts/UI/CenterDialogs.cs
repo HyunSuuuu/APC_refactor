@@ -51,7 +51,7 @@ namespace APC.UI
         public void Show(string title, string body) => Push(new Entry { Title = title, Body = body, No = "확인" });
 
         /// <summary>알림창 + 단추 하나 더 (예: `상점으로`).</summary>
-        public void Show(string title, string body, Sprite icon, string action, Action onAction)
+        public void Show(string title, string body, Sprite icon, string action = null, Action onAction = null)
             => Push(new Entry { Title = title, Body = body, Icon = icon, No = "확인", Yes = action, CanYes = true, OnYes = onAction });
 
         /// <summary>확인창. blocked가 있으면 그 까닭을 빨갛게 보이고 `네`를 끈다.</summary>

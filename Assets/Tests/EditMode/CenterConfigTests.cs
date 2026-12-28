@@ -1,5 +1,6 @@
 using System.Linq;
 using APC.Data;
+using APC.Site;
 using NUnit.Framework;
 using UnityEditor;
 
@@ -32,6 +33,26 @@ namespace APC.Tests
         {
             foreach (var row in Config.Buildings.Rows.Where(r => !string.IsNullOrEmpty(r.parent)))
                 Assert.GreaterOrEqual(row.level, Building(row.parent).level, row.id);
+        }
+
+        /// <summary>파는 것마다 그림 · 묶음이 있고, 레벨이 오를 때마다 새로 열리는 것이 있다 (상점 추가 안내).</summary>
+        [Test]
+        public void Shop_HasIconsAndNewsForEveryLevel()
+        {
+            var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset");
+            var shop = new CenterShop(database, null, null);
+            for (var level = 1; level <= Config.Levels.Rows.Count; level++)
+            {
+                var opened = shop.OpenedAt(level);
+                Assert.IsNotEmpty(opened, $"레벨 {level}");
+                foreach (var definition in opened)
+                {
+                    Assert.IsNotNull(definition.icon, definition.id);
+                    Assert.Less(shop.GroupOf(definition.id).order, int.MaxValue, definition.id);
+                }
+            }
+            Assert.AreEqual(int.MaxValue, shop.MaxOf("ShelfBrown"), "선반은 제한 없음");
+            Assert.AreEqual(1, shop.MaxOf(CenterMap.Rest));
         }
 
         /// <summary>가장 비싼 알바만 뽑아도 게이트 2개 · 알바 2명 · 곰돌이 젠가 · 빨강 선반을 살 수 있다. 첫 트럭 = 8개.</summary>

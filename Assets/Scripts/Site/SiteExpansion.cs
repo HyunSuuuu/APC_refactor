@@ -49,6 +49,9 @@ namespace APC.Site
         /// <summary>지금 장 (1부터).</summary>
         public ReadOnlyReactiveProperty<int> Stage => stage;
 
+        /// <summary>새 물류센터: 돈을 내고 넓힌 뒤 보여 주기까지 끝났다 (넓어진 레벨) — 상점 추가 안내.</summary>
+        public event System.Action<int> Upgraded;
+
         /// <summary>마지막 장인가.</summary>
         public bool IsMaxStage => stage.Value >= layout.Stages.Count;
 
@@ -300,6 +303,7 @@ namespace APC.Site
             }
             else yield return new WaitForSecondsRealtime(revealHold);
 
+            if (fullMap.IsCenter()) Upgraded?.Invoke(stage.Value);
             pulse.Kill();
             yield return material.DOFade(0f, 0.6f).SetUpdate(true).SetLink(glow).WaitForCompletion();
             Destroy(glow);

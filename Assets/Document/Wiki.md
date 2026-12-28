@@ -1854,6 +1854,13 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **동작**: `Solid` = 모델이 선 자리(프리팹의 막는 상자), `Zone` = 본체 + 범위, `ParentOf` = 범위 안에 드는 가장 가까운 주요 건물, `Family` = 따라다니는 하위 건물, `IsNeeded` = 없어지면 갈 곳 없는 하위 건물이 있나.
 - **연결**: `ObjectPlacer`가 새 물류센터에서만 만들어 `ObjectRules`에 준다(다른 씬은 null). `CenterMove`(순수 계산, 테스트 `CenterMoveTests`) = 땅이 넓어질 때 갈 자리(`Plan`)와 사람이 따라갈 자리(`Shift`) — `CenterRules.Describe` · `Link`가 놓인 것을 셈용 물건으로 바꿔 준다.
 
+#### CenterShop · ShopNews
+[Site/CenterShop.cs](../Scripts/Site/CenterShop.cs) · [UI/ShopNews.cs](../Scripts/UI/ShopNews.cs)
+
+- **역할**: 새 물류센터 상점 규칙 (N1-5, GDD 4.6 · 9.2) — 카드 묶음(`GroupOf`) · 잠긴 까닭(`LockOf`) · 최대 개수(`MaxOf`, 0 = 제한 없음) · 레벨마다 열리는 것(`OpenedAt`). `ShopNews` = 업그레이드 연출 뒤 상점 추가 안내.
+- **연결**: `ObjectInventory.CanBuy` · `MaxOf`와 `ObjectShopPanel`이 쓴다. 다른 씬은 null — 카탈로그의 `unlockLevel` · `maxCount`를 쓴다. `ShopNews`는 `SiteExpansion.Upgraded`를 듣는다([최종 형태] 치트에는 안 뜸).
+- **주의**: `AreaOpen`은 잠긴 구역(N2-3)이 생길 때까지 늘 true — 파랑을 처음부터 살 수 있다.
+
 #### CenterMap · CastleView · ZoneFrames
 [Site/CenterMap.cs](../Scripts/Site/CenterMap.cs) · [Site/CastleView.cs](../Scripts/Site/CastleView.cs) · [Site/ZoneFrames.cs](../Scripts/Site/ZoneFrames.cs)
 
@@ -2375,6 +2382,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/ObjectShopPanel.cs](../Scripts/UI/ObjectShopPanel.cs)
 - **역할**: 주문 전화기 `물류 · 쉼 · 꾸미기` 탭 = 오브젝트 구매 페이지 (GDD 4.3). 하위 탭 [기능] [꾸미기](`functionTab` · `decorTab`, 고른 쪽 `tabOn` 색) + 스크롤 카드 격자. 필수 오브젝트는 안 보임, 열리는 레벨 · 가격 순.
 - **동작**: 카드 = `cardTemplate` 복제 — `Frame`(`ui_rounded_frame`, 상점은 늘 흰색 · 강화 색은 보관함 카드 M31-5) · `Icon`(`ObjectDefinition.icon`, 잠기면 `lockedTint`) · `Name` · `Info`(n×m칸 · 놓을 구역) · `Owned`(`가진 개수 n/최대` 또는 `Lv.N에 열림`) · `Buy`(`₩가격` / `잠김` / `최대`, `ObjectInventory.CanBuy`가 None일 때만 눌림). 사면 `ObjectInventory.Buy` → 카드 튐. 돈 · 레벨 · 보관함이 바뀌면 다시 그림.
+- **새 물류센터(N1-5)**: 탭은 `주요 건물 · 하위 건물 · 꾸미기`(같은 `Category`를 씀), 묶음 · 잠긴 까닭은 `CenterShop`, 사기는 `CenterDialogs` 확인창 → 완료창. 필터 칩은 옆으로 민다.
 - **연결**: 씬 `ObjectPage`(가로 `Body` · 세로 `BodyPortrait`, MCP로 만듦): 하위 탭 = 설비 줄 `Buy` 버튼 복제, `Scroll`(ScrollRect 세로) / `Viewport`(RectMask2D) / `Content`(GridLayoutGroup 칸 가로 250×340 · 세로 275×360, ContentSizeFitter) / `CardTemplate`(바탕 `ui_rounded_square` 크림). 탭 `ObjectTab` = `BeltTab` 복제.
 - **주의**: 아이콘은 `ObjectIconBaker`가 카드 크림색 바탕으로 굽는다 — 카드 색을 바꾸면 다시 굽기.
 
@@ -2805,7 +2813,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Editor/ObjectIconBaker.cs](../Scripts/Editor/ObjectIconBaker.cs)
 
 - **역할**: 메뉴 `APC > Objects > Bake Icons` — `ObjectCatalog` 프리팹마다 `PreviewRenderUtility`로 비스듬히 위(35°, −35°)에서 찍어 `Assets/Art/Icons/Objects/{id}.png`(256, 스프라이트)로 저장하고 목록 `icon`에 넣는다. 수량 글자(TMP)는 빼고 찍는다.
-- **주의**: 정적 미리보기가 알파를 남기지 않아 바탕 = 카드 크림색(투명 아님, shortcut). 선반 · 팔레트는 색이 달라도 같은 모양으로 찍힌다(색은 이름으로). 아트 아이콘이 나오면 교체.
+- **주의**: 정적 미리보기가 알파를 남기지 않아 바탕 = 카드 크림색(투명 아님, shortcut). 받는 회사가 있는 것(선반 · 상차 게이트)은 모양이 같아 오른쪽 아래에 색 점을 찍는다. 새 물류센터는 메뉴 `Bake Center Icons`(건물 표에 있는 것만, `Objects/Center/`). 아트 아이콘이 나오면 교체.
 
 #### ApcTestTool
 [Editor/ApcTestTool.cs](../Scripts/Editor/ApcTestTool.cs)

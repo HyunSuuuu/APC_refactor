@@ -34,6 +34,8 @@ namespace APC.App
             builder.Register<Site.CenterArranger>(_ => null, Lifetime.Scoped);
             builder.Register<Staff.StaffZones>(_ => null, Lifetime.Scoped);
             builder.Register<Core.INotices>(_ => null, Lifetime.Scoped);
+            builder.Register<UI.CenterDialogs>(_ => null, Lifetime.Scoped);
+            builder.Register<Site.CenterShop>(_ => null, Lifetime.Scoped);
         }
     }
 }

@@ -32,6 +32,7 @@ namespace APC.App
             // 새 물류센터의 확인창 · 공용 알림창 (N1-1) — 시안 씬은 null
             builder.Register(r => r.Resolve<Site.FullMap>().IsCenter() ? UI.CenterDialogs.Create(r) : null, Lifetime.Scoped);
             builder.Register<Core.INotices>(r => r.Resolve<UI.CenterDialogs>(), Lifetime.Scoped);
+            builder.Register(r => r.Resolve<Site.FullMap>().IsCenter() ? new Site.CenterShop(r.Resolve<Data.GameDatabase>(), r.Resolve<Site.SiteExpansion>(), r.Resolve<Core.Registry<Site.PlacedObject>>()) : null, Lifetime.Scoped);
             Scene<UI.RailPlacer>(builder);
             builder.Register<Rail.IRailDrawing>(r => r.Resolve<UI.RailPlacer>(), Lifetime.Scoped);
             builder.RegisterBuildCallback(resolver =>
@@ -40,6 +41,7 @@ namespace APC.App
                 if (!resolver.Resolve<Site.FullMap>().IsCenter()) return;
                 UI.OfficeTrips.Create(resolver);
                 UI.BuildingMenu.Create(resolver);
+                UI.ShopNews.Attach(resolver);
             });
         }
 

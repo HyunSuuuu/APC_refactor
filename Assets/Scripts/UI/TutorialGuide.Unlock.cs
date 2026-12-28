@@ -227,13 +227,6 @@ namespace APC.UI
             return () => false;
         }
 
-        /// <summary>받침 있으면 a(을 · 이), 없으면 b(를 · 가) — 지역 이름(초록 · 파랑 · 노랑)이 바뀌어도 맞게.</summary>
-        string Josa(string word, string a, string b)
-        {
-            var c = string.IsNullOrEmpty(word) ? ' ' : word[^1];
-            return c >= '가' && c <= '힣' && (c - 0xAC00) % 28 != 0 ? a : b;
-        }
-
         int ObjectLevel(string id) => gameDatabase.Objects.Get(id)?.unlockLevel ?? int.MaxValue;
 
         int ObjectPrice(string id) => objectInventory.PriceOf(id); // 다음 1개 값 (M56-4)

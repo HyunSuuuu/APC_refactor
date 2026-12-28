@@ -258,21 +258,22 @@ namespace APC.Site
         void Launch(StaffWorker worker, Vector3 goal, System.Action then, Landing how = Landing.Normal)
             => StaffFlight.Of(worker).Fly(goal, arcHeight, 1.5f / flySpeed, 2f, database.Staff.GetRoleColor(worker.Role), then, how);
 
-        /// <summary>직무의 일터: 하차 = 하차장, 보관 = 맡은 구역(분류기 · 창고 · 그쪽 적재함), 상차 = 적재함.</summary>
+        /// <summary>직무의 일터: 하차 = 하차장, 보관 = 맡은 구역(분류기 · 창고 · 그쪽 적재함, 분류기가 없으면 선반), 상차 = 적재함.</summary>
         Vector3 LandingFor(StaffWorker worker)
         {
             var zone = worker.WorkZone;
             var id = zone switch
             {
                 WorkZone.Middle or WorkZone.Lower => "Shelf",
-                _ => worker.Role switch { StaffRole.Unload => "Unload", StaffRole.Sort => CenterMap.Sorter, _ => "Shelf" },
+                _ => worker.Role switch { StaffRole.Unload => "Unload", StaffRole.Sort when placedObjects.CountPlaced(CenterMap.Sorter) > 0 => CenterMap.Sorter, _ => "Shelf" },
             };
             var at = castle;
             var seen = 0;
             foreach (var placed in placedObjects) // 같은 것이 여럿이면 고르게 하나
                 if (placed.Id.StartsWith(id) && (zone is not (WorkZone.Middle or WorkZone.Lower) || network.DistrictAt(placed.transform.position, true) == (int)zone) && Random.Range(0, ++seen) == 0) at = placed.transform.position;
-            var inward = (castle - at).normalized * LandRadius; // 벽 밖에 떨어지지 않게 성 쪽으로
             var spread = Random.insideUnitCircle * 1.5f;
+            if (seen == 0) return ShowWalker.Ground(siteGrid, Foot + (Foot - castle).normalized * 3f + new Vector3(spread.x, 0f, spread.y)); // 일터를 아직 안 놓았다 — 성 안이 아니라 대포 앞에
+            var inward = (castle - at).normalized * LandRadius; // 벽 밖에 떨어지지 않게 성 쪽으로
             return ShowWalker.Ground(siteGrid, at + inward + new Vector3(spread.x, 0f, spread.y));
         }
 
