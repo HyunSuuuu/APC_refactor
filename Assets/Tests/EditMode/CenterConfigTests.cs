@@ -95,6 +95,25 @@ namespace APC.Tests
         }
 
         [Test]
+        public void TruckStages_FollowCenterLevel() // 트럭 2 · 3 · 4단계 = 센터 레벨 2 · 3 · 4 (GDD 7.5)
+        {
+            var center = 1;
+            var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset");
+            using var wallet = new Core.Wallet(1200 + 4500 + 12000);
+            using var upgrades = new Core.PlayerUpgrades(database.Player, database.Logistics, wallet, null, centerLevel: () => center);
+            upgrades.RestoreTrucks(new[] { 1, 1 }, new[] { 1, 1 });
+            for (var stage = 2; stage <= 4; stage++)
+            {
+                Assert.IsFalse(upgrades.TryUpgradeLoadTrucks(), $"{stage}단계는 센터 레벨 {stage} 전에 잠김");
+                Assert.IsFalse(upgrades.CanUpgradeUnloadTrucks);
+                center = stage;
+                Assert.IsTrue(upgrades.TryUpgradeLoadTrucks());
+                upgrades.RestoreTrucks(new[] { 1, 1 }, new[] { stage, stage });
+            }
+            Assert.AreEqual(0, wallet.Cash.CurrentValue);
+        }
+
+        [Test]
         public void LockedArea_StandsBesideTheGate() // 잠긴 구역 자리 (GDD 4.5)
         {
             Assert.IsNotNull(Config.LockModel);

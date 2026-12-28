@@ -171,8 +171,8 @@ namespace APC.UI
                 row.upgrade.buyButton.interactable = false;
                 return;
             }
-            var locked = levelProgress.Level.CurrentValue < next.unlockLevel;
-            row.upgrade.buyLabel.text = locked ? $"Lv.{next.unlockLevel} 해금" : count == 0 ? "트럭 먼저" : $"강화 ₩{next.cost:N0}";
+            var locked = playerUpgrades.TruckStageLocked(stage + 1);
+            row.upgrade.buyLabel.text = locked ? $"{(gm.Database.Center != null ? "센터 " : "")}Lv.{playerUpgrades.TruckStageLevel(stage + 1)} 해금" : count == 0 ? "트럭 먼저" : $"강화 ₩{next.cost:N0}";
             row.upgrade.buyButton.interactable = canUpgrade;
         }
 
@@ -192,7 +192,7 @@ namespace APC.UI
             Refresh();
         }
 
-        // 줄 index: 0 = 씬의 Row0, 그 아래는 Row0을 복제해 Row0 → Row1 간격만큼씩. [강화] = [+1대] 버튼을 왼쪽에 복제
+        // 줄 index: 0 = 씬의 Row0, 그 아래는 Row0을 복제해 Row0 → Row1 간격만큼씩. [강화] = [+1대] 버튼을 같은 자리에 복제 (창마다 하나만 보인다)
         TruckRow MakeTruckRow(int index)
         {
             var row = new TruckRow { parts = new System.Collections.Generic.List<GameObject>() };
@@ -219,10 +219,13 @@ namespace APC.UI
                 var copy = Core.Spawn.Instantiate(part, transform);
                 copy.name = $"Truck{index}Upgrade";
                 row.parts.Add(copy.gameObject);
-                copy.anchoredPosition = part.anchoredPosition - new Vector2(part.rect.width + 16f, 0f);
                 row.upgrade.buyButton = copy.GetComponent<Button>();
                 row.upgrade.buyButton.onClick.RemoveAllListeners();
                 row.upgrade.buyLabel = copy.GetComponentInChildren<TMP_Text>(true);
+                row.upgrade.buyLabel.enableAutoSizing = true; // `센터 Lv.2 해금`도 한 줄로
+                row.upgrade.buyLabel.fontSizeMax = row.buy.buyLabel.fontSize;
+                row.upgrade.buyLabel.textWrappingMode = TextWrappingModes.NoWrap;
+                row.upgrade.buyLabel.margin = new Vector4(12f, 0f, 12f, 0f);
             }
             var i = index;
             row.buy.buyButton.onClick.AddListener(() => BuyTruck(i, false));
