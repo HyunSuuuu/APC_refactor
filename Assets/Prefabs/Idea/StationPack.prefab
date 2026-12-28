@@ -489,6 +489,7 @@ MonoBehaviour:
   shaker: {fileID: 294671151468752564}
   slotDepth: 1.14
   slotHeight: 1.15
+  viewSpot: {x: 0, y: 2.9, z: 0}
 --- !u!114 &7005169919701737655
 MonoBehaviour:
   m_ObjectHideFlags: 0
