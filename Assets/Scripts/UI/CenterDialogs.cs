@@ -80,8 +80,8 @@ namespace APC.UI
             yesLabel.text = current.Yes;
             noLabel.text = current.No;
 
-            var place = new Vector2(0.5f, both ? 0.5f : 0.22f); // 알림창은 아래쪽 — 보여 주는 것(새 땅)을 안 가린다
-            card.anchorMin = card.anchorMax = place;
+            card.anchorMin = card.anchorMax = new Vector2(0.5f, both ? 0.5f : 0.05f); // 알림창은 아래쪽 — 보여 주는 것(새 땅)을 안 가린다
+            card.pivot = new Vector2(0.5f, both ? 0.5f : 0f); // 아래 변을 맞춘다 — 가로 화면에서 그림이 든 창이 잘리지 않게
             dim.color = both ? Dim : Color.clear;
 
             const float width = 760f;

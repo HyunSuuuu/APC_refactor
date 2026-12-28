@@ -1884,7 +1884,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### BuildingMenu · CenterDialogs · UiKit
 [UI/BuildingMenu.cs](../Scripts/UI/BuildingMenu.cs) · [UI/CenterDialogs.cs](../Scripts/UI/CenterDialogs.cs) · [UI/UiKit.cs](../Scripts/UI/UiKit.cs) · [Core/INotices.cs](../Scripts/Core/INotices.cs)
 
-- **역할**: `BuildingMenu` = 건물을 짧게 누르면 뜨는 원형 메뉴 (N1-1, GDD 11.3). `CenterDialogs` = 확인창(`Ask`) · 공용 알림창(`Show`), 하나씩 차례로. `UiKit` = 코드로 짓는 창의 색 · 글꼴 · 조각. `INotices` = 게임 층이 알림창을 부르는 포트.
+- **역할**: `BuildingMenu` = 건물을 짧게 누르면 뜨는 원형 메뉴 (N1-1, GDD 11.3). `CenterDialogs` = 확인창(`Ask`, 화면 가운데) · 공용 알림창(`Show`, 아래 변을 화면 아래 5%에 맞춤), 하나씩 차례로. `UiKit` = 코드로 짓는 창의 색 · 글꼴 · 조각. `INotices` = 게임 층이 알림창을 부르는 포트.
 - **연결**: `FullMapLifetimeScope`가 새 물류센터에서만 만든다(다른 씬은 null). 단추를 더하려면 `BuildingMenu.Items`. 분류기 `업그레이드`는 `CastleWorks.TryBuyPart`(N2-5), 기차역 `기찻길`은 `IRailDrawing.Begin`(N7-1).
 - **주의**: 창이 떠 있는 동안 이동 · 상호작용만 막고 시간은 흐른다(`OpenPopup(stopTime: false)`). 알바를 누른 탭은 `StaffTaps`로 알아채 메뉴를 열지 않는다.
 
