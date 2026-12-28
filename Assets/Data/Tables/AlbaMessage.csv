@@ -14,3 +14,4 @@ msg_view_only,인사 담당실에서 할 수 있어요,Toast,월드에서 연 �
 msg_tomorrow,내일부터,Head,오늘 이미 일한 알바를 남은 파트 칸에 놓았을 때
 msg_runaway_unpaid,일급 밀림,Toast,msg_runaway {1} — 이유
 msg_runaway_no_rest,못 쉼,Toast,msg_runaway {1} — 이유
+msg_tired,{0} 알바가 지쳤어요. 쉴 자리가 없어요,Toast,스트레스가 가득인데 쉴 자리가 없을 때 (새 물류센터 · 순위 2)

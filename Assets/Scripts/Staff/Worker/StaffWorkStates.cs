@@ -147,8 +147,7 @@ namespace APC.Staff
             if (count != job.LastCount)
             {
                 if (!job.Dropping) job.Reservation.Consume(w.stack, job.LastCount, count, w.siteWarehouse, w.orderService);
-                if (job.Dropping && count == 0 && !w.interactor.PutsBack) // 한 번 옮기기 = 다 내려놓음 (M50-7). 되돌려 놓기는 빼고
-                    w.Stress.Add(w.riding ? rules.StressPerForkliftTrip : rules.StressPerTrip);
+                if (job.Dropping && count < job.LastCount && !w.interactor.PutsBack) w.Stress.OnDropped(job.LastCount - count, count == 0); // 되돌려 놓기는 빼고
                 job.LastCount = count;
                 job.IdleTime = 0f;
             }

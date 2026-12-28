@@ -22,6 +22,7 @@ namespace APC.Site
         }
 
         public const string Castle = "LandmarkCastle", Office = "Office", Storage = "Storage", Sorter = "LandmarkMain", Train = "LandmarkTrain",
+            Cafe = "Cafe", Playground = "Playground",
             Rest = "LandmarkRest", Training = "LandmarkTraining", Workshop = "LandmarkWorkshop", Wrap = "LandmarkWrap";
         public const string RoomId = "BossRoom"; // 사장실 방 (`SiteLayout` 배치 id) — 땅에서 떨어진 칸
 

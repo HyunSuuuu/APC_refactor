@@ -1450,6 +1450,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### RestSeat
 [Staff/RestSeat.cs](../Scripts/Staff/RestSeat.cs)
 
+- **새 물류센터 휴게실**: `Prefabs/Full/Castle_Rest`에 `RestSeat` 하나 + 자리 `Seat_1~4`(풀 네 방향). 간식 · 쓰레기 · 강화 없음. 카페가 놓여 있으면 `RestState`가 회복 × (1 + `CenterConfig.CafeRecover`).
 - **역할**: 휴게실 의자 · 자판기 오브젝트의 앉는 자리들(`points`, forward = 앉아서 보는 방향) + 초당 회복(`recoverPerSecond`) (M31-2 3단계). 같은 모듈의 `RestArea`가 모아 쓴다. `vending` = 자판기(`RestVending` 프리팹에서 켬) — 알바가 먼저 와서 뽑는 곳.
 
 #### RestTrash
@@ -1467,6 +1468,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### StressGauge
 [Staff/StressGauge.cs](../Scripts/Staff/StressGauge.cs)
 
+- **새 물류센터**: 휴게실이 없어도 보이고, `StaffWorker.Tired`면 위에 `지침`.
 - **역할**: 알바 머리 위(2.3m) 스트레스 게이지. `StaffWorker.Awake`가 `Attach` — 스프라이트 2장(검은 바탕 · 채움, 흰 텍스처로 만듦), 카메라 방향을 본다. 휴게실이 있고 스트레스 > 0일 때만 보임, 색 초록 → 노랑 → 빨강 (도망 깜빡임은 M44-3에서 삭제). M50-7 삭제. (최적화 2차 4.6): `LateUpdate`는 보임이 바뀔 때만 바탕 · 채움을 켜고 끄고(자식 열거 없음), 색이 다를 때만 넣는다.
 
 #### StaffSeat
@@ -1592,7 +1594,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
   - `StaffJob` = 지금 맡은 일감(대상 존 · 서는 위치 · 일 종류(집기 · 내려놓기 · 분류 · 수리) · 집을 수 · 작업 시간 + 화물 예약).
   - `StaffDuty` = 근무 칸(파트별 직무 · 지게차 열쇠 · 시급 · 일급 비율 · 밀린 일급) — 몸과 무관한 명부 데이터라 `StaffService` · 명부 UI · 세이브가 이것만 본다.
   - `StaffMover` = A* 이동(`StaffNav` 격자, crowdId · 마지막 목적지 · 길 실패). 길 요청 수 · 길 없음 수는 `PerformanceHUD`가 읽는다.
-  - `StaffStress` = 스트레스(옮기기 · 분류 · 지게차마다 오르고 휴게실에서 줌, 휴게실이 있을 때만) + 못 쉰 시간.
+  - `StaffStress` = 스트레스(옮기기 · 분류 · 지게차마다 오르고 휴게실에서 줌, 휴게실이 있을 때만) + 못 쉰 시간. 새 물류센터(GDD 10.5)는 처음부터 오르고, 분류 알바는 `OnDropped`가 넣은 상자 수로 세고, 놀이터가 있으면 덜 오른다. 가득인데 `RestTripState.HasSpot`이 없으면 줄 서기 · 도망 대신 `StaffWorker.SetTired` → `ApplyPace`(걷기 · 집기 속도 × `CenterConfig.TiredPace`).
   - `StaffWaitSpot` = 할 일 없을 때 대기 위치(기다리는 알바가 가장 적은 작업 구역 가장자리에서 `waitOffset` 비켜, 겹치면 `waitSpacing`씩 옆으로).
   - `StaffTargeting` = 갈 존 · 서는 위치 고르기(직무별 존 목록 · 몰림 세기 · 분류 · 수리 대상).
   - `StaffThinkBudget` = 한 프레임 판단 수를 `MaxThinksPerFrame`으로 묶고, 못 쓴 알바는 다음 프레임에 먼저.

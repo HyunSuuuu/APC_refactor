@@ -26,6 +26,11 @@ namespace APC.Data
         [Header("알바 (GDD 10.1)")]
         [SerializeField, Min(1), Tooltip("고용할 수 있는 최대 인원 `임시`")] int staffMax = 100;
 
+        [Header("스트레스 (GDD 10.5)")]
+        [SerializeField, Range(0.1f, 1f), Tooltip("지쳤는데 쉴 자리가 없을 때 걷기 · 일 속도 배율 `임시`")] float tiredPace = 0.5f;
+        [SerializeField, Min(0f), Tooltip("카페가 있으면 쉴 때 회복 +비율 `임시`")] float cafeRecover = 0.5f;
+        [SerializeField, Range(0f, 1f), Tooltip("놀이터가 있으면 스트레스가 쌓이는 속도 −비율 `임시`")] float playgroundRelief = 0.3f;
+
         [Header("교육 (GDD 10.6)")]
         [SerializeField, Min(0f), Tooltip("한 번 교육하는 시간 (초)")] float trainingSeconds = 30f;
         [SerializeField, Min(0), Tooltip("교육비 = 이 값 × 지금 단계 (₩)")] int trainingPricePerStep = 200;
@@ -45,6 +50,9 @@ namespace APC.Data
         public int LockedAreaPrice => lockedAreaPrice;
         public float SellRate => sellRate;
         public int StaffMax => staffMax;
+        public float TiredPace => tiredPace;
+        public float CafeRecover => cafeRecover;
+        public float PlaygroundRelief => playgroundRelief;
         public float TrainingSeconds => trainingSeconds;
         public int TrainingPricePerStep => trainingPricePerStep;
         public int WrapBoxes => wrapBoxes;

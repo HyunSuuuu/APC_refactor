@@ -91,7 +91,7 @@
 | **새 물류센터** 건물 크기 · 범위 · 자리 수 · 값 · 열리는 레벨 | `Tables/CenterBuilding.csv` | 한 줄 = 건물 하나 (옛 Game은 `Balance/Price.csv`) |
 | **새 물류센터** 땅 크기 · 넓히는 값 | `Tables/CenterLevel.csv` | `cells` · `price`. 고친 뒤 `NewGame`을 열고 `APC/Setup/Bake Center Site` → 씬 저장 |
 | **새 물류센터** 가득 찬 배치([최종 형태]) | `Tables/CenterLayout.csv` | 한 줄 = 하나. x · y = 가운데(m, 땅 왼쪽 위가 0, 0). 고친 뒤 EditMode `CenterLayoutTests`로 겹침 확인 |
-| **새 물류센터** 시작 돈 · 잠긴 구역 · 판매 비율 · 교육 · 랩핑 | `Data/Castle/CenterConfig.asset` | 인스펙터 (판매 비율만 게임에 이어짐, 나머지는 N2부터) |
+| **새 물류센터** 시작 돈 · 잠긴 구역 · 판매 비율 · 알바 한도 · 지침 속도 · 카페 · 놀이터 효과 · 교육 · 랩핑 | `Data/Castle/CenterConfig.asset` | 인스펙터 (교육 · 랩핑은 N5 · N6에서 이어짐) |
 
 ## 3. 파일 목록
 

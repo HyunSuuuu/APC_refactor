@@ -35,6 +35,7 @@ namespace APC.Staff
         [Inject] void BindRegistry(Registry<StaffWorker> registry) => registration.Bind(registry, this);
         [Inject] internal Registry<RestSeat> restSeats; // R3-1
         [Inject] internal Registry<RestArea> restAreas; // R3-1
+        [Inject] internal Registry<PlacedObject> placedObjects; // 카페 · 놀이터가 있나 (GDD 10.5)
         [Inject] internal Registry<InteractionZone> interactionZones; // R3-1
         [Inject] internal Registry<SharedStorage> sharedStorages; // R3-1
         [Inject] internal GameManager gameManager; // R2-5
@@ -312,8 +313,7 @@ namespace APC.Staff
             rules = database.Staff;
             Stats = stats;
             interactor.Accuracy = rules.GetAccuracy(stats.accuracy); // 스캔 오분류 (M25-1). 단계 1 ~ 5 → 80 ~ 100% (M46-9)
-            mover.Speed = WalkSpeed;
-            interactor.Configure(rules.PickInterval, rules.InteractionDelay);
+            ApplyPace();
             thinkTimer = Random.value * ThinkInterval; // 같은 프레임에 고용한 알바가 매번 같은 프레임에 판단하지 않게 (100명 = 90ms 끊김, 2026-11-25)
             for (var p = 1; p <= StaffDuty.Parts; p++) Duty.SetRoleForPart(p, role); // 대기(Idle)면 셋 다 비어 보관함 (M37)
             SetRole(role);
@@ -326,7 +326,24 @@ namespace APC.Staff
             Visuals.SkinnedCombine.Combine(models[pick]); // 스킨 메시 6개 → 재질별 하나 (드로 절반, 2026-11-27)
         }
 
-        float WalkSpeed => rules.GetMoveSpeed(Stats.moveSpeed) * Commute.SpeedScale;
+        /// <summary>스트레스가 가득인데 쉴 자리가 없어 느리게 일하는 중 (새 물류센터, GDD 10.5).</summary>
+        public bool Tired { get; private set; }
+
+        void SetTired(bool on)
+        {
+            if (Tired == on) return;
+            Tired = on;
+            ApplyPace();
+            if (on) toasts.Show(APC.Core.ToastKind.Tired, database.AlbaMessage("msg_tired", $"{Number}번"), transform.position, $"{Number}번");
+        }
+
+        /// <summary>걷기 · 일 속도. 지치면 `CenterConfig.TiredPace`배.</summary>
+        void ApplyPace()
+        {
+            var pace = Tired ? database.Center.TiredPace : 1f;
+            mover.Speed = rules.GetMoveSpeed(Stats.moveSpeed) * Commute.SpeedScale * pace;
+            interactor.Configure(rules.PickInterval / pace, rules.InteractionDelay / pace);
+        }
 
         /// <summary>맵에서 사라진다: 해고면 지우고, 퇴근이면 다음 근무까지 꺼 둔다 (M26-2). 대포 퇴근이면 다음 교대 시각도.</summary>
         internal void Vanish()
@@ -540,11 +557,20 @@ namespace APC.Staff
                 LeaveTripState.Begin(this);
                 return;
             }
-            if (!Stress.Full) Stress.ClearBlocked(); // 못 쉰 시간은 쉬어야 할 때만 (M50-10)
-            if (Stress.Full && carrying == 0) // 배달을 끝낸 뒤 휴게실로 (M27-2)
+            if (!Stress.Full) // 못 쉰 시간은 쉬어야 할 때만 (M50-10)
             {
-                RestTripState.Begin(this);
-                return;
+                Stress.ClearBlocked();
+                SetTired(false);
+            }
+            else if (carrying == 0) // 배달을 끝낸 뒤 휴게실로 (M27-2)
+            {
+                var tired = fullMap.IsCenter() && !RestTripState.HasSpot(this); // 쉴 자리가 없으면 도망 대신 느리게 계속 일한다 (GDD 10.5)
+                SetTired(tired);
+                if (!tired)
+                {
+                    RestTripState.Begin(this);
+                    return;
+                }
             }
             if (carrying == 0) onFoot = interactor.PutsBack = false;
             if (carrying > 0)

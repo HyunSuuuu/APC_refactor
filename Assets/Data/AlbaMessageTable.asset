@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: AlbaMessageTable
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.AlbaMessageTable
   importErrors: []
-  importedAt: 2026-12-15 09:56:24
-  sourceHash: 39d0ad2b4560acc923110c4063f0765f
+  importedAt: 2026-12-28 21:38:48
+  sourceHash: a20fe661cc797f2e6af2303a251c06da
   source: {fileID: 4900000, guid: 445d6c0db023644429c9bc21c7a716db, type: 3}
   rows:
   - key: msg_alba_hired
@@ -57,4 +57,8 @@ MonoBehaviour:
     showType: Toast
   - key: msg_runaway_no_rest
     text: "\uBABB \uC27C"
+    showType: Toast
+  - key: msg_tired
+    text: "{0} \uC54C\uBC14\uAC00 \uC9C0\uCCE4\uC5B4\uC694. \uC274 \uC790\uB9AC\uAC00
+      \uC5C6\uC5B4\uC694"
     showType: Toast
