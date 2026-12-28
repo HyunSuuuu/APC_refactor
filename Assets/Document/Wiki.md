@@ -1913,7 +1913,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Site/LockedArea.cs](../Scripts/Site/LockedArea.cs)
 
 - **역할**: 잠긴 구역 (GDD 4.5). 첫 상차 게이트 옆 벽 자리의 자물쇠와 돈 발판(`ExpansionPad`). 다 내면 `CenterShop.AreaOpen` + 공용 알림창.
-- **동작**: 0.4초마다 게이트 · 놓인 것을 보고 자리(`SpotBeside`, 순수 셈)를 맞춘다. 게이트를 빼면 숨고 낸 돈은 남는다. 파랑이 이미 놓였으면([최종 형태]) 저절로 열리고 사라진다.
+- **동작**: 0.4초마다 게이트 · 놓인 것을 보고 자리(`SpotBeside`, 순수 셈 — 아래쪽부터, 게이트 하나와 안쪽 돈 발판이 비는 곳)를 맞춘다. 게이트를 빼면 숨고 낸 돈은 남는다. 파랑이 이미 놓였으면([최종 형태]) 저절로 열리고 사라진다.
 - **연결**: `FullMapLifetimeScope`가 새 물류센터에서만 만든다. 값 · 모형 = `CenterConfig.lockedAreaPrice` · `lockModel`(메뉴 `APC/Art/Build Center Props`가 구움).
 
 #### CenterMap · CastleView · ZoneFrames

@@ -18,6 +18,7 @@ namespace APC.Site
         const float Step = 7f;                             // 게이트 6m + 벽 한 칸 (GDD 4.5)
         const float PadIn = 2f, LockOut = 0.2f, LockHeight = 2.5f; // 발판은 안쪽, 자물쇠는 벽 쪽에 떠서 돈다 `임시`
         const float LookEvery = 0.4f, ClearOf = 2.5f;      // 자리 다시 보기 (초) · 서 있는 채로 돈이 빠지지 않게 비켜야 나온다 (m)
+        const float PadHalf = 1.1f;                        // 돈 발판 2.2m의 절반
         static readonly Vector2 GateSize = new(4f, 6f);
 
         [Inject] GameDatabase database;
@@ -118,14 +119,14 @@ namespace APC.Site
             notices.Show("새로운 공간 개방", "두 번째 상차 게이트를 놓을 수 있어요!\n파랑 게이트와 선반도 상점에 열렸어요.");
         }
 
-        /// <summary>게이트 옆 벽 자리 중 가장 가까운 빈 곳 (게이트 하나가 들어갈 만큼). 벽이 다 찼으면 게이트 안쪽 앞.</summary>
+        /// <summary>게이트 옆 벽 자리 중 가장 가까운 빈 곳 (게이트 하나 + 안쪽 돈 발판이 들어갈 만큼). 아래쪽 먼저 — 시퀀스의 둘째 상차 게이트 자리(위쪽은 보관 구역). 벽이 다 찼으면 게이트 안쪽 앞.</summary>
         public static Vector3 SpotBeside(Rect land, Vector3 gate, IReadOnlyList<Rect> solids)
         {
             for (var step = 1; step * Step < land.height; step++)
-            for (var side = 1; side >= -1; side -= 2)
+            for (var side = -1; side <= 1; side += 2)
             {
                 var z = gate.z + side * step * Step;
-                var body = new Rect(gate.x - GateSize.x * 0.5f, z - GateSize.y * 0.5f, GateSize.x, GateSize.y);
+                var body = Rect.MinMaxRect(gate.x - PadIn - PadHalf, z - GateSize.y * 0.5f, gate.x + GateSize.x * 0.5f, z + GateSize.y * 0.5f);
                 if (body.yMin < land.yMin || body.yMax > land.yMax) continue;
                 var free = true;
                 foreach (var solid in solids) free &= !solid.Overlaps(body);

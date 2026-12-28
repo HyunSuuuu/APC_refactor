@@ -120,10 +120,15 @@ namespace APC.Tests
             var land = CenterMap.Land(CenterMap.Cells(3));
             var gate = new UnityEngine.Vector3(88f, 0f, -49f);
             var none = new UnityEngine.Rect[0];
-            Assert.AreEqual(-56f, LockedArea.SpotBeside(land, gate, none).z, "위는 땅 밖 → 아래 옆자리");
+            Assert.AreEqual(-56f, LockedArea.SpotBeside(land, gate, none).z, "아래 옆자리");
             var taken = new[] { new UnityEngine.Rect(86f, -59f, 4f, 6f) };
             Assert.AreEqual(-63f, LockedArea.SpotBeside(land, gate, taken).z, "옆이 차면 그 다음");
             Assert.AreEqual(84f, LockedArea.SpotBeside(land, gate, new[] { land }).x, "벽이 다 차도 열 수 있게 게이트 앞");
+            // 시퀀스 배치: 첫 상차 게이트 (34, 15), 위쪽은 보관 구역 — 둘째 상차 게이트는 아래
+            var first = new UnityEngine.Vector3(88f, 0f, -57f);
+            var jenga = new UnityEngine.Rect(82.3f, -49.7f, 3.4f, 3.4f);
+            Assert.AreEqual(-64f, LockedArea.SpotBeside(land, first, new[] { jenga }).z, "아래쪽 먼저");
+            Assert.AreEqual(-71f, LockedArea.SpotBeside(land, first, new[] { jenga, new UnityEngine.Rect(84f, -65f, 1.5f, 2f) }).z, "돈 발판 자리만 막혀도 비킨다 (위는 젠가가 발판을 덮음)");
         }
 
         /// <summary>가장 비싼 알바만 뽑아도 게이트 2개 · 알바 2명 · 곰돌이 젠가 · 빨강 선반을 살 수 있다. 첫 트럭 = 8개.</summary>
