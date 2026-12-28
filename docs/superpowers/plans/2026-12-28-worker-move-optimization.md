@@ -11,11 +11,11 @@
 ## 이어서 하기 (2026-12-29 멈춘 자리)
 
 **끝난 것:** 1 ~ 6번의 시제품과 PC 측정, 알바 흩어져 걷기(`NavLanes`). 수치는 `Optimization.md` 2.1 ~ 2.5.
-**멈춘 곳:** 7번 휴대폰 After. 새 빌드의 APK가 아직 없고, 휴대폰에 설치한 것도 새로 잰 값도 없다.
+**멈춘 곳:** 7번 휴대폰 After. 릴리즈 APK는 2026-12-29에 만들었지만(빌드한 PC의 `Builds/Android/Perf/APC_Refactor_Release.apk`, 약 69MB, git에는 없음) 휴대폰에 설치하지 않았고 새로 잰 값도 없다.
 
 **다음 순서**
-1. Unity를 Android로 전환하고 릴리즈 빌드(`APC/Build/Android — 성능 비교 · 릴리즈`). 결과 `Builds/Android/Perf/APC_Refactor_Release.apk`
-   - 2026-12-29 첫 시도는 "Building Gradle Symbols"에서 7시간 넘게 끝나지 않았다 (원인 모름).
+1. **그 PC에서 이어 가면 빌드는 건너뛰고 2번부터** (앱 ID는 이미 측정용 릴리즈 ID). 다른 PC면 Unity를 Android로 전환하고 릴리즈 빌드(`APC/Build/Android — 성능 비교 · 릴리즈`). 결과 `Builds/Android/Perf/APC_Refactor_Release.apk`
+   - 2026-12-29 빌드는 성공했지만 7시간 24분 걸렸다 — "Building Gradle Symbols"에서 오래 머물렀다 (원인 모름).
    - "Unsupported Input Handling on Android" 창이 뜨면 Ignore (입력 설정이 Both라서 나는 경고, 그동안 빌드가 멈춰 있다).
    - Unity 창이 뒤에 있으면 `EditorApplication.delayCall`이 안 돌 수 있다. 메뉴도 이것을 쓰므로 창을 앞에 둔다.
    - 빌드가 중간에 끊기면 `ProjectSettings.asset`에 임시 값(앱 ID `….refactor…` · 이름 `APC Refactor` · `androidUseCustomKeystore: 0`)이 남는다. 커밋하지 말고 되돌린다.
