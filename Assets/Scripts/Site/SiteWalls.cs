@@ -288,7 +288,7 @@ namespace APC.Site
             var gone = new List<Transform>();
             foreach (var t in officeBase.Keys) if (t == null) gone.Add(t);
             foreach (var t in gone) officeBase.Remove(t); // 지워진 모듈의 조각
-            foreach (var cell in grid.OpenedCells)
+            foreach (var cell in System.Linq.Enumerable.Concat(grid.OpenedCells, grid.RoomCells))
             {
                 var module = grid.ModuleAt(cell);
                 var walls = IsRoom(module) ? module.transform.Find("Walls") : null;
@@ -496,6 +496,7 @@ namespace APC.Site
             var rect = grid.Footprint(module);
             foreach (var cell in rect.allPositionsWithin)
             {
+                if (grid.RoomCells.Contains(cell)) return false; // 떨어진 방은 바깥 벽이 없다 — 제 벽을 남긴다
                 var next = SideNeighbor(grid, cell, d);
                 if (!rect.Contains(next) && grid.IsCellOpen(next)) return false;
             }

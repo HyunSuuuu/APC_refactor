@@ -30,7 +30,7 @@ namespace APC.Site
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] Core.GameSave save; // R2-5
         [Inject] FullMap fullMap; // 전체 맵에만 (R14) — 상하차가 오브젝트라 가장자리 맞바꿈 없음
-        [Inject] CastleArranger castle; // 성 맵에만 (R15, 원본 정적 CastleStages.Arrange)
+        [Inject] CenterArranger center; // 새 물류센터에만
         [SerializeField, Tooltip("저금통 발판 위치: 사무실 저금통(PiggyBankView) 로컬 (m, −z = 앞)")] Vector3 padOffset = new(0f, 0f, -2.2f);
         [Header("새 칸 보여 주기")]
         [SerializeField, Tooltip("새 칸 빛 색 (알파 = 가장 밝을 때) `임시`")] Color revealColor = new(1f, 0.9f, 0.35f, 0.55f);
@@ -134,7 +134,7 @@ namespace APC.Site
             titleStage = stage.Value;
             titleReady = ready;
             var next = NextStage;
-            if (fullMap != null && fullMap.Config.Castle) pad.Retitle($"성 키우기\n<size=70%>땅 {next.size.x} × {next.size.y}</size>");
+            if (fullMap != null && fullMap.Config.Castle) pad.Retitle($"센터 넓히기\n<size=70%>땅 {next.size.x} × {next.size.y}</size>");
             else pad.Retitle(ready ? $"{stage.Value + 1}장 확장" : $"{stage.Value + 1}장 확장\n<size=70%>누적 ₩{earned:N0} / ₩{next.earnedRequired:N0}</size>");
         }
 
@@ -164,6 +164,13 @@ namespace APC.Site
             FacilityPop.Play(pad.transform, database.Logistics.FacilityPopDuration);
         }
 
+        /// <summary>배치 화면 [적용] 뒤: 발판은 저금통 앞으로, 구역 선은 옮긴 건물에 맞게.</summary>
+        public void PlacementApplied()
+        {
+            MovePadToPiggy();
+            if (fullMap.IsCenter()) center.Frames();
+        }
+
         /// <summary>확장 저금통을 옮긴 뒤 (오브젝트 배치 [적용], M31-5): 장 확장 발판을 저금통 앞으로 다시 놓는다.</summary>
         public void MovePadToPiggy()
         {
@@ -183,6 +190,7 @@ namespace APC.Site
             pad = null;
 
             var before = layout.Stages[stage.Value - 1].size;
+            grid.TryGetOpenRect(out var landBefore);
             stage.Value++;
             levelProgress.ReachLevel(stage.Value);
             var after = layout.Stages[stage.Value - 1].size;
@@ -192,7 +200,7 @@ namespace APC.Site
                 if (placement.stage == stage.Value) grid.Unlock(placement.id);
             }
             ShiftEdgeLots(before, after);
-            if (fullMap != null && fullMap.Config.Castle) castle.Arrange(stage.Value);
+            if (fullMap.IsCenter() && grid.TryGetOpenRect(out var land)) center.Expand(landBefore, land);
             var background = GetComponent<SiteBackground>();
             if (background != null) background.RequestRebuild(); // 프레임 끝에 한 번 (불러오기는 Expand를 여러 번 연달아 부른다)
             SpawnPad();

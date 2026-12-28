@@ -40,11 +40,11 @@ namespace APC.EditorTools
                 foreach (var (id, icon) in MiniMap.Icons)
                 {
                     var prefab = catalog.Get(id).prefab;
-                    var stages = id == Site.CastleStages.Castle ? Site.CastleStages.Count : 1;
+                    var stages = id == Site.CenterMap.Castle ? MiniMap.CastleLooks : 1;
                     for (var stage = 0; stage < stages; stage++)
                     {
                         var cell = icon.Cell + stage;
-                        sheet.SetPixels32(cell % MiniMap.Grid * Cell, cell / MiniMap.Grid * Cell, Cell, Cell, Render(preview, prefab, id == Site.CastleStages.Sorter ? 270f : 0f, stage));
+                        sheet.SetPixels32(cell % MiniMap.Grid * Cell, cell / MiniMap.Grid * Cell, Cell, Cell, Render(preview, prefab, id == Site.CenterMap.Sorter ? 270f : 0f, stage));
                     }
                 }
             }

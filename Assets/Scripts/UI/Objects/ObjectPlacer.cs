@@ -42,6 +42,7 @@ namespace APC.UI
         [Inject] SettingsPopup settings; // R2-5
         [Inject] APC.Rail.RailTrack railTrack; // 전체 맵에만 (R14) — 레일 위 · 역 자리 판정
         [Inject] APC.Core.Registry<APC.Rail.RailStation> railStations; // R14: 원본 RailStation.All
+        [Inject] APC.Site.FullMap fullMap; // 전체 맵에만
         [SerializeField, Tooltip("위 버튼 줄 · 아래 카드 줄 묶음 (꺼진 채)")] GameObject ui;
         [SerializeField] Button undoButton;
         [SerializeField] Button closeButton;
@@ -130,7 +131,7 @@ namespace APC.UI
         {
             if (rules != null) return;
             var walls = new ObjectWallGeometry(siteWalls, siteGrid, areas);
-            rules = new ObjectRules(areas, space, placedObjects, interactionZones, gameDatabase, walls, railTrack, railStations);
+            rules = new ObjectRules(areas, space, placedObjects, interactionZones, gameDatabase, walls, railTrack, railStations, fullMap);
             routes = new ObjectRoutes(areas, siteGrid, placedObjects, conveyorBelts, interactionZones, rules, gameDatabase);
             edits = new ObjectEdits(rules, routes, areas, placedObjects, staffWorkers, inventoryService, staffService, siteExpansion, save, this);
             editor = new ObjectEditor(rules, edits, areas, placedObjects, inventoryService,

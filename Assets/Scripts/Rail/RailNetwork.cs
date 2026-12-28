@@ -62,7 +62,7 @@ namespace APC.Rail
         {
             if (stations.Count == 0) return false; // 처음 깔 때
             var samples = RailTrack.Points(loop);
-            foreach (var station in stations) if (RailTrack.Covers(samples, station.Body, RailStation.RailReach)) return false;
+            foreach (var station in stations) if (station.Reaches(samples)) return false;
             return true;
         }
 
@@ -71,11 +71,34 @@ namespace APC.Rail
         /// <summary>그 자리가 든 구역 = 레일에 닿은 가장 가까운 역의 구역. 성 맵 적재함은 위 · 아래로 나뉜다.</summary>
         internal int DistrictAt(Vector3 at, bool shelf)
         {
-            if (shelf && Castle) return (int)(at.z > -55f ? WorkZone.Middle : WorkZone.Lower);
+            if (shelf && Castle) return (int)ShelfZone(at);
             RailStation best = null;
             foreach (var station in stations)
                 if (station.OnRail && (best == null || (station.transform.position - at).sqrMagnitude < (best.transform.position - at).sqrMagnitude)) best = station;
             return best != null ? best.District : 0;
+        }
+
+        /// <summary>선반은 위 · 아래 두 구역으로 나눈다 (배치표의 보관 구역 두 곳 사이) `임시`.</summary>
+        static WorkZone ShelfZone(Vector3 at) => at.z > -55f ? WorkZone.Middle : WorkZone.Lower;
+
+        /// <summary>정차 지점이 맡을 구역 (새 물류센터): 가장 가까운 분류기 · 선반의 구역. at으로 가장 가까운 것의 자리도 준다. 아무것도 없으면 가운데 구역.</summary>
+        internal WorkZone ZoneBeside(Vector3 from, out Vector3 at)
+        {
+            var best = float.MaxValue;
+            var zone = WorkZone.Middle;
+            at = from;
+            foreach (var sorter in sorters)
+            {
+                var d = (sorter.transform.position - from).sqrMagnitude;
+                if (d < best) (best, zone, at) = (d, WorkZone.Sorter, sorter.transform.position);
+            }
+            if (warehouse != null)
+                foreach (var shelf in warehouse.Shelves)
+                {
+                    var d = (shelf.transform.position - from).sqrMagnitude;
+                    if (d < best) (best, zone, at) = (d, ShelfZone(shelf.transform.position), shelf.transform.position);
+                }
+            return zone;
         }
 
         /// <summary>그 구역에 서는 역이 있는가.</summary>

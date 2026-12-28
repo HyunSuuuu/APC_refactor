@@ -149,7 +149,7 @@ namespace APC.UI
             StaffNav.NotifyObstacleChanged(points, 3f);
             foreach (var worker in staffWorkers) worker.Replan();
             if (staffService != null) staffService.MarkSlotsDirty(); // 선반 수 = 보관 자리 수 (M53-5)
-            if (siteExpansion != null) siteExpansion.MovePadToPiggy();
+            if (siteExpansion != null) siteExpansion.PlacementApplied();
             routes.MarkBefore();
             save?.PlacementSaved("object");
             message = "적용했어요";

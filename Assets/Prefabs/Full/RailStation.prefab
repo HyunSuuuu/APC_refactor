@@ -225,6 +225,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.Rail.RailStation
   platform: {fileID: 8405073352105773033}
+  art: {fileID: 6062067515401113263}
 --- !u!1 &4030052762717260369
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using APC.Contracts;
 using APC.Core;
+using APC.Site;
 using APC.Staff;
 using R3;
 using UnityEngine;
@@ -91,6 +92,7 @@ namespace APC.Economy
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] Contracts.ContractService contracts; // R2-5
+        [Inject] Site.FullMap fullMap; // 새 물류센터에만 (N0-2) — 파트 시계가 멈춰 있다
         /// <summary>하루 파트 수 (오전 · 오후 · 새벽).</summary>
         public const int PartsPerDay = 3;
 
@@ -129,6 +131,9 @@ namespace APC.Economy
         public Observable<Unit> OnShift => shift;
 
         public bool IsRunning => part.Value > 0 && pending == null;
+
+        /// <summary>새 물류센터는 하루가 없다 (GDD 8.2): 1파트에 머물러 교대 · 영수증 · 일급 · 공과금 · 파산이 오지 않는다. 조명도 늘 낮.</summary>
+        public bool Clockless => fullMap.IsCenter();
 
         /// <summary>튜토리얼 파트 중 (시계가 흐르지 않음).</summary>
         public bool Tutorial { get; private set; }
@@ -248,7 +253,7 @@ namespace APC.Economy
 
         void Update()
         {
-            if (!IsRunning || Tutorial || AlwaysOpen) return; // 타이쿤 시험: 교대하면 1파트 직무만 있는 알바가 모두 퇴근한다
+            if (!IsRunning || Tutorial || AlwaysOpen || Clockless) return; // 타이쿤 시험: 교대하면 1파트 직무만 있는 알바가 모두 퇴근한다
             remaining.Value = Mathf.Max(0f, remaining.Value - Time.deltaTime);
             if (remaining.Value <= 0f) EndPart();
         }
@@ -256,7 +261,7 @@ namespace APC.Economy
         /// <summary>파트를 지금 끝낸다 (디버그 'End Part'). 새벽(또는 튜토리얼 상차 파트)이면 하루 끝 영수증.</summary>
         public void EndPart()
         {
-            if (!IsRunning) return;
+            if (!IsRunning || Clockless) return;
             if (Tutorial && part.Value == InboundPart)
             {
                 ShiftTutorial(); // 디버그 'End Part'

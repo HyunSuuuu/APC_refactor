@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4dd9e62473d5366489f77f91a1ab0d7f, type: 3}
+  m_Name: CenterConfig
+  m_EditorClassIdentifier: APC.Data::APC.Data.CenterConfig
+  buildings: {fileID: 11400000, guid: b382c1f7a91c0034f8e69d9ad5ecf585, type: 2}
+  levels: {fileID: 11400000, guid: 5f51978dffbbf8f40b5c52c91517fa74, type: 2}
+  layout: {fileID: 11400000, guid: 450e8aafeee56294fa9844cd99e433f7, type: 2}
+  startingCash: 1200
+  lockedAreaPrice: 400
+  trainingSeconds: 30
+  trainingPricePerStep: 200
+  wrapBoxes: 4
+  wrapHandSlots: 2
+  wrapSeconds: 2
+  wrapDoneMax: 10

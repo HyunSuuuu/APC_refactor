@@ -26,7 +26,6 @@ namespace APC.Rail
         [Inject] Registry<RailStation> stations;
         [Inject] Registry<Staff.StaffWorker> workers;
         [Inject] Registry<Interactor> people;
-        [Inject] CannonShow cannonShow; // 부품 색 (성 맵)
 
         const int BoxesPerCar = 8; // 가로 2 × 세로 2 × 2층
         const float VehicleLength = 2.2f;
@@ -92,24 +91,6 @@ namespace APC.Rail
             Rebuild();
         }
 
-        int partLevel;
-
-        /// <summary>끼운 부품을 모든 기관차 지붕에 단다 (성 맵).</summary>
-        internal void AddPart(int level)
-        {
-            partLevel = level;
-            foreach (var train in trains) ShowPart(train.engine);
-        }
-
-        void ShowPart(Transform engine)
-        {
-            var old = engine.Find("Part");
-            if (old != null) Destroy(old.gameObject);
-            var part = MachinePart.Build(partLevel, engine, cannonShow.Paint);
-            part.localPosition = Vector3.up * 3f;
-            part.localScale *= 0.7f;
-        }
-
         void Rebuild()
         {
             var loop = track.Loop;
@@ -137,7 +118,6 @@ namespace APC.Rail
                 head = train.head + gap * 0.5f;
             }
             trains.Add(new Train { head = Mathf.Repeat(head, length), engine = Take(spareEngines, Config.TrainEngine) });
-            if (partLevel > 0) ShowPart(trains[^1].engine);
         }
 
         void Remove(Train train)

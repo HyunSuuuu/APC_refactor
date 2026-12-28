@@ -5,6 +5,7 @@
         "APC.Rules",
         "APC.Data",
         "APC.Game",
+        "CSVSystem",
         "VContainer",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

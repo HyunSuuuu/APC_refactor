@@ -26,13 +26,15 @@ namespace APC.UI
         readonly ObjectWallGeometry walls;
         readonly Rail.RailTrack railTrack; // 전체 맵에만 (R14, 원본 RailTrack.Instance) — 없으면 null
         readonly Registry<Rail.RailStation> railStations;
+        readonly FullMap fullMap; // 전체 맵에만
         readonly List<Rect> ownZones = new();
 
         /// <summary>역 (전체 맵) — 레일 옆에만 놓고, 마지막 하나는 못 뺀다 (원본 R14).</summary>
         public const string StationId = Rail.RailStation.Id;
 
-        public ObjectRules(Areas areas, IPlacementSpace space, Registry<PlacedObject> placedObjects, Registry<InteractionZone> interactionZones, GameDatabase database, ObjectWallGeometry walls, Rail.RailTrack railTrack, Registry<Rail.RailStation> railStations)
+        public ObjectRules(Areas areas, IPlacementSpace space, Registry<PlacedObject> placedObjects, Registry<InteractionZone> interactionZones, GameDatabase database, ObjectWallGeometry walls, Rail.RailTrack railTrack, Registry<Rail.RailStation> railStations, FullMap fullMap)
         {
+            this.fullMap = fullMap;
             this.railTrack = railTrack;
             this.railStations = railStations;
             this.areas = areas;
@@ -227,8 +229,10 @@ namespace APC.UI
                 SetConflict(BodyOf(hit));
                 return false;
             }
-            if (railTrack != null && railTrack.Covers(rect)) { why = "레일 위에는 놓을 수 없어요"; return false; }
-            if (definition != null && definition.id == StationId && (railTrack == null || !railTrack.Covers(rect, Rail.RailStation.RailReach))) { why = "레일 바로 옆에 놓으세요"; return false; }
+            var onRail = definition != null && definition.id == StationId && fullMap.IsCenter(); // 새 물류센터의 정차 지점은 기찻길 위에만 (GDD 7.8)
+            if (onRail && (railTrack == null || !railTrack.Covers(Rail.RailStation.Core(center)))) { why = "기찻길 위에 놓으세요"; return false; }
+            if (!onRail && railTrack != null && railTrack.Covers(rect)) { why = "기찻길 위에는 놓을 수 없어요"; return false; }
+            if (!onRail && definition != null && definition.id == StationId && (railTrack == null || !railTrack.Covers(rect, Rail.RailStation.RailReach))) { why = "레일 바로 옆에 놓으세요"; return false; }
             if (space.OverlapsBelt(inner)) { why = "컨베이어 벨트 위에는 놓을 수 없어요"; return false; }
             // 상 · 하차 입구 모델(6m)은 몸체(4m)보다 넓다 — 입구끼리 겹치면 겹쳐 그려져 깜빡인다 (2026-12-16 사용자)
             if (definition != null && definition.mount != WallMount.None && DoorRect(definition.prefab != null ? definition.prefab.transform : null, true, center, yaw, out var door))

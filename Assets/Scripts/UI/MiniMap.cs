@@ -35,13 +35,13 @@ namespace APC.UI
         /// <summary>건물 (`PlacedObject.Id`) → 그림 칸 · 그림 크기(m, 알아보기 쉽게 실제보다 크게 `임시`). 성은 단계마다 다음 칸.</summary>
         public static readonly Dictionary<string, (int Cell, float Size)> Icons = new()
         {
-            [CastleStages.Castle] = (1, 15f), [CastleStages.Sorter] = (4, 16f), [CastleStages.Cold] = (5, 13f), [CastleStages.Warm] = (6, 13f),
-            [CastleStages.Train] = (7, 13f), [CastleStages.Rest] = (8, 13f), [CastleStages.Training] = (9, 13f), [CastleStages.Workshop] = (10, 13f),
+            [CenterMap.Castle] = (1, 15f), [CenterMap.Sorter] = (4, 16f),
+            [CenterMap.Train] = (7, 13f), [CenterMap.Rest] = (8, 13f), [CenterMap.Training] = (9, 13f), [CenterMap.Workshop] = (10, 13f),
             ["ShelfBrown"] = (11, 7.5f), ["ShelfGreen"] = (12, 7.5f), ["ShelfBlue"] = (13, 7.5f), ["ShelfPurple"] = (14, 7.5f),
-            ["ShelfCold"] = (13, 7.5f), ["ShelfWarm"] = (14, 7.5f), // 새 그림은 이글루 · 온실 단계에서
             [Desk] = (15, 8f),
         };
         public const int Grid = 4; // 그림 한 장의 가로 · 세로 칸 수
+        public const int CastleLooks = 3; // 센터 확장 건물 모습 수 (모델이 3단계뿐)
         const string Desk = "BossComputer";
 
         static readonly Vector2[] quad = new Vector2[4];
@@ -173,12 +173,12 @@ namespace APC.UI
             foreach (var sorter in sorters) Floor(vh, sorter.transform.position, half, half, 0f, SorterZone);
             if (warehouse != null)
             {
-                foreach (var shelf in warehouse.Shelves) Floor(vh, shelf.transform.position, 4f, 2f, 2f * zoom, ShelfEdge); // 적재함 한 자리 8 × 4m (`CastleStages`)
+                foreach (var shelf in warehouse.Shelves) Floor(vh, shelf.transform.position, 4f, 2f, 2f * zoom, ShelfEdge); // 선반 한 자리 (작업 자리까지)
                 foreach (var shelf in warehouse.Shelves) Floor(vh, shelf.transform.position, 4f, 2f, 0f, ShelfZone);
             }
             foreach (var entry in grid.Entries)
             {
-                if (entry.instance == null || entry.instance.Kind == SiteModule.ModuleKind.Empty) continue;
+                if (entry.instance == null || entry.instance.Kind == SiteModule.ModuleKind.Empty || grid.RoomCells.Contains(grid.WorldToCell(entry.instance.transform.position))) continue; // 떨어진 방은 지도 밖
                 Floor(vh, entry.instance.transform.position, half, half, 5f * zoom, LandEdge);
                 Floor(vh, entry.instance.transform.position, half, half, 0f, Room);
                 marks.Add((Point(entry.instance.transform.position), Desk));
@@ -317,7 +317,7 @@ namespace APC.UI
         void Picture(VertexHelper vh, Vector2 at, string id)
         {
             var (cell, metres) = Icons[id];
-            if (id == CastleStages.Castle && siteExpansion != null) cell += Mathf.Clamp(siteExpansion.Stage.CurrentValue, 1, CastleStages.Count) - 1;
+            if (id == CenterMap.Castle && siteExpansion != null) cell += Mathf.Clamp(siteExpansion.Stage.CurrentValue, 1, CastleLooks) - 1;
             var size = metres * scale;
             if (!id.StartsWith("Shelf")) size = Mathf.Max(size, 36f * zoom);
             var from = at + new Vector2(-0.5f, -0.35f) * size; // 바닥이 제자리에 오게 조금 위로

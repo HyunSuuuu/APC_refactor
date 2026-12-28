@@ -14,7 +14,7 @@ namespace APC.Debugging
     /// <summary>
     /// 전체 맵(NewGame) [최종 형태] — `DebugMenu`가 끝 단계까지 넓힌 뒤 부른다: 기차 · 냉동 · 온실 열고 최대 강화 → 레일 · 역을 걷고 부지를 3 × 4칸(36 × 48m)으로 자름 (2026-12-23 사용자)
     /// → 이미 있는 것은 정해진 자리로 옮기고 모자란 것은 새로 놓음 → 알바를 직무별 최대로 → 조별 출동(`TeamShow`). 자리가 없는 것은 보관함으로.
-    /// 성 맵(R15)은 배치가 이미 정해져 있어 돈으로 여는 것만 연다.
+    /// 새 물류센터(NewGame)는 배치표대로 놓는다 (`BuildCenter`).
     /// R14: 원본 정적 클래스 + 정적 Instance → 부를 때마다 만들고 컨테이너가 주입한다 (`Spawn.Resolver.Inject`).
     /// </summary>
     sealed class FullMapFinalForm
@@ -28,6 +28,7 @@ namespace APC.Debugging
         [VContainer.Inject] TeamShow teamShow;
         [VContainer.Inject] Characters.PlayerMover player;
         [VContainer.Inject] Registry<PlacedObject> placedObjects;
+        [VContainer.Inject] CenterArranger center;
         [VContainer.Inject] Registry<Logistics.OutboundBay> outboundBays;
         [VContainer.Inject] Registry<RailStation> railStations;
 
@@ -52,6 +53,8 @@ namespace APC.Debugging
             ("DecorPlantPot", 53.5f, -37.5f, 0f), ("DecorPlantPot", 66.5f, -37.5f, 0f), ("DecorVending", 77f, -43.5f, 0f), ("DecorHandPallet", 65f, -56f, 0f),
         };
 
+        const int MostPerRole = 20; // 가득 찬 센터에서 직무마다 채우는 알바 (선반 자리는 59개) `임시`
+
         /// <summary>컨테이너로 주입한 새 것.</summary>
         public static FullMapFinalForm Create()
         {
@@ -64,7 +67,7 @@ namespace APC.Debugging
         {
             if (fullMap.Config.Castle)
             {
-                yield return BuildCastle();
+                yield return BuildCenter();
                 yield break;
             }
             foreach (var entry in grid.Entries) if (entry.instance != null) entry.instance.transform.DOKill(true); // 커지는 연출 중에 놓으면 자리가 틀어진다
@@ -92,19 +95,19 @@ namespace APC.Debugging
             Debug.Log($"[전체 맵] 최종 형태 3 × 4: 하차 {placedObjects.CountPlaced("Unload")} · 상차 {outboundBays.Count} · 적재함 {Object.FindObjectsByType<Logistics.Shelf>(FindObjectsSortMode.None).Length} · 역 {railStations.Count} · 알바 {staff.Workers.Count}명 · 못 놓음 {missed.Count}: {string.Join(", ", missed)}");
         }
 
-        /// <summary>성 맵: 배치는 성이 자랄 때 이미 끝났다(`CastleStages`) — 돈으로 여는 것만 모두 열고 알바를 채운다.</summary>
-        IEnumerator BuildCastle()
+        /// <summary>새 물류센터: 배치표(`CenterLayout.csv`)대로 가득 채우고, 돈으로 여는 것을 모두 열고, 알바를 채운다 (N1-7).</summary>
+        IEnumerator BuildCenter()
         {
+            center.PlaceFull();
             yield return null;
             yield return null; // 새 랜드마크의 Start 뒤
             foreach (var landmark in Object.FindObjectsByType<TrainLandmark>(FindObjectsSortMode.None)) landmark.DebugMax();
-            foreach (var landmark in Object.FindObjectsByType<AnnexLandmark>(FindObjectsSortMode.None)) landmark.DebugMax();
             foreach (var building in Object.FindObjectsByType<ZoneBuilding>(FindObjectsSortMode.None)) building.DebugMax();
             grid.NotifyMoved();
-            foreach (var role in new[] { StaffRole.Unload, StaffRole.Sort, StaffRole.Pick })
-                for (var i = staff.SlotCount(role) - staff.CountRole(role); i > 0; i--) staff.Spawn(role);
+            foreach (var role in new[] { StaffRole.Unload, StaffRole.Scan, StaffRole.Sort, StaffRole.Pick })
+                for (var i = Mathf.Min(staff.SlotCount(role), MostPerRole) - staff.CountRole(role); i > 0; i--) staff.Spawn(role);
             yield return null;
-            Debug.Log($"[성 단계] 최종 형태 10 × 10: 하차 {placedObjects.CountPlaced("Unload")} · 상차 {outboundBays.Count} · 적재함 {Object.FindObjectsByType<Logistics.Shelf>(FindObjectsSortMode.None).Length} · 역 {railStations.Count} · 알바 {staff.Workers.Count}명");
+            Debug.Log($"[센터] 최종 형태 10 × 10: 하차 {placedObjects.CountPlaced("Unload")} · 상차 {outboundBays.Count} · 적재함 {Object.FindObjectsByType<Logistics.Shelf>(FindObjectsSortMode.None).Length} · 역 {railStations.Count} · 알바 {staff.Workers.Count}명");
         }
 
         /// <summary>사장실을 부지 가운데 구역으로 (거기 있던 구역과 맞바꿈).</summary>

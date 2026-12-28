@@ -31,7 +31,7 @@ namespace APC.App
         static void RegisterNoCastle(IContainerBuilder builder)
         {
             builder.Register<Site.CastleWorks>(_ => null, Lifetime.Scoped);
-            builder.Register<Site.CastleArranger>(_ => null, Lifetime.Scoped);
+            builder.Register<Site.CenterArranger>(_ => null, Lifetime.Scoped);
             builder.Register<Staff.StaffZones>(_ => null, Lifetime.Scoped);
         }
     }

@@ -1,0 +1,43 @@
+using UnityEngine;
+
+namespace APC.Data
+{
+    /// <summary>
+    /// 새 물류센터(`NewGame`) 설정 (N0-4, GDD v0.5). `GameDatabase_Castle`만 가리킨다 — 옛 Game · 시안 씬은 null.
+    /// 건물 · 센터 레벨은 CSV 표, 나머지 값은 여기.
+    /// </summary>
+    [CreateAssetMenu(menuName = "APC/Data/Center Config", fileName = "CenterConfig")]
+    public sealed class CenterConfig : ScriptableObject
+    {
+        [Header("표 (CSV에서 고친다)")]
+        [SerializeField] CenterBuildingTable buildings;
+        [SerializeField] CenterLevelTable levels;
+        [SerializeField, Tooltip("가득 찬 센터 배치 ([최종 형태])")] CenterLayoutTable layout;
+
+        [Header("시작 (GDD 4.5 · 8.1)")]
+        [SerializeField, Min(0), Tooltip("바닥에 놓인 시작 돈 (₩)")] int startingCash = 1200;
+        [SerializeField, Min(0), Tooltip("잠긴 구역을 여는 값 (₩, 나눠 낸다)")] int lockedAreaPrice = 400;
+
+        [Header("교육 (GDD 10.6)")]
+        [SerializeField, Min(0f), Tooltip("한 번 교육하는 시간 (초)")] float trainingSeconds = 30f;
+        [SerializeField, Min(0), Tooltip("교육비 = 이 값 × 지금 단계 (₩)")] int trainingPricePerStep = 200;
+
+        [Header("랩핑 (GDD 7.7)")]
+        [SerializeField, Min(1), Tooltip("래핑 박스 1개에 묶는 상자 수")] int wrapBoxes = 4;
+        [SerializeField, Min(1), Tooltip("래핑 박스 1개가 손에서 차지하는 칸")] int wrapHandSlots = 2;
+        [SerializeField, Min(0f), Tooltip("래핑 박스 1개를 묶는 시간 (초)")] float wrapSeconds = 2f;
+        [SerializeField, Min(1), Tooltip("완성 자리에 색마다 쌓는 수")] int wrapDoneMax = 10;
+
+        public CenterBuildingTable Buildings => buildings;
+        public CenterLevelTable Levels => levels;
+        public CenterLayoutTable Layout => layout;
+        public int StartingCash => startingCash;
+        public int LockedAreaPrice => lockedAreaPrice;
+        public float TrainingSeconds => trainingSeconds;
+        public int TrainingPricePerStep => trainingPricePerStep;
+        public int WrapBoxes => wrapBoxes;
+        public int WrapHandSlots => wrapHandSlots;
+        public float WrapSeconds => wrapSeconds;
+        public int WrapDoneMax => wrapDoneMax;
+    }
+}

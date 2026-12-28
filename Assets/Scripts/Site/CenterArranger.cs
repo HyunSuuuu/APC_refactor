@@ -1,0 +1,168 @@
+using System.Collections.Generic;
+using APC.Core;
+using APC.Data;
+using APC.Rail;
+using DG.Tweening;
+using UnityEngine;
+
+namespace APC.Site
+{
+    /// <summary>
+    /// 새 물류센터의 물건을 한꺼번에 놓고 옮긴다 (N1-7, 옛 `CastleArranger`): 새 게임의 시작 세트, [최종 형태]의 가득 찬 배치(`CenterLayout.csv`), 기찻길 · 정차 지점, 구역 선 테두리.
+    /// 표 읽기는 <see cref="CenterMap"/>(순수), 놓기 · 옮기기는 배치 화면 포트(`IObjectPlacing`), 레일은 RailTrack.
+    /// 전체 맵 씬 서비스 (FullMapLifetimeScope, 다른 씬은 null). 게임 시작(FullMapStart) · 센터 확장(SiteExpansion) · 기차 열기(TrainLandmark) · [최종 형태]가 부른다.
+    /// </summary>
+    public sealed class CenterArranger : System.IDisposable
+    {
+        readonly SiteGrid grid;
+        readonly GameDatabase database;
+        readonly ObjectInventory inventory; // 목록이 없으면 null
+        readonly FullMap fullMap;
+        readonly Registry<PlacedObject> placedObjects;
+        readonly IObjectPlacing placing;
+        readonly RailTrack track;
+        readonly CannonShow cannonShow;
+        const int FirstStations = 2; // 처음 주는 정차 지점 (GDD 7.8)
+        GameObject frames;
+        Mesh frameMesh;
+
+        public CenterArranger(SiteGrid grid, GameDatabase database, ObjectInventory inventory, FullMap fullMap, Registry<PlacedObject> placedObjects,
+            IObjectPlacing placing, RailTrack track, CannonShow cannonShow)
+        {
+            this.grid = grid;
+            this.database = database;
+            this.inventory = inventory;
+            this.fullMap = fullMap;
+            this.placedObjects = placedObjects;
+            this.placing = placing;
+            this.track = track;
+            this.cannonShow = cannonShow;
+        }
+
+        CenterLayoutTable Layout => database.Center.Layout;
+
+        /// <summary>새 게임: 시작 세트. 씬에 이미 놓인 것은 자리만 맞춘다.</summary>
+        public void PlaceStart() => Arrange(CenterMap.Start, false);
+
+        /// <summary>[최종 형태]: 배치표대로 가득 찬 센터. 땅을 끝까지 연 뒤 부른다. 기찻길은 기차역을 열 때 (`LayRail`).</summary>
+        public void PlaceFull() => Arrange(CenterMap.Objects(Layout), true);
+
+        /// <summary>있던 것은 정해진 자리로 옮기고 모자란 것은 새로 → 남는 것은 보관함으로. 사장실 방 안 가구 · 정차 지점은 그대로.</summary>
+        void Arrange(IReadOnlyList<CenterMap.Spot> spots, bool pop)
+        {
+            Settle();
+            var left = Outside();
+            left.RemoveAll(p => p.Id == RailStation.Id);
+            foreach (var spot in spots)
+            {
+                var i = left.FindIndex(p => p.Id == spot.Id);
+                if (i < 0)
+                {
+                    var made = Make(spot);
+                    if (pop) FacilityPop.Play(made.transform, database.Logistics.FacilityPopDuration);
+                    continue;
+                }
+                var t = left[i].transform;
+                left.RemoveAt(i);
+                placing.MoveTo(t, spot.At);
+                t.rotation = Quaternion.Euler(0f, spot.Yaw, 0f);
+            }
+            foreach (var placed in left)
+            {
+                inventory?.Add(placed.Id, placed.Stage);
+                Remove(placed.gameObject);
+            }
+            Changed();
+        }
+
+        /// <summary>땅이 넓어졌다: 놓인 것을 가까운 벽 쪽으로 옮긴다 (GDD 4.2).</summary>
+        public void Expand(Rect before, Rect after)
+        {
+            Settle();
+            foreach (var placed in Outside())
+            {
+                var at = placed.transform.position;
+                placing.MoveTo(placed.transform, placed.Id == CenterMap.Castle ? new Vector3(after.center.x, at.y, after.center.y) : CenterMap.Follow(at, before, after));
+            }
+            Changed();
+        }
+
+        /// <summary>놓인 것이 한꺼번에 바뀐 뒤: 구역 선 · 대포 · 벽 · 배경 · 길찾기를 다시.</summary>
+        void Changed()
+        {
+            Frames();
+            if (cannonShow != null) cannonShow.Follow();
+            WallDoor.MarkDirty();
+            grid.NotifyMoved();
+        }
+
+        /// <summary>커지는 연출 중에 놓으면 자리가 틀어진다 — 연출을 끝낸다.</summary>
+        void Settle()
+        {
+            foreach (var entry in grid.Entries) if (entry.instance != null) entry.instance.transform.DOKill(true);
+        }
+
+        /// <summary>방(사장실) 밖에 놓인 것.</summary>
+        List<PlacedObject> Outside()
+        {
+            var list = new List<PlacedObject>();
+            foreach (var placed in placedObjects)
+                if (placed.gameObject.activeInHierarchy && !(placed.GetComponentInParent<SiteModule>() is { } module && module.Kind != SiteModule.ModuleKind.Empty)) list.Add(placed);
+            return list;
+        }
+
+        /// <summary>기차를 열 때 배치표의 고리 · 정차 지점을 놓는다. 못 깔면 false (다른 것이 그 자리에 있다).</summary>
+        public bool LayRail()
+        {
+            if (!track.Set(CenterMap.Track(Layout), out var why))
+            {
+                Debug.LogWarning($"[센터] 배치표의 기찻길을 못 깔았습니다: {why}");
+                for (var i = 0; i < FirstStations; i++) inventory?.Add(RailStation.Id); // 직접 그린 뒤 놓게
+                return false;
+            }
+            foreach (var spot in CenterMap.Stations(Layout)) Make(spot);
+            return true;
+        }
+
+        GameObject Make(CenterMap.Spot spot)
+        {
+            var made = Spawn.Instantiate(database.Objects.Get(spot.Id).prefab, spot.At, Quaternion.Euler(0f, spot.Yaw, 0f));
+            placing.MoveTo(made.transform, spot.At);
+            return made;
+        }
+
+        static void Remove(GameObject go)
+        {
+            go.SetActive(false); // Destroy는 프레임 끝 — 바로 목록에서 빠지게
+            Object.Destroy(go);
+        }
+
+        /// <summary>주요 건물마다 본체 + 범위 둘레에 선 테두리 (메시 하나 · 재질 하나). 배치 화면에서 [적용]한 뒤에도 부른다.</summary>
+        public void Frames()
+        {
+            Dispose();
+            if (!fullMap.IsCenter() || !grid.TryGetOpenRect(out var land)) return;
+            var zones = new List<(Rect, int)>();
+            foreach (var placed in placedObjects)
+            {
+                if (!placed.gameObject.activeInHierarchy || !database.Center.Buildings.TryGet(placed.Id, out var row) || row.kind != CenterBuildingKind.Main || row.range <= 0f) continue;
+                var at = placed.transform.position;
+                var half = new Vector2(row.width * 0.5f + row.range, row.depth * 0.5f + row.range);
+                zones.Add((Rect.MinMaxRect(Mathf.Max(at.x - half.x, land.xMin), Mathf.Max(at.z - half.y, land.yMin), Mathf.Min(at.x + half.x, land.xMax), Mathf.Min(at.z + half.y, land.yMax)), ZoneFrames.ColorOf(row.id)));
+            }
+            if (zones.Count == 0) return;
+            frameMesh = ZoneFrames.Build(zones);
+            frames = new GameObject("ZoneFrames", typeof(MeshFilter), typeof(MeshRenderer));
+            frames.transform.SetParent(grid.transform, false);
+            frames.transform.position = new Vector3(0f, 0.015f, 0f);
+            frames.GetComponent<MeshFilter>().sharedMesh = frameMesh;
+            frames.GetComponent<MeshRenderer>().sharedMaterial = fullMap.Config.PaletteMaterial;
+        }
+
+        public void Dispose()
+        {
+            if (frames != null) Object.Destroy(frames);
+            if (frameMesh != null) Object.Destroy(frameMesh);
+        }
+    }
+}

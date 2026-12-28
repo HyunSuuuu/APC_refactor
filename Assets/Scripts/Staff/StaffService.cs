@@ -53,6 +53,7 @@ namespace APC.Staff
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 교대 없음 · 창고별 알바 수
         [Inject] APC.Core.Registry<Logistics.LandmarkSorter> sorters; // R14: 원본 LandmarkSorter.Of
         [Inject] APC.Site.CannonShow cannonShow; // 성 맵 대포 출퇴근에만 (R15)
+        [Inject] APC.Core.Registry<Site.PlacedObject> placedObjects;
         [Inject] StaffZones zones; // 성 맵 구역 담당제에만 (R15, 원본 정적 StaffZones)
         [SerializeField] StaffWorker workerPrefab;
 
@@ -139,6 +140,7 @@ namespace APC.Staff
         public int SlotCount(StaffRole role)
         {
             if (siteGrid == null || gameManager == null) return int.MaxValue;
+            if (fullMap.IsCenter()) return CenterSeats(role);
             if (fullMap != null) return fullMap.Config.StaffCap(role, Logistics.LandmarkSorter.Of(sorters, APC.Data.CargoBranch.Cold) != null, Logistics.LandmarkSorter.Of(sorters, APC.Data.CargoBranch.Green) != null); // 전체 맵: 열린 창고마다 정해진 수 (원본 R14)
             var n = 0;
             foreach (var seat in staffSeats) // 씬에 고정된 분류 구역도 StaffSeat(분류)를 달면 센다 (원본 M58 CountSortBenches)
@@ -147,6 +149,25 @@ namespace APC.Staff
             }
             return n;
         }
+
+        /// <summary>새 물류센터의 자리 수 = 놓인 건물마다 `CenterBuilding.csv`의 자리 (GDD 10.3): 하차 게이트 · 분류기 · 선반 · 상차 게이트.</summary>
+        int CenterSeats(StaffRole role)
+        {
+            var n = 0;
+            foreach (var placed in placedObjects)
+                if (RoleAt(placed.Id) == role && database.Center.Buildings.TryGet(placed.Id, out var row)) n += row.seats;
+            return n;
+        }
+
+        /// <summary>그 물건에 놓인 알바의 직무. 직무가 없는 곳이면 null.</summary>
+        static StaffRole? RoleAt(string id) => id switch
+        {
+            "Unload" => StaffRole.Unload,
+            Site.CenterMap.Sorter => StaffRole.Scan,
+            _ when id.StartsWith("Shelf", System.StringComparison.Ordinal) => StaffRole.Sort,
+            _ when id.StartsWith("Load", System.StringComparison.Ordinal) => StaffRole.Pick,
+            _ => null,
+        };
 
         /// <summary>성 맵 대포 출퇴근 중 (R15, 원본 정적 CannonShow.Commutes): 출근 · 일당은 대포가 정한다.</summary>
         bool Commutes => cannonShow != null && cannonShow.Running;
@@ -365,7 +386,7 @@ namespace APC.Staff
         }
 
         /// <summary>직무가 열렸는가. 지게차 직무는 없어져(M50-1) 늘 false, 나머지는 늘 true.</summary>
-        public bool IsRoleOpen(StaffRole role) => role != StaffRole.Forklift && (role != StaffRole.Scan || fullMap == null); // 전체 맵 분류는 랜드마크가 한다
+        public bool IsRoleOpen(StaffRole role) => role != StaffRole.Forklift && (role != StaffRole.Scan || !fullMap.IsPreview()); // 시안은 하차 알바가 분류기에 바로 넣는다
 
         /// <summary>열쇠를 줄 수 있는가: 지게차 구역이 있고(치우는 중 아님) 지게차를 한 대라도 샀다.</summary>
         public bool KeysOpen => forkliftYards.Open && (siteExpansion == null || siteExpansion.Forklifts > 0);

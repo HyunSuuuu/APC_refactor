@@ -41,14 +41,14 @@ namespace APC.UI
         {
             // 파트 0일 때 튜토리얼 여부(StartSequence.OfficeBuilt)는 파트 변경 없이 바뀔 수 있다
             var parts = partService;
-            if (parts == null || parts.Part.CurrentValue > 0) return;
+            if (parts == null || parts.Clockless || parts.Part.CurrentValue > 0) return;
             if (PartService.TutorialPhase(partService) != shownIdle) OnPartChanged(parts, 0);
         }
 
         void Start()
         {
             var parts = partService;
-            if (parts == null)
+            if (parts == null || parts.Clockless) // 새 물류센터는 시계가 없다 (GDD 11.1)
             {
                 if (root != null) root.SetActive(false);
                 return;

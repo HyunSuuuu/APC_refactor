@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using APC.Core;
+using APC.Site;
 using DG.Tweening;
 using UnityEngine;
 using VContainer;
@@ -186,7 +187,7 @@ namespace APC.Logistics
             if (capacity <= 0) return; // 고장 중 (용량 0)
             var config = database.Logistics;
             var stored = storage.Stored;
-            if (fullMap != null) // 터짐 · 수리 없이 표시만 (전체 맵 프로토타입)
+            if (fullMap != null && (!isShelf || fullMap.IsPreview())) // 터짐 · 수리 없이 표시만: 발표 시안 전부 · 새 물류센터의 팔레트 · 분류기 (GDD 7.2 — 선반만 터진다)
             {
                 if (Time.time < nextMark) return;
                 nextMark = Time.time + MarkInterval;

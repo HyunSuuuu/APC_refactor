@@ -441,7 +441,7 @@ namespace APC.Cameras
             // 미는 쪽 화면 끝의 바닥 지점이 부지 + 반 칸 밖으로 나가지 않게
             var grid = siteGrid;
             var edgeScreen = new Vector2(push.x > 0f ? size.x : push.x < 0f ? 0f : pointer.x, push.y > 0f ? size.y : push.y < 0f ? 0f : pointer.y);
-            if (grid != null && grid.TryGetOpenRect(out var site) && TryGroundPoint(edgeScreen, out var edge))
+            if (grid != null && grid.TryGetOpenRect(focus, out var site) && TryGroundPoint(edgeScreen, out var edge))
             {
                 var margin = grid.CellSize * 0.5f;
                 var limit = Rect.MinMaxRect(site.xMin - margin, site.yMin - margin, site.xMax + margin, site.yMax + margin);
@@ -518,7 +518,7 @@ namespace APC.Cameras
         void ClampFocusToSite()
         {
             var grid = siteGrid;
-            if (grid == null || !grid.TryGetOpenRect(out var site)) return;
+            if (grid == null || !grid.TryGetOpenRect(focus, out var site)) return;
             var margin = grid.CellSize * 0.5f;
             focus.x = Mathf.Clamp(focus.x, site.xMin - margin, site.xMax + margin);
             focus.z = Mathf.Clamp(focus.z, site.yMin - margin, site.yMax + margin);

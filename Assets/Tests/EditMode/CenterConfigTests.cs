@@ -1,0 +1,50 @@
+using System.Linq;
+using APC.Data;
+using NUnit.Framework;
+using UnityEditor;
+
+namespace APC.Tests
+{
+    /// <summary>새 물류센터 표 (N0-4): 가져오기 오류가 없고, 시작 돈으로 첫 트럭까지 갈 수 있다 (GDD v0.5 4.7).</summary>
+    public sealed class CenterConfigTests
+    {
+        static CenterConfig Config => AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset").Center;
+
+        static CenterBuildingRow Building(string id)
+        {
+            Assert.IsTrue(Config.Buildings.TryGet(id, out var row), id);
+            return row;
+        }
+
+        [Test]
+        public void Tables_ImportWithoutErrors()
+        {
+            Assert.That(Config.Buildings.ImportErrors, Is.Empty);
+            Assert.That(Config.Levels.ImportErrors, Is.Empty);
+            Assert.That(Config.Buildings.Rows, Is.Not.Empty);
+            Assert.That(Config.Levels.Rows.Select(r => r.cells), Is.EqualTo(new[] { 3, 5, 7, 10 }));
+            Assert.That(Config.Buildings.Rows.Max(r => r.level), Is.LessThanOrEqualTo(Config.Levels.Rows.Count));
+        }
+
+        /// <summary>하위 건물은 제 주요 건물보다 먼저 열리지 않는다.</summary>
+        [Test]
+        public void SubBuilding_OpensWithOrAfterParent()
+        {
+            foreach (var row in Config.Buildings.Rows.Where(r => !string.IsNullOrEmpty(r.parent)))
+                Assert.GreaterOrEqual(row.level, Building(row.parent).level, row.id);
+        }
+
+        /// <summary>가장 비싼 알바만 뽑아도 게이트 2개 · 알바 2명 · 곰돌이 젠가 · 빨강 선반을 살 수 있다. 첫 트럭 = 8개.</summary>
+        [Test]
+        public void StartingCash_ReachesFirstShelf()
+        {
+            const int firstLoad = 8;
+            var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset");
+            var hire = database.Staff.GetHireCost(4 * 5); // 능력치 4가지 × 최대 5
+            var red = database.Companies[0].Items[0].UnitPrice;
+            var beforeTruck = Config.StartingCash - Building("Unload").price - Building("LoadBrown").price - hire;
+            Assert.GreaterOrEqual(beforeTruck, 0, "첫 트럭 전");
+            Assert.GreaterOrEqual(beforeTruck + firstLoad * red - Building("Storage").price - Building("ShelfBrown").price - hire, 0, "두 번째 알바까지");
+        }
+    }
+}

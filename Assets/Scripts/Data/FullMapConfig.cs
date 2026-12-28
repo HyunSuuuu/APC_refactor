@@ -11,7 +11,7 @@ namespace APC.Data
         /// <summary>전체 맵의 레벨 (해금은 땅 단계와 돈으로만 — 옛 15레벨 것이 모두 열린 상태).</summary>
         public const int Level = 15;
 
-        [SerializeField, Tooltip("성이 땅을 키우는 맵 (NewGame, 2026-12-23): 3 × 4 → 6 × 6 → 10 × 10, 단계마다 정해진 배치(`CastleStages`). 끄면 옛 6 × 6 시작 (NewGame_Teams)")] bool castle;
+        [SerializeField, Tooltip("성이 땅을 키우는 맵 (NewGame, 2026-12-23): 3 × 3 → 5 × 5 → 7 × 7 → 10 × 10 (`CenterLevel.csv`). 끄면 옛 6 × 6 시작 (NewGame_Teams)")] bool castle;
         public bool Castle => castle;
 
         [SerializeField, Tooltip("하차 최대 개수 (땅 단계마다)")] int[] unloadCaps = { 2, 4, 6 };

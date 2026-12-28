@@ -20,7 +20,7 @@ namespace APC.Staff
         const int First = 2;        // 구역마다 먼저 채우는 인원 `임시`
         const int TrainWeight = 4;  // 기차 위 상자 1개 = 바닥 상자 몇 개 — 안 내리면 칸을 차지해 모든 역이 못 싣는다 `임시`
 
-        static readonly WorkZone[] All = { WorkZone.Sorter, WorkZone.Lower, WorkZone.Middle, WorkZone.Warm, WorkZone.Cold };
+        static readonly WorkZone[] All = { WorkZone.Sorter, WorkZone.Lower, WorkZone.Middle };
         readonly List<WorkZone> Open = new();
         readonly List<int> Backlog = new();
         readonly int[] Assigned = new int[All.Length + 1]; // WorkZone 번호마다 배정 인원
@@ -93,16 +93,9 @@ namespace APC.Staff
             if (zone is PlatformZone platform) return (WorkZone)platform.Station.District;
             if (zone is StorageZone { Storage: { } storage })
                 foreach (var sorter in sorters)
-                    if (System.Array.IndexOf(sorter.Lines, storage) >= 0) return ZoneOf(sorter);
+                    if (System.Array.IndexOf(sorter.Lines, storage) >= 0) return WorkZone.Sorter;
             return WorkZone.None;
         }
-
-        static WorkZone ZoneOf(LandmarkSorter sorter) => sorter.Branch switch
-        {
-            CargoBranch.Cold => WorkZone.Cold,
-            CargoBranch.Green => WorkZone.Warm,
-            _ => WorkZone.Sorter,
-        };
 
         /// <summary>`Interval`초마다, 구역이 열리거나 닫히거나 아직 못 나눈 알바가 있으면 바로 다시 나눈다.</summary>
         internal void Tick(IReadOnlyList<StaffWorker> workers)
@@ -116,7 +109,7 @@ namespace APC.Staff
                 return;
             }
             var mask = 0;
-            foreach (var zone in All) if (network.HasStop((int)zone) && SorterReady(zone)) mask |= 1 << (int)zone;
+            foreach (var zone in All) if (network.HasStop((int)zone)) mask |= 1 << (int)zone;
             var due = Time.time >= next || mask != openMask;
             for (var i = 0; i < workers.Count && !due; i++) due = Here(workers[i]) && workers[i].Role == StaffRole.Sort != (workers[i].WorkZone != WorkZone.None);
             if (!due || mask == 0) return;
@@ -127,13 +120,6 @@ namespace APC.Staff
 
         /// <summary>맵에 나와 있는 알바만 나눈다 — 돈이 없어 안 오는 알바가 구역을 맡으면 그 구역이 멈춘다.</summary>
         static bool Here(StaffWorker worker) => worker.isActiveAndEnabled && !worker.OffDuty;
-
-        bool SorterReady(WorkZone zone) => zone switch
-        {
-            WorkZone.Cold => LandmarkSorter.Of(sorters, CargoBranch.Cold) != null,
-            WorkZone.Warm => LandmarkSorter.Of(sorters, CargoBranch.Green) != null,
-            _ => true,
-        };
 
         void Assign(IReadOnlyList<StaffWorker> workers)
         {
@@ -205,8 +191,8 @@ namespace APC.Staff
         int BacklogOf(WorkZone zone, bool soon)
         {
             var n = trains == null ? 0 : (soon ? trains.SoonFor((int)zone) : trains.CountFor((int)zone)) * TrainWeight;
-            foreach (var sorter in sorters)
-                if (ZoneOf(sorter) == zone)
+            if (zone == WorkZone.Sorter)
+                foreach (var sorter in sorters)
                     foreach (var line in sorter.Lines) n += line.Stored;
             return n;
         }

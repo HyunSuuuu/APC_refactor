@@ -24,7 +24,10 @@ namespace APC.Site
         [Inject] Data.GameDatabase database;
         [Inject] Characters.PlayerMover player;
 
-        void Start() => StartCoroutine(SpawnPad());
+        void Start()
+        {
+            if (kind == Kind.Workshop) StartCoroutine(SpawnPad()); // 휴게실 · 교육장 3번 강화는 없앴다 (N0-3). 분류기 부품은 N2-5에서 분류기 메뉴로 옮긴다
+        }
 
         int Level => works.Level(kind);
 
@@ -70,7 +73,8 @@ namespace APC.Site
         {
             StopAllCoroutines();
             foreach (var pad in GetComponentsInChildren<Interaction.PurchasePad>()) Destroy(pad.gameObject);
-            if (kind == Kind.Workshop) works.ClearParts();
+            if (kind != Kind.Workshop) return;
+            works.ClearParts();
             works.Raise(kind, works.Prices.Length);
         }
     }

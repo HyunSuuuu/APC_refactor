@@ -300,7 +300,7 @@ namespace APC.Logistics
         /// <summary>넘쳐서 고장 났을 때 수리 (2026-12-10).</summary>
         public StorageRepair Repair { get; private set; }
 
-        public int Stored => pile.Count;
+        public int Stored => pile?.Count ?? 0; // 한 번도 안 켜진 자리(새 센터의 냉온 나오는 자리)는 더미가 없다
 
         /// <summary>넘침으로 쌓인 상자를 모두 뺀다 (StorageOverflow가 흩뿌린 뒤 Release).</summary>
         public void DumpAll(List<Cargo> into)

@@ -11,7 +11,7 @@ namespace APC.EditorTools
     /// 성 3단계 모델(작은 · 중간 · 큰)과 `Landmark_Castle` 프리팹을 굽는다. 성 하나 = 메시 하나 · 재질 하나(드로 1번). 앞 = −z.
     /// 모양을 고치려면 아래 `Small` · `Medium` · `Large`를 고치고 메뉴를 다시 누른다 (프리팹 GUID는 그대로).
     /// </summary>
-    static class CastleBuilder
+    static partial class CastleBuilder
     {
         const string Folder = "Assets/Art/Castle";
         const string PrefabPath = "Assets/Prefabs/Full/Landmark_Castle.prefab";
@@ -55,7 +55,7 @@ namespace APC.EditorTools
 
             var root = new GameObject("Landmark_Castle");
             var placed = root.AddComponent<PlacedObject>();
-            Set(placed, "id", p => p.stringValue = CastleStages.Castle);
+            Set(placed, "id", p => p.stringValue = CenterMap.Castle);
             var body = root.AddComponent<BoxCollider>();
             body.center = new Vector3(0f, 2f, 0f);
             body.size = new Vector3(4.1f, 4f, 4.1f);

@@ -32,6 +32,7 @@ namespace APC.Site
         readonly Subject<Unit> movedSubject = new();
         readonly HashSet<Vector2Int> openCells = new(); // (열, 행)
         readonly HashSet<Vector2Int> extraWalkable = new(); // 시작 전 빈 땅 + 입구 (StartSequence, 옛 GDD 9.6)
+        readonly HashSet<Vector2Int> roomCells = new(); // 땅과 떨어진 방 (`SiteLayout.ModulePlacement.separate`) — 걸을 수만 있다
         readonly Dictionary<string, SiteModule> parked = new(); // 씬에 미리 놓였지만 아직 안 지은 시작 모듈 (꺼 둠)
         SiteLayout layout;
 
@@ -131,7 +132,7 @@ namespace APC.Site
                 module.name = $"Module_{id}";
             }
             entry.instance = module;
-            foreach (var cell in cells) openCells.Add(cell);
+            foreach (var cell in cells) (placement.separate ? roomCells : openCells).Add(cell);
             FacilityPop.Play(module.transform, database.Logistics.FacilityPopDuration);
             unlocked.OnNext(id);
             return true;
@@ -196,6 +197,19 @@ namespace APC.Site
 
         /// <summary>한 칸 길이 (m).</summary>
         public float CellSize => layout.CellSize;
+
+        /// <summary>땅과 떨어진 방의 칸.</summary>
+        public HashSet<Vector2Int> RoomCells => roomCells;
+
+        /// <summary>near가 떨어진 방 안이면 그 방 칸, 아니면 열린 땅 (카메라가 못 벗어나는 범위).</summary>
+        public bool TryGetOpenRect(Vector3 near, out Rect rect)
+        {
+            var cell = WorldToCell(near);
+            if (!roomCells.Contains(cell)) return TryGetOpenRect(out rect);
+            var c = CellCenter(cell);
+            rect = new Rect(c.x - CellSize * 0.5f, c.z - CellSize * 0.5f, CellSize, CellSize);
+            return true;
+        }
 
         /// <summary>열린 칸 전체를 감싸는 바닥 사각형 (x · z, 월드). 열린 칸이 없으면 false.</summary>
         public bool TryGetOpenRect(out Rect rect)
@@ -315,7 +329,7 @@ namespace APC.Site
         public bool IsWalkable(Vector3 worldPosition)
         {
             var cell = WorldToCell(worldPosition);
-            return openCells.Contains(cell) || extraWalkable.Contains(cell);
+            return openCells.Contains(cell) || extraWalkable.Contains(cell) || roomCells.Contains(cell);
         }
 
         /// <summary>
@@ -374,7 +388,7 @@ namespace APC.Site
 
         void OpenCells(SiteLayout.ModulePlacement placement)
         {
-            foreach (var cell in SiteLayout.GetCells(placement)) openCells.Add(cell);
+            foreach (var cell in SiteLayout.GetCells(placement)) (placement.separate ? roomCells : openCells).Add(cell);
         }
 
         Entry Find(string id)

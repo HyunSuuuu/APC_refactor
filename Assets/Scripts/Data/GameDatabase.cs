@@ -26,6 +26,7 @@ namespace APC.Data
         [SerializeField, Tooltip("알바 A* 길찾기 격자 (DEBUG `Path A*`일 때). 비면 기본값")] NavGridConfig navGrid;
         [SerializeField, Tooltip("오브젝트 목록 (M31-1 — 기능 · 꾸미기)")] ObjectCatalog objects;
         [SerializeField, Tooltip("배치 화면 카메라 (M31-1). 비면 기본값")] PlacementCameraConfig placementCamera;
+        [SerializeField, Tooltip("새 물류센터 설정 (N0-4). NewGame만 — 비면 옛 Game · 시안 씬")] CenterConfig center;
 
         public List<CompanyDefinition> Companies => companies; // 읽기만 한다 — 구체 타입은 foreach 박싱 방지 (스캔 색 찾기, 2026-11-26)
 
@@ -38,6 +39,7 @@ namespace APC.Data
         public NavGridConfig NavGrid => NavGridConfig.OrDefault(navGrid);
         public ObjectCatalog Objects => objects;
         public PlacementCameraConfig PlacementCamera => PlacementCameraConfig.OrDefault(placementCamera);
+        public CenterConfig Center => center;
 
         /// <summary>품목이 속한 회사. 없으면 null.</summary>
         public CompanyDefinition GetCompanyOf(ItemDefinition item)
