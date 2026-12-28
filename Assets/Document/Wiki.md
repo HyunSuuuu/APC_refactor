@@ -654,11 +654,11 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **쓰는 형**: 늘 — `StorageOverflow` · `Interactor` · `StaffWorker` · `RestSeat` · `RestTrash` · `OutboundBay` · `ConveyorBelt` · `ForkliftYard` · `ForkliftLift` · `InboundTruck` · `BeltGate`, Late = `Shelf` · `CarryStack` · `CharacterAnimator` · `TruckRig` · `ScanIndicator`. 조건부 — `StorageRepair`(고장 난 동안만), `InteractionZone`(사람이 있는 동안만, `AlwaysUpdates`면 늘 — 스캔 팔레트 `StorageZone` · `TruckPickupZone`). 싱글턴 · UI(`CameraRig` · 팝업 · HUD …)는 Unity `Update` 그대로. 머리 위 표시(`Billboard` · `StressGauge` · `ForkliftWaitBubble`)는 R9-5.
 - **주의**: 새 게임 객체 컴포넌트는 `Update` 대신 이것을 쓴다. `Spawn`이나 `Resolver.Inject`를 거치지 않고 `AddComponent`만 하면 주입이 없어 돌지 않는다.
 
-#### Toasts · TutorialProgress · FrameLimit
-[Core/Toasts.cs](../Scripts/Core/Toasts.cs) · [Core/TutorialProgress.cs](../Scripts/Core/TutorialProgress.cs) · [Core/FrameLimit.cs](../Scripts/Core/FrameLimit.cs)
+#### Toasts · TutorialProgress · FrameLimit · GameOptions
+[Core/Toasts.cs](../Scripts/Core/Toasts.cs) · [Core/TutorialProgress.cs](../Scripts/Core/TutorialProgress.cs) · [Core/FrameLimit.cs](../Scripts/Core/FrameLimit.cs) · [Core/GameOptions.cs](../Scripts/Core/GameOptions.cs)
 
-- **역할**: Game 층이 UI · Debug를 모르게 떼어낸 상태. `Toasts` = Toast 줄(`ToastKind` 순위 · 3개까지 · `Posted` 이벤트 · `TryTake`), `TutorialProgress` = 끝낸 열림 안내 키(`Export` · `Restore` — 세이브) + 안내 중(`Guiding`, `TutorialGuide`가 `BindGuide`로 알림), `FrameLimit` = 목표 프레임(PlayerPrefs, 옛 `Debugging`).
-- **연결**: `Toasts`·`TutorialProgress`는 Game 스코프 Scoped. 화면은 `UI/ToastQueue` · `UI/TutorialGuide`. `FrameLimit`은 `GameManager` · `SettingsPopup` · `DebugMenu` · `FpsCounter`.
+- **역할**: Game 층이 UI · Debug를 모르게 떼어낸 상태. `Toasts` = Toast 줄(`ToastKind` 순위 · 3개까지 · `Posted` 이벤트 · `TryTake`), `TutorialProgress` = 끝낸 열림 안내 키(`Export` · `Restore` — 세이브) + 안내 중(`Guiding`, `TutorialGuide`가 `BindGuide`로 알림), `FrameLimit` = 목표 프레임(PlayerPrefs, 옛 `Debugging`, 절전 모드면 30), `GameOptions` = 설정 창 값(PlayerPrefs) — 배경음 · 효과음 · 알림 · 진동은 아직 읽는 곳이 없다, `ApplyPowerSave` = 프레임 + 그림자.
+- **연결**: `Toasts`·`TutorialProgress`는 Game 스코프 Scoped. 화면은 `UI/ToastQueue` · `UI/TutorialGuide`. `FrameLimit`은 `GameOptions` · `SettingsPopup` · `SettingsRows` · `DebugMenu` · `FpsCounter`. `GameOptions`는 `GameManager`(시작) · `SettingsRows`.
 
 #### Spawn
 [Core/Spawn.cs](../Scripts/Core/Spawn.cs)
@@ -2615,8 +2615,10 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 ### 9.4 UI/Settings — 설정 창
 
-#### 설정 창 — SettingsPopup · PressButton · FpsNotchSelector · MorphToggle · MorphIcon · SettingsAccountView · UIRaycastArea
+#### 설정 창 — SettingsPopup · PressButton · FpsNotchSelector · MorphToggle · MorphIcon · SettingsAccountView · UIRaycastArea · SettingsRows
 [UI/Settings/](../Scripts/UI/Settings/)
+
+- **`NewGame`** (UI 문서 6): 루트 `SettingsUI`(오버레이 캔버스, 정렬 465 — 안내 메시지 460 위 · 확인창 470 아래) → `SettingsPopup`(늘 켜 둠) → `Body`(꺼진 채: 어두운 배경 + `Window`). 가로 · 세로가 같은 창이라 `landscape`에만 넣고 `portrait`는 비운다. 줄 7개는 `SettingsRows`가 켜질 때 `GameOptions` · `FrameLimit` 값으로 채우고 바꾸면 바로 저장. 여는 버튼 = `HudTop/MenuButton`. `quitButton`이 비어 있어 닫힌 채 뒤로가기 = 종료 확인창. 아래 설명은 Game · 시험 씬의 옛 창이다.
 
 - **역할**: 설정 창 (시안 `설정샘플UI.html`). 열기 · 닫기 · 시간 정지 · 가로/세로 전환 · 두 화면 값 맞추기까지. 실제 기능(FPS 적용 · 그림자 · 계정 연동 · 게임 종료)은 `SettingsPopup` 이벤트로 넘김 — 기능 담당 팀원 몫. **추가**: 프레임 · 그림자는 디버그 메뉴와 같은 기능에 연결 — `Awake`에서 `onFpsChanged` → `FrameLimit.Set`(PlayerPrefs 저장), `onShadowChanged` → `BlobShadow.SetHidden(!on)`, `Open`마다 `SetFps(Application.targetFrameRate)` · `SetShadow(!BlobShadow.Hidden)`(디버그에서 바꾼 값도 보이게).
 - **하이어라키**: ContractPopup과 같은 구조. `HUD Canvas/SettingsPopup`(루트, 씬엔 꺼진 채 저장 → `UiBootstrap`이 켬, 실행 중 항상 켜 둠) → `Body`(가로) · `BodyPortrait`(세로) — 둘 다 꺼진 채 시작, 각자 `Dim`(뒤 터치 막음) · `Popup` → `DropShadow` · `Frame` · `HazardMask/Hazard`(`HUD_HazardStripe` Tiled, 둥근 `Mask`) · `Body` → `Header`(닫기 `CloseButton`) · `Fps` · `Shadow` · `Account` · `Actions`(`ResumeButton` · `QuitButton`). 가로 = 2열(프레임 | 그림자) + 계정 한 줄, 세로 = 1열. 설정 버튼 `HUD Canvas/SettingsButton`(톱니, 프레스) — 가로 = 시계 패널 왼쪽, 세로 = 시계 패널 아래(`OrientationRect`, 돈 패널과 겹쳐서).

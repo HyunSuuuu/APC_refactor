@@ -57,7 +57,7 @@ namespace APC.Core
         void Awake()
         {
             // 기본 30 — 저사양 기기가 20~50fps로 흔들려 60 목표면 끊김이 더 보임. 설정 창 · DEBUG에서 고른 값이 있으면 그것 (M41-1)
-            FrameLimit.Apply();
+            GameOptions.ApplyPowerSave(); // 프레임도 여기서
             Visuals.GraphicsTier.Apply();
 
             var missing = "database";

@@ -16,6 +16,7 @@ namespace APC.UI
     /// 열기 = HUD 설정 버튼 또는 뒤로가기(모바일 Back = Escape), 닫기 = X · 게임 재개 · 뒤로가기. 열려 있는 동안 GameManager.OpenPopup으로 시간 정지.
     /// [게임 종료] = 공용 확인창(DialogUI)을 띄우고, [네]면 앱 종료(저장은 GameSave.OnApplicationQuit) · [아니오] · 뒤로가기면 확인창만 닫는다.
     /// 두 화면의 프레임 · 그림자 · 계정 표시는 서로 맞춰 준다. 프레임 · 그림자는 여기서 디버그 메뉴와 같은 기능에 연결(FrameLimit · BlobShadow), 계정 연동은 아래 이벤트를 구독해서 처리한다.
+    /// `NewGame`은 UI 문서 6의 창 하나(<see cref="SettingsRows"/>)를 가로 · 세로 같이 쓴다 — `landscape`에 넣고 `portrait`는 비운다. 이 창에는 [게임 종료]가 없어, 닫힌 채 뒤로가기를 누르면 종료를 묻는다 (메뉴 UI 문서 20이 생길 때까지 `임시`).
     /// 만드는 메뉴: APC/UI/Build Settings Popup (Editor/SettingsPopupBuilder).
     /// </summary>
     public sealed class SettingsPopup : MonoBehaviour
@@ -84,10 +85,14 @@ namespace APC.UI
         {
             var keyboard = Keyboard.current;
             if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
-            if (IsQuitConfirmOpen) dialog.Close(); // 확인창 먼저 닫음 (= 취소)
+            if (dialog.IsOpen) dialog.Close(); // 확인창 먼저 닫음 (= 취소)
             else if (IsOpen) Close();
-            else if (CanOpen()) Open();
+            else if (!CanOpen()) return;
+            else if (Current.quitButton != null) Open();
+            else AskQuit();
         }
+
+        void AskQuit() => dialog.Confirm("게임 종료", "정말로 게임을 종료할까요?\n<size=75%>진행 상황은 자동으로 저장됩니다.</size>", QuitGame);
 
         bool quitting;
 
@@ -158,7 +163,7 @@ namespace APC.UI
         {
             if (from.closeButton != null) from.closeButton.onClick.AddListener(Close);
             if (from.resumeButton != null) from.resumeButton.onClick.AddListener(Close);
-            if (from.quitButton != null) from.quitButton.onClick.AddListener(() => dialog.Confirm("게임 종료", "정말로 게임을 종료할까요?\n<size=75%>진행 상황은 자동으로 저장됩니다.</size>", QuitGame));
+            if (from.quitButton != null) from.quitButton.onClick.AddListener(AskQuit);
             if (from.account != null && from.account.GoogleButton != null)
                 from.account.GoogleButton.onClick.AddListener(() => onGoogleClicked.Invoke());
             if (from.fps != null)
