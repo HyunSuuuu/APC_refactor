@@ -315,7 +315,6 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 - 그림자 (**바뀜** 2026-12-24 사용자, 옛: 구운 그림자 + 블롭): **방향광 실시간 그림자**. 두 RPAsset `Main Light > Cast Shadows` 켬 · 2048 · 캐스케이드 1 · 바이어스 0, 네 렌더러 `Transparent Receive Shadows` 켬. 물체는 언릿이라 그림자를 받지 않고, 바닥 판(`APC/FloorShadow`, `Visuals/SunShadows`) 하나가 받는다. 그림자 거리는 `SunShadows`가 화면 크기에 맞춘다. **새 월드 셰이더는 `ShadowCaster` 패스를 넣는다**(`Shaders/ShadowCaster.hlsl`) — 없으면 그림자가 안 생긴다. 새 소품은 `Cast Shadows`를 켜 두면 되고, 벽(`SiteWalls` · 방 `Walls` · `WallFadeTarget`)은 코드가 끈다. 새 캐릭터 · 탈것은 `BlobShadow.Attach`도 붙인다 — 저사양 등급(`GraphicsTier.Low`)은 실시간 그림자 대신 블롭만 보인다. 블롭 · 알바 역할 원판은 `Visuals/DecalBatch`가 종류마다 메시 하나로 그린다. 파산(불 꺼짐)이면 공장 안 그림자는 안 그린다.
 - 모듈 바닥 타일은 실행 중 `ModuleFloor.CombineTiles`가 머티리얼별 한 메시로 합친다 (2026-11-26, 배치 줄이기). **바닥 타일 fbx는 Import 설정 Read/Write를 켠다** — 꺼져 있으면 기기에서 합치지 못하고 타일마다 따로 그린다. 부지 벽 · 기둥 · 창문 fbx도 켠다(`SiteWalls.Merge`, 2026-12-05). 실행 중 합친 메시는 `UploadMeshData(true)`로 CPU 사본을 버린다(다시 읽지 않는 것만). 모듈은 재배치로 움직이므로 에디터 Static · 정적 배칭은 쓰지 않는다.
 - 전역 셰이더 색(`Shader.SetGlobalColor`)은 `color.linear`로 넘긴다 (Linear 색 공간). `Material.SetColor`와 달리 sRGB → 선형 변환을 안 해 색이 밝고 흐려진다 (`SiteWalls.ApplyGradient`, 2026-11-24).
-- 흰 배경 이미지를 배경 따기 없이 겹칠 땐 곱하기 스프라이트 셰이더 `APC/SpriteMultiply`(`Shaders/SpriteMultiply.shader`, 재질 `M_SpriteMultiply`, `Blend DstColor Zero`)를 쓴다 — 흰색은 빠지고 회색 · 선만 남는다. **밝은 배경 위에서만** 의도대로 보이고, 뒤에 그린 것은 이미지 색만큼 어두워진다 (BrokeCash 유리 저금통, 2026-11-20). 예외: BrokeCash R&D의 `BrokeCashArt.SpriteMaterial`은 `Shader.Find("Sprites/Default")`(항상 포함되는 기본 셰이더).
 
 ### 5.8 문서
 
@@ -327,7 +326,6 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 |---|---|
 | Cinemachine | 쿼터뷰 추적 + 부지 경계 제한(`CinemachineConfiner`)을 직접 구현하지 않아도 됨. 자유 이동 모드와 카메라 전환 구조 필요 |
 | UniTask | 프로토타입에서 제외. 본 개발에서 비동기 흐름(서버 통신, 에셋 로딩, `WhenAll`)이 많아지면 재검토 |
-| 2D Animation (`com.unity.2d.animation`) | 정산 저금통 깨기 R&D의 2D 스켈레톤 버전용 (뼈 · 메시 · 가중치 = Sprite Skin). 아직 설치 안 함 — DOTween 버전과 비교한 뒤 남길지 정한다 (2026-11-20) |
 | ObservableCollections.R3 | 주문 큐처럼 목록 변화를 UI에 바인딩할 때 |
 | `Assets/Packages/` 커밋 여부 | NuGet 복원 결과물. 오프라인·CI 안정성을 위해 커밋 권장 |
 | 라이트 베이킹 (2026-12-01) | 부지가 실행 중 조립돼 씬 굽기 불가 → 프리팹마다 굽고 실행 중 등록(`Lab/LightBaking`, 실험). 적용하면 Graphics `Lightmap Stripping` Automatic → Custom, 쓰는 fbx `Generate Lightmap UVs` 켜기, Android 라이트맵 인코딩 Normal → Low(dLDR) 검토. |

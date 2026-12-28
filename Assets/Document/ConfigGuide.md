@@ -103,7 +103,7 @@
 | `EconomyConfig` · `PlayerConfig` | 파트 길이 · 현금 더미 / 플레이어 이동 · 운반 |
 | `ControlsConfig` · `PlacementCameraConfig` | 조이스틱 · 게임 카메라 / 배치 화면 카메라 |
 | `ObjectCatalog` · `SiteLayout` · `LevelTable` | 오브젝트 크기 · 최대 개수 / 시작 배치 · 장 / 레벨업 배너 |
-| 연출 (`CarryConfig` · `CashFlyConfig` · `StampConfig` · `GoldenTruckConfig` · `WallFadeConfig` · `BrokeCashConfig`) | 느낌만, 규칙에 영향 없음. `CashFlyConfig` · `StampConfig`는 사용자가 맞춘 값 |
+| 연출 (`CarryConfig` · `CashFlyConfig` · `StampConfig` · `GoldenTruckConfig` · `WallFadeConfig`) | 느낌만, 규칙에 영향 없음. `CashFlyConfig` · `StampConfig`는 사용자가 맞춘 값 |
 | `OrderRules` | 지금 안 씀 (옛 주문 수량 — 상차 트럭은 싣는 수만큼 받는다) |
 | `NavGridConfig` · `NavBenchmarkConfig` | 길찾기 격자 · 측정 (프로그래머용) |
 | `GameDatabase` | 위 파일들을 묶는 목차. 바꾸지 않는다 |

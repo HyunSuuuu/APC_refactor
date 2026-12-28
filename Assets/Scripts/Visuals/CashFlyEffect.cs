@@ -14,7 +14,7 @@ namespace APC.Visuals
     /// 포물선(2차 베지어)을 그리며 저금통 아이콘으로 날아가고, 도착하면 콜백(저금통 += 금액)과 아이콘 튐.
     /// DOTween으로 움직인다 (파티클은 움직이는 UI 목표 · 도착 콜백을 다루기 어려움). 값은 CashFlyConfig (속도 · 크기 그래프 포함).
     /// HUD Canvas(Screen Space Overlay)에 둔다.
-    /// 상차장 현금 · 금 줍기는 아이콘을 날리지 않고 <see cref="PopAmount"/>로 머리 위에 `+금액`을 띄운다 (2026-12-07 사용자, M41-9). 깨기 연출(BrokeCash)은 Fly 그대로.
+    /// 상차장 현금 · 금 줍기는 아이콘을 날리지 않고 <see cref="PopAmount"/>로 머리 위에 `+금액`을 띄운다 (2026-12-07 사용자, M41-9).
     /// </summary>
     public sealed class CashFlyEffect : MonoBehaviour
     {
