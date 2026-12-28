@@ -40,6 +40,7 @@
 | 외곽선 패스는 코드로 | `OutlinePasses` (`beginCameraRendering` → `EnqueuePass`) | 렌더러 피처와 겹쳐 두 번 그리지 않게 |
 | 줌아웃 때 글자 숨김 | `CameraRig.HideWhenZoomedOut` | 선반 · 보관함 용량 글자 1개 = 1드로 |
 | 벽 구멍은 이벤트 때만 | `WallCutout` (시작 · 넓히기 · 옮기기 · 레벨) | 0.5초마다 하던 렌더러 전체 스캔 12.7ms 제거 |
+| 벽 밖 오브젝트 구멍은 나눠서 | `WallCutout.Occluders` (2026-12-28): 렌더러 모으기 = 프레임마다 한 덩어리, 가림 확인 = 0.1초마다, 겹칠 때만 재질 사본 | NewGame 시작 배치(후보 90개) 에디터 1회 0.08ms. 기기 · 최종 형태는 안 잼 |
 | 하위 Canvas | `LevelUpBanner` 등 매 프레임 움직이는 UI | HUD 전체를 다시 묶지 않음 |
 | `sharedMaterial(s)`만 | 툰 · 외곽선 · 벨트 · 트럭 | `material(s)` 인스턴스 → SetPass · 메모리 증가 막음 |
 

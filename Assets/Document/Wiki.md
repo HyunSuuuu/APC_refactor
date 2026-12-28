@@ -1172,7 +1172,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **동작**: `boxScale`(0.8 `임시`) — `Store`할 때 상자를 이 배율로 줄이고 꺼낼 때(`Remove`) 1로 되돌린다(남은 상자는 당겨지며 크기 트윈이 끊겨 다시 맞춤). `Setup(item, capacity)`(`BaseCapacity` 기억, 모델마다 아이콘 색), `Stage`(선반마다 강화 단계, 1부터), `CapacityAt(stage)` = 기본 + `shelfStageStepPerModel`(2) × 모델 수 × (단계 − 1) → 선반 6 · 8 · 10 / 보라 랙 4 · 6 · 8, `SetCapacity(value)`, 사라지면(`OnDestroy`) `Warehouse.Unregister`, `ClearCargo`(올라간 상자 모두 `Release`, 오브젝트 배치에서 빼고 [적용] M31-5), `Store`, `TakeOne`(마지막에 넣은 상자), `HasSpace` · `FreeSpace` · `ModelCount`. `CountReady`(이 색 상자 수) · `TakeReady`(상차용) — M45-2에서 검수(`CountUninspected` · `InspectNext` · `CountMisplaced` · `MisplacedItem` · `TakeMisplaced`) 삭제. 칸 순서 = **모델을 돌아가며 하나씩**(빈 선반에 하나씩 채워짐).
 - **연결**: 선반 오브젝트 프리팹 `Assets/Prefabs/Objects/Shelf_Brown · Green · Blue · Purple`(뿌리 = ShelfSlot + Shelf, 자식 = 모델 `Shelf_A`(보라는 `PalletRack`) z +0.5 · `Boxes` · `CountLabel` · `Zone` 2.6 × 1.0m z −1.0) — 3 × 3칸, 앞(−z) 1줄이 작업 자리 (`ObjectCatalog` Shelf*의 `prefab`). 보관 모듈 = `Module_Storage`(빈 칸) 하나 — 시작 보관 구역 `Store1`도 같음, 갈색 선반 4개는 새 게임 보관함(`ObjectDefinition.startCount`)에서 직접 놓음 (`Module_Storage_Start` 삭제). `Warehouse.SetupShelf`가 품목 · 용량을 넣는다. 옛 `Module_ShelfArea_A~E`는 레이아웃에서 빠짐(파일만 남음).
 - **막힘 고침 (사용자 테스트)**: ㄷ자 선반의 양팔을 잇는 뒤쪽(윗다리, 로컬 z 2~4)에 충돌체가 없어 플레이어 · 알바가 뚫고 지나감 → 네 프리팹에 `ArmBack`(로컬 z 3, `BoxCollider` 4.2 × 4 × 2m + `NavMeshObstacle` 같은 크기, `ShelfModel` 없음 — 상자 칸 수 그대로). A* 격자가 그 칸을 막고 가운데 작업 자리는 그대로 걸을 수 있음.
-- **플레이어를 가리면 구멍**: `LateUpdate`가 켜진 단계 모델의 경계 상자로 `WallCutout.Covers`를 묻고, 가리는 동안만 모델 · 착지한 상자를 컷아웃 재질로(`cutout`), 벗어나면 되돌린다. 날아오는 상자는 `LandedAt` 뒤부터. 고장 회색은 속성 블록이라 함께 써도 된다.
+- **플레이어를 가려도 그대로 보임** (2026-12-28 사용자): 모델 · 올라간 상자 모두 구멍을 안 뚫는다(`WallCutout.Excluded`).
 - **용량 글자**: `LabelPull` 14m 당김(2026-12-14부터 팔레트 `SharedStorage`도 이 값, 옛 `StorageOverflow.LabelPull` 4m 삭제) — 4단계 선반이 앞에 있어도 1단계 글자가 그 위로 나오는 거리. **고친 버그**: 강화 뒤에도 글자가 1단계 높이(4.6m)에 남아 선반 속에 묻힘 → 높이는 `Billboard.SetHeight`로.
 - **주의**: 모델은 Shelf **바로 아래 자식**이어야 한다 — 칸 위치를 로컬 TRS로 계산(팝 연출로 크기 0일 때도 맞게). `boxRoot`(`Boxes`)는 Shelf 로컬 **원점**이어야 한다 — 네 프리팹 모두 z −0.5여서 앞줄 상자가 선반 앞면 밖으로 0.27m 튀어나왔음 (고침).
 
@@ -1201,7 +1201,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **연결**: `ShelfArea` 네 모서리(±2.4)에 중첩 프리팹 — `Shelf.prefab`을 고치면 A~C 구역 선반 전부에 반영. `BeltPlacer`는 모델마다 막힘으로 본다(가운데 통로는 비움).
 
 #### ShelfZone
-- **자리 표시**: `Start`에서 자식 `FloorMarks`로 존 크기만큼 흰 테두리 — `Awake`가 아닌 까닭: `Shelf.Awake`가 컷아웃용으로 자식 렌더러를 모두 모은다.
+- **자리 표시**: `Start`에서 자식 `FloorMarks`로 존 크기만큼 흰 테두리.
 - **상호작용 구간 4 × 4m**: 색 선반 프리팹 4개(`Shelf_Brown · Green · Blue · Purple`) `Zone` 크기 2 → 4 (ㄷ자 안쪽 폭 약 4.2m 안). 작업 자리(`WorkSlot`)는 그대로.
 
 [Logistics/ShelfZone.cs](../Scripts/Logistics/ShelfZone.cs)
@@ -1654,6 +1654,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Site/WallFadeTarget.cs](../Scripts/Site/WallFadeTarget.cs)
 
 - **역할**: 플레이어를 가리면 벽처럼 반투명해질 오브젝트 표시. 자식 렌더러 전부가 대상, 스스로 `All`에 등록 → `SiteWalls`가 읽는다.
+- **구멍 제외** (2026-12-28 사용자): 켜질 때 렌더러에 `WallCutout.KeepLayerBit`을 켜 상하차 출구에는 시점과 상관없이 구멍이 안 난다 (옛: `SiteWalls.Build`가 화면 위쪽 출구만 뺌).
 - **연결**: `Module_LotInbound(_M)` · `Module_LotOutbound(_M)`의 `Content/TruckDock/Parking`에 MCP로 붙임.
 
 #### SiteBackground
@@ -1956,7 +1957,8 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
  ((2) 사용자 — 컷아웃 다시): ① 검정 = 외곽선 헐 패스(벽 뒷면을 검정으로)가 벽에 붙으면 앞뒤 디더 폭(`depthSoftness`) 안에 걸려 반만 지워져 구멍 안이 검게 보였음 → `WallCutoutClipMode(pos, hull)`, `APC_Outline.hlsl`의 `OutlineCutout`은 hull = true: 기둥 아니면 대상보다 카메라 쪽(`hit < 0`)이면 앞뒤 디더 없이 다 지움 ② 강제 뚫기(FORCE)의 뒤쪽 건너뛰기는 **모서리 조각만**(비트 4 `CornerLayerBit` · hlsl `WALL_CUTOUT_CORNER_BIT`, `Force(renderer, hole, corner)`) — 직선 조각(변 · cap · 문)은 면 축으로 재면 남쪽 변 문틀 옆면(x 면)이 '뒤'로 남아 세로 조각이 떴다 ③ `structurePrefixes`에서 `tree_` 뺌(공장 밖 나무는 안 뚫음 — 4개 씬 값도). MCP Play: 남 · 동 외벽에 붙어도 검정 없음, 서쪽 외벽 위 안 뚫림, 나무 그대로, 사장실 문 앞 · 동쪽 변 세로 조각 · 검정 없음, 북쪽 외벽 구멍 없음.
  (M41-7 — 하차장 회전 뒤 안 뚫림): `Adopt`는 이미 스캔이 본 렌더러도 컷아웃 재질로 바꾼다 — 처음 시점에서 Keep이라 건너뛴 주차장을 `SiteWalls.Build`가 회전으로 제외를 풀 때 넘긴다(스캔은 해금 · 이동 · 레벨업 때만 돌아 회전 뒤엔 다시 안 봄).
 
-- **선반 구멍**: `Covers(bounds)` = 경계 상자가 구멍 대상(플레이어 · 켜진 발판) 앞에서 구멍과 겹치나(위에서 내려다보는 벨트 설치 화면은 늘 false), `CutShelf(r, on)` = 재질 사본 + 비트 8 `ShelfLayerBit` / 원래대로 — `Shelf` · `Cargo`가 부른다. 셰이더는 픽셀의 수평 위치를 x · z 축마다 재서 앞이면 뚫는다(벽처럼 면으로 재면 판 · 옆판 · 상자마다 갈려 조각이 남고, 대각선 하나로 재면 톱니). 외곽선 뒷면은 1m 뒤까지 지움(`SHELF_HULL_MARGIN` — 기둥 속 검은 면). 값 `shelfRadius` 3.4 · `shelfSoftness` 1.2 · `shelfDepthSoftness` 0.3 `임시`(전역 `_WallCutoutShelf`).
+- **벽이 아닌 오브젝트** ([WallCutout.Occluders.cs](../Scripts/Visuals/WallCutout.Occluders.cs), 2026-12-28 사용자): `SiteGrid` 자식(칸 · 대포)과 씬 맨 위 오브젝트를 한 프레임에 하나씩 훑어 렌더러를 모으고, 0.1초마다 `Covers`로 가리는 것만 `CutShelf`. 벨트 위 상자는 `ConveyorBelt.Holed`. **빼는 것**(`Excluded`): 선반, 나무(`tree_` 모델), 쌓인 상자(`CargoPile`은 늘 `Cut` false), 상하차 출구(`WallFadeTarget`이 `KeepLayerBit`을 켬), 간판(`sign_` 모델), 방 모듈(`SiteWalls.IsRoom` — 사무실 · 휴게실, 안의 오브젝트 · `RoomSign`까지 통째로), 스킨 모델 중 트럭 아닌 것(캐릭터), `Cargo` 오브젝트, TMP · 스프라이트 · 파티클, 꼭대기가 0.4m 아래, 구멍을 지원하지 않는 셰이더. 덩어리째 빼는 것: 플레이어 · `StaffService` · `CargoPool`. 배경은 이름 스캔이 맡는다. 대포 안(플레이어 크기 0)에서는 대상 0개.
+- **오브젝트 구멍 판정** (옛 선반 구멍): `Covers(bounds)` = 경계 상자가 구멍 대상(플레이어 · 켜진 발판) 앞에서 구멍과 겹치나(위에서 내려다보는 벨트 설치 화면은 늘 false), `CutShelf(r, on)` = 재질 사본 + 비트 8 `ShelfLayerBit` / 원래대로 — `WallCutout.Occluders`가 부른다. 셰이더는 픽셀의 수평 위치를 x · z 축마다 재서 앞이면 뚫는다(벽처럼 면으로 재면 판 · 옆판 · 상자마다 갈려 조각이 남고, 대각선 하나로 재면 톱니). 외곽선 뒷면은 1m 뒤까지 지움(`SHELF_HULL_MARGIN` — 기둥 속 검은 면). 값 `shelfRadius` 3.4 · `shelfSoftness` 1.2 · `shelfDepthSoftness` 0.3 `임시`(전역 `_WallCutoutShelf`).
 - **동작**: 매 프레임 구멍 대상 배열 `_WallCutoutCenters`(최대 8 = `MaxTargets` = hlsl `WALL_CUTOUT_MAX`, [0] = 플레이어 발 + `height` · `radius`만 씀 — 트럭 대상 `WallCutoutTarget`은 삭제) · `_WallCutoutCount`(= 1) · 디더 폭 · `depthBias`를 전역 셰이더 값으로 (배열로 바뀜). 픽셀마다 대상 수만큼 반복해 가장 많이 버리는 값을 씀. 부지가 바뀔 때만(켜질 때, `SiteGrid.OnUnlocked`, `OnMoved`, 레벨 변경 = 공사 울타리, 전에는 0.5초마다) 그 프레임 LateUpdate에서 씬 렌더러를 한 번 훑어, 이름이 `structurePrefixes`(wall_ · pillar_ · window_ · parking 등, `tree_`는 뺌)로 시작하는 렌더러(또는 부모)와 `extraWalls` 아래 렌더러의 URP Lit 재질을 사본 + 컷아웃 셰이더로 바꿈. 지워진 옛 벽 조각은 그때 목록에서 뺌. 끄면 되돌림.
 - **주의**: `SiteWalls` 반투명(`WallFadeConfig.enabled`)과 같이 켜면 같은 재질을 둘이 바꿔 충돌 — 하나만 켠다. 해금 · 레벨업 신호 없이 구조물을 새로 만드는 코드를 추가하면 그 벽에는 구멍이 안 난다 → 그 코드에서도 신호를 내거나 여기 구독을 더한다.
 - **해금 → 사무실 타일 구매 · 직접 배치로 바뀔 때 (예정)**: ① 권장 — 배치 순간 기존 `SiteGrid` 이벤트를 낸다(새 칸 `OnUnlocked`, 옮김 `OnMoved`). `SiteWalls` · `SiteUnlocker`도 같은 이벤트를 구독하므로 WallCutout은 고칠 것 없음. ② 새 이벤트(예: `OnTilePlaced`)를 만들면 `WallCutout.Start`에 `grid.OnTilePlaced.Subscribe(_ => dirty = true).AddTo(this);` 한 줄 추가(+ `SiteWalls` · `SiteUnlocker`에도). 신호는 배치 연출이 끝나 구조물이 **다 생긴 뒤** 낸다 — 벽 찾기는 신호가 온 프레임 끝에 한 번만 돈다. 드래그 미리보기(고스트)는 훑지 않아 구멍이 안 남(의도). 훑는 시간 · 바꾼 렌더러 수를 정적 `LastScanMs` · `MaxScanMs` · `ScanCount` · `TotalScanMs` · `SwappedCount`로 남김 → `PerformanceHUD`가 표시. 예전 0.5초 방식은 실기기 비교(1회 12.7ms, GC의 절반) 뒤 지움.
@@ -2076,7 +2078,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 원본 재질 × 색마다 사본 하나를 만들어 같이 쓴다 — 렌더러마다 `MaterialPropertyBlock`을 넣지 않게.
 - **연결**: `Cargo`(캡슐 아래쪽 · 옛 테이프), `Shelf.Setup`(아이콘).
-- **주의**: 컷아웃 사본이 끼워진 렌더러에는 부르지 않는다(`Shelf.Setup`은 먼저 되돌림). 색이 계속 바뀌는 것에는 쓰지 않는다.
+- **주의**: 컷아웃 사본이 끼워진 렌더러에는 부르지 않는다(선반은 컷아웃을 안 끼워 안전). 색이 계속 바뀌는 것에는 쓰지 않는다.
 
 #### StorageGauge
 [Visuals/StorageGauge.cs](../Scripts/Visuals/StorageGauge.cs)

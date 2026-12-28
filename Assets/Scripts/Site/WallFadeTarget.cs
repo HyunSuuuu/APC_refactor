@@ -22,7 +22,12 @@ namespace APC.Site
         void OnEnable()
         {
             registration.Enable(this);
-            foreach (var r in Renderers) if (r != null) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // 벽처럼 그림자 없음 (SiteWalls.NoShadow)
+            foreach (var r in Renderers)
+            {
+                if (r == null) continue;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // 벽처럼 그림자 없음 (SiteWalls.NoShadow)
+                r.renderingLayerMask |= Visuals.WallCutout.KeepLayerBit; // 상하차 출구는 구멍을 안 뚫는다 (2026-12-28 사용자)
+            }
         }
 
         void OnDisable() => registration.Disable(this);
