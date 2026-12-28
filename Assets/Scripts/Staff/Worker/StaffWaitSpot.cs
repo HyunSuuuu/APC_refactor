@@ -17,6 +17,7 @@ namespace APC.Staff
         static readonly List<CargoZone> TriedWaitZones = new(); // 이번 고르기에서 이미 본 구역
         static Vector3 sortOrigin;
         static readonly System.Comparison<Vector3> ByOriginDistance = (a, b) => StaffTargeting.FlatDistance(a, sortOrigin).CompareTo(StaffTargeting.FlatDistance(b, sortOrigin));
+        const float PostRadius = 8f; // 건물 한가운데에서 걸을 수 있는 바닥까지 (m)
         const int WaitZoneTries = 3; // 구역마다 후보 수십 곳을 보므로 몇 곳만 (붐빌 때 프레임 튐 방지)
 
         readonly StaffWorker w;
@@ -35,7 +36,7 @@ namespace APC.Staff
             StaffTargeting.RefreshZoneLists(w.interactionZones);
             TriedWaitZones.Clear();
             if (Unreachable != null) TriedWaitZones.Add(Unreachable);
-            for (var i = 0; i < WaitZoneTries && !w.Unplaced; i++)
+            for (var i = 0; i < WaitZoneTries && !w.Unplaced && !w.WaitsAtPost; i++)
             {
                 Zone = QuietestWaitZone();
                 if (Zone == null) break;
@@ -47,6 +48,7 @@ namespace APC.Staff
             Zone = null; // 작업 구역이 없거나 둘레가 꽉 참 → 생성 지점 근처, 배치 안 한 알바 → 센터 확장 건물 옆
             var spawn = StaffSpawnPoint.Current;
             var center = w.Unplaced && w.cannonShow.Running ? w.cannonShow.WaitPoint : spawn != null ? spawn.transform.position : w.transform.position;
+            if (w.WaitsAtPost && StaffNav.Ensure(w.siteGrid) is { } nav && nav.TrySnap(w.Post.transform.position, out var beside, PostRadius)) center = beside; // 수리소 · 교육장 옆 (GDD 10.3)
             WaitCandidates.Clear();
             WaitCandidates.Add(center);
             for (var ring = 1; ring <= 4; ring++)

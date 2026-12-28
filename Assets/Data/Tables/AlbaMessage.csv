@@ -15,3 +15,6 @@ msg_tomorrow,내일부터,Head,오늘 이미 일한 알바를 남은 파트 칸�
 msg_runaway_unpaid,일급 밀림,Toast,msg_runaway {1} — 이유
 msg_runaway_no_rest,못 쉼,Toast,msg_runaway {1} — 이유
 msg_tired,{0} 알바가 지쳤어요. 쉴 자리가 없어요,Toast,스트레스가 가득인데 쉴 자리가 없을 때 (새 물류센터 · 순위 2)
+msg_shelf_broken,{0}이 고장 났어요,Toast,선반이 터졌을 때 (새 물류센터 · 순위 1)
+msg_shelf_broken_no_shop,{0}이 고장 났어요. 팔거나 수리소를 지으세요,Toast,수리소 없이 선반이 터졌을 때
+msg_trained,{0} 알바의 {1} 교육이 끝났어요,Toast,교육이 끝났을 때 (새 물류센터 · 순위 4)

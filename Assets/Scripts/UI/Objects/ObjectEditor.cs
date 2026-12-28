@@ -411,6 +411,11 @@ namespace APC.UI
                 hint(why, true);
                 return;
             }
+            if (dialogs != null && Selected.TryGetComponent<StorageRepair>(out var repair) && repair.IsBroken) // 넣었다 꺼내면 고쳐진다 — 새 물류센터는 수리하거나 판다 (GDD 7.6)
+            {
+                hint("고장 난 선반은 보관함에 넣을 수 없어요 — 판매하거나 수리하세요", true);
+                return;
+            }
             var boxes = BoxesOn(Selected);
             inventory.Add(Selected.Id, Selected.Stage);
             TakeAway(Selected, false);

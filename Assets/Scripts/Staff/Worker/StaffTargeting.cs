@@ -21,7 +21,7 @@ namespace APC.Staff
         // 직무별로 볼 존을 미리 나눠 둔다 (2026-11-27). 판단마다 존 전체(TycoonTest 약 190개)를 돌며 직무와 상관없는 존까지 확인하던 것.
         // 종류(타입 · 보관 종류)만으로 나눈다 — IsRoleZone은 상태와 무관해 목록 안이면 그대로 맞다 (R6-1: 옛 IsRoleZone · CouldBeRoleZone 둘을 하나로)
         internal static readonly List<CargoZone> DropZones = new();
-        static readonly List<CargoZone>[] RoleZones = { new(), new(), new(), new(), new(), new(), new(), new() }; // StaffRole 값 순서 (3 = 옛 반품 · 5 = 스캔 · 6 = 검수 · 7 = 대기실, 비어 있음 — TryScan · M35-1)
+        static readonly List<CargoZone>[] RoleZones = { new(), new(), new(), new(), new(), new(), new(), new(), new(), new(), new() }; // StaffRole 값 순서 (3 = 옛 반품 · 5 = 스캔 · 6 = 검수 · 7 = 대기실, 비어 있음 — TryScan · M35-1)
         static int zoneListVersion = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

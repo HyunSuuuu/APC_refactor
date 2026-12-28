@@ -105,7 +105,7 @@ namespace APC.Debugging
             foreach (var landmark in Object.FindObjectsByType<TrainLandmark>(FindObjectsSortMode.None)) landmark.DebugMax();
             works.DebugMax();
             grid.NotifyMoved();
-            foreach (var role in new[] { StaffRole.Unload, StaffRole.Scan, StaffRole.Sort, StaffRole.Pick })
+            foreach (var role in new[] { StaffRole.Unload, StaffRole.Scan, StaffRole.Sort, StaffRole.Pick, StaffRole.Repair, StaffRole.Wrap })
                 for (var i = Mathf.Min(staff.SlotCount(role), MostPerRole) - staff.CountRole(role); i > 0; i--) staff.Spawn(role);
             yield return null;
             Debug.Log($"[센터] 최종 형태 10 × 10: 하차 {placedObjects.CountPlaced("Unload")} · 상차 {outboundBays.Count} · 적재함 {Object.FindObjectsByType<Logistics.Shelf>(FindObjectsSortMode.None).Length} · 역 {railStations.Count} · 알바 {staff.Workers.Count}명");

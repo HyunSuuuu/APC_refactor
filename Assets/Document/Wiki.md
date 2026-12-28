@@ -1202,6 +1202,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 터진 보관함(팔레트 · 선반)의 고장 · 수리 (GDD 7.2). `StorageOverflow.Attach`가 함께 붙이고 `SharedStorage.Repair` · `Shelf.Repair`로 노출, 존은 `CargoZone.Repair`(StorageZone · ShelfZone이 재정의)로 찾는다.
 - **동작**: `Break` = `SetBroken(true)`(용량 0) + 선반 모델 5~9° 기울기 · MPB `_BaseColor` 회색 · 글자 "수리 필요" 빨강, `AllBroken` 목록에 넣음. `CargoZone.Tick`이 고장이면 운반 대신 `Tick(who)` — 고치는 사람이 있으면 무시, 알바면 바로 `StartRepair`, 플레이어면 월드 캔버스 말풍선(`[₩비용 바로 수리]` → `Wallet.TrySpend` → `Fix(paid)` 반짝, `[직접 수리 N초]` → `StartRepair`). 수리 중 = `PlayerMover.Frozen` + 든 상자 숨김(`ShowCarried` — `Cargo.Visual` 끔, `StopRepair`에서 켬), 0.45초마다 두드림(모델 펀치 · 고치는 사람 끄덕임 · 연기 · "뚝딱"), 존을 벗어나면 멈춤, `RepairSeconds`면 `Fix`(되돌리고 `SetBroken(false)` · 연기 · "수리 완료!"). 공용 `Smoke(pos, scale, burst, emitTime)`.
 - **연결**: 수치 `LogisticsConfig.repairCost`(300) · `repairSeconds`(코드 5 · 에셋 60) `임시`. 알바는 `StaffWorker.TryRepair`(판단 때 스캔보다 먼저, 고장 · 고치는 사람 없음 · 다른 알바가 가는 중 아님 · 가장 가까운 것).
+- **새 물류센터** (N4): `CanFix` = 수리소가 있어야(없으면 `수리소가 필요해요`), `Speed` = 작업대 · 크레인(`CenterConfig.workbenchRepair` · `craneRepair`, 더함) × `Interactor.Pace`(지침 절반). 고장 난 동안 1.6초마다 연기, 알림 `ToastKind.Broken`. 고치는 알바는 직무 `Repair`만(`StaffWorker.TryRepair`), 쉴 때 `WaitsAtPost`로 수리소 옆.
 - **말풍선 자리**: 선반 가운데 높이 3.6m라 앞쪽 팔에 [직접 수리]가 통째로 가렸음 → 매 프레임 카메라 쪽으로 `Shelf.LabelPull`만큼 당김(화면 자리 · 누르기 그대로).
 - **주의**: 고장은 저장 안 함. 배치에서 빼면(Destroy) `OnDisable`이 목록 · 얼림 정리. 찌그러뜨리려면 메시가 읽기 가능해야 함 — `Box_Interaction.fbx` Read/Write 켬(꺼져 있으면 기울임 · 회색만). 말풍선 버튼 위 터치는 `UiHitTest`(EventSystem)가 막아 조이스틱 안 움직임.
 

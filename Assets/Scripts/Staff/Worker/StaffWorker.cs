@@ -129,6 +129,9 @@ namespace APC.Staff
         /// <summary>새 물류센터: 고용했지만 아직 건물에 놓지 않았다.</summary>
         internal bool Unplaced => Role == StaffRole.Idle && fullMap.IsCenter();
 
+        /// <summary>제 건물 옆에서 기다리는 직무 (일하는 존이 그 건물에 없다).</summary>
+        internal bool WaitsAtPost => Role is StaffRole.Repair or StaffRole.Train && Post != null;
+
         internal bool Carrying => stack.Count.CurrentValue > 0;
 
         /// <summary>기차를 기다리다 말았다 — 손에 든 것을 다 내려놓을 때까지 걸어서 나른다 (원본 R15).</summary>
@@ -343,6 +346,7 @@ namespace APC.Staff
             var pace = Tired ? database.Center.TiredPace : 1f;
             mover.Speed = rules.GetMoveSpeed(Stats.moveSpeed) * Commute.SpeedScale * pace;
             interactor.Configure(rules.PickInterval / pace, rules.InteractionDelay / pace);
+            interactor.Pace = pace;
         }
 
         /// <summary>맵에서 사라진다: 해고면 지우고, 퇴근이면 다음 근무까지 꺼 둔다 (M26-2). 대포 퇴근이면 다음 교대 시각도.</summary>
@@ -603,7 +607,7 @@ namespace APC.Staff
                 return;
             }
 
-            if (WorkTripState.TryRepair(this)) return; // 고장 난 보관함은 아무 직무나 한 명이 고친다 (2026-12-10)
+            if ((Role == StaffRole.Repair || !fullMap.IsCenter()) && WorkTripState.TryRepair(this)) return; // 고장 난 보관함은 아무 직무나 한 명이 고친다 (2026-12-10). 새 물류센터는 수리소 알바만 (GDD 7.6)
             if (Role == StaffRole.Scan && WorkTripState.TryScan(this)) return; // 분류할 것이 있으면 분류부터, 없으면 아래에서 하차 팔레트 → 작업대로 나른다 (M58)
 
             if (targeting.Find(drop: false, out var pickTarget))
