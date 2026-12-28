@@ -2593,7 +2593,8 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/MiniMap.cs](../Scripts/UI/MiniMap.cs)
 
 - **역할**: 전체 맵 미니맵 (HUD 왼쪽 위): 연 땅 · 분류기 · 적재함 · 레일 · 역 · 기차 · 거의 찬 곳(빨강) · 지금 보는 곳 · 내 위치.
-- **동작**: 화면과 같은 방향으로 돌아가 있다. 그래픽 하나에 다 그리고 0.2초마다 다시 만든다.
+- **동작**: 화면과 같은 방향으로 돌아가 있다. 그래픽 하나에 다 그리고 0.2초마다 다시 만든다. 접으면 `지도` 단추, 자리는 늘 레벨 칸 바로 아래.
+- **그림**: 건물 id → 그림 칸 · 크기 = `Icons`, 그림 한 장(6 × 6칸) = `Resources/MiniMapIcons.png`. 건물을 더하거나 모델이 바뀌면 `Icons`에 줄을 넣고 메뉴 `APC/UI/Bake MiniMap Icons`.
 - **연결**: `FullMapLifetimeScope` 빌드 콜백이 `MiniMap.Create(resolver)` — 만들고 주입한다. 목록(`Registry<…>`) · `RailTrack` · `TrainService` · `CameraRig` 주입.
 
 #### OfflineRewardPopup

@@ -32976,6 +32976,17 @@ MonoBehaviour:
   releaseCrew: 0a000000140000001e000000
   releaseSeconds: 40
   talkChance: 0.5
+  arriveLines:
+  - "\uCCAB \uCD9C\uADFC\uC785\uB2C8\uB2E4!"
+  - "\uC9C0\uD558\uCCA0\uBCF4\uB2E4 \uBE60\uB974\uB124\uC694"
+  - "\uC548\uC804\uBCA8\uD2B8\uB294 \uC5C6\uB098\uC694?"
+  - "\uC798 \uBD80\uD0C1\uB4DC\uB824\uC694 \uC0AC\uC7A5\uB2D8"
+  crashLines:
+  - "\uC774\uAC70 \uC0B0\uC7AC\uC8E0?"
+  - "\uD759 \uB9DB \uBD24\uC2B5\uB2C8\uB2E4"
+  firedLines:
+  - "\uC800\uB3C4 \uC0AC\uC7A5\uB2D8 \uD574\uACE0\uD560\uB798\uC694"
+  - "\uCD94\uCC9C\uC11C\uB294 \uC368 \uC8FC\uC2DC\uB098\uC694?"
   tempLines:
   - "\uC774\uAC8C \uB2E8\uAE30 \uC54C\uBC14\uAD6C\uB098"
   - "\uC778\uC0DD\uC5D0\uC11C \uAC00\uC7A5 \uAE34 40\uCD08"
@@ -54163,7 +54174,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 103.800026, y: 28.000046}
+  m_AnchoredPosition: {x: 86, y: 28.000046}
   m_SizeDelta: {x: 40, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &910500367
@@ -60117,7 +60128,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 782925ce04f83c04fb23b435d4399cec, type: 2}
+  - {fileID: 2100000, guid: 3e91bdeab64e8944e841e4eafeb3bd33, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -132185,7 +132196,7 @@ MonoBehaviour:
   portraitAnchorMin: {x: 1, y: 1}
   portraitAnchorMax: {x: 1, y: 1}
   portraitPivot: {x: 1, y: 1}
-  portraitPosition: {x: -78, y: -395}
+  portraitPosition: {x: -40, y: -93}
   portraitSize: {x: 104, y: 114}
   portraitFontSizeMin: 0
 --- !u!114 &2088223338
@@ -132232,7 +132243,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -276, y: -50}
+  m_AnchoredPosition: {x: -40, y: -45}
   m_SizeDelta: {x: 104, y: 114}
   m_Pivot: {x: 1, y: 1}
 --- !u!1 &2090741604
