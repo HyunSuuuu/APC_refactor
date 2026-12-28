@@ -2059,6 +2059,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 시간대 조명 — 건물(열린 칸) 밖은 파트(오전 · 오후 · 새벽) 색, 안은 늘 낮. 파산이면 안만 어둡게. 새벽엔 하차 · 상차장 문 밖으로 실내 빛이 샌다.
 - **동작**: 방향광 · 주변광은 건드리지 않는다. `SiteGrid.OpenedCells`로 칸 마스크를 만들어 전역 `_DayInteriorMask` · `_DayInteriorMaskST`, 해금(`OnUnlocked`) 때 다시. 매 프레임 `_DayExteriorShade` · `_DayInteriorShade`(= 1 − 색) — 실외는 `transitionSeconds`(4초) 동안 `MoveTowards`, 실내 파산(`BankruptLight` 0.3)은 페이드 없이 한 번에. 후처리가 깊이로 월드 위치를 되돌려 마스크 안이면 실내, 밖(하늘 포함)이면 실외를 곱한다.
+  - **하늘**: 카메라를 단색 지우기로 바꾸고 매 프레임 색을 넣는다. 새 물류센터는 잔디색(`CenterConfig.LawnColor`) — 10 × 10을 멀리서 보면 화면 구석이 잔디 바닥 끝 바깥이다. 플레이어가 떨어진 사장실 방(`SiteGrid.RoomCells`)에 있을 때만 원래 회갈색.
   - **문 빛**: 새벽 정도 `night`(실외와 같은 속도로 0 ↔ 1) × 실내 밝기 → `_DoorLightStrength`. 0보다 크면 매 프레임 `Registry<InboundBay>` · `Registry<OutboundBay>`마다 문 자리(베이 칸 가운데에서 `ParkPoint` 바깥 방향으로 반 칸 = 주차장 쪽 칸 경계, 옆 위치는 주차 줄)를 `_DoorLights`(최대 8) · `_DoorLightShape`로. 후처리가 픽셀마다 문 안쪽 가상 광원(문 안 8m · 높이 13m `임시`)에서 그 점까지 선이 문 구멍(셔터 `truck_exit` 크기 = 반폭 2.6 · 높이 5.74m)을 지나는지 보고, 지나면 그 픽셀에 **실내(낮) 색**을 곱한다 — 툰 빛기둥, 경계 1픽셀만 부드럽게, 2단(문 가까이 낮 색 그대로 · 멀리 밤과 반쯤 섞음). 끝(문 위쪽 경계 쪽 35% `임시`)은 제곱 감쇠로 흐리게 사라진다 — 옆 경계만 또렷. 바닥 빛은 문에서 약 6.3m (= 거리 × 문 높이 / (광원 높이 − 문 높이)). 빛을 더하지 않고 곱하는 색만 바꾸므로 모바일(HDR 꺼짐)에서도 그대로.
 
 - **연결**: `PartService.Awake`가 씬에 없으면 붙인다. 디버그 Site 줄 `Auto/AM/PM/Night`(`ForcePart`) · `Bankrupt`.
@@ -2757,7 +2758,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Debugging/CenterSkip.cs](../Scripts/Debugging/CenterSkip.cs)
 
 - **역할**: 새 물류센터의 구간 건너뛰기 (GDD 15.3) — 시퀀스 구간 1 ~ 14 중 고른 것이 막 시작하는 상태를 만든다.
-- **동작**: `Go(구간, 씬)`이 씬을 새로 열고, 다시 열린 씬의 `DebugMenu.Start`가 `Resume`으로 잇는다 → `FullMapStart.Done`을 기다림 → 시작 화면 넘기기(`StartScreen.Enter`) → 앞 구간의 할 일을 차례로(표 `Spots` = 놓기 · `Crew` = 고용, 5에서 잠긴 구역, 7 · 9에서 `SiteExpansion.Expand`) → 바닥 돈을 치우고 `Segments`의 돈을 준다 → `Arrived`. 13 · 14는 `FullMapFinalForm`(13은 기차 없이).
+- **동작**: `Go(구간, 씬)`이 씬을 새로 열고, 다시 열린 씬의 `DebugMenu.Start`가 `Resume`으로 잇는다 → `FullMapStart.Done`을 기다림 → 시작 화면 넘기기(`StartScreen.Enter`) → 앞 구간의 할 일을 차례로(표 `Spots` = 놓기 · `Crew` = 고용, 5에서 잠긴 구역 — `LockedArea`가 치워질 때까지 기다린다, 7 · 9에서 `SiteExpansion.Expand`) → 바닥 돈을 치우고 `Segments`의 돈을 준다 → `Arrived`. 13 · 14는 `FullMapFinalForm`(13은 기차 없이).
 - **연결**: 놓기는 `IObjectPlacing.PlaceAt`이라 배치 화면과 같은 규칙이고, 못 놓으면 `[센터] … 못 놓음` 에러. 자동 검사는 테스트 `FinalFormTests`(+ `ObjectPlacer.DebugBroken` = 규칙에 안 맞게 놓인 것 목록).
 - **주의**: 자리는 그때 땅의 왼쪽 위에서 잰 m. 건물 크기 · 범위 · 배치 규칙을 바꾸면 표도 맞춘다.
 

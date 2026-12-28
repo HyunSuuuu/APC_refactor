@@ -99,6 +99,11 @@ namespace APC.Debugging
             if (segment >= FullFrom) yield return final(segment > FullFrom);
             else for (var done = 2; done < segment; done++)
             {
+                if (done == AreaOpens)
+                {
+                    shop.AreaOpen = true;
+                    while (Object.FindFirstObjectByType<LockedArea>() != null) yield return null; // 자물쇠의 돈 발판이 치워진 뒤에 — 그 자리에도 놓는다
+                }
                 Do(done);
                 yield return null; // 새 건물의 Start 뒤에 다음 구간 (넓히기가 하위 건물 · 알바를 같이 옮긴다)
             }
@@ -112,7 +117,6 @@ namespace APC.Debugging
         void Do(int segment)
         {
             if (Expands(segment)) expansion.Expand();
-            if (segment == AreaOpens) shop.AreaOpen = true;
             grid.TryGetOpenRect(out var land);
             foreach (var (at, id, x, y) in Spots)
             {

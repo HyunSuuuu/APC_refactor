@@ -50,6 +50,9 @@ namespace APC.Data
         [SerializeField, Tooltip("래핑 박스 모형 — 이름에 bottom이 든 조각이 상자 색")] GameObject wrapBoxModel;
         [SerializeField, Min(1), Tooltip("완성 자리에 색마다 쌓는 수")] int wrapDoneMax = 10;
 
+        [Header("화면")]
+        [SerializeField, Tooltip("잔디 바닥(`M_Lawn`) 끝 바깥 색 — 10 × 10을 멀리서 보면 화면 구석에 나온다. 잔디가 화면에 찍히는 색과 같아야 이음매가 안 보인다 `임시`")] Color lawnColor = new Color32(193, 219, 127, 255);
+
         public CenterBuildingTable Buildings => buildings;
         public CenterLevelTable Levels => levels;
         public CenterLayoutTable Layout => layout;
@@ -73,5 +76,6 @@ namespace APC.Data
         public float WrapSeconds => wrapSeconds;
         public GameObject WrapBoxModel => wrapBoxModel;
         public int WrapDoneMax => wrapDoneMax;
+        public Color LawnColor => lawnColor;
     }
 }

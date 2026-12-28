@@ -35,3 +35,4 @@ MonoBehaviour:
   wrapSeconds: 2
   wrapBoxModel: {fileID: 8537500512061624867, guid: 73486be1447976540926acd1b7d4bcae, type: 3}
   wrapDoneMax: 10
+  lawnColor: {r: 0.75686276, g: 0.85882354, b: 0.49803922, a: 1}

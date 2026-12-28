@@ -58446,8 +58446,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uBCF4\uAD00\uD568\uC774 \uBE44\uC5C8\uC2B5\uB2C8\uB2E4 \u2014 \uC0AC\uBB34\uC2E4
-    \uCEF4\uD4E8\uD130 `\uC624\uBE0C\uC81D\uD2B8` \uD0ED\uC5D0\uC11C \uC0AC\uC138\uC694"
+  m_text: "\uBCF4\uAD00\uD568\uC774 \uBE44\uC5C8\uC5B4\uC694 \u2014 \uC0AC\uC7A5\uC2E4
+    \uC8FC\uBB38 \uC804\uD654\uAE30\uC5D0\uC11C \uC0AC\uC138\uC694"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 514cfe7e93fffc24896d2931eb3bb791, type: 2}
   m_sharedMaterial: {fileID: 1579212883}
