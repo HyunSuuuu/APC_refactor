@@ -165,7 +165,7 @@ namespace APC.UI
         /// <summary>뺄 수 있나 (원본 R14: 마지막 역은 못 뺀다). 안 되면 why.</summary>
         public bool CanRemove(PlacedObject obj, out string why)
         {
-            why = obj.TryGetComponent<Rail.RailStation>(out _) && railStations.Count <= 1 ? "마지막 역은 뺄 수 없어요"
+            why = !fullMap.IsCenter() && obj.TryGetComponent<Rail.RailStation>(out _) && railStations.Count <= 1 ? "마지막 역은 뺄 수 없어요"
                 : center != null && center.IsNeeded(obj) ? "하위 건물을 먼저 빼 주세요" : null;
             return why == null;
         }

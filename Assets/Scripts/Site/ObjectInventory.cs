@@ -71,6 +71,7 @@ namespace APC.Site
             var list = new List<(ObjectDefinition, int, int)>();
             foreach (var definition in catalog.Objects)
             {
+                if (definition.id == CenterMap.TrainCar) continue; // 놓는 것이 아니라 기찻길을 달린다
                 foreach (var pair in counts)
                 {
                     if (pair.Key.id == definition.id && pair.Value > 0) list.Add((definition, pair.Key.stage, pair.Value));

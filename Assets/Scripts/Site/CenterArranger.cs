@@ -137,16 +137,55 @@ namespace APC.Site
             return list;
         }
 
-        /// <summary>기차를 열 때 배치표의 고리 · 정차 지점을 놓는다. 못 깔면 false (다른 것이 그 자리에 있다).</summary>
+        bool stationsGiven;
+
+        /// <summary>기차역을 처음 놓으면 정차 지점 2개를 그냥 준다 (뺐다 다시 놓아도 한 번만, GDD 7.8).</summary>
+        public void GiveStations()
+        {
+            if (stationsGiven) return;
+            stationsGiven = true;
+            for (var i = 0; i < FirstStations; i++) inventory?.Add(RailStation.Id);
+            toasts.Show(ToastKind.Info, $"정차 지점 {FirstStations}개를 보관함에 넣었어요. 상점에서 기찻길을 그리세요");
+        }
+
+        /// <summary>기차를 살 수 있는 만큼 채운다 ([최종 형태]).</summary>
+        public void FillTrains()
+        {
+            if (!database.Center.Buildings.TryGet(CenterMap.TrainCar, out var row)) return;
+            while (inventory.CountAll(CenterMap.TrainCar) < row.max) inventory.Add(CenterMap.TrainCar);
+        }
+
+        /// <summary>새로 그린 기찻길에 안 닿는 정차 지점을 보관함으로. all = 닿아도.</summary>
+        public void StoreStations(bool all = false)
+        {
+            var stored = 0;
+            foreach (var placed in Outside())
+            {
+                if (!placed.TryGetComponent<RailStation>(out var station) || !all && station.Reaches(track.Samples)) continue;
+                inventory?.Add(placed.Id, placed.Stage);
+                Remove(placed.gameObject);
+                stored++;
+            }
+            if (stored == 0 || all) return;
+            grid.NotifyMoved();
+            toasts.Show(ToastKind.Info, $"기찻길에서 벗어난 정차 지점 {stored}개를 보관함에 넣었어요");
+        }
+
+        /// <summary>배치표의 고리 · 정차 지점을 놓는다 (놓여 있던 정차 지점부터 쓴다). 못 깔면 false (다른 것이 그 자리에 있다).</summary>
         public bool LayRail()
         {
+            if (fullMap.IsCenter()) StoreStations(true);
             if (!track.Set(CenterMap.Track(Layout), out var why))
             {
                 Debug.LogWarning($"[센터] 배치표의 기찻길을 못 깔았습니다: {why}");
-                for (var i = 0; i < FirstStations; i++) inventory?.Add(RailStation.Id); // 직접 그린 뒤 놓게
+                if (!fullMap.IsCenter()) for (var i = 0; i < FirstStations; i++) inventory?.Add(RailStation.Id); // 직접 그린 뒤 놓게
                 return false;
             }
-            foreach (var spot in CenterMap.Stations(Layout)) Make(spot);
+            foreach (var spot in CenterMap.Stations(Layout))
+            {
+                inventory?.Take(RailStation.Id);
+                Make(spot);
+            }
             return true;
         }
 

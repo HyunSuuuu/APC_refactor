@@ -226,7 +226,6 @@ namespace APC.EditorTools
                 if (System.Array.IndexOf(Dropped, list.GetArrayElementAtIndex(i).FindPropertyRelative("id").stringValue) >= 0) list.DeleteArrayElementAtIndex(i);
             foreach (var row in buildings.Rows)
             {
-                if (row.id is CenterLayoutTable.Rail or "Train") continue; // 놓는 물건이 아니라 그리는 것 · 달리는 것
                 SerializedProperty item = null;
                 for (var i = 0; i < list.arraySize && item == null; i++)
                     if (list.GetArrayElementAtIndex(i).FindPropertyRelative("id").stringValue == row.id) item = list.GetArrayElementAtIndex(i);
@@ -243,6 +242,7 @@ namespace APC.EditorTools
                     item.FindPropertyRelative("capacity").intValue = 0;
                     item.FindPropertyRelative("company").objectReferenceValue = null;
                     item.FindPropertyRelative("icon").objectReferenceValue = null;
+                    item.FindPropertyRelative("prefab").objectReferenceValue = null; // 기찻길 · 기차는 프리팹 없이 상점 줄만 (GDD 7.8)
                     item.FindPropertyRelative("unlockLevel").intValue = 1;
                 }
                 var main = row.kind == CenterBuildingKind.Main;

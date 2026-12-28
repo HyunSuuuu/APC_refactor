@@ -15,7 +15,7 @@ namespace APC.UI
 {
     /// <summary>
     /// 건물 원형 메뉴 (N1-1, GDD 9.1 · 11.3): 건물을 짧게 누르면 그 위에 둥글게 단추가 뜬다. 다른 곳을 누르거나 창이 열리면 닫힌다.
-    /// 센터 확장 건물 = 땅 넓히기, 분류기 = 다음 부품 사기(N2-5). 건물마다 무엇이 뜨는지는 <see cref="Items"/>에 더한다. 새 물류센터(`FullMapLifetimeScope`)에서만 만든다.
+    /// 센터 확장 건물 = 땅 넓히기, 분류기 = 다음 부품 사기(N2-5), 기차역 = 기찻길 그리기(N7-1). 건물마다 무엇이 뜨는지는 <see cref="Items"/>에 더한다. 새 물류센터(`FullMapLifetimeScope`)에서만 만든다.
     /// </summary>
     public sealed class BuildingMenu : MonoBehaviour
     {
@@ -37,6 +37,7 @@ namespace APC.UI
         [Inject] Wallet wallet;
         [Inject] CenterDialogs dialogs;
         [Inject] CastleWorks works;
+        [Inject] Rail.IRailDrawing drawing;
 
         RectTransform ring;
         PlacedObject target;
@@ -113,6 +114,7 @@ namespace APC.UI
                 return new List<Item> { works.SorterMaxed ? new Item("업그레이드", "최고 단계", null)
                     : works.PartWaiting || works.SorterLevel == 0 ? new Item("업그레이드", "부품부터 끼우기", null)
                     : new Item("업그레이드", $"{works.NextPartName} ₩{works.NextPartPrice:N0}", AskPart) };
+            if (placed.Id == CenterMap.Train) return new List<Item> { new Item("기찻길", "그리기", drawing.Begin) };
             if (placed.Id != CenterMap.Castle) return null;
             return new List<Item> { expansion.IsMaxStage ? new Item("업그레이드", "최고 레벨", null) : new Item("업그레이드", $"₩{expansion.UpgradePrice:N0}", AskUpgrade) };
         }

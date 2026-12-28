@@ -3,6 +3,7 @@ using APC.Core;
 using APC.Data;
 using APC.Interaction;
 using APC.Logistics;
+using APC.Site;
 using UnityEngine;
 
 namespace APC.Staff
@@ -79,7 +80,11 @@ namespace APC.Staff
             foreach (var cargo in w.stack.Items)
             {
                 if (w.network.NearestFor(cargo, from) is not { } station) continue;
-                if (cargo.Origin == CargoOrigin.Unscanned && LandmarkSorter.Of(w.sorters, CargoBranch.Main) is { } main
+                if (w.fullMap.IsCenter())
+                {
+                    if (!w.network.WorthRiding(cargo.Item, cargo.Origin, from, station.transform.position)) continue;
+                }
+                else if (cargo.Origin == CargoOrigin.Unscanned && LandmarkSorter.Of(w.sorters, CargoBranch.Main) is { } main
                     && !Rail.TrainRules.Rides(FlatDistance(from, main.transform.position), FlatDistance(from, station.transform.position))) continue;
                 return station.Platform;
             }
@@ -122,6 +127,7 @@ namespace APC.Staff
         /// </summary>
         bool Wants(CargoZone zone)
         {
+            if (zone is Rail.PlatformZone platform && w.Role == StaffRole.Scan) return w.fullMap.IsCenter() && platform.Station.District == (int)WorkZone.Sorter; // 기차로 온 분류 전 상자
             if (zone is not StorageZone { Storage: { Kind: StorageKind.Pallet } }) return true;
             var hasTable = SharedStorage.HasSortTable(w.sharedStorages);
             return w.Role == StaffRole.Scan ? hasTable : !hasTable;
@@ -306,7 +312,7 @@ namespace APC.Staff
         public static bool IsRoleZone(StaffRole role, CargoZone zone) => role switch
         {
             StaffRole.Unload => zone is TruckPickupZone, // 하차 = 트럭 → 하차 팔레트만 (M58)
-            StaffRole.Scan => zone is StorageZone pallet && pallet.Storage.Kind == StorageKind.Pallet, // 분류 = 하차 팔레트 → 분류 작업대 (+ TryScan, M58)
+            StaffRole.Scan => zone is Rail.PlatformZone or StorageZone { Storage: { Kind: StorageKind.Pallet } }, // 분류 = 하차 팔레트 · 분류기 옆 정차 지점(N7-3, `Wants`) → 분류 작업대 (+ TryScan, M58)
             StaffRole.Sort => zone is Rail.PlatformZone or StorageZone { Storage: { Kind: StorageKind.Sorted or StorageKind.Pallet or StorageKind.Transfer } }, // 운반 = 색 라인 · 승강장 → 선반, 작업대가 없으면 하차 팔레트 → 선반도 (M58)
             StaffRole.Pick => zone is ShelfZone or WrapDoneZone, // 상차 = 선반 → 트럭 바로 (2026-12-11, 옛 M24-3 중간 공간 삭제)
             StaffRole.Wrap => zone is ShelfZone, // 랩핑 = 선반 → 랩핑 건물 (+ TryScan으로 묶기, N5)

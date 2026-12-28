@@ -979,3 +979,45 @@ MonoBehaviour:
     company: {fileID: 0}
     prefab: {fileID: 2355374967511776126, guid: 96ae75ba1cc1b8a418a76bb11e7ecd85, type: 3}
     icon: {fileID: 1879606523021489102, guid: cba4d0ad5d7c1e541b4cb4dec4b21c82, type: 3}
+  - id: Rail
+    displayName: "\uAE30\uCC3B\uAE38"
+    kind: 0
+    body: {x: 1, y: 1}
+    snap: 0.5
+    walk: 2
+    zones: 128
+    mount: 0
+    required: 0
+    price: 20
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 0}
+    icon: {fileID: -4134039546230103813, guid: e7bea96d3ee1a0e499ed2b1939ad84b4, type: 3}
+  - id: Train
+    displayName: "\uAE30\uCC28"
+    kind: 0
+    body: {x: 3, y: 3}
+    snap: 0.5
+    walk: 2
+    zones: 128
+    mount: 0
+    required: 0
+    price: 3000
+    priceRate: 1.5
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 2
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 0}
+    icon: {fileID: -4368322862165430076, guid: b0b28d9f2bf41ac4a9a3f0c72bec8c9c, type: 3}

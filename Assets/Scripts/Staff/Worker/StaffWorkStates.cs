@@ -159,6 +159,11 @@ namespace APC.Staff
                 job.IdleTime += deltaTime;
             }
 
+            if (job.Zone == null) // 일하던 자리가 치워졌다 (정차 지점 · 선반을 보관함으로)
+            {
+                Finish(w);
+                return;
+            }
             if (job.Dropping && count > 0 && job.Zone is Rail.PlatformZone platform && w.interactor.CurrentZone == job.Zone) // 기차를 기다린다 (원본 R15)
             {
                 if (w.targeting.MustUnload(platform)) w.interactor.PutsBack = true;

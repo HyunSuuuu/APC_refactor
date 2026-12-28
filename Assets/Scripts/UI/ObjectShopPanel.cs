@@ -27,6 +27,7 @@ namespace APC.UI
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [Inject] APC.UI.ContractPopup contractPopup; // R2-5
         [Inject] APC.Site.CenterShop shop; // 새 물류센터에만 — 탭 · 묶음 · 잠긴 까닭 (N1-5)
+        [Inject] Rail.IRailDrawing drawing; // 전체 맵에만 — 기찻길 카드 (N7-1)
         [Inject] CenterDialogs dialogs; // 새 물류센터에만 — 구매 확인 · 완료창
         [Header("레이아웃 · 참조")]
         [SerializeField, Tooltip("카드 원본 (꺼진 채)")] RectTransform cardTemplate;
@@ -638,17 +639,23 @@ namespace APC.UI
         void AskBuy(string id)
         {
             if (objectInventory.CanBuy(id) != ObjectInventory.BuyBlock.None) return;
+            if (id == CenterLayoutTable.Rail)
+            {
+                contractPopup.CloseThen(drawing.Begin); // 값은 그린 길이만큼 저장할 때
+                return;
+            }
             var definition = database.Objects.Get(id);
             var name = definition.displayName;
             dialogs.Ask("구매", $"{Korean.Object(name)} ₩{objectInventory.PriceOf(definition):N0}에 살까요?", () =>
             {
-                if (objectInventory.Buy(id)) dialogs.Show("구매 완료", $"{Korean.Object(name)} 보관함에 넣었어요.\n센터 모형 탁자의 배치에서 놓으세요.", definition.icon);
+                if (objectInventory.Buy(id)) dialogs.Show("구매 완료", $"{Korean.Object(name)} {(id == CenterMap.TrainCar ? "샀어요.\n기찻길을 바로 달려요." : "보관함에 넣었어요.\n센터 모형 탁자의 배치에서 놓으세요.")}", definition.icon);
             }, null, definition.icon);
         }
 
         string OwnedText(ObjectDefinition definition, bool locked)
         {
             if (locked) return shop != null ? shop.LockOf(definition.id, objectInventory.Owned) : $"Lv.{definition.unlockLevel}에 열림";
+            if (shop != null && definition.id == CenterLayoutTable.Rail) return "그린 길이만큼 내요";
             var owned = objectInventory.OwnedForLimit(definition);
             var max = objectInventory.MaxOf(definition);
             return max == int.MaxValue ? $"가진 개수 {owned}" : $"가진 개수 {owned}/{max}";
@@ -675,6 +682,7 @@ namespace APC.UI
                         ObjectInventory.BuyBlock.Locked => "잠김",
                         ObjectInventory.BuyBlock.Max => "최대",
                         _ when TutorialPlace(definition.id, inventory) => "무료",
+                        _ when shop != null && definition.id == CenterLayoutTable.Rail => $"₩{definition.price:N0}/m",
                         _ => $"₩{inventory.PriceOf(definition):N0}", // 살수록 오름 (M56-4)
                     };
                 }

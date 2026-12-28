@@ -45,7 +45,7 @@ namespace APC.Rail
         {
             if (!RailLoop.TryBuild(corners, out var loop, out why)) return false;
             why = Block(loop);
-            if (why == null && network.NoneBeside(loop)) why = "역이 하나는 레일 옆에 있어야 해요";
+            if (why == null && !fullMap.IsCenter() && network.NoneBeside(loop)) why = "역이 하나는 레일 옆에 있어야 해요";
             if (why != null) return false;
             Changing?.Invoke();
             Loop = loop;

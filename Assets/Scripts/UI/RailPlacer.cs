@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using APC.Cameras;
 using APC.Controls;
 using APC.Core;
+using APC.Data;
 using APC.Rail;
 using APC.Site;
 using TMPro;
@@ -24,6 +25,9 @@ namespace APC.UI
         [VContainer.Inject] CameraRig rig;
         [VContainer.Inject] GameManager gameManager;
         [VContainer.Inject] SiteGrid grid;
+        [VContainer.Inject] FullMap fullMap;
+        [VContainer.Inject] CenterArranger arranger;
+        [VContainer.Inject] Wallet wallet;
 
         [SerializeField, Tooltip("저장 · 나가기 · 안내 묶음 (꺼진 채)")] GameObject ui;
         [SerializeField] Button saveButton;
@@ -107,8 +111,33 @@ namespace APC.UI
         void Save()
         {
             if (closed.Count == 0) return;
-            if (track.Set(closed, out var why)) Finish();
-            else Refresh(why);
+            var price = PriceOf(closed, out _);
+            var lack = price - wallet.Cash.CurrentValue;
+            if (lack > 0) Refresh($"₩{lack:N0} 모자라요");
+            else if (!track.Set(closed, out var why)) Refresh(why);
+            else
+            {
+                if (price > 0) wallet.TrySpend(price);
+                if (fullMap.IsCenter()) arranger.StoreStations();
+                Finish();
+            }
+        }
+
+        /// <summary>새 물류센터: 지금 기찻길보다 늘어난 길이만큼 낸다 (1m마다, GDD 7.8). 줄여도 돌려받지 않는다. 다른 맵은 0.</summary>
+        int PriceOf(List<Vector2Int> corners, out int meters)
+        {
+            meters = 0;
+            if (!fullMap.IsCenter() || !RailLoop.TryBuild(corners, out var loop, out _)) return 0;
+            meters = Mathf.RoundToInt(loop.Length);
+            var laid = track.Loop != null ? Mathf.RoundToInt(track.Loop.Length) : 0;
+            return Mathf.Max(0, meters - laid) * gameManager.Database.Objects.Get(CenterLayoutTable.Rail).price;
+        }
+
+        /// <summary>이어졌을 때의 안내: 길이와 낼 돈.</summary>
+        string DoneHint()
+        {
+            var price = PriceOf(closed, out var meters);
+            return meters == 0 ? "이어졌어요 — [저장]을 누르면 깔려요" : $"이어졌어요 — {meters}m · {(price > 0 ? $"₩{price:N0}" : "무료")} · [저장]을 누르면 깔려요";
         }
 
         void Undo()
@@ -228,7 +257,7 @@ namespace APC.UI
                 Close(alongX);
                 if (!RailLoop.TryBuild(closed, out var loop, out why) || (why = track.Block(loop)) != null) closed.Clear();
             }
-            Refresh(why ?? (closed.Count > 0 ? "이어졌어요 — [저장]을 누르면 깔려요" : StartHint));
+            Refresh(why ?? (closed.Count > 0 ? DoneHint() : StartHint));
         }
 
         /// <summary>지금 줄이 놓인 축: 첫 줄은 많이 움직인 쪽, 그다음은 앞 줄과 직각.</summary>

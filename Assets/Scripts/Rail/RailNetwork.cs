@@ -193,6 +193,24 @@ namespace APC.Rail
             return best;
         }
 
+        /// <summary>걸어서 나르기보다 기차가 충분히 나은가 (새 물류센터, GDD 7.8): 가장 가까운 받을 곳까지와 정차 지점까지를 견준다.</summary>
+        public bool WorthRiding(ItemDefinition item, CargoOrigin origin, Vector3 from, Vector3 station)
+        {
+            var near = float.MaxValue;
+            if (origin == CargoOrigin.Storage)
+            {
+                if (warehouse != null)
+                    foreach (var shelf in warehouse.Shelves)
+                        if (shelf.Item == item && shelf.FreeSpace > 0) near = Mathf.Min(near, Flat(shelf.transform.position - from));
+            }
+            else
+                foreach (var sorter in sorters)
+                    if (LandmarkSorter.OriginOf(sorter.Branch) == origin) near = Mathf.Min(near, Flat(sorter.transform.position - from));
+            return TrainRules.Rides(near, Flat(station - from));
+        }
+
+        static float Flat(Vector3 d) => new Vector2(d.x, d.z).magnitude;
+
         /// <summary>기차에서 내린 상자를 그 자리에 놓아도 되는가 — 정해진 구역 안의 적재함 · 투입구만.</summary>
         internal bool InDistrict(in CargoInfo cargo, Vector3 at, bool shelf) => cargo.District == 0 || cargo.District == DistrictAt(at, shelf);
 

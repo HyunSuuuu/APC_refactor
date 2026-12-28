@@ -201,6 +201,7 @@ namespace APC.Rail
                     var origin = line.Kind == StorageKind.Transfer ? line.IntakeOrigin : CargoOrigin.Storage;
                     var to = network.DistrictFor(item, origin); // 구역별 빈자리가 LastRooms에 남는다
                     if (to == 0 || to == District) continue;
+                    if (fullMap.IsCenter() && !network.WorthRiding(item, origin, line.transform.position, transform.position)) continue; // 알바가 걸어서 나를 상자는 안 기다린다
                     var room = 0;
                     foreach (var one in network.LastRooms) if (one.district != District) room += Mathf.Max(0, one.room);
                     AddWaiting(BoxKind.Of(item, origin), Mathf.Min(line.Pile.Count, room));

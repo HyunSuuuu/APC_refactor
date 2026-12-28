@@ -441,7 +441,7 @@ FullMapStart → CenterArranger.PlaceStart (레벨 1 땅 · 사장실 입구 · 
 
 - 센터 레벨 = 3 × 3 → 5 × 5 → 7 × 7 → 10 × 10칸. 넓어지면 놓인 것이 가까운 벽을 따라 옮겨진다. 가득 찬 배치는 `CenterLayout.csv`([최종 형태]).
 - 사장실: 입구(`Office`) 발판 → `OfficeTrips`가 화면을 가리고 떨어진 방으로, 방 문 → 입구 앞으로.
-- 기차 = `TrainLandmark` → `CenterArranger.LayRail`(고리 + 정차 지점 6곳, 기찻길 위). 상자의 내릴 곳은 구역(`District`)이고 `RailNetwork`가 고른다. 역 앞 더미는 없다 — 사람이 든 채 서 있는 기차에 바로 싣고 내린다.
+- 기차 = `TrainLandmark`(놓으면 열림 · 정차 지점 2개) → `RailPlacer`로 그리기(1m마다 값) → 상점에서 산 `Train` 수만큼 달림. [최종 형태]는 `CenterArranger.LayRail`(배치표 고리 + 정차 지점 6곳) · `FillTrains`. 상자의 내릴 곳은 구역(`District`)이고 `RailNetwork`가 고른다. 역 앞 더미는 없다 — 사람이 든 채 서 있는 기차에 바로 싣고 내린다.
 - 분류기 부품(`MachinePart`) 단계는 `CastleWorks`에 있다. 첫 톱니바퀴는 분류기를 놓은 뒤 `LandmarkSorter`가 내놓는다.
 - 옛 전체 맵(북 하차 · 남 상차 · 저금통)은 `NewGame_Teams`에 남는다 (`FullMapConfig.Castle` 꺼짐).
 
@@ -1552,7 +1552,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Staff/StaffZones.cs](../Scripts/Staff/StaffZones.cs)
 
 - **역할**: 구역 담당제 (성 맵 · 레일이 깔렸을 때, GDD 13.1). 구역마다 2명부터 채우고 남는 알바는 밀린 구역으로 보낸다. 집기는 자기 구역에서만, 내려놓기는 어디든. 임시 알바(대방출)는 나누지 않는다.
-- **동작**: `Tick`이 10초마다 `Split`(구역별 인원) · `Order`(할 일 있는 구역 차례, 30초마다 돌림)로 알바 `WorkZone`을 정한다. `Covers(worker, point)` = 그 알바가 그 자리에서 집어도 되나. `Active` = 성 맵이고 레일이 있다.
+- **동작**: `Tick`이 10초마다 `Split`(구역별 인원) · `Order`(할 일 있는 구역 차례, 30초마다 돌림)로 알바 `WorkZone`을 정한다. `Covers(worker, point)` = 그 알바가 그 자리에서 집어도 되나. `Active` = 성 맵이고 레일이 있다(새 물류센터는 기차가 달릴 때만). 새 물류센터는 최근 20초 안에 기차 짐이 온 구역만 연다(`Needed`).
 - **연결**: R15 — 원본 정적 클래스 → `FullMapLifetimeScope` 함수 등록(`FullMap` · `RailTrack` · `RailNetwork` · `TrainService` · `Registry<LandmarkSorter>` · `Registry<RailStation>`), 다른 씬은 null. 나누는 규칙 `Split` · `Order`만 정적(테스트용). 쓰는 곳 `StaffTargeting.Find` · `StaffWaitSpot.WaitsAt`.
 - **주의**: 상자 수를 세는 새 코드는 더미 + 선반 + 손 + 기차를 모두 더할 것. 물류 측정은 메뉴 `APC/Test/성 물류 …`(`CastleFlowProbe`).
 
@@ -1869,7 +1869,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Site/CastleWorks.cs](../Scripts/Site/CastleWorks.cs) · [Site/CenterArranger.cs](../Scripts/Site/CenterArranger.cs)
 
 - **역할**: 성 맵 씬 서비스 2개 (R15 — 원본의 정적 단계 · 목록 · `Arrange`를 옮김). `CastleWorks` = 분류기에 끼운 부품 수 · 부품 사기(`TryBuyPart`) · 떨어진 / 든 부품 · 화살표가 가리킬 곳(`Pointing`), `CenterArranger` = 시작 세트 · 가득 찬 배치 · 땅 넓히기 때 실제로 놓고 옮기기(N1-7, 옛 `CastleArranger`). 넓힐 때 갈 자리는 `CenterMove`가 정하고, 자리가 없는 하위 건물은 보관함으로 보내며 토스트로 알린다(N1-2).
-- **동작**: `PlaceStart` · `PlaceFull`은 있던 것을 자리로(`IObjectPlacing.MoveTo`), 없는 것은 새로, 남는 것은 보관함으로. `Expand(전, 후)`는 `CenterMap.Follow`로 가까운 벽을 따라 옮긴다(겹침 풀기는 N1-2). 끝나면 구역 선(`Frames`, 본체 + 범위) · 대포 · 벽 · 길찾기를 다시. `LayRail()`은 기차를 열 때 고리와 정차 지점을 놓는다. `CastleWorks.SorterScale`은 끼운 부품 수에서 계산.
+- **동작**: `PlaceStart` · `PlaceFull`은 있던 것을 자리로(`IObjectPlacing.MoveTo`), 없는 것은 새로, 남는 것은 보관함으로. `Expand(전, 후)`는 `CenterMap.Follow`로 가까운 벽을 따라 옮긴다(겹침 풀기는 N1-2). 끝나면 구역 선(`Frames`, 본체 + 범위) · 대포 · 벽 · 길찾기를 다시. `LayRail()`은 배치표의 고리와 정차 지점을 놓는다([최종 형태]). `GiveStations` = 첫 기차역의 무료 정차 지점 2개, `StoreStations` = 기찻길에서 벗어난 정차 지점을 보관함으로, `FillTrains` = 기차를 최대까지. `CastleWorks.SorterScale`은 끼운 부품 수에서 계산.
 - **연결**: 둘 다 `FullMapLifetimeScope` 함수 등록, Game · 다른 시안 씬은 `Prototypes.RegisterNoCastle`로 null — 부르는 쪽이 null이면 강화 · 배치 없음. 쓰는 곳 `FullMapStart` · `SiteExpansion` · `TrainLandmark` · `FullMapFinalForm` · `LandmarkSorter` · `UI.BuildingMenu` · `MachinePart` · `UI.GuideArrow`(`Pointing`).
 - **주의**: 게임 층이라 UI를 모른다 — 화살표는 `GuideArrow`가 `Pointing`을 읽는다(원본은 부품이 `GuideArrow.TutorialTarget`을 직접 씀).
 
@@ -1884,7 +1884,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [UI/BuildingMenu.cs](../Scripts/UI/BuildingMenu.cs) · [UI/CenterDialogs.cs](../Scripts/UI/CenterDialogs.cs) · [UI/UiKit.cs](../Scripts/UI/UiKit.cs) · [Core/INotices.cs](../Scripts/Core/INotices.cs)
 
 - **역할**: `BuildingMenu` = 건물을 짧게 누르면 뜨는 원형 메뉴 (N1-1, GDD 11.3). `CenterDialogs` = 확인창(`Ask`) · 공용 알림창(`Show`), 하나씩 차례로. `UiKit` = 코드로 짓는 창의 색 · 글꼴 · 조각. `INotices` = 게임 층이 알림창을 부르는 포트.
-- **연결**: `FullMapLifetimeScope`가 새 물류센터에서만 만든다(다른 씬은 null). 단추를 더하려면 `BuildingMenu.Items`. 분류기 `업그레이드`는 `CastleWorks.TryBuyPart`(N2-5).
+- **연결**: `FullMapLifetimeScope`가 새 물류센터에서만 만든다(다른 씬은 null). 단추를 더하려면 `BuildingMenu.Items`. 분류기 `업그레이드`는 `CastleWorks.TryBuyPart`(N2-5), 기차역 `기찻길`은 `IRailDrawing.Begin`(N7-1).
 - **주의**: 창이 떠 있는 동안 이동 · 상호작용만 막고 시간은 흐른다(`OpenPopup(stopTime: false)`). 알바를 누른 탭은 `StaffTaps`로 알아채 메뉴를 열지 않는다.
 
 #### CenterRules · CenterMove
@@ -1934,7 +1934,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 돈을 내고 여는 랜드마크 (전체 맵: 기차역 · 냉동 · 온실). 처음엔 회색, 차례가 되면 앞에 발판이 나온다. `AnnexLandmark` = 냉동 · 온실 창고 — 열리면 자기 분류기가 켜지고, 메인 분류기 옆에 창고행 자리가 생기고, 트럭에 그 상자가 섞여 온다. 창고에서 나뉜 상자는 값을 더 받는다.
 - **동작**: 열 차례 = 기차 → 냉동 → 온실. 발판은 `Spawn.Instantiate`로 만들어 `PlayerMover`가 서 있으면 돈을 채운다.
-- **연결**: `FullMap` · `SiteGrid` · `PlayerMover` · `GameDatabase` 주입, `Registry<LandmarkSorter>`. 기차역은 `TrainLandmark`.
+- **연결**: `FullMap` · `SiteGrid` · `PlayerMover` · `GameDatabase` 주입, `Registry<LandmarkSorter>`. 기차역은 `TrainLandmark` — 새 물류센터에서는 `OpensFree`라 발판 없이 열린다.
 - **주의**: `DebugMax`는 디버그 [최종 형태]용 — 모두 연 상태로.
 
 #### CapsuleMap
@@ -1982,7 +1982,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### RailNetwork
 [Rail/RailNetwork.cs](../Scripts/Rail/RailNetwork.cs)
 
-- **역할**: 역 · 기차 전체 질의 (씬 상태 객체, 전체 맵만 — 다른 씬은 null). ① 내릴 구역: 받을 곳(분류기 투입구 · 그 품목 적재함)의 빈자리 − 그리로 정해진 상자(기차 + 손)가 가장 많은 구역(`RouteLife`초 동안 기억), `InDistrict` = 상자가 이 구역 것인가. ② 오가는 수: 기차에 실린 상자 수 — 적재함 · 분류기가 넘치게 보내지 않도록 들고 있는 수처럼 센다.
+- **역할**: 역 · 기차 전체 질의 (씬 상태 객체, 전체 맵만 — 다른 씬은 null). ① 내릴 구역: 받을 곳(분류기 투입구 · 그 품목 적재함)의 빈자리 − 그리로 정해진 상자(기차 + 손)가 가장 많은 구역(`RouteLife`초 동안 기억), `InDistrict` = 상자가 이 구역 것인가, `WorthRiding` = 걷기보다 기차가 나은가(새 물류센터). ② 오가는 수: 기차에 실린 상자 수 — 적재함 · 분류기가 넘치게 보내지 않도록 들고 있는 수처럼 센다.
 - **동작**: 바뀐 표시가 있을 때만 다시 센다. 역이 옮겨지면 `StationsMoved`.
 - **연결**: `FullMapLifetimeScope` 함수 등록(`Registry<Interactor>` · `FullMap` 포함). `RailStation` · `TrainService` · `ShelfZone` · `StaffTargeting` · `Warehouse`.
 
@@ -1997,7 +1997,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### TrainLandmark · RailDrawZone · IRailDrawing
 [Rail/TrainLandmark.cs](../Scripts/Rail/TrainLandmark.cs) · [Rail/RailDrawZone.cs](../Scripts/Rail/RailDrawZone.cs) · [Rail/IRailDrawing.cs](../Scripts/Rail/IRailDrawing.cs)
 
-- **역할**: `TrainLandmark` = 기차역 랜드마크 — 발판에 돈을 내면 기본 레일 · 역 3곳(새 물류센터는 `CenterArranger.LayRail` = 정차 지점 6곳) · 기차 1대가 생기고, 그 뒤로 짐칸 · 기차 · 속도 발판(새 물류센터는 속도 없음, N0-3)과 [레일 그리기] 자리가 나온다. `RailDrawZone` = 그 자리(게이지를 채우면 그리기 화면). `IRailDrawing` = 그리기 화면 포트.
+- **역할**: `TrainLandmark` = 기차역 랜드마크 — 새 물류센터는 놓으면 바로 열리고 기차 수를 보관함의 `Train` 수에 맞춘다(N7). 그 밖의 전체 맵은 발판에 돈을 내면 기본 레일 · 역 3곳 · 기차 1대가 생기고, 그 뒤로 짐칸 · 기차 · 속도 발판(새 물류센터는 속도 없음, N0-3)과 [레일 그리기] 자리가 나온다. `RailDrawZone` = 그 자리(게이지를 채우면 그리기 화면). `IRailDrawing` = 그리기 화면 포트.
 - **연결**: 역 놓기 · 그리기 화면은 UI 층이라 포트(`IObjectPlacing` · `IRailDrawing`)로 부른다. 값은 `FullMapConfig` `임시`.
 
 ### 7.15 Visuals — 그림 · 월드 표시
@@ -2578,7 +2578,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/RailPlacer.cs](../Scripts/UI/RailPlacer.cs)
 
 - **역할**: 레일 그리기 화면 (전체 맵, `IRailDrawing` 구현): 바닥을 끌면 가로 · 세로로 레일이 따라오고 6m 넘게 옆으로 꺾으면 모서리가 생긴다. 처음 자리로 돌아오면 이어져 [저장]이 켜진다.
-- **동작**: 손을 떼도 남고, 끝을 다시 잡으면 이어 그린다. 다른 곳을 끌면 화면 이동. 저장 전에는 지금 레일 그대로. 입력은 `BeltPlacer`와 같은 방식.
+- **동작**: 손을 떼도 남고, 끝을 다시 잡으면 이어 그린다. 다른 곳을 끌면 화면 이동. 저장 전에는 지금 레일 그대로. 입력은 `BeltPlacer`와 같은 방식. 새 물류센터는 [저장] 때 늘어난 길이만큼 낸다(`PriceOf`, 값 = 카탈로그 `Rail`).
 - **연결**: `FullMapLifetimeScope`가 `Scene<RailPlacer>` + `IRailDrawing`. 깔 수 있는지는 `RailTrack.Block` · `Obstacles`.
 
 #### MiniMap

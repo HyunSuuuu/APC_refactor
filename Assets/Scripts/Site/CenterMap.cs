@@ -72,6 +72,9 @@ namespace APC.Site
         /// <summary>정차 지점.</summary>
         public static List<Spot> Stations(CenterLayoutTable table) => Pick(table, id => id == APC.Rail.RailStation.Id);
 
+        /// <summary>기차 1대 — 놓지 않고 가진 수만큼 기찻길을 달린다 (GDD 7.8).</summary>
+        public const string TrainCar = "Train";
+
         /// <summary>기찻길 모서리 (표의 차례대로, 닫힌 고리).</summary>
         public static Vector2Int[] Track(CenterLayoutTable table)
             => Pick(table, id => id == CenterLayoutTable.Rail).ConvertAll(s => new Vector2Int(Mathf.RoundToInt(s.X), Mathf.RoundToInt(s.Z))).ToArray();

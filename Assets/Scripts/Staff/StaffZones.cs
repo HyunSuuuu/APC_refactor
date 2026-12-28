@@ -50,7 +50,19 @@ namespace APC.Staff
         }
 
         /// <summary>성 맵이고 레일이 깔렸다.</summary>
-        public bool Active => fullMap != null && fullMap.Config.Castle && track != null && track.Loop != null;
+        public bool Active => fullMap != null && fullMap.Config.Castle && track != null && track.Loop != null && (!fullMap.IsCenter() || trains.Running > 0);
+
+        const float KeepOpen = 20f; // 짐이 끊긴 구역에서 알바를 빼기까지 (초) `임시`
+        readonly float[] lastCargo = System.Array.ConvertAll(new int[All.Length + 1], _ => -KeepOpen);
+
+        /// <summary>알바를 둘 구역인가. 새 물류센터는 기차 짐이 오는 구역만 — 정차 지점이 있어도 아무것도 안 오면 알바가 서 있게 된다.</summary>
+        bool Needed(WorkZone zone)
+        {
+            if (!network.HasStop((int)zone)) return false;
+            if (zone == WorkZone.Sorter || !fullMap.IsCenter()) return true;
+            if (trains.CountFor((int)zone) > 0) lastCargo[(int)zone] = Time.time;
+            return Time.time - lastCargo[(int)zone] < KeepOpen;
+        }
 
         /// <summary>구역 순서대로 `First`명씩 채운 뒤, 남는 사람은 한 명씩 `밀린 상자 / 배정 인원`이 가장 큰 구역으로 (같으면 인원이 적은 쪽, 앞쪽).</summary>
         public static void Split(int workers, IReadOnlyList<int> backlog, int[] result)
@@ -109,7 +121,7 @@ namespace APC.Staff
                 return;
             }
             var mask = 0;
-            foreach (var zone in All) if (network.HasStop((int)zone)) mask |= 1 << (int)zone;
+            foreach (var zone in All) if (Needed(zone)) mask |= 1 << (int)zone;
             var due = Time.time >= next || mask != openMask;
             for (var i = 0; i < workers.Count && !due; i++) due = Here(workers[i]) && workers[i].Role == StaffRole.Sort != (workers[i].WorkZone != WorkZone.None);
             if (!due || mask == 0) return;
