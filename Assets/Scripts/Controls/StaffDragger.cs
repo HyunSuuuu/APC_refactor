@@ -14,7 +14,8 @@ namespace APC.Controls
     /// 하차 트럭 = 하차, 하차 팔레트 = 분류(분류 작업대가 있을 때) 또는 보관, 분류 작업대 보관함 = 분류, 색 라인 = 보관, 선반 · 상차 트럭 = 상차 (`RoleFor`).
     /// 작업 존이 아닌 곳에 놓으면 원래 자리로 돌아가고 직무는 그대로. 알바를 잡은 손가락은 조이스틱이 쓰지 않는다 (`ClaimsPointer`).
     /// M35-1에서 지웠다가 되살림 (2026-12-02, 사용자) — 명부 배치와 함께 쓴다. 직무 바꾸기는 `StaffService.Assign`(명부와 같은 길).
-    /// GameManager가 있는 씬이 열리면 스스로 생긴다.
+    /// 끄는 동안 표시 = UI 문서 11: 놓을 수 있는 구역만 초록, 손가락이 올라간 구역은 더 진하게, 알바는 손가락보다 살짝 위.
+    /// `NewGame`은 씬에 놓인 것(`StaffDragUI`)을 쓰고, 없는 씬은 스스로 생긴다.
     /// </summary>
     [DefaultExecutionOrder(-50)] // 조이스틱(같은 프레임 Began)보다 먼저 손가락을 잡는다
     public sealed class StaffDragger : MonoBehaviour
@@ -36,22 +37,25 @@ namespace APC.Controls
         const float RingSizePx = 96f;    // 1920 높이 기준 버퍼링 링 지름
         const float PullToCamera = 30f;  // 화면 자리는 그대로 두고 카메라 쪽으로 당김 (직교 카메라) — 벽 · 선반(12.55m) · 그 용량 글자보다 앞에 보이게 (2026-12-13 사용자). 카메라 뒤까지 가므로 CameraRig.OrthographicNear와 짝
 
+        const float LiftPx = 90f;        // 끄는 알바 발 = 손가락보다 화면에서 이만큼 위 (1920 높이 기준) — 손가락이 알바를 가리지 않게 (UI 문서 11) `임시`
+
         static StaffDragger instance;
         int pointerId = NoPointer;
         StaffWorker dragged;
         Vector3 startPosition;
-        Vector3 lastGround; // 손가락 바로 아래 바닥 = 알바 발 = 직무가 바뀌는 자리 (2026-12-14 사용자 — 옛: 3.5m 높이로 들어 자리가 어긋남)
+        Vector3 lastGround; // 손가락 바로 아래 바닥 = 직무가 바뀌는 자리 = 놓으면 설 자리
 
         // 꾹 누르는 중 (아직 안 잡음 — 손가락을 차지하지 않아 움직이면 화면 이동 · 조이스틱이 쓴다)
         int holdPointer = NoPointer;
         StaffWorker holdWorker;
         Vector2 holdStart;
         float holdTime;
-        UnityEngine.UI.Image ring;
+        [Header("화면 표시 — 비우면 코드가 만든다")]
+        [SerializeField] UnityEngine.UI.Image ring;
         FloorMarks marks;   // 끄는 동안 놓을 수 있는 자리 전부 (2026-12-14 사용자)
-        Transform dropSpot; // 지금 놓으면 설 바닥 (알바 발밑)
+        Transform dropSpot; // 지금 놓으면 설 바닥 (손가락 밑)
         Visuals.DecalBatch.Decal dropDecal;
-        TMPro.TextMeshProUGUI roleLabel; // 끄는 동안 작업 존 위면 머리 위에 바뀔 직무 이름 (2026-12-05)
+        [SerializeField] TMPro.TextMeshProUGUI roleLabel; // 끄는 동안 작업 존 위면 머리 위에 바뀔 직무 이름 (2026-12-05)
 
         /// <summary>그 손가락을 알바 끌기가 쓰고 있는가 (조이스틱이 건너뛴다).</summary>
         public static bool ClaimsPointer(int id) => instance != null && instance.pointerId == id;
@@ -76,6 +80,8 @@ namespace APC.Controls
             instance = new GameObject(nameof(StaffDragger)).AddComponent<StaffDragger>();
             Spawn.Inject(instance.gameObject); // R2-5 (Awake는 주입값을 안 씀)
         }
+
+        void Awake() => instance = this; // 씬에 놓인 것이 있으면 Create가 새로 안 만든다
 
         void OnDestroy()
         {
@@ -140,9 +146,12 @@ namespace APC.Controls
             if (roleLabel != null) roleLabel.gameObject.SetActive(false);
         }
 
-        static readonly Color ZoneColor = new(1f, 0.85f, 0.1f, 1f); // 놓을 수 있는 자리 `임시`
+        static readonly Color ZoneColor = new(0.3f, 0.8f, 0.5f, 1f);  // 놓을 수 있는 구역 (UI 문서 11)
+        static readonly Color HoverColor = new(0.1f, 0.62f, 0.32f, 1f); // 손가락이 올라간 구역 = 더 진하게
+        const float ZoneFill = 0.3f, HoverFill = 0.7f; // 안쪽 칠 진하기 `임시`
+        static readonly StaffRole[] DropRoles = { StaffRole.Unload, StaffRole.Scan, StaffRole.Sort, StaffRole.Pick };
 
-        /// <summary>끄는 동안 바닥에: 놓을 수 있는 작업 자리 전부 노랑, 지금 놓일 자리는 초록 + 놓일 지점에 원판.</summary>
+        /// <summary>끄는 동안 바닥에: 놓을 수 있는 구역만 초록, 손가락이 올라간 구역은 더 진하게 + 놓일 지점에 원판. 못 놓는 구역은 아무 표시도 없다.</summary>
         void ShowDropZones(bool canDrop)
         {
             if (marks == null)
@@ -152,11 +161,15 @@ namespace APC.Controls
                 dropSpot.SetParent(transform, false);
                 dropSpot.localScale = new Vector3(0.9f, 0.1f, 0.9f); // 원판 윗면 y = 크기 y
                 dropDecal = Visuals.DecalBatch.AddRing(dropSpot);
+                if (dropDecal != null) dropDecal.Color = DropColor;
             }
+            var open = 0; // 놓을 수 있는 직무 — 구역마다 세지 않게 프레임에 한 번만
+            foreach (var role in DropRoles) if (CanTake(role)) open |= 1 << (int)role;
             marks.Clear();
             foreach (var zone in interactionZones)
             {
-                if (RoleFor(zone, dragged) == null) continue;
+                var role = RoleFor(zone, dragged);
+                if (role == null || (open & 1 << (int)role.Value) == 0) continue;
                 MarkZone(zone.WorldRect);
             }
             if (CanBoardForklift(dragged))
@@ -168,10 +181,13 @@ namespace APC.Controls
             marks.transform.position = pull;
             marks.gameObject.SetActive(true);
             dropSpot.position = lastGround + pull;
-            dropSpot.gameObject.SetActive(true);
-            if (dropDecal != null) dropDecal.Color = canDrop ? DropColor : Color.white;
+            dropSpot.gameObject.SetActive(canDrop);
 
-            void MarkZone(Rect rect) => marks.Add(rect, canDrop && rect.Contains(new Vector2(lastGround.x, lastGround.z)) ? DropColor : ZoneColor, 0.45f);
+            void MarkZone(Rect rect)
+            {
+                var hover = canDrop && rect.Contains(new Vector2(lastGround.x, lastGround.z));
+                marks.Add(rect, hover ? HoverColor : ZoneColor, hover ? HoverFill : ZoneFill);
+            }
         }
 
         void HideDropZones()
@@ -181,7 +197,7 @@ namespace APC.Controls
             dropSpot.gameObject.SetActive(false);
         }
 
-        /// <summary>알바 머리 위 화면 위치에 채워지는 링 (처음 쓸 때 만든다 — 텍스처는 코드로 그린 고리).</summary>
+        /// <summary>알바 머리 위 화면 위치에 채워지는 링 (씬에 없으면 처음 쓸 때 만든다 — 텍스처는 코드로 그린 고리).</summary>
         void ShowRing(StaffWorker worker, float progress)
         {
             if (ring == null)
@@ -194,7 +210,6 @@ namespace APC.Controls
                 var imageGo = new GameObject("Ring", typeof(RectTransform), typeof(UnityEngine.UI.Image));
                 imageGo.transform.SetParent(canvasGo.transform, false);
                 ring = imageGo.GetComponent<UnityEngine.UI.Image>();
-                ring.sprite = RingSprite();
                 ring.type = UnityEngine.UI.Image.Type.Filled;
                 ring.fillMethod = UnityEngine.UI.Image.FillMethod.Radial360;
                 ring.fillOrigin = (int)UnityEngine.UI.Image.Origin360.Top;
@@ -214,6 +229,7 @@ namespace APC.Controls
                 labelRect.pivot = new Vector2(0.5f, 0f);
                 labelRect.sizeDelta = new Vector2(600f, 120f);
             }
+            if (ring.sprite == null) ring.sprite = RingSprite();
             ring.color = HoldColor;
             roleLabel.gameObject.SetActive(false);
             var screen = Camera.main.WorldToScreenPoint(worker.transform.position + Vector3.up * 2.4f);
@@ -229,7 +245,6 @@ namespace APC.Controls
         const float HeadHeight = 3.2f; // 직무 이름 아래끝 = 발에서 이만큼 위 — 손가락에 안 가리게 머리보다 위로 (2026-12-14 사용자, 옛 2m) `임시`
         const float RoleFontPx = 72f;  // 1920 높이 기준 직무 이름 크기 (2026-12-14 사용자, 옛 40) `임시`
         static readonly Color DropColor = new(0.3f, 1f, 0.4f, 0.95f);
-        static readonly Color FullColor = new(1f, 0.35f, 0.3f, 0.95f);
 
         /// <summary>지금 파트(사무실 전이면 오전)에 그 직무 빈자리가 있는가.</summary>
         bool HasSlotNow(StaffRole role)
@@ -238,11 +253,15 @@ namespace APC.Controls
             return staffService.HasSlot(role, part);
         }
 
+        /// <summary>끌고 있는 알바를 그 직무 구역에 놓을 수 있는가 — 같은 직무거나, 열린 직무에 빈자리가 있을 때 (못 놓으면 제자리로).</summary>
+        bool CanTake(StaffRole role) => role == dragged.Role || (staffService.IsRoleOpen(role) && HasSlotNow(role));
+
         /// <summary>끄는 동안: 지금 놓으면 일할 작업 존 위면 알바 머리 위에 초록 직무 이름, 아니면 숨김.</summary>
         void ShowDropTarget()
         {
             var role = RoleFor(InteractionZone.FindAt(interactionZones, lastGround), dragged);
             var board = role == null && CanBoardForklift(dragged) && forkliftYards.CanBoard(lastGround);
+            if (role != null && !CanTake(role.Value)) role = null; // 자리 꽉 참 (M50-2) = 못 놓는 구역
             ShowDropZones(role != null || board);
             if (role == null && !board)
             {
@@ -253,9 +272,8 @@ namespace APC.Controls
             ring.gameObject.SetActive(false); // 링 없이 이름만 (2026-12-05 사용자)
             roleLabel.rectTransform.position = Camera.main.WorldToScreenPoint(dragged.transform.position + Vector3.up * HeadHeight);
             roleLabel.fontSize = RoleFontPx * Screen.height / 1920f;
-            var full = !board && role.Value != dragged.Role && !HasSlotNow(role.Value); // 자리 꽉 참 (M50-2) — 놓으면 제자리
-            roleLabel.color = full ? FullColor : DropColor;
-            roleLabel.text = board ? "지게차 열쇠" : full ? $"{StaffRules.RoleName(role.Value)} 자리 없음" : StaffRules.RoleName(role.Value);
+            roleLabel.color = DropColor;
+            roleLabel.text = board ? "지게차 열쇠" : StaffRules.RoleName(role.Value);
             roleLabel.gameObject.SetActive(true);
         }
 
@@ -325,6 +343,7 @@ namespace APC.Controls
             if (TryGround(pointer.Position, out var ground))
             {
                 lastGround = ground;
+                if (TryGround(pointer.Position + Vector2.up * (LiftPx * Screen.height / 1920f), out var lifted)) ground = lifted;
                 dragged.DragTo(ground - Camera.main.transform.forward * PullToCamera);
             }
             ShowDropTarget();

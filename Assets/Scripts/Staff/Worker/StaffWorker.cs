@@ -498,6 +498,9 @@ namespace APC.Staff
         /// <summary>플레이어가 끌고 있는 중 (M24-5, StaffDragger — 2026-12-02 되살림). 판단 · 이동을 멈춘다.</summary>
         public bool Dragged { get; private set; }
 
+        const float DragScale = 1.1f; // 들린 느낌 (UI 문서 11)
+        Vector3 groundScale;
+
         /// <summary>끌기 시작: 하던 일을 멈춘다 (예약 풀기). 손에 든 화물은 그대로.</summary>
         public void BeginDrag()
         {
@@ -505,6 +508,8 @@ namespace APC.Staff
             Abort();
             interactor.AllowDrop = interactor.AllowPick = false;
             Dragged = true;
+            groundScale = transform.localScale;
+            transform.localScale = groundScale * DragScale;
             // handling 애니 (모든 알바 모델 공용 컨트롤러). 지게차를 탄 채면 안 함 — 지게차째 들리므로 riding 그대로 (2026-12-10 사용자)
             if (TryGetComponent<Characters.CharacterAnimator>(out var animator)) animator.UseHandling = !animator.UseRiding;
         }
@@ -515,6 +520,7 @@ namespace APC.Staff
         /// <summary>놓기: 바로 다시 판단한다 (직무는 StaffDragger가 StaffService.Assign으로 바꾼다).</summary>
         public void EndDrag()
         {
+            if (Dragged) transform.localScale = groundScale;
             Dragged = false;
             if (TryGetComponent<Characters.CharacterAnimator>(out var animator)) animator.UseHandling = false;
             thinkTimer = 0f;
