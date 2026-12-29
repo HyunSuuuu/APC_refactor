@@ -53,7 +53,7 @@ namespace APC.Staff
                 if (placed != visiting && placed.Id is CenterMap.Crane or CenterMap.Workbench && !VisitedByOther(placed)) Machines.Add(placed);
             var toMachine = Machines.Count > 0 && (visiting == w.Post || Random.value < 0.5f);
             visiting = toMachine ? Machines[Random.Range(0, Machines.Count)] : w.Post;
-            var front = visiting.Id switch { CenterMap.Crane => new Vector3(1.6f, 0f, 0.3f), CenterMap.Workbench => new Vector3(0f, 0f, -1.7f), _ => new Vector3(Random.Range(-1.5f, 1.5f), 0f, -2.8f) }; // 크레인은 팔 밑을 피해 옆에
+            var front = visiting.Id switch { CenterMap.Crane => new Vector3(1.6f, 0f, 0.3f), CenterMap.Workbench => new Vector3(0f, 0f, -1.5f), _ => new Vector3(Random.Range(-1.5f, 1.5f), 0f, -2.8f) }; // 크레인은 팔 밑을 피해 옆에
             if (nav.TrySnap(visiting.transform.position + visiting.transform.rotation * front, out stand, VisitSnap)) return true;
             visiting = w.Post; // 둘레가 막힌 기계 — 수리소 옆에서
             return false;
@@ -66,7 +66,7 @@ namespace APC.Staff
             return false;
         }
 
-        /// <summary>들를 곳에 닿았다: 일하는 자세. 수리소 앞이면 셔터가 열린다.</summary>
+        /// <summary>들를 곳에 닿았다: 일하는 자세. 수리소 앞이면 셔터가 열리고, 작업대면 망치질이 시작된다.</summary>
         public void BeginVisit()
         {
             if (w.Role != StaffRole.Repair || visiting == null) return;
@@ -74,6 +74,7 @@ namespace APC.Staff
             visitUntil = Time.time + seconds;
             if (w.TryGetComponent(out pose)) pose.UsePacking = true;
             if (visiting.TryGetComponent<WorkshopDoor>(out var door)) door.Open(seconds);
+            if (visiting.TryGetComponent<WorkbenchMotion>(out var bench)) bench.Work();
         }
 
         /// <summary>머무는 동안 그쪽을 본다 — 이동이 방향을 다시 잡아 프레임마다 (교육 · 휴게 자리와 같음).</summary>
@@ -88,6 +89,7 @@ namespace APC.Staff
         /// <summary>일이 생겼거나 다음 곳으로 간다 (ReleaseAll).</summary>
         public void EndVisit()
         {
+            if (visitUntil > 0f && visiting != null && visiting.TryGetComponent<WorkbenchMotion>(out var bench)) bench.Stop();
             visitUntil = 0f;
             if (pose != null) pose.UsePacking = false;
             pose = null;

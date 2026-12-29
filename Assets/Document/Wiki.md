@@ -1949,12 +1949,12 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **연결**: `CastleView`는 `SiteExpansion` · `GameDatabase` · `VfxPool` 주입. 에디터는 [Editor/CastleBuilder.cs](../Scripts/Editor/CastleBuilder.cs)(모델) · [Editor/CenterSiteBaker.cs](../Scripts/Editor/CenterSiteBaker.cs)(레벨 1 굽기).
 - **주의**: 시작 세트나 `CenterLevel.csv`를 고치면 `APC/Setup/Bake Center Site` → 씬 저장 → `APC/Test/전체 맵 자가 점검`. 고용한 알바는 성 프리팹의 `StaffSpawn`에서 나온다(1단계에는 사무실이 없다).
 
-#### WorkshopDoor · CraneMotion
-[Site/WorkshopDoor.cs](../Scripts/Site/WorkshopDoor.cs) · [Site/CraneMotion.cs](../Scripts/Site/CraneMotion.cs)
-- **역할**: 수리소 셔터와 크레인의 겉모습 움직임 (DOTween).
-- **동작**: `WorkshopDoor.Open(초)` = 셔터가 위로 말렸다가 그만큼 뒤 닫힘. `CraneMotion` = 팔이 좌우 12도, 끝마다 집게발이 벌어졌다 오므림. 시작 시점은 대마다 다르다.
-- **연결**: `Castle_Workshop` · `Center_Crane` 뿌리에 붙는다. 셔터는 `StaffWaitSpot.BeginVisit`이 연다.
-- **주의**: FBX의 `Building_Fix` · `Fix_Crane`(본체 · 줄 · 바퀴 · 집게)를 끄고, 나눠 구운 메시(`Prop_6_release/Workshop_*.asset` · `Crane_*.asset`)를 쓴다 — FBX 모양이 바뀌면 다시 나눠야 한다.
+#### WorkshopDoor · CraneMotion · WorkbenchMotion
+[Site/WorkshopDoor.cs](../Scripts/Site/WorkshopDoor.cs) · [Site/CraneMotion.cs](../Scripts/Site/CraneMotion.cs) · [Site/WorkbenchMotion.cs](../Scripts/Site/WorkbenchMotion.cs)
+- **역할**: 수리소 셔터 · 크레인 · 작업대의 겉모습 움직임 (DOTween).
+- **동작**: `WorkshopDoor.Open(초)` = 셔터가 위로 말렸다가 그만큼 뒤 닫힘. `CraneMotion` = 팔이 좌우 12도, 끝마다 집게발이 벌어졌다 오므림. 시작 시점은 대마다 다르다. `WorkbenchMotion.Work` ~ `Stop` = 망치가 벽에서 내려와 상판을 두드리고 바이스 손잡이가 돌다가, 끝나면 도로 걸린다.
+- **연결**: `Castle_Workshop` · `Center_Crane` · `Center_Workbench` 뿌리에 붙는다. 셔터 · 작업대는 `StaffWaitSpot.BeginVisit`이 시작하고, 작업대는 `EndVisit`이 멈춘다.
+- **주의**: FBX의 `Building_Fix` · `Fix_Crane`(본체 · 줄 · 바퀴 · 집게)를 끄고, 나눠 구운 메시(`Prop_6_release/Workshop_*.asset` · `Crane_*.asset` · 작업대 `Table_*.asset`)를 쓴다 — FBX 모양이 바뀌면 다시 나눠야 한다.
 
 #### MachinePart
 [Site/MachinePart.cs](../Scripts/Site/MachinePart.cs)
@@ -3049,7 +3049,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### CastleBuilder · CenterPropBuilder · CenterSiteBaker · MiniMapIconBaker · CastleFlowProbe
 [Editor/CastleBuilder.cs](../Scripts/Editor/CastleBuilder.cs) · [Editor/CenterPropBuilder.cs](../Scripts/Editor/CenterPropBuilder.cs) · [Editor/CenterSiteBaker.cs](../Scripts/Editor/CenterSiteBaker.cs) · [Editor/MiniMapIconBaker.cs](../Scripts/Editor/MiniMapIconBaker.cs) · [Editor/CastleFlowProbe.cs](../Scripts/Editor/CastleFlowProbe.cs)
 
-- **역할**: 성 맵 에디터 도구 (R15). `CastleBuilder` = 메뉴 `APC/Art/Build Castle`, 성 모델 3단계를 코드로 만든다(`Art/Castle/` · `Landmark_Castle.prefab`, 크기 `Sizes` · 충돌체 `bodies`). `CenterPropBuilder` = `APC/Art/Build Center Props`, 임시 모형(`Prefabs/Center/`, 실제 모델이 온 젠가 · 크레인은 뺌)과 오브젝트 목록 줄을 만든다. `CenterSiteBaker` = `APC/Setup/Bake Center Site`, `CenterLevel.csv`로 `SiteLayout_Castle`을 맞추고 열린 `NewGame`에 레벨 1 땅 · 사장실 방 · 시작 세트를 깐다. `MiniMapIconBaker` = 미니맵 아이콘 굽기. `CastleFlowProbe` = 메뉴 `APC/Test/성 물류 측정 (4배속 5분)` · `성 물류 훑어보기 (4배속 1분)` · `성 물류 적은 인원 (…)` — Play 중 [최종 형태]를 만들고 출고 · 밀림을 잰다.
+- **역할**: 성 맵 에디터 도구 (R15). `CastleBuilder` = 메뉴 `APC/Art/Build Castle`, 성 모델 3단계를 코드로 만든다(`Art/Castle/` · `Landmark_Castle.prefab`, 크기 `Sizes` · 충돌체 `bodies`). `CenterPropBuilder` = `APC/Art/Build Center Props`, 임시 모형(`Prefabs/Center/`, 실제 모델이 온 젠가 · 크레인 · 작업대는 뺌)과 오브젝트 목록 줄을 만든다. `CenterSiteBaker` = `APC/Setup/Bake Center Site`, `CenterLevel.csv`로 `SiteLayout_Castle`을 맞추고 열린 `NewGame`에 레벨 1 땅 · 사장실 방 · 시작 세트를 깐다. `MiniMapIconBaker` = 미니맵 아이콘 굽기. `CastleFlowProbe` = 메뉴 `APC/Test/성 물류 측정 (4배속 5분)` · `성 물류 훑어보기 (4배속 1분)` · `성 물류 적은 인원 (…)` — Play 중 [최종 형태]를 만들고 출고 · 밀림을 잰다.
 - **연결**: 서비스는 `DebugServices.Get<T>()`, 목록은 `Registry<T>`(R15 — 원본 `Instance` · `All`). 상자 수는 `SharedStorage.Stored`.
 - **주의**: 표(`CenterLevel.csv` · `CenterMap.Start`)를 고치면 다시 굽고 `APC/Test/전체 맵 자가 점검`.
 

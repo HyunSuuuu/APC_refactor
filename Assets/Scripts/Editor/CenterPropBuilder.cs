@@ -35,7 +35,6 @@ namespace APC.EditorTools
             new("Office", OfficeHouse, 0f, 1.6f, 6f, 4.6f, 3f, 5.6f),
             new("Cafe", CafeHut, 0f, 0f, 5.4f, 5.4f, 3f, 4.2f),
             new("Playground", PlaySlide, 0f, 0f, 5.4f, 5.4f, 3f, 4.2f),
-            new("Workbench", ToolBench, 0f, 0f, 3.6f, 2.4f, 1.5f, 2.8f),
             new("WrapRack", FilmRack, 0f, 0f, 3.6f, 2.2f, 2.4f, 3.3f),
             new("Gym", GymMat, 0f, 0f, 5.4f, 5.4f, 2f, 3.6f),
             new("Counsel", CounselRoom, 0f, 0f, 5.4f, 5.4f, 2f, 3.6f),
@@ -337,22 +336,6 @@ namespace APC.EditorTools
             }
             Ball(new Vector3(2f, 0.5f, -1.3f), Vector3.one * 0.4f, C.Red, 14);
             Rings(2.1f, 0.12f, -0.1f, 0.45f);
-        }
-
-        static void ToolBench()
-        {
-            Plate(3.8f, 2.8f, C.Stone, C.StoneDark);
-            RBox(new Vector3(0f, 0.95f, 0.1f), new Vector3(3.3f, 0.18f, 1.3f), C.Wood, 0.06f);
-            foreach (var x in new[] { -1.45f, 1.45f }) foreach (var z in new[] { -0.4f, 0.6f }) RBox(new Vector3(x, 0.5f, z), new Vector3(0.18f, 0.85f, 0.18f), C.WoodDark, 0.04f);
-            RBox(new Vector3(0.9f, 0.55f, 0.1f), new Vector3(0.95f, 0.65f, 1.05f), C.Red, 0.06f); // 공구함
-            RBox(new Vector3(0.9f, 0.62f, -0.44f), new Vector3(0.5f, 0.08f, 0.08f), C.Gold, 0.03f);
-            RBox(new Vector3(0f, 1.7f, 0.72f), new Vector3(3.3f, 1.3f, 0.1f), C.TealLight, 0.04f); // 공구판
-            RBox(new Vector3(-0.9f, 1.75f, 0.62f), new Vector3(0.1f, 0.75f, 0.08f), C.WoodDark, 0.03f); // 망치
-            RBox(new Vector3(-0.9f, 2.08f, 0.6f), new Vector3(0.5f, 0.2f, 0.16f), C.StoneDark, 0.05f);
-            RBox(new Vector3(0.1f, 1.75f, 0.62f), new Vector3(0.12f, 0.8f, 0.08f), C.StoneDark, 0.03f, Quaternion.Euler(0f, 0f, 30f)); // 스패너
-            Disc(new Vector3(1f, 1.8f, 0.62f), 0.3f, 0.06f, C.Gold, Quaternion.identity); // 톱니
-            RBox(new Vector3(-1f, 1.2f, 0f), new Vector3(0.5f, 0.35f, 0.4f), C.Blue, 0.06f); // 바이스
-            Ball(new Vector3(0f, 1.16f, -0.1f), Vector3.one * 0.13f, C.Gold, 8);
         }
 
         static void FilmRack()
