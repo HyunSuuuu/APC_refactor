@@ -53,6 +53,7 @@ namespace APC.Visuals
                 return;
             }
             observed = true;
+            OutlinePasses.Observed++;
             foreach (var r in GetComponentsInChildren<Renderer>(true)) // 꺼진 코스튬도
             {
                 var materials = r.sharedMaterials; // renderer.materials는 인스턴스를 만들므로 쓰지 않는다
@@ -91,6 +92,7 @@ namespace APC.Visuals
         void Restore()
         {
             observed = false;
+            OutlinePasses.Observed--;
             foreach (var (r, slot, original, observedSlot) in swapped)
             {
                 if (r == null) continue;

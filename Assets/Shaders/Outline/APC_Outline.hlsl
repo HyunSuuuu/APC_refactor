@@ -4,7 +4,8 @@
 // 인스턴싱 (2026-12-11): 정점 · 픽셀 모두 인스턴스 ID를 넘긴다. GPU Resident Drawer(BRG)로 그리는 월드 셰이더(APC/MatCapToon)는
 //   외곽선 패스마다 multi_compile_instancing + DOTS.hlsl을 넣어야 위치가 맞다 (스킨 메시 APC/Toon은 BRG 대상이 아니라 안 넣음).
 // 컷아웃: _WALL_CUTOUT이고 WallCutout.hlsl을 이 파일보다 먼저 넣었으면 픽셀에서 같은 구멍을 뚫는다 — 벽이 뚫렸는데 선만 떠 있지 않게.
-// 헐 노멀: uv3(TEXCOORD3)에 부드러운 노멀이 있으면 그걸로 민다 — 각진 모서리에서 선이 벌어지지 않게 (FlatMaterialImport가 소품에 굽는다). 없으면(0) 원래 노멀.
+// 헐 노멀: uv3(TEXCOORD3)에 부드러운 노멀이 있으면 그걸로 민다 — 각진 모서리에서 선이 벌어지지 않게 (FlatMaterialImport가 소품에 굽는다). 없으면 원래 노멀.
+//   uv3 채널이 아예 없는 메시는 0이 아니라 앞 UV가 들어와 걸러지지 않는다 → 그런 메시를 그리는 셰이더는 APC_OUTLINE_NORMAL_WS를 바꾼다 (APC/Toon, 2026-12-30).
 #ifndef APC_OUTLINE_INCLUDED
 #define APC_OUTLINE_INCLUDED
 

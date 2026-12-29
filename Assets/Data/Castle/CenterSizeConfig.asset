@@ -22,8 +22,8 @@ MonoBehaviour:
   trainHouse: 1
   cafe: 0.85
   playground: 0.85
-  workbench: 0.75
-  crane: 0.7
+  workbench: 1
+  crane: 1
   wrapRack: 0.85
   gym: 0.8
   counsel: 0.8

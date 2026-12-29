@@ -72,7 +72,7 @@ namespace APC.Data
         public int[] CarPrices => carPrices;
 
         [Header("분류기 부품 · 알바 `임시`")]
-        [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("zonePrices"), Tooltip("분류기 부품 값 — 톱니바퀴(새 물류센터는 공짜) · 엔진 · 로켓")] int[] sorterPartPrices = { 400, 900, 1800 };
+        [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("zonePrices"), Tooltip("분류기 강화 값 — 톱니바퀴(새 물류센터는 공짜) · 2단계 · 3단계")] int[] sorterPartPrices = { 400, 900, 1800 };
         [SerializeField, Min(1), Tooltip("교육 전 알바가 한 번에 드는 수 (교육 1단계마다 +1)")] int untrainedCarry = 2;
         public int[] SorterPartPrices => sorterPartPrices;
         [SerializeField, Tooltip("성 맵: 분류기 속도 배율 — 부품 0 · 1 · 2 · 3개 (`LandmarkSorter.perSecond`에 곱함)")] float[] sorterSteps = { 0.15f, 0.35f, 0.85f, 2f };

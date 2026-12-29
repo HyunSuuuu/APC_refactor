@@ -36,7 +36,6 @@ namespace APC.Visuals
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
             var view = go.GetComponent<MeshRenderer>();
             view.sharedMaterials = materials;
-            view.localBounds = model.bounds;
             view.shadowCastingMode = like.shadowCastingMode;
             view.receiveShadows = like.receiveShadows;
             view.lightProbeUsage = LightProbeUsage.Off;
@@ -69,6 +68,7 @@ namespace APC.Visuals
             if (first)
             {
                 view = GetComponent<MeshRenderer>();
+                view.localBounds = model.bounds; // 복제(증명사진)하면 빠진다 — 없으면 카메라가 그리지 않는다
                 block = new MaterialPropertyBlock();
             }
             var play = first ? new Vector4(next, now, next, now) : new Vector4(next, now, clip, started);

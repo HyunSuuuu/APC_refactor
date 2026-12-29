@@ -67,5 +67,5 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "APC_proto.slnx"
+    "dotnet.defaultSolution": "APC_refactor.slnx"
 }

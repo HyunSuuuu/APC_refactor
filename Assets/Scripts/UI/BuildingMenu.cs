@@ -13,7 +13,7 @@ namespace APC.UI
 {
     /// <summary>
     /// 주요 건물 원형 메뉴 (2026-12-29, UI 문서 13). 센터에서 주요 건물(`CenterBuilding.csv`의 Main)을 짧게 누르면 건물 위쪽 반원에 정보 · 업그레이드 · 닫기가 뜬다. 시간은 흐른다.
-    /// 정보 = 설명 팝업(34, <see cref="ObjectInfoPopup"/>), 업그레이드 = 확인창(2). 센터 확장 건물 = 땅 넓히기, 분류기 = 다음 부품 사기(N2-5), 기차역 = 기찻길 그리기(N7-1). 나머지는 정보만.
+    /// 정보 = 설명 팝업(34, <see cref="ObjectInfoPopup"/>), 업그레이드 = 확인창(2). 센터 확장 건물 = 땅 넓히기, 분류기 = 강화(N2-5), 기차역 = 기찻길 그리기(N7-1). 나머지는 정보만.
     /// 잠긴 구역은 개방 말풍선(<see cref="LockedAreaPopup"/>)이 맡는다. 버튼은 씬에 놓아 두고 `SetActive`로 켠다.
     /// </summary>
     public sealed class BuildingMenu : MonoBehaviour
@@ -170,7 +170,7 @@ namespace APC.UI
             else if (id == CenterMap.Castle)
                 dialog.Confirm("센터 확장", $"땅을 {site.NextStage.size.x} × {site.NextStage.size.y}칸으로 넓힐까요?\n필요 재화 {price:N0}", () => site.TryUpgrade()); // 묻는 동안 돈이 줄었으면 안 산다
             else
-                dialog.Confirm("분류기 강화", $"{Korean.Object(works.NextPartName)} 살까요? 필요 재화 {price:N0}\n분류기 앞에 나오면 들어서 끼우세요.", () => works.TryBuyPart());
+                dialog.Confirm("분류기 강화", $"분류기를 더 빠르게 할까요?\n필요 재화 {price:N0}", () => works.TryBuyPart());
         }
 
         /// <summary>건물 중심에 묶음 중심. 버튼이 화면 옆 · 위, 세로 화면의 조이스틱 자리로 나가지 않게 민다.</summary>
