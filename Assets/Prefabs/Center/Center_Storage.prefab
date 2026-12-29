@@ -237,6 +237,7 @@ GameObject:
   - component: {fileID: 7932992546541619556}
   - component: {fileID: 300063049447610013}
   - component: {fileID: 2592538580665685352}
+  - component: {fileID: 7676209571043906980}
   m_Layer: 0
   m_Name: Center_Storage
   m_TagString: Untagged
@@ -295,6 +296,21 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 3.6, y: 5, z: 2.6}
   m_Center: {x: 0, y: 2.5, z: 0}
+--- !u!114 &7676209571043906980
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6448417205452360322}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43acf4779cf40fa4a9094c7be4e43543, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: APC.Game::APC.Site.StorageMotion
+  bear: {fileID: 1567884119888122299}
+  spring: {fileID: 2786146474381292013}
+  box: {fileID: 8950750910548938502}
 --- !u!1001 &5077936522771423231
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -352,8 +368,23 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 2de83cb0aa059604db0b0b1b9ebc66e2, type: 3}
+--- !u!4 &1567884119888122299 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6033216091066306116, guid: 2de83cb0aa059604db0b0b1b9ebc66e2, type: 3}
+  m_PrefabInstance: {fileID: 5077936522771423231}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &1860327822050057343 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6893113346268332928, guid: 2de83cb0aa059604db0b0b1b9ebc66e2, type: 3}
+  m_PrefabInstance: {fileID: 5077936522771423231}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2786146474381292013 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6976662042722823698, guid: 2de83cb0aa059604db0b0b1b9ebc66e2, type: 3}
+  m_PrefabInstance: {fileID: 5077936522771423231}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8950750910548938502 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4201577916741701881, guid: 2de83cb0aa059604db0b0b1b9ebc66e2, type: 3}
   m_PrefabInstance: {fileID: 5077936522771423231}
   m_PrefabAsset: {fileID: 0}
