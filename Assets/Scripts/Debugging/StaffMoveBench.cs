@@ -21,14 +21,14 @@ namespace APC.Debugging
     /// 알바 이동 방식 비교 (2026-12-28): 최종 형태 맵 · 알바 100명에서 방식을 번갈아 켜며 잰다. 에디터와 기기에서 같은 코드.
     /// 시작 = 디버그 메뉴 버튼, 또는 실행 인자 `-staffbench`(측정 초를 바꾸려면 `-staffbench=20`, 5보다 짧으면 1분짜리 동작 확인. 장면 하나만 재려면 `-staffbench=8:walk`).
     /// 기기: `adb shell am start -n 앱ID/액티비티 -e unity -staffbench`.
-    /// 장면 = idle(트럭이 없어 할 일 없음) → busy(트럭 최대) → walk(100명이 쉬지 않고 걷기), 화면 = near(기본 거리) · far(최대 줌아웃).
+    /// 장면 = idle(트럭이 없어 할 일 없음) → busy(트럭 최대) → walk(100명이 맵 전체를 쉬지 않고 걷기) → crowd(한곳에 모여 걷기 — 알바가 화면에 많이 잡혀 그리는 비용까지 보임) → scale100 · 200 · 400(알바를 늘리며 A*와 Flow만, 줌아웃만), 화면 = near(기본 거리) · far(최대 줌아웃).
     /// 이동에 드는 몫 = walk 장면의 base − moveOff.
     /// 개발 빌드는 메인 스레드에서 오래 걸린 항목 25개도 `시각-top.csv`에 (묶음이 겹치므로 더하지 않는다).
     /// 결과 = `persistentDataPath/StaffBench/시각.csv`와 로그 `[StaffBench]`. 이번 실행은 저장하지 않는다.
     /// </summary>
     public sealed class StaffMoveBench : MonoBehaviour
     {
-        const int Workers = 100;
+        const int Workers = 100;       // scale 장면만 더 늘린다
         const int FullRounds = 3;      // 방식을 번갈아 도는 횟수 — 발열로 느려지는 몫을 고르게 나눈다
         const float FullSettle = 2f;   // 방식 · 화면을 바꾼 뒤 버리는 시간
         const float IdleSettle = 30f;  // 전원이 대기 위치까지 걸어갈 시간
@@ -84,6 +84,7 @@ namespace APC.Debugging
         readonly List<(string name, ProfilerRecorder recorder)> all = new(); // 매니저별 Tick · 플레이어 루프 단계
         double[] allSums;
         readonly float[] states = new float[5]; // 작업 중 · 일하러 가는 중 · 대기하러 가는 중 · 서 있음 · 쉼
+        int crew = Workers;
         StaffService staff;
         StaffThinkBudget budget;
         string path;
@@ -162,27 +163,41 @@ namespace APC.Debugging
                 targets.Add(slot.transform.position);
                 zones.Add(slot.GetComponentInParent<Interaction.InteractionZone>());
             }
-            foreach (var scene in new[] { "idle", "busy", "walk" })
+            var crowdTargets = new List<Vector3>(targets);
+            var crowdZones = new List<Component>(zones);
+            foreach (var scene in new[] { "idle", "busy", "walk", "crowd", "scale100", "scale200", "scale400" })
             {
-                if (onlyScene.Length > 0 && scene != onlyScene) continue;
-                if (scene == "walk") foreach (var worker in staff.Workers) worker.DebugRoam(targets, zones);
+                if (onlyScene.Length > 0 && !scene.StartsWith(onlyScene, StringComparison.Ordinal)) continue;
+                var scale = scene.StartsWith("scale", StringComparison.Ordinal);
+                if (scale)
+                {
+                    crew = int.Parse(scene.Substring(5));
+                    yield return Fill();
+                }
+                var roam = scale || scene is "walk" or "crowd";
+                if (scene == "crowd") KeepDensest(crowdTargets, crowdZones);
+                var (goals, goalZones) = scene == "crowd" ? (crowdTargets, crowdZones) : (targets, zones);
+                if (roam) foreach (var worker in staff.Workers) worker.DebugRoam(goals, goalZones);
                 SetTrucks(gm, scene != "idle");
-                yield return new WaitForSecondsRealtime(Quick ? 5f : scene == "idle" ? IdleSettle : scene == "busy" ? BusySettle : WalkSettle);
+                yield return new WaitForSecondsRealtime(Quick ? 5f : scene == "idle" ? IdleSettle : scale || scene == "walk" ? WalkSettle : BusySettle);
                 var center = Busiest(); // 장면마다 한 번 — 방식끼리 같은 곳을 본다
                 for (var round = 0; round < (Quick ? 1 : FullRounds); round++)
                 for (var i = 0; i < Variants.Length; i++)
                 {
                     var variant = Variants[(i + round) % Variants.Length]; // 도는 순서를 바꿔 앞뒤 차이를 지운다
+                    if (scale && variant.name is not ("base" or "managerFlow")) continue;
                     if (scene == "idle" && variant.name is ("moveOff" or "managerFlow" or "boneSkin" or "animOff")) continue; // 서 있기만 하므로 이동은 0, 애니는 다른 장면에서
                     yield return Fill();
-                    if (scene == "walk") foreach (var worker in staff.Workers) worker.DebugRoam(targets, zones); // 새로 채운 알바도
+                    if (roam) foreach (var worker in staff.Workers) worker.DebugRoam(goals, goalZones); // 새로 채운 알바도
                     foreach (var far in new[] { false, true })
                     {
+                        if (scale && !far) continue;
                         rig.LookAt(center, far ? controls.MaxDistance : controls.DefaultDistance);
                         Apply(variant.set, true);
                         yield return new WaitForSecondsRealtime(Quick ? 1f : FullSettle);
                         yield return Measure($"{scene},{(far ? "far" : "near")},{variant.name},{round + 1}");
                         Apply(variant.set, false);
+                        yield return null; // 끄고 바로 켜면 CharacterAnimator가 못 알아채 본 베이킹이 꺼진 채 남는다
                     }
                 }
             }
@@ -228,7 +243,7 @@ namespace APC.Debugging
         /// <summary>100명까지 채운다 (그만둔 알바 자리도). 스탯은 모두 보통, 세 파트 모두 근무, 전원 유니폼 (2026-12-29부터 — 본 베이킹이 유니폼만이라. 옛 Before는 절반이 코스튬).</summary>
         IEnumerator Fill()
         {
-            while (staff.Workers.Count < Workers)
+            while (staff.Workers.Count < crew)
             {
                 var role = Roles[staff.Workers.Count % Roles.Length];
                 var worker = staff.Spawn(role, new StaffStats(3, 3, 3, 3), costume: false);
@@ -256,6 +271,28 @@ namespace APC.Debugging
                 best = worker.transform.position;
             }
             return best;
+        }
+
+        /// <summary>둘레 8m에 작업 자리가 가장 많은 곳만 남긴다.</summary>
+        static void KeepDensest(List<Vector3> targets, List<Component> zones)
+        {
+            const float RadiusSqr = 8f * 8f;
+            var center = Vector3.zero;
+            var most = -1;
+            foreach (var a in targets)
+            {
+                var near = 0;
+                foreach (var b in targets) if ((a - b).sqrMagnitude < RadiusSqr) near++;
+                if (near <= most) continue;
+                most = near;
+                center = a;
+            }
+            for (var i = targets.Count - 1; i >= 0; i--)
+            {
+                if ((targets[i] - center).sqrMagnitude < RadiusSqr) continue;
+                targets.RemoveAt(i);
+                zones.RemoveAt(i);
+            }
         }
 
         static void SetTrucks(GameManager gm, bool on)
@@ -295,7 +332,8 @@ namespace APC.Debugging
             Array.Clear(sums, 0, sums.Length);
             Array.Clear(states, 0, states.Length);
             Array.Clear(allSums, 0, allSums.Length);
-            int paths = StaffMover.PathRequests, parks = StaffMover.ParkRequests, thinks = budget.TotalThinks, paused = 0, samples = 0;
+            int paths = StaffMover.PathRequests, parks = StaffMover.ParkRequests, thinks = budget.TotalThinks, paused = 0, samples = 0, inView = 0;
+            int flowTrips = StaffNav.FlowTrips, flowBuilds = StaffNav.FlowBuilds;
             ulong lastStamp = 0;
             var primed = false; // 첫 묶음은 재기 전 프레임이라 버린다
             var start = Time.realtimeSinceStartupAsDouble;
@@ -328,7 +366,11 @@ namespace APC.Debugging
                 if (Time.realtimeSinceStartupAsDouble < nextSample) continue;
                 nextSample += 0.5;
                 samples++;
-                foreach (var worker in staff.Workers) states[StateOf(worker)]++;
+                foreach (var worker in staff.Workers)
+                {
+                    states[StateOf(worker)]++;
+                    if (InView(worker.transform.position)) inView++;
+                }
             }
             var seconds = Time.realtimeSinceStartupAsDouble - start;
 
@@ -346,6 +388,9 @@ namespace APC.Debugging
             Add((StaffMover.PathRequests - paths) / seconds);
             Add((StaffMover.ParkRequests - parks) / seconds);
             Add((budget.TotalThinks - thinks) / seconds);
+            Add((StaffNav.FlowTrips - flowTrips) / seconds);
+            Add((StaffNav.FlowBuilds - flowBuilds) / seconds);
+            Add((double)inView / Mathf.Max(1, samples));
             for (var i = 0; i < Tracks.Length; i++) Add(recorders[i].Valid ? sums[i] / frame.Count / Tracks[i].unit : double.NaN);
             File.AppendAllText(path, row.Append('\n').ToString());
             Debug.Log($"[StaffBench] {row}");
@@ -371,6 +416,12 @@ namespace APC.Debugging
             foreach (var head in new[] { "Tick.", "Initialization.", "EarlyUpdate.", "FixedUpdate.", "PreUpdate.", "Update.", "PreLateUpdate.", "PostLateUpdate." })
                 if (name.StartsWith(head, StringComparison.Ordinal)) return true;
             return false;
+        }
+
+        static bool InView(Vector3 at)
+        {
+            var p = Camera.main.WorldToViewportPoint(at);
+            return p.z > 0f && p.x is > 0f and < 1f && p.y is > 0f and < 1f;
         }
 
         static int StateOf(StaffWorker worker) => worker.State switch
@@ -403,7 +454,7 @@ namespace APC.Debugging
             Directory.CreateDirectory(folder);
             path = Path.Combine(folder, DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".csv");
             var columns = "scene,view,variant,round,workers,frames,paused,frameMs,frameP99,mainMs,mainP99,presentWait,renderMs,renderP99,gpuMs,"
-                + "working,toWork,toWait,standing,resting,paths/s,parks/s,thinks/s";
+                + "working,toWork,toWait,standing,resting,paths/s,parks/s,thinks/s,flowTrips/s,flowBuilds/s,inView";
             foreach (var t in Tracks) columns += "," + t.column;
             var device = $"# {SystemInfo.deviceModel} · {SystemInfo.operatingSystem} · RAM {SystemInfo.systemMemorySize}MB · {SystemInfo.graphicsDeviceType} · {Screen.width}x{Screen.height}"
                 + $" · 저사양 {Visuals.GraphicsTier.Low} · {(Application.isEditor ? "에디터" : Debug.isDebugBuild ? "개발" : "릴리즈")} · {measureSeconds}초";

@@ -217,6 +217,7 @@ namespace APC.Staff
             RoamState.Targets = targets;
             RoamState.Zones = zones;
             if (state == StaffState.Roam) return;
+            if (!gameObject.activeSelf) SetOffDuty(false); // 성 맵: 대포가 쏘기 전 숨은 알바
             Abort();
             Enter(StaffState.Roam);
         }
