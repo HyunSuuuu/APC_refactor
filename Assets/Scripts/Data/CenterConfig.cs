@@ -17,6 +17,7 @@ namespace APC.Data
         [Header("시작 화면 (GDD 12.1 · 15.2)")]
         [SerializeField, Tooltip("켤 때 시작 화면(로그인 · 다운로드 모양)을 보인다. 끄면 바로 게임")] bool startScreen = true;
         [SerializeField, Min(1), Tooltip("다운로드 확인창에 적는 크기 (MB, 진짜로 받지는 않는다) `임시`")] int downloadMegabytes = 120;
+        [SerializeField, Tooltip("[로그인] 뒤에 다운로드 확인창을 띄운다. 받을 리소스가 생기면 켠다 (2026-12-29 사용자: 안 씀)")] bool askDownload;
 
         [Header("시작 (GDD 4.5 · 8.1)")]
         [SerializeField, Min(0), Tooltip("바닥에 놓인 시작 돈 (₩)")] int startingCash = 1200;
@@ -58,6 +59,7 @@ namespace APC.Data
         public CenterLayoutTable Layout => layout;
         public bool StartScreen => startScreen;
         public int DownloadMegabytes => downloadMegabytes;
+        public bool AskDownload => askDownload;
         public int StartingCash => startingCash;
         public GameObject CashBundle => cashBundle;
         public GameObject LockModel => lockModel;

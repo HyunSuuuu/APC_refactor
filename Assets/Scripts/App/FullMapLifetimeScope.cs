@@ -35,6 +35,7 @@ namespace APC.App
             builder.Register(r => r.Resolve<Site.FullMap>().IsCenter() ? new Site.CenterShop(r.Resolve<Data.GameDatabase>(), r.Resolve<Site.SiteExpansion>(), r.Resolve<Core.Registry<Site.PlacedObject>>()) : null, Lifetime.Scoped);
             builder.Register(r => r.Resolve<Site.FullMap>().IsCenter() ? Logistics.DroppedCash.Create(r) : null, Lifetime.Scoped); // 떨어진 돈 (N2-2)
             builder.Register(r => r.Resolve<Site.FullMap>().IsCenter() ? Staff.TrainingDesk.Create(r) : null, Lifetime.Scoped); // 교육 (N6)
+            Scene<UI.StartScreen>(builder);
             Scene<UI.RailPlacer>(builder);
             builder.Register<Rail.IRailDrawing>(r => r.Resolve<UI.RailPlacer>(), Lifetime.Scoped);
             builder.RegisterBuildCallback(resolver =>
@@ -43,7 +44,7 @@ namespace APC.App
                 Site.LockedArea.Create(resolver); // 잠긴 구역 (N2-3)
                 UI.TrainingPanel.Create(resolver);
                 UI.ShopNews.Attach(resolver);
-                UI.StartScreen.Create(resolver);
+                if (resolver.Resolve<UI.StartScreen>() is { } start && resolver.Resolve<Data.GameDatabase>().Center.StartScreen) start.gameObject.SetActive(true);
             });
         }
 

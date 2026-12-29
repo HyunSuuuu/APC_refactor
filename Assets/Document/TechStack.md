@@ -30,6 +30,7 @@
 | 2D Sprite | 1.0.0 | Unity 레지스트리 | Sprite Editor — `Art/Temp` UI 그림 자르기(Multiple, 2026-11-18). 에디터 전용 |
 | Test Framework (`com.unity.test-framework`, 2026-12-18 R1-1) | 1.6.0 | Unity 레지스트리 (직접 의존으로 올림 — 전에는 다른 패키지 의존) | EditMode 테스트 `APC.Tests` (`Assets/Tests/EditMode`), 에디터 Test Runner · MCP `run_tests` · 배치 모드(`-runTests -testPlatform EditMode`)로 실행. 에디터 전용. `SceneSmokeTests`(R14)는 `[Explicit]` · Category `SceneSmoke` — 씬 5개를 10초씩 Play해 에러 로그 0인지 보며, `Game` 씬은 사용자 세이브를 덮으므로 세이브 폴더 · PlayerPrefs 백업 뒤 돌린다 |
 | VContainer (`jp.hadashikick.vcontainer`, 2026-12-18 R2-1) | 1.20.0 | Git UPM (태그 고정) | 의존성 주입 — 루트 `ProjectLifetimeScope`(프리팹, `VContainerSettings`가 띄움) · 씬 `GameLifetimeScope`. 규칙 5.2b |
+| Spine (`com.esotericsoftware.spine.spine-csharp` · `spine-unity`, 2026-12-29) | 4.3 | Git UPM (`#4.3`) | 타이틀 캐릭터(`SkeletonGraphic`). 프로젝트가 Linear라 **straight alpha**로만 쓴다 — 아틀라스를 `Premultiply alpha` 끄고 내보내고, UI 재질은 `SkeletonGraphicDefault-Straight`. 경고 창의 `Switch to Gamma`는 게임 전체 색을 바꾸니 누르지 않는다. 출시하려면 Spine 에디터 라이선스 필요 |
 | 뒤끝 SDK (TheBackend) | - | `Assets/TheBackend` (`Plugins/Backend.dll`, 키는 `Resources/TheBackendSettings.asset`) | 서버 — 초기화 · 게스트 로그인 · 서버 시각 (`BackendServer`) |
 | Firebase Unity SDK (`app` · `auth` · `firestore` · **`analytics`** 2026-12-10) | 13.16.0 | `Packages/Firebase/*.tgz` (Git LFS, `file:` UPM) · 컴파일 심볼 `APC_FIREBASE` | 서브 서버 — 익명 로그인 · 세이브(`FirebaseSaveDao`) · 유저 지표(`FirebaseMetrics`, Android · iOS만 전송) |
 | Editor Colors (`com.banyuhan.editorcolors`, 2026-12-10) | 1.0.0 | `Packages/` 로컬 (`file:` UPM) | 에디터 전용 — 폴더 색 · 영역 그라데이션 · 메모 · 즐겨찾기 바(Project 창 위), Hierarchy 아이콘 · 구분선 · 활성 토글 · 컴포넌트 아이콘, 씬 전환 · 최근 씬 · Play 시작 씬. 기능 켜고 끄기 `Tools/Editor Colors/기능 선택…`. 팀 설정 `ProjectSettings/EditorColors.asset` |
@@ -205,6 +206,7 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 | 기본 (본문 — 이력서, 정산 내역, 설명) — **TMP 기본 폰트** | `Fonts/SUITE-Medium SDF` |
 | 숫자 · 제목 (HUD 현금·레벨, MAX, 팝업 제목) | `Fonts/TmoneyRoundWindExtraBold SDF` |
 | 보조 | `Fonts/TmoneyRoundWindRegular SDF` |
+| 시작 화면 (2026-12-29) | `Fonts/Cafe24Ssurround TMP SDF` — 동적 아틀라스. `Cafe24Ssurround-v2.0 SDF`는 UI Toolkit용이라 TMP에 못 넣는다 |
 
 - 세 에셋 모두 정적 아틀라스라 → **Git LFS로 관리**한다 (`.gitattributes`).
 - **아틀라스 2048²** (2026-12-05, 최적화 2차 M3): 쓰는 두 개(`SUITE-Medium` · `TmoneyRoundWindExtraBold`)는 4096²(각 16MB) → 2048²(각 8MB). 글자 = ASCII + **KS X 1001 한글 2,350자**(cp949 B0A1~C8FE) + 프로젝트(.cs · 프리팹 · 씬 · 에셋)에서 쓰는 그 밖 한글 · 기호. `SUITE-Medium`은 81pt로는 704자만 들어가 **표본 크기 36pt**. `TmoneyRoundWindRegular`는 쓰는 곳이 없어 4096 그대로. KS X 1001 밖 한글을 새로 쓰면(예: 똠 · 펲) 아틀라스에 없어 Fallback으로 간다 → 다시 굽는다.

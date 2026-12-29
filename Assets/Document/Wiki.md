@@ -262,7 +262,7 @@ GameSave — 세이브가 있으면 불러오기(경제 → 구조 → 놓인 �
 ContractService (한 프레임 뒤) — 레벨이 된 색(회사)을 입고 시작 → OrderService · PartService가 구독
    ▼
 전체 맵(NewGame)만: FullMapStart — 튜토리얼 건너뛰기 · 시작 세트 놓기 (IObjectPlacing.PlaceAt)
-   └ 새 물류센터는 그 위에 StartScreen — 로그인 → 다운로드 확인창 → 화면 누르기까지 HUD를 끄고 조작을 막는다 (시간은 흐름)
+   └ 새 물류센터는 그 위에 StartScreen — 로그인 → 화면 누르기 → 로딩이 끝날 때까지 HUD를 덮고 조작을 막는다 (시간은 흐름)
 ```
 
 - `StartSequence`(빈 땅에서 건물 세우기, 옛 GDD 9.6)는 Game 씬에 없다. 정적 값 `TrucksOpen` · `OfficeBuilt`만 남아 튜토리얼이 트럭을 묶는 데 쓴다.
@@ -1898,16 +1898,16 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### CenterDialogs · UiKit
 [UI/CenterDialogs.cs](../Scripts/UI/CenterDialogs.cs) · [UI/UiKit.cs](../Scripts/UI/UiKit.cs) · [Core/INotices.cs](../Scripts/Core/INotices.cs)
 
-- **역할**: `CenterDialogs` = 확인창(`Ask`) · 공용 알림창(`Show`)을 하나씩 차례로 띄우는 줄. 창은 씬의 공용 `DialogUI`를 쓴다. `UiKit` = 코드로 짓는 창(시작 화면 · 교육 창)의 색 · 글꼴 · 조각. `INotices` = 게임 층이 알림창을 부르는 포트.
+- **역할**: `CenterDialogs` = 확인창(`Ask`) · 공용 알림창(`Show`)을 하나씩 차례로 띄우는 줄. 창은 씬의 공용 `DialogUI`를 쓴다. `UiKit` = 코드로 짓는 창(교육 창)의 색 · 글꼴 · 조각. `INotices` = 게임 층이 알림창을 부르는 포트.
 - **연결**: `FullMapLifetimeScope`가 새 물류센터에서만 만든다(다른 씬은 null). `Ticker`에 들어가 창이 닫혔는지 본다(`DialogUI.Serial`).
 - **주의**: 창이 떠 있는 동안 이동 · 상호작용만 막고 시간은 흐른다(`OpenPopup(stopTime: false)`).
 
 #### StartScreen
 [UI/StartScreen.cs](../Scripts/UI/StartScreen.cs)
 
-- **역할**: 새 물류센터의 시작 화면 (N8-1, GDD 15.2). 로그인 · 다운로드는 모양만.
-- **동작**: 땅이 열리면 `CameraRig.Spotlight`로 땅 전체를 비춘다 → [로그인] → `CenterDialogs.Ask` → 화면 전체 단추 → `Enter()`: HUD를 켜고 카메라 · 조작을 돌려준 뒤 0.5초에 걸쳐 사라진다. 치트 · 자동 검사는 `Enter()`를 바로 부른다.
-- **연결**: `FullMapLifetimeScope` 빌드 콜백이 `StartScreen.Create(resolver)`. 캔버스 순서 475(확인창 480 바로 아래). `CenterConfig.StartScreen`이 꺼져 있으면 안 만든다.
+- **역할**: 새 물류센터의 시작 화면 (N8-1, GDD 15.2). 로그인은 모양만.
+- **동작**: [로그인] → (`CenterConfig.AskDownload`를 켰을 때만 `Download` 창, 지금은 꺼짐) → `Touch`(화면 전체 단추) → 로딩 → `Enter()`: 팝업 잠금을 풀고 자신을 끈다. 그림은 `Picture`(배경 · 캐릭터 · 로고) 아래, 세로 전용. 치트 · 자동 검사는 `Enter()`를 바로 부른다. 화면을 누르면 `Leave()` 코루틴: 구멍(`Loading/Iris`, `UIShape` 고리)이 캐릭터로 오므라듦 → `Runner`(캐릭터 · 막대)가 `FullMapStart.Done`과 `loadSeconds`를 기다림 → 플레이어 자리에서 열림 → `Enter()`. `Enter()`를 바로 부르면 로딩 중이어도 끝난다(`CenterSkip`).
+- **연결**: `NewGame` 씬의 `StartScreen`(꺼진 채 저장). `FullMapLifetimeScope` 빌드 콜백이 `CenterConfig.StartScreen`이 켜져 있으면 켠다. 캔버스 순서 468(확인창 470 바로 아래). 그림은 `Art/Temp/Title`, 캐릭터는 `Art/Spine/TitleCharacter`(`SkeletonGraphic`), 글꼴은 `Fonts/Cafe24Ssurround TMP SDF`.
 
 #### CenterRules · CenterMove
 [Site/CenterRules.cs](../Scripts/Site/CenterRules.cs) · [Site/CenterMove.cs](../Scripts/Site/CenterMove.cs)
