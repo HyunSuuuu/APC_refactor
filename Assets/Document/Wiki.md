@@ -1484,8 +1484,16 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### StressGauge
 [Staff/StressGauge.cs](../Scripts/Staff/StressGauge.cs)
 
-- **새 물류센터**: 휴게실이 없어도 보이고, `StaffWorker.Tired`면 위에 `지침`.
+- **새 물류센터**: 쓰지 않는다(첫 틱에 스스로 꺼짐) — 프리팹의 `StressTag`가 대신한다.
 - **역할**: 알바 머리 위(2.3m) 스트레스 게이지. `StaffWorker.Awake`가 `Attach` — 스프라이트 2장(검은 바탕 · 채움, 흰 텍스처로 만듦), 카메라 방향을 본다. 휴게실이 있고 스트레스 > 0일 때만 보임, 색 초록 → 노랑 → 빨강 (도망 깜빡임은 M44-3에서 삭제). M50-7 삭제. (최적화 2차 4.6): `LateUpdate`는 보임이 바뀔 때만 바탕 · 채움을 켜고 끄고(자식 열거 없음), 색이 다를 때만 넣는다.
+
+#### StressTag
+[Staff/StressTag.cs](../Scripts/Staff/StressTag.cs)
+
+- **역할**: 알바 머리 위 표정 + 스트레스 게이지 (UI 문서 15, GDD 10.5). 새 물류센터에서만 — 다른 씬에서는 스스로 꺼진다.
+- **동작**: `Ticker` Late마다 머리 위에 놓고 카메라를 본다. 크기 1 = 문서 100px인 월드 스프라이트를 카메라 넓이에 맞춰 키운다. 게이지 색 = `colors`(그라데이션), 표정 경계 = `sosoFrom` · `badFrom`, 글 = `Tired` · `Duty.UnpaidDays`. 값이 바뀔 때만 그림을 고친다.
+- **연결**: `Commute.Flying`이면 `Body`를 끈다. 배치 화면에서는 `UI.PlacementLabels`가 통째로 끈다(`StaffWorker.StressTag`).
+- **프리팹**: `Prefabs/StaffWorker` → `StressTag/Body`. 그림은 `Art/Temp/HUD/Hud_Face*` · `Hud_Stress*`.
 
 #### StaffSeat
 [Staff/StaffSeat.cs](../Scripts/Staff/StaffSeat.cs)

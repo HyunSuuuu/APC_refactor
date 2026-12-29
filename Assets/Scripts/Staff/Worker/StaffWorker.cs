@@ -344,6 +344,9 @@ namespace APC.Staff
         /// <summary>스트레스가 가득인데 쉴 자리가 없어 느리게 일하는 중 (새 물류센터, GDD 10.5).</summary>
         public bool Tired { get; private set; }
 
+        [SerializeField, Tooltip("머리 위 스트레스 표시 (UI 문서 15)")] StressTag stressTag;
+        public StressTag StressTag => stressTag;
+
         void SetTired(bool on)
         {
             if (Tired == on) return;
