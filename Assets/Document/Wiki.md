@@ -2431,13 +2431,14 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **절취선**: `ReceiptTear`가 있으면 정점은 말림 → 뜯기 순서로 변형. `ReceiptPaperGraphic`의 `PaperFlat`은 절취선이 보이면 `EmitTornFlat` = 몸통 · 남는 조각 2벌 격자(절취선 줄 정점 중복, 가로 `perforationPitch` 12 간격, 절취선 위 `bendHeight` 구간은 세로 10 간격) + 양옆 V 노치 + 점선(안 뜯긴 곳) + 톱니 단면 · 테두리(뜯긴 곳).
 - **주의**: 뒤로 넘어가는 말림이라 그리는 순서 = 루트(말린 부분) → 첫 자식 `PaperFlat`(평평한 부분) → 글씨. 말리는 구간에 글씨를 두지 않는다 (위 84 여백).
 
-#### ObjectBuyPage · ObjectBuyCard · ObjectInfoPopup
-[UI/ObjectBuyPage.cs](../Scripts/UI/ObjectBuyPage.cs) · [UI/ObjectBuyCard.cs](../Scripts/UI/ObjectBuyCard.cs) · [UI/ObjectInfoPopup.cs](../Scripts/UI/ObjectInfoPopup.cs)
+#### ObjectBuyPage · ObjectBuyCard · ObjectInfoPopup · BuyTrain
+[UI/BuyTrain.cs](../Scripts/UI/BuyTrain.cs) · [UI/ObjectBuyPage.cs](../Scripts/UI/ObjectBuyPage.cs) · [UI/ObjectBuyCard.cs](../Scripts/UI/ObjectBuyCard.cs) · [UI/ObjectInfoPopup.cs](../Scripts/UI/ObjectInfoPopup.cs)
 
 - **역할**: `NewGame` 주문 전화기의 오브젝트 구매 페이지와 설명 팝업 (UI 문서 33 · 34, GDD 13.1).
 - **동작**: 카탈로그(필수 제외)와 트럭 2종을 `ShopItem`으로 묶어 탭 3개로 나눈다 — 벽에 붙는 것(`mount`) · 역 = 주요 건물, 꾸미기(`kind`) = 꾸미기, 나머지 + 트럭 = 하위 건물. 카드 → `ObjectInfoPopup.Open(item)`. 합계 = `ObjectInventory.PriceOf(definition, ahead)` · `PlayerUpgrades.LoadTruckCostAt` · `UnloadTruckCostAt`를 수량만큼 더함. 돈 · 레벨 · 보관함 · 트럭이 바뀌면 다시 그린다.
-- **연결**: 씬 `HudTop/ObjectShop`(꺼진 채) · `HudTop/ObjectInfo`(꺼진 채, 건물 원형 메뉴 `BuildingMenu`와 같이 씀), 카드는 `Scroll/CardTemplate` 복제. `BossRoomView.shop`이 연다. 하는 일 문구 = 카탈로그 `description`, 트럭 이름 · 문구 · 그림 = `ObjectBuyPage` 인스펙터.
-- **주의**: 낮은 화면(가로)에서는 창을 줄여 다 보인다. 상하차장 · 트럭 아이콘은 `Art/Icons/Objects`에 구운 임시 그림이고 상차장 5개는 색만 칠했다. 다른 시험 씬은 아직 클립보드의 `ObjectShopPanel`을 쓴다.
+- **연결**: 씬 `HudTop/ObjectShop`(꺼진 채) · `HudTop/ObjectInfo`(꺼진 채, 건물 원형 메뉴 `BuildingMenu`와 같이 씀), 카드는 `Stage/CardTemplate`을 처음 열 때 칸마다 모두 복제. `BossRoomView.shop`이 연다. 하는 일 문구 = 카탈로그 `description`, 트럭 이름 · 문구 · 그림 = `ObjectBuyPage` 인스펙터.
+- **기차** (`BuyTrain`, 2026-12-29): `Stage`(1080 × 1920, 화면 아래에 붙음) → `Rail` · `Train`(`Loco` + `Car_*` 3개) · `Top`(돈 · 닫기 · 칸 버튼). `Train`을 옮기면 `OnUpdate`에서 간 만큼 바퀴를 굴리고 몸통을 흔든다. 멈추는 자리 = 칸의 pivot(기둥 사이 가운데). 시간 · 흔들림은 인스펙터(`enterSeconds` 1.4 · `moveSeconds` 0.6 · `leaveSeconds` 0.5 · `shake` 0.2). 그림은 `Art/UI/Train`(임시 — 같은 이름 · 크기로 바꾸면 된다). 열린 동안 `BossRoomView.ShowButtons(false)`.
+- **주의**: 낮은 화면(가로)에서는 기차 판을 줄여 다 보이고 옆 칸도 보인다. 상하차장 · 트럭 아이콘은 `Art/Icons/Objects`에 구운 임시 그림이고 상차장 5개는 색만 칠했다. 다른 시험 씬은 아직 클립보드의 `ObjectShopPanel`을 쓴다.
 
 #### ObjectShopPanel
 [UI/ObjectShopPanel.cs](../Scripts/UI/ObjectShopPanel.cs)

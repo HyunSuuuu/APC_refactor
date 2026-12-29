@@ -3,6 +3,7 @@ using APC.Characters;
 using APC.Contracts;
 using APC.Core;
 using APC.Site;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 using VContainer;
@@ -128,6 +129,13 @@ namespace APC.UI
             if (on) foreach (var item in items) Follow(item);
         }
 
+        /// <summary>구매 기차가 와 있는 동안 [센터로]와 물건 이름표를 숨긴다.</summary>
+        public void ShowButtons(bool on)
+        {
+            back.gameObject.SetActive(on);
+            foreach (var item in items) item.button.gameObject.SetActive(on);
+        }
+
         /// <summary>버튼을 화면에 보이는 물건 자리에 맞춘다 (버튼 부모 = 카메라 그림 전체라 뷰포트 좌표가 곧 앵커).</summary>
         void Follow(Item item)
         {
@@ -150,7 +158,12 @@ namespace APC.UI
         {
             item.news.SetActive(false);
             if (!string.IsNullOrEmpty(item.soon)) toasts.Show(ToastKind.Info, item.soon);
-            else if (item.desk == Desk.Phone) shop.Open();
+            else if (item.desk == Desk.Phone)
+            {
+                item.model.transform.DOComplete();
+                item.model.transform.DOPunchScale(Vector3.one * 0.12f, 0.25f, 6).SetUpdate(true).SetLink(item.model.gameObject);
+                shop.Open();
+            }
             else if (item.desk == Desk.Hr) staffPage.Open();
             else if (item.desk == Desk.Boss) upgradePage.Open();
             else if (item.desk == Desk.Office) // 센터 모형 탁자 = 배치 페이지 (UI 문서 35). 플레이어는 방 안에 그대로라 닫으면 사장실 화면이 다시 뜬다

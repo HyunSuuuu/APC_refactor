@@ -33,14 +33,13 @@ namespace APC.UI
     }
 
     /// <summary>
-    /// 오브젝트 구매 페이지 (2026-12-28, UI 문서 33): 사장실 주문 전화기 → 탭 3개(주요 건물 · 하위 건물 · 꾸미기) + 카드 두 칸씩. 카드를 누르면 <see cref="ObjectInfoPopup"/>(34).
+    /// 오브젝트 구매 페이지 (2026-12-28, UI 문서 33): 사장실 주문 전화기 → 원목 기차(<see cref="BuyTrain"/>)가 들어온다. 칸 3개(주요 건물 · 하위 건물 · 꾸미기) + 카드 두 칸씩. 카드를 누르면 <see cref="ObjectInfoPopup"/>(34).
     /// 주요 건물 = 상하차장 · 역(벽 · 기찻길에 붙는 큰 시설), 하위 건물 = 나머지 기능 오브젝트 + 트럭 `임시`. 필수 오브젝트는 팔지 않는다.
     /// UI는 씬 `HudTop/ObjectShop`에 꺼진 채 있고, 카드만 `cardTemplate`을 복제한다. 시험 씬은 아직 옛 클립보드(<see cref="ObjectShopPanel"/>)를 쓴다.
     /// </summary>
     public sealed class ObjectBuyPage : MonoBehaviour
     {
         const string StationId = "RailStation";
-        const float WindowSpace = 1680f; // 창 1600 + 위아래 여백 — 이보다 낮은 화면(가로)은 줄여서 다 보이게
 
         [Serializable]
         struct TruckCard
@@ -49,11 +48,13 @@ namespace APC.UI
             public Sprite icon;
         }
 
-        [SerializeField] RectTransform window;
+        [SerializeField] BuyTrain train;
         [SerializeField] Button close;
+        [SerializeField] TMP_Text cash;
         [SerializeField, Tooltip("주요 건물 · 하위 건물 · 꾸미기 순서")] Button[] tabs;
-        [SerializeField] Color tabOn, tabOff;
-        [SerializeField] ScrollRect scroll;
+        [SerializeField, Tooltip("고른 칸의 버튼 그림 (탭 순서)")] Sprite[] tabOn;
+        [SerializeField] Sprite tabOff;
+        [SerializeField, Tooltip("칸마다 하나씩 (탭 순서)")] ScrollRect[] scrolls;
         [SerializeField, Tooltip("카드 원본 (꺼진 채)")] ObjectBuyCard cardTemplate;
         [SerializeField] ObjectInfoPopup info;
         [SerializeField] TruckCard unloadTruck, loadTruck;
@@ -69,16 +70,17 @@ namespace APC.UI
         [Inject] BossRoomView bossRoom;
 
         readonly List<ShopItem>[] items = { new(), new(), new() };
-        readonly List<ObjectBuyCard> cards = new();
+        readonly List<ObjectBuyCard>[] cards = { new(), new(), new() };
         int tab;
+        bool leaving;
 
         void Awake()
         {
-            close.onClick.AddListener(() => gameObject.SetActive(false));
+            close.onClick.AddListener(Leave);
             for (var i = 0; i < tabs.Length; i++)
             {
                 var index = i;
-                tabs[i].onClick.AddListener(() => Select(index));
+                tabs[i].onClick.AddListener(() => Go(index));
             }
             var sorted = new List<ObjectDefinition>(database.Objects.Objects);
             if (shop != null) sorted.Sort((a, b) => shop.LevelOf(a.id) != shop.LevelOf(b.id) ? shop.LevelOf(a.id).CompareTo(shop.LevelOf(b.id)) : a.price.CompareTo(b.price)); // 먼저 열리는 것부터
@@ -99,6 +101,15 @@ namespace APC.UI
                 Owned = () => upgrades.LoadTrucks, Max = () => upgrades.LoadTruckCap, Stage = () => upgrades.LoadStage,
                 Price = n => upgrades.LoadTruckCostAt(upgrades.LoadTrucks + n), Buy = upgrades.TryBuyLoadTruck,
             });
+
+            for (var i = 0; i < items.Length; i++)
+                foreach (var item in items[i])
+                {
+                    var card = Spawn.Instantiate(cardTemplate, scrolls[i].content);
+                    card.gameObject.SetActive(true);
+                    card.Show(item, info.Open);
+                    cards[i].Add(card);
+                }
 
             wallet.Cash.Subscribe(_ => Refresh()).AddTo(this);
             level.Level.Subscribe(_ => Refresh()).AddTo(this);
@@ -125,7 +136,25 @@ namespace APC.UI
         {
             gameObject.SetActive(true);
             info.gameObject.SetActive(false);
-            Select(0);
+            leaving = false;
+            bossRoom.ShowButtons(false);
+            foreach (var scroll in scrolls)
+            {
+                scroll.StopMovement();
+                scroll.content.anchoredPosition = Vector2.zero;
+            }
+            Mark(0);
+            Refresh();
+            train.Enter();
+        }
+
+        void Leave()
+        {
+            if (leaving) return;
+            leaving = true;
+            info.gameObject.SetActive(false);
+            bossRoom.ShowButtons(true);
+            train.Leave(() => gameObject.SetActive(false));
         }
 
         bool alone; // 사장실 화면 없이 열었다 (상점 추가 안내) — 조작은 이 페이지가 막는다
@@ -145,6 +174,7 @@ namespace APC.UI
         void DrawRail()
         {
             gameObject.SetActive(false);
+            bossRoom.ShowButtons(true);
             bossRoom.Leave();
             drawing.Begin();
         }
@@ -156,27 +186,24 @@ namespace APC.UI
             if (info != null) info.gameObject.SetActive(false);
         }
 
-        void OnRectTransformDimensionsChange() => window.localScale = Vector3.one * Mathf.Min(1f, ((RectTransform)transform).rect.height / WindowSpace);
+        void Go(int index)
+        {
+            if (leaving || index == tab) return;
+            Mark(index);
+            train.Go(index);
+        }
 
-        void Select(int index)
+        void Mark(int index)
         {
             tab = index;
-            for (var i = 0; i < tabs.Length; i++) tabs[i].image.color = i == tab ? tabOn : tabOff;
-            var list = items[tab];
-            while (cards.Count < list.Count) cards.Add(Spawn.Instantiate(cardTemplate, scroll.content));
-            for (var i = 0; i < cards.Count; i++)
-            {
-                cards[i].gameObject.SetActive(i < list.Count);
-                if (i < list.Count) cards[i].Show(list[i], info.Open);
-            }
-            scroll.StopMovement();
-            scroll.content.anchoredPosition = Vector2.zero;
-            Refresh();
+            for (var i = 0; i < tabs.Length; i++) tabs[i].image.sprite = i == tab ? tabOn[i] : tabOff;
         }
 
         void Refresh()
         {
-            for (var i = 0; i < cards.Count && i < items[tab].Count; i++) cards[i].Refresh(level.Level.CurrentValue);
+            cash.text = wallet.Cash.CurrentValue.ToString("N0");
+            foreach (var car in cards)
+                foreach (var card in car) card.Refresh(level.Level.CurrentValue);
             if (info.isActiveAndEnabled) info.Refresh();
         }
     }
