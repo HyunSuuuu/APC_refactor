@@ -2660,6 +2660,14 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **연결**: [돈 넣기] = `PurchasePad.PayAll`. 알림창은 `SpaceOpenings.Opened`를 듣고 상태가 `Playing`이 되면 `DialogUI.Alert`(땅 보여 주기 연출 뒤).
 - **씬**: `HudTop/LockedArea`(늘 켜 둠) → `Bubble`(꺼진 채, 자체 캔버스 정렬 1). 그림 `Art/Temp/HUD/Hud_IconLock` · `Hud_Tail`은 임시.
 
+#### EarningsPopup
+[UI/EarningsPopup.cs](../Scripts/UI/EarningsPopup.cs)
+
+- **역할**: 누적 수익 팝업 (UI 문서 24, GDD 11). 씬 `HudTop/Earnings`(스크립트, 늘 켬) 아래 `Panel`을 SetActive로 켜고 끈다.
+- **동작**: `CashHud` 버튼 → `Open`(Playing일 때만, `OpenPopup(stopTime: false)`). 떠 있는 동안 `LevelProgress.Xp` · `Wallet.Cash` · `SiteExpansion.Stage`가 바뀌면 글자를 다시 쓴다.
+- **연결**: 뒤로가기는 `SettingsPopup.earnings`가 닫는다.
+- **주의**: 다음 레벨까지 = `SiteExpansion.UpgradePrice` − 가진 돈. `LevelProgress.NextLevelXp`(옛 장 확장 조건)를 쓰지 않는다.
+
 #### MenuView
 [UI/MenuView.cs](../Scripts/UI/MenuView.cs)
 
