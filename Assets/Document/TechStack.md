@@ -196,7 +196,7 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 - `GameVertical.unity`는 옛 세로 시험 씬 — 빌드 미포함, 쓰지 않음(남겨 둠).
 - 설정 창(2026-12-07)은 ContractPopup처럼 가로 · 세로를 **따로 배치한 두 벌**(`Body` · `BodyPortrait`)을 `ScreenLayout`에 맞춰 SetActive로 바꾸는 방식 — 런타임에 코드로 배치하지 않는다. 메뉴 `APC/UI/Build Settings Popup` (`Rebuild`는 덮어씀).
 - 휴게실 쓰레기 토스트(2026-12-11)도 같은 방식 — 프리팹 `Assets/Prefabs/UI/RestTrashToast.prefab`의 `Landscape` · `Portrait`를 SetActive로. 메뉴 `APC/UI/Build Rest Trash Toast` (다시 돌리면 덮어씀).
-- 방 이름 3D 안내판(2026-12-11): 메뉴 `APC/UI/Build Room Signs` — 네 방 프리팹의 `RoomSign`(모듈 바로 아래)만 다시 만듦, 재질 `Art/Materials/RoomSign/`(벽 메시 안 건드림). `APC/Setup/Office Walls`로 방을 다시 세워도 같은 안내판이 생김. 휴게실은 문 옆 상태 입간판(`RestStatusStand`)도 같이 다시 만듦.
+- 방 이름 3D 안내판(2026-12-11): 메뉴 `APC/UI/Build Room Signs` — 세 방(1칸 사장실은 2026-12-29에 뺌) 프리팹의 `RoomSign`(모듈 바로 아래)만 다시 만듦, 재질 `Art/Materials/RoomSign/`(벽 메시 안 건드림). `APC/Setup/Office Walls`로 방을 다시 세워도 같은 안내판이 생김. 휴게실은 문 옆 상태 입간판(`RestStatusStand`)도 같이 다시 만듦.
 - 모바일 뒤로가기 = Input System `Keyboard.current.escapeKey` (Android Back이 Escape로 들어옴). 지금 쓰는 곳: `SettingsPopup`(열기 · 닫기, `NewGame`은 종료 확인).
 
 ### 5.6 폰트 (TextMeshPro)

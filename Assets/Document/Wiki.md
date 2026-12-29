@@ -1907,7 +1907,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 새 물류센터의 시작 화면 (N8-1, GDD 15.2). 로그인은 없다 (2026-12-29 뺌).
 - **동작**: `PlayButton` → (`CenterConfig.AskDownload`를 켰을 때만 `Download` 창, 지금은 꺼짐) → 로딩 → `Enter()`: 팝업 잠금을 풀고 자신을 끈다. `SettingsButton` = `SettingsPopup.Open`, `QuitButton` = `SettingsPopup.AskQuit`. 그림과 버튼은 `Picture`(배경 · 로고 · 버튼 3개) 아래, 세로 전용. `Block`은 뒤 HUD 누름을 막는 투명 그림. 치트 · 자동 검사는 `Enter()`를 바로 부른다. [게임 시작]을 누르면 `Leave()` 코루틴: 구멍(`Loading/Iris`, `UIShape` 고리)이 버튼으로 오므라듦 → `Runner`(캐릭터 · 막대)가 `FullMapStart.Done`과 `loadSeconds`를 기다림 → 플레이어 자리에서 열림 → `Enter()`. `Enter()`를 바로 부르면 로딩 중이어도 끝난다(`CenterSkip`).
-- **연결**: `NewGame` 씬의 `StartScreen`(꺼진 채 저장). `FullMapLifetimeScope` 빌드 콜백이 `CenterConfig.StartScreen`이 켜져 있으면 켠다. 캔버스 순서 464(설정 창 465 · 확인창 470 아래). 주입이 `Awake`보다 늦어 주입받은 것은 누를 때 읽는다. 그림은 `Art/Temp/Title`, 버튼은 `Art/UI/Button_Title_*`, 로딩의 뛰는 캐릭터는 `Art/Spine/TitleCharacter`(`SkeletonGraphic`), 글꼴은 `Fonts/Cafe24Ssurround TMP SDF`.
+- **연결**: `NewGame` 씬의 `StartScreen`(꺼진 채 저장). `FullMapLifetimeScope` 빌드 콜백이 `CenterConfig.StartScreen`이 켜져 있으면 켠다. 캔버스 순서 464(설정 창 465 · 확인창 470 아래). 주입이 `Awake`보다 늦어 주입받은 것은 누를 때 읽는다. 그림은 `Art/Temp/Title`, 버튼은 `Art/UI/Button_Title_Yellow_31` · `Button_Beige_42`, 로딩의 뛰는 캐릭터는 `Art/Spine/TitleCharacter`(`SkeletonGraphic`), 글꼴은 `Fonts/Cafe24Ssurround TMP SDF`.
 
 #### CenterRules · CenterMove
 [Site/CenterRules.cs](../Scripts/Site/CenterRules.cs) · [Site/CenterMove.cs](../Scripts/Site/CenterMove.cs)
@@ -2610,7 +2610,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### RoomSign
 [UI/RoomSign.cs](../Scripts/UI/RoomSign.cs) (샘플 '구역 텍스트 표시' 시안 02)
 
-- **역할**: 방(사장실 · 사무실 · 인사 담당실 · 휴게실) 이름 매달린 **3D** 안내판 — 방 모듈 바로 아래 `RoomSign`(상자 메시 + TextMeshPro 3D + 아이콘 SpriteRenderer, `Walls` 밖이라 벽 판정 · 그림자 · 컷아웃에 안 잡힘). 옛 `Walls/RoomLabel` 떠 있는 TMP 글자를 대체. 방 가운데 위, 세워진 판 — `Start`에서 한 번 월드 yaw = 기본 시점 yaw(`Controls.Yaw`) − `FaceOffset` 45°(모듈 회전과 상관없이 기본 시점에서 앞면이 화면 우하단), 시점을 돌려도 판은 안 돎 — 판 뒤쪽에 같은 내용(`Board/Back` = `Front` 180° 복사)이 있어 반대 시점에서도 읽힘. (문 위 → 방 가운데, 빌보드 → 세운 판, 캔버스 → 3D, 시점 따라 돎 → 고정 + 앞뒤 양면)
+- **역할**: 방(사무실 · 인사 담당실 · 휴게실, 3 × 1 사무실) 이름 매달린 **3D** 안내판. 1칸 사장실(`Module_BossRoom`, `NewGame`)은 뺐다 (2026-12-29 사용자) — 방 모듈 바로 아래 `RoomSign`(상자 메시 + TextMeshPro 3D + 아이콘 SpriteRenderer, `Walls` 밖이라 벽 판정 · 그림자 · 컷아웃에 안 잡힘). 옛 `Walls/RoomLabel` 떠 있는 TMP 글자를 대체. 방 가운데 위, 세워진 판 — `Start`에서 한 번 월드 yaw = 기본 시점 yaw(`Controls.Yaw`) − `FaceOffset` 45°(모듈 회전과 상관없이 기본 시점에서 앞면이 화면 우하단), 시점을 돌려도 판은 안 돎 — 판 뒤쪽에 같은 내용(`Board/Back` = `Front` 180° 복사)이 있어 반대 시점에서도 읽힘. (문 위 → 방 가운데, 빌보드 → 세운 판, 캔버스 → 3D, 시점 따라 돎 → 고정 + 앞뒤 양면)
 - **동작**: `board`(피벗 위 가운데)를 ±`swingDegrees` 1.2° · `swingPeriod` 3.6초로 흔듦(방마다 위상 다름). 플레이어(`Registry<CashCollector>`의 첫째)가 방 안(모듈 로컬 |x|, |z| ≤ `roomHalf`)이면 알파 → `insideAlpha` 0.15, `fadeSeconds` 0.25초 (모두 `임시`). 흐린 동안만 메시 재질을 반투명 복사본(APC/Flat `_SrcBlend` SrcAlpha, ZWrite 켠 채 Transparent 큐)으로 바꾸고 다 돌아오면 공용 재질로. 글자 `TMP_Text.alpha` · 스프라이트 색 알파도 같이.
 - **연결**: 만드는 곳 = `RoomSignBuilder`.
 
@@ -2954,7 +2954,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Editor/RoomSignBuilder.cs](../Scripts/Editor/RoomSignBuilder.cs)
 
 - **역할**: 방 이름 3D 안내판(4.9 RoomSign)을 모듈 바로 아래 `RoomSign`으로 만든다 — 천장 고정쇠 + 와이어 2줄 + 금색 리벳(구), 판 = 진한 몸통(두께 0.18m) + 왼쪽 방 색 띠 · 크림 앞판(0.04m 튀어나옴) · 아이콘 칸(`Art/Icons/Objects` HrDesk · OfficeComputer · BossComputer · Sofa) · 이름(TMP 3D 4.4) · 영문(2.2) — 판 내용은 `Board/Front`에 묶고 180° 돌린 복사본 `Board/Back`(복사 뒤 자식 위치를 앞면에서 다시 넣음 — TMP 위치가 (0,0)으로 풀리는 일 있음). 루트 yaw = `Controls.Yaw` − 45°(런타임 `RoomSign.Start`가 모듈 회전을 빼고 다시 맞춤). 재질 = 색마다 `Art/Materials/RoomSign/M_RoomSign_{색}.mat`(APC/Flat + `_LAMBERT` — 면마다 밝기가 달라 입체, 시간대 색 받음), 그림자 안 드리움. 방 색: 인사 담당실 #C86D44 · 사무실 #D49B35 · 사장실 #4A3728 · 휴게실 #6F825A. 판 아래끝 = 방 가운데, 벽 윗면(벽 메시 가장 높은 곳) + `Lift` 0.6m, 치수 모두 `임시`.
-- **연결**: `OfficeWalls.BuildRoom`이 방을 세울 때 부름. 메뉴 `APC/UI/Build Room Signs` = 네 방 프리팹의 안내판만 다시 만듦(벽 메시 안 건드림, 옛 TMP 글자면 그 자리에서 바꿈).
+- **연결**: `OfficeWalls.BuildRoom`이 방을 세울 때 부름. 메뉴 `APC/UI/Build Room Signs` = 세 방(1칸 사장실 제외) 프리팹의 안내판만 다시 만듦(벽 메시 안 건드림, 옛 TMP 글자면 그 자리에서 바꿈).
 
 #### FlatMaterialImport
 [Editor/FlatMaterialImport.cs](../Scripts/Editor/FlatMaterialImport.cs)

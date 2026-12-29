@@ -12661,7 +12661,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 43d3f8e214d5f4d4094664d459b6a88b, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 705e98985364db347ba3ab56acace098, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -53493,18 +53493,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 7651167218833655406, guid: 4e589411c8f582749831003004ecce40, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 2326667591306060918, guid: 4e589411c8f582749831003004ecce40, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 6934024601454051840, guid: 4e589411c8f582749831003004ecce40, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 2711640173518912999, guid: 4e589411c8f582749831003004ecce40, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 3985081457241740720, guid: 4e589411c8f582749831003004ecce40, type: 3}
       insertIndex: -1
       addedObject: {fileID: 0}
   m_SourcePrefab: {fileID: 100100000, guid: 4e589411c8f582749831003004ecce40, type: 3}
@@ -96718,7 +96706,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 43d3f8e214d5f4d4094664d459b6a88b, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 705e98985364db347ba3ab56acace098, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
