@@ -18,6 +18,7 @@ namespace APC.Staff
         public bool Dropping;
         public bool Scanning; // 분류 알바가 분류 작업대로 감 · 분류 중 (GDD 7.3)
         public bool Repairing; // 터진 파레트 · 선반 고치러 감 · 고치는 중 (Zone = 그 둘레 존, 2026-12-10)
+        public bool Repaired; // 고치기 시작했다 — 끝나면 스트레스
         public int PickBudget = -1; // 보관 알바: 이번에 집을 최대 수 = 출발할 때 스캔돼 있던 상자 (GDD 7.3). -1 = 제한 없음
         public float WorkTime;
         public float IdleTime;
@@ -48,6 +49,7 @@ namespace APC.Staff
             hasStand = false;
             Scanning = false;
             Repairing = false;
+            Repaired = false;
             PickBudget = -1;
         }
     }
@@ -58,18 +60,19 @@ namespace APC.Staff
     /// </summary>
     internal sealed class StaffReservation
     {
-        enum Kind { None, Truck, ShelfSpace, Demand }
+        enum Kind { None, Truck, ShelfSpace, Demand, Wrap, Wrapped }
 
         Kind kind;
         InboundTruck truck;
         SharedStorage storage; // 분류: 상자를 예약한 더미 (plan = 선반 빈자리 = 그 더미 상자, 품목별)
         ItemDefinition item;
+        WrapHall hall; // 랩핑: 상자를 가져갈 · 래핑 박스를 꺼낼 건물
         int count;
         readonly Dictionary<ItemDefinition, int> plan = new(); // 선반 빈자리 예약 (품목별)
 
-        public void Reserve(CargoZone zone, CarryStack stack, Warehouse warehouse, OrderService orders)
+        public void Reserve(CargoZone zone, Interactor who, CarryStack stack, Warehouse warehouse, OrderService orders)
         {
-            var room = stack.Capacity.CurrentValue - stack.Count.CurrentValue;
+            var room = stack.Room;
             if (room <= 0) return;
 
             switch (zone)
@@ -97,6 +100,29 @@ namespace APC.Staff
                     kind = Kind.ShelfSpace;
                     break;
                 }
+                case ShelfZone toWrap when who.Wraps:
+                {
+                    if (toWrap.WrapTarget is not { } target) return;
+                    hall = target;
+                    item = toWrap.Shelf.Item;
+                    count = Mathf.Min(room, target.Need(item));
+                    hall.ReserveIn(item, count);
+                    kind = Kind.Wrap;
+                    break;
+                }
+                case WrapDoneZone done when orders != null:
+                {
+                    if (done.Wanted(who) is not { } color) return;
+                    var fit = Mathf.Max(1, room / Mathf.Max(1, orders.WrapHandSlots));
+                    count = Mathf.Min(fit, Mathf.Min(orders.GetWrapDemand(color), done.Hall.FreeDone(color)));
+                    if (count <= 0) return;
+                    hall = done.Hall;
+                    item = color;
+                    hall.ReserveDone(item, count);
+                    orders.ReserveWraps(item, count);
+                    kind = Kind.Wrapped;
+                    break;
+                }
                 case ShelfZone shelfZone when orders != null && shelfZone.Shelf.Item != null:
                 {
                     var wanted = shelfZone.Shelf.Item;
@@ -115,7 +141,7 @@ namespace APC.Staff
         public int Own(ItemDefinition wanted) => kind switch
         {
             Kind.Truck => count,
-            Kind.Demand => wanted == item ? count : 0,
+            Kind.Demand or Kind.Wrap or Kind.Wrapped => wanted == item ? count : 0,
             Kind.ShelfSpace => wanted != null && plan.TryGetValue(wanted, out var n) ? n : 0,
             _ => 0,
         };
@@ -135,6 +161,15 @@ namespace APC.Staff
                         break;
                     case Kind.Demand when count > 0 && items[i].Item == item:
                         if (orders != null) orders.Unreserve(item, 1);
+                        count--;
+                        break;
+                    case Kind.Wrap when count > 0 && items[i].Item == item:
+                        hall.UnreserveIn(item, 1);
+                        count--;
+                        break;
+                    case Kind.Wrapped when count > 0 && items[i].Item == item:
+                        hall.UnreserveDone(item, 1);
+                        orders.ReserveWraps(item, -1);
                         count--;
                         break;
                     case Kind.ShelfSpace when items[i].State == CargoState.Normal && items[i].Item != null && plan.TryGetValue(items[i].Item, out var n) && n > 0:
@@ -169,9 +204,17 @@ namespace APC.Staff
                 case Kind.Demand:
                     if (orders != null) orders.Unreserve(item, count);
                     break;
+                case Kind.Wrap:
+                    hall.UnreserveIn(item, count);
+                    break;
+                case Kind.Wrapped:
+                    hall.UnreserveDone(item, count);
+                    orders.ReserveWraps(item, -count);
+                    break;
             }
             truck = null;
             storage = null;
+            hall = null;
             item = null;
         }
     }

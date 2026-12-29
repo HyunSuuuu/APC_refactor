@@ -8,7 +8,7 @@ using UnityEngine;
 namespace APC.EditorTools
 {
     /// <summary>
-    /// 미니맵 건물 그림 굽기 (2026-12-24): 성 맵 목록의 건물을 게임 화면 각도로 찍어 흰 테두리를 두르고 한 장(`Assets/Resources/MiniMapIcons.png`, 4 × 4칸)에 모은다.
+    /// 미니맵 건물 그림 굽기 (2026-12-24): 성 맵 목록의 건물을 게임 화면 각도로 찍어 흰 테두리를 두르고 한 장(`Assets/Resources/MiniMapIcons.png`, 6 × 6칸)에 모은다.
     /// 건물 모델이 바뀌면 다시 굽는다. 칸 번호는 `MiniMap.Icons`. 메뉴: APC > UI > Bake MiniMap Icons.
     /// </summary>
     public static class MiniMapIconBaker
@@ -40,11 +40,11 @@ namespace APC.EditorTools
                 foreach (var (id, icon) in MiniMap.Icons)
                 {
                     var prefab = catalog.Get(id).prefab;
-                    var stages = id == Site.CastleStages.Castle ? Site.CastleStages.Count : 1;
+                    var stages = id == Site.CenterMap.Castle ? MiniMap.CastleLooks : 1;
                     for (var stage = 0; stage < stages; stage++)
                     {
                         var cell = icon.Cell + stage;
-                        sheet.SetPixels32(cell % MiniMap.Grid * Cell, cell / MiniMap.Grid * Cell, Cell, Cell, Render(preview, prefab, id == Site.CastleStages.Sorter ? 270f : 0f, stage));
+                        sheet.SetPixels32(cell % MiniMap.Grid * Cell, cell / MiniMap.Grid * Cell, Cell, Cell, Render(preview, prefab, id == Site.CenterMap.Sorter ? 270f : 0f, stage));
                     }
                 }
             }
@@ -60,6 +60,7 @@ namespace APC.EditorTools
             importer.alphaIsTransparency = true;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.mipmapEnabled = true; // 256px 그림을 작게 줄여 그린다
+            importer.npotScale = TextureImporterNPOTScale.None; // 1536px — 2의 거듭제곱으로 늘리지 않는다
             importer.SaveAndReimport();
             Debug.Log($"[MiniMapIconBaker] {Output}에 구웠습니다.");
         }

@@ -69,6 +69,15 @@ namespace APC.UI
         public void SetListMode(bool on)
         {
             listMode = on;
+            if (on && gameManager.Database.Center != null) // 새 물류센터는 목록만 쓴다 — 직무 탭 줄을 빼고 목록을 페이지 끝까지 (GDD 10.1)
+            {
+                roleTabs[0].transform.parent.gameObject.SetActive(false);
+                var column = (RectTransform)ListColumn().GetComponentInParent<ScrollRect>(true).transform.parent; // 목록을 감싼 상자
+                column.anchorMin = Vector2.zero;
+                column.anchorMax = Vector2.one;
+                column.offsetMin = new Vector2(column.offsetMin.x, 40f);
+                column.offsetMax = new Vector2(column.offsetMax.x, -164f);
+            }
             selectedWorker = null;
             inspectingWorker = null;
             if (inspectOverlay != null) inspectOverlay.SetActive(false);

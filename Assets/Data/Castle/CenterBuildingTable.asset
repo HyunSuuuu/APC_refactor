@@ -1,0 +1,411 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 006348ea821730843a33cb6c1f2032cd, type: 3}
+  m_Name: CenterBuildingTable
+  m_EditorClassIdentifier: APC.Data::APC.Data.CenterBuildingTable
+  importErrors: []
+  importedAt: 2026-12-29 10:42:43
+  sourceHash: 4bad86209c974adb4000f58f37a508d5
+  source: {fileID: 4900000, guid: 96e5c528b6f3e094d91e0aef3d8fa246, type: 3}
+  rows:
+  - id: LandmarkCastle
+    name: "\uC13C\uD130 \uD655\uC7A5 \uAC74\uBB3C"
+    kind: 0
+    parent: 
+    width: 8
+    depth: 8
+    range: 0
+    seats: 0
+    level: 1
+    afterArea: 0
+    price: 0
+    rate: 1
+    priceGroup: 
+    max: 1
+  - id: Office
+    name: "\uC0AC\uC7A5\uC2E4"
+    kind: 0
+    parent: 
+    width: 12
+    depth: 12
+    range: 0
+    seats: 0
+    level: 1
+    afterArea: 0
+    price: 0
+    rate: 1
+    priceGroup: 
+    max: 1
+  - id: Storage
+    name: "\uACF0\uB3CC\uC774 \uC820\uAC00"
+    kind: 0
+    parent: 
+    width: 12
+    depth: 12
+    range: 12
+    seats: 0
+    level: 1
+    afterArea: 0
+    price: 200
+    rate: 3
+    priceGroup: 
+    max: 0
+  - id: LandmarkMain
+    name: "\uBD84\uB958\uAE30"
+    kind: 0
+    parent: 
+    width: 12
+    depth: 12
+    range: 8
+    seats: 2
+    level: 1
+    afterArea: 0
+    price: 800
+    rate: 1
+    priceGroup: 
+    max: 1
+  - id: LandmarkRest
+    name: "\uD734\uAC8C\uC2E4"
+    kind: 0
+    parent: 
+    width: 12
+    depth: 12
+    range: 9
+    seats: 4
+    level: 1
+    afterArea: 0
+    price: 600
+    rate: 1
+    priceGroup: 
+    max: 1
+  - id: LandmarkWorkshop
+    name: "\uC218\uB9AC\uC18C"
+    kind: 0
+    parent: 
+    width: 12
+    depth: 12
+    range: 11
+    seats: 2
+    level: 2
+    afterArea: 0
+    price: 1500
+    rate: 1
+    priceGroup: 
+    max: 1
+  - id: LandmarkWrap
+    name: "\uB7A9\uD551 \uAC74\uBB3C"
+    kind: 0
+    parent: 
+    width: 12
+    depth: 12
+    range: 11
+    seats: 2
+    level: 3
+    afterArea: 0
+    price: 4000
+    rate: 1
+    priceGroup: 
+    max: 1
+  - id: LandmarkTraining
+    name: "\uC54C\uBC14 \uAD50\uC721\uC7A5"
+    kind: 0
+    parent: 
+    width: 12
+    depth: 12
+    range: 8
+    seats: 1
+    level: 3
+    afterArea: 0
+    price: 4000
+    rate: 1
+    priceGroup: 
+    max: 1
+  - id: LandmarkTrain
+    name: "\uAE30\uCC28\uC5ED"
+    kind: 0
+    parent: 
+    width: 12
+    depth: 12
+    range: 7
+    seats: 0
+    level: 4
+    afterArea: 0
+    price: 8000
+    rate: 1
+    priceGroup: 
+    max: 1
+  - id: ShelfBrown
+    name: "\uBE68\uAC15 \uC120\uBC18"
+    kind: 1
+    parent: Storage
+    width: 3
+    depth: 2
+    range: 0
+    seats: 1
+    level: 1
+    afterArea: 0
+    price: 40
+    rate: 1.015
+    priceGroup: 
+    max: 0
+  - id: ShelfBlue
+    name: "\uD30C\uB791 \uC120\uBC18"
+    kind: 1
+    parent: Storage
+    width: 3
+    depth: 2
+    range: 0
+    seats: 1
+    level: 1
+    afterArea: 1
+    price: 50
+    rate: 1.015
+    priceGroup: 
+    max: 0
+  - id: ShelfPurple
+    name: "\uB178\uB791 \uC120\uBC18"
+    kind: 1
+    parent: Storage
+    width: 3
+    depth: 2
+    range: 0
+    seats: 1
+    level: 3
+    afterArea: 0
+    price: 60
+    rate: 1.015
+    priceGroup: 
+    max: 0
+  - id: ShelfGreen
+    name: "\uCD08\uB85D \uC120\uBC18"
+    kind: 1
+    parent: Storage
+    width: 3
+    depth: 2
+    range: 0
+    seats: 1
+    level: 4
+    afterArea: 0
+    price: 70
+    rate: 1.015
+    priceGroup: 
+    max: 0
+  - id: Cafe
+    name: "\uCE74\uD398"
+    kind: 1
+    parent: LandmarkRest
+    width: 6
+    depth: 6
+    range: 0
+    seats: 0
+    level: 2
+    afterArea: 0
+    price: 400
+    rate: 1.5
+    priceGroup: 
+    max: 100
+  - id: Playground
+    name: "\uB180\uC774\uD130"
+    kind: 1
+    parent: LandmarkRest
+    width: 6
+    depth: 6
+    range: 0
+    seats: 0
+    level: 2
+    afterArea: 0
+    price: 400
+    rate: 1.5
+    priceGroup: 
+    max: 100
+  - id: Workbench
+    name: "\uC791\uC5C5\uB300"
+    kind: 1
+    parent: LandmarkWorkshop
+    width: 4
+    depth: 3
+    range: 0
+    seats: 0
+    level: 2
+    afterArea: 0
+    price: 600
+    rate: 1.5
+    priceGroup: 
+    max: 100
+  - id: Crane
+    name: "\uD06C\uB808\uC778"
+    kind: 1
+    parent: LandmarkWorkshop
+    width: 5
+    depth: 5
+    range: 0
+    seats: 0
+    level: 2
+    afterArea: 0
+    price: 1200
+    rate: 1.5
+    priceGroup: 
+    max: 100
+  - id: WrapRack
+    name: "\uB7A9\uD551\uC7AC \uBCF4\uAD00\uB300"
+    kind: 1
+    parent: LandmarkWrap
+    width: 4
+    depth: 3
+    range: 0
+    seats: 0
+    level: 3
+    afterArea: 0
+    price: 1000
+    rate: 1.5
+    priceGroup: 
+    max: 100
+  - id: Gym
+    name: "\uD5EC\uC2A4\uC7A5"
+    kind: 1
+    parent: LandmarkTraining
+    width: 6
+    depth: 6
+    range: 0
+    seats: 0
+    level: 3
+    afterArea: 0
+    price: 2000
+    rate: 1.5
+    priceGroup: 
+    max: 100
+  - id: Counsel
+    name: "\uC0C1\uB2F4\uC18C"
+    kind: 1
+    parent: LandmarkTraining
+    width: 6
+    depth: 6
+    range: 0
+    seats: 0
+    level: 3
+    afterArea: 0
+    price: 2000
+    rate: 1.5
+    priceGroup: 
+    max: 100
+  - id: Unload
+    name: "\uD558\uCC28 \uAC8C\uC774\uD2B8"
+    kind: 2
+    parent: 
+    width: 12
+    depth: 6
+    range: 0
+    seats: 2
+    level: 1
+    afterArea: 0
+    price: 300
+    rate: 1.35
+    priceGroup: 
+    max: 0
+  - id: LoadBrown
+    name: "\uBE68\uAC15 \uC0C1\uCC28 \uAC8C\uC774\uD2B8"
+    kind: 2
+    parent: 
+    width: 4
+    depth: 6
+    range: 0
+    seats: 2
+    level: 1
+    afterArea: 0
+    price: 300
+    rate: 1.35
+    priceGroup: Load
+    max: 0
+  - id: LoadBlue
+    name: "\uD30C\uB791 \uC0C1\uCC28 \uAC8C\uC774\uD2B8"
+    kind: 2
+    parent: 
+    width: 4
+    depth: 6
+    range: 0
+    seats: 2
+    level: 1
+    afterArea: 1
+    price: 300
+    rate: 1.35
+    priceGroup: Load
+    max: 0
+  - id: LoadPurple
+    name: "\uB178\uB791 \uC0C1\uCC28 \uAC8C\uC774\uD2B8"
+    kind: 2
+    parent: 
+    width: 4
+    depth: 6
+    range: 0
+    seats: 2
+    level: 3
+    afterArea: 0
+    price: 300
+    rate: 1.35
+    priceGroup: Load
+    max: 0
+  - id: LoadGreen
+    name: "\uCD08\uB85D \uC0C1\uCC28 \uAC8C\uC774\uD2B8"
+    kind: 2
+    parent: 
+    width: 4
+    depth: 6
+    range: 0
+    seats: 2
+    level: 4
+    afterArea: 0
+    price: 300
+    rate: 1.35
+    priceGroup: Load
+    max: 0
+  - id: Rail
+    name: "\uAE30\uCC3B\uAE38"
+    kind: 3
+    parent: LandmarkTrain
+    width: 1
+    depth: 1
+    range: 0
+    seats: 0
+    level: 4
+    afterArea: 0
+    price: 20
+    rate: 1
+    priceGroup: 
+    max: 0
+  - id: RailStation
+    name: "\uC815\uCC28 \uC9C0\uC810"
+    kind: 3
+    parent: LandmarkTrain
+    width: 4
+    depth: 4
+    range: 0
+    seats: 0
+    level: 4
+    afterArea: 0
+    price: 800
+    rate: 1.2
+    priceGroup: 
+    max: 6
+  - id: Train
+    name: "\uAE30\uCC28"
+    kind: 3
+    parent: LandmarkTrain
+    width: 3
+    depth: 3
+    range: 0
+    seats: 0
+    level: 4
+    afterArea: 0
+    price: 3000
+    rate: 1.5
+    priceGroup: 
+    max: 2

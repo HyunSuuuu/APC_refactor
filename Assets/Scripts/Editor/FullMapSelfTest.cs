@@ -35,7 +35,7 @@ namespace APC.EditorTools
             Check(!FullMapConfig.StraddlesZone(new Rect(72f, -60f, 4f, 4f), zone), "맞닿기만 한 것은 안 막음");
             Object.DestroyImmediate(config);
             CheckFan();
-            CheckCastle();
+            CheckCenter();
             if (failed == 0) Debug.Log("[전체 맵] 자가 점검 통과");
         }
 
@@ -59,92 +59,16 @@ namespace APC.EditorTools
             Check(Mathf.Abs(sum - Mathf.PI * 2f) < 0.001f, "부채꼴을 모두 더하면 한 바퀴");
         }
 
-        /// <summary>성 단계 배치표(`CastleStages`): 카탈로그에 있고, 땅 안이고, 서로 · 사장실 · 레일과 안 겹친다.</summary>
-        static void CheckCastle()
+        /// <summary>새 물류센터 설정. 배치 · 겹침 · 막힌 자리는 EditMode 테스트 `CenterLayoutTests`가 본다.</summary>
+        static void CheckCenter()
         {
-            var catalog = AssetDatabase.LoadAssetAtPath<ObjectCatalog>("Assets/Data/Castle/ObjectCatalog_Castle.asset");
-            int Count(string id) => Site.CastleStages.Spots(3).FindAll(s => s.Id == id).Count;
-            Check(Count("ShelfBrown") == 9 && Count("ShelfBlue") == 6 && Count("ShelfPurple") == 6 && Count("ShelfGreen") == 3 && Count("ShelfCold") == 6 && Count("ShelfWarm") == 6, "선반 36 나누기");
-            Check(Count("LoadBrown") == 2 && Count("LoadBlue") == 1 && Count("LoadPurple") == 1 && Count("LoadGreen") == 1 && Count("LoadCold") == 2 && Count("LoadWarm") == 2, "상차 9 나누기");
-            var companies = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset").Companies;
-            Check(companies.Count == 6 && companies[4].Weight == 0 && companies[5].Weight == 0, "냉동 · 온실은 하차로 안 들어옴");
+            Check(AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset").Companies.Count == 4, "새 물류센터 상자 색 4가지");
             Check(AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/GameDatabase.asset").Companies.Count == 4, "Game 데이터는 그대로");
-            for (var stage = 1; stage <= Site.CastleStages.Count; stage++)
-            {
-                var cells = Site.CastleStages.Cells(stage);
-                var land = Rect.MinMaxRect(cells.xMin * 12f - 6f, -(cells.yMax - 2) * 12f - 6f, (cells.xMax - 1) * 12f + 6f, -(cells.yMin - 1) * 12f + 6f);
-                var taken = new System.Collections.Generic.List<(string name, Rect rect)>();
-                var room = Site.CastleStages.RoomCell(stage);
-                taken.Add((Site.CastleStages.BossRoom, new Rect(room.x * 12f - 6f, -(room.y - 1) * 12f - 6f, 12f, 12f)));
-                var spots = Site.CastleStages.Spots(stage);
-                var castle = spots.Find(s => s.Id == Site.CastleStages.Castle).At;
-                taken.Add(("대포", new Rect(castle.x - 4.2f - 1.5f, castle.z + 4.2f - 1.5f, 3f, 3f))); // `CannonShow.cannonOffset` 기본값. 성과는 여유 자리(14m) 안에서 일부러 붙인다 — 성 몸통은 지름 6.2m까지
-                var outside = Site.CannonShow.OutsideOf(land, castle + new Vector3(-4.2f, 0f, 4.2f));
-                Check(!land.Contains(new Vector2(outside.x, outside.z)), $"{stage}단계 퇴근이 담장 밖에 떨어짐");
-                if (stage == Site.CastleStages.Count)
-                {
-                    spots.AddRange(Site.CastleStages.Stations);
-                    var rail = Site.CastleStages.Rail;
-                    for (var i = 0; i < rail.Length; i++)
-                    {
-                        Vector2 from = rail[i], to = rail[(i + 1) % rail.Length];
-                        taken.Add(($"레일 {i}", Rect.MinMaxRect(Mathf.Min(from.x, to.x) - 0.5f, Mathf.Min(from.y, to.y) - 0.5f, Mathf.Max(from.x, to.x) + 0.5f, Mathf.Max(from.y, to.y) + 0.5f)));
-                    }
-                }
-                if (stage == Site.CastleStages.Count) CheckPlatforms(taken);
-                foreach (var spot in spots)
-                {
-                    var def = catalog.Get(spot.Id);
-                    Check(def != null, $"{stage}단계 {spot.Id}가 카탈로그에 있음");
-                    if (def == null) continue;
-                    Check(def.prefab.GetComponent<Site.PlacedObject>() is not { } placed || placed.Id == spot.Id, $"{spot.Id} 프리팹의 ID가 카탈로그와 같음");
-                    var size = def.body;
-                    if (Mathf.Abs(Mathf.Sin(spot.Yaw * Mathf.Deg2Rad)) > 0.5f) size = new Vector2(size.y, size.x);
-                    var rect = new Rect(new Vector2(spot.X, spot.Z) - size * 0.5f, size);
-                    var inner = new Rect(rect.min + Vector2.one * 0.05f, rect.size - Vector2.one * 0.1f); // 맞닿는 것은 괜찮다
-                    Check(land.Contains(inner.min) && land.Contains(inner.max), $"{stage}단계 {spot.Id} ({spot.X}, {spot.Z})가 땅 안");
-                    foreach (var other in taken)
-                        Check(!other.rect.Overlaps(inner) || other.name == "대포" && spot.Id == Site.CastleStages.Castle || other.name.StartsWith("레일") && System.Array.IndexOf(Site.CastleStages.Stations, spot) >= 0, $"{stage}단계 {spot.Id} ({spot.X}, {spot.Z})와 {other.name}이 안 겹침");
-                    taken.Add(($"{spot.Id} ({spot.X}, {spot.Z})", rect));
-                }
-            }
-        }
-
-        /// <summary>역마다 서는 자리(레일 가운데에서 1.6 ~ 3.0m, 길이 8m)가 다른 배치물 · 승강장 · 레일과 안 겹친다. 배치물은 부른 쪽이 이 자리와 견준다.</summary>
-        static void CheckPlatforms(System.Collections.Generic.List<(string name, Rect rect)> taken)
-        {
-            var stations = Site.CastleStages.Stations;
-            Check(Site.CastleStages.StationZones.Length == stations.Length, "역마다 구역");
-            var castle = AssetDatabase.LoadAssetAtPath<FullMapConfig>("Assets/Data/Castle/FullMapConfig_Castle.asset");
-            Check(castle.StaffCap(StaffRole.Unload, true, false) == 10 && castle.StaffCap(StaffRole.Unload, true, true) == 20, "성 하차 알바 10 → 20");
-            var station = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Full/RailStation.prefab");
-            var zone = station.GetComponentInChildren<Rail.PlatformZone>(true);
+            var zone = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Full/RailStation.prefab").GetComponentInChildren<Rail.PlatformZone>(true);
             Check(zone != null && zone.Size == new Vector2(8f, 1.4f) && zone.Slots.Length == 7, "승강장 존 8 × 1.4m, 자리 7개");
-            Check(Rail.RailLoop.TryBuild(Site.CastleStages.Rail, out var loop, out _), "성 레일");
-            var rects = new System.Collections.Generic.List<(string name, Rect rect)>();
-            foreach (var spot in stations)
-            {
-                loop.Sample(loop.Nearest(spot.At), out var rail, out _);
-                var away = (spot.At - rail).normalized;
-                var size = Mathf.Abs(away.x) > 0.5f ? new Vector2(1.4f, 8f) : new Vector2(8f, 1.4f);
-                var center = rail + away * 2.3f;
-                var rect = new Rect(new Vector2(center.x, center.z) - size * 0.5f, size);
-                var inner = new Rect(rect.min + Vector2.one * 0.05f, rect.size - Vector2.one * 0.1f);
-                foreach (var other in taken) Check(!other.rect.Overlaps(inner), $"승강장 ({spot.X}, {spot.Z})와 {other.name}이 안 겹침");
-                foreach (var other in rects) Check(!other.rect.Overlaps(inner), $"승강장 ({spot.X}, {spot.Z})와 {other.name}이 안 겹침");
-                rects.Add(($"승강장 ({spot.X}, {spot.Z})", rect));
-            }
-            foreach (var spot in Site.CastleStages.Spots(Site.CastleStages.Count))
-            {
-                var def = AssetDatabase.LoadAssetAtPath<ObjectCatalog>("Assets/Data/Castle/ObjectCatalog_Castle.asset").Get(spot.Id);
-                var size = def.body;
-                if (Mathf.Abs(Mathf.Sin(spot.Yaw * Mathf.Deg2Rad)) > 0.5f) size = new Vector2(size.y, size.x);
-                var body = new Rect(new Vector2(spot.X, spot.Z) - size * 0.5f + Vector2.one * 0.05f, size - Vector2.one * 0.1f);
-                foreach (var platform in rects) Check(!platform.rect.Overlaps(body), $"{spot.Id} ({spot.X}, {spot.Z})와 {platform.name}이 안 겹침");
-            }
         }
 
-        /// <summary>보관 알바를 구역에 나누는 규칙 (`StaffZones.Split`). 배열 = 분류기 · 아래 · 가운데 · 온실 · 냉동.</summary>
+        /// <summary>보관 알바를 구역에 나누는 규칙 (`StaffZones.Split`). 배열 = 구역 순서.</summary>
         static void CheckZones()
         {
             int[] Split(int workers, params int[] backlog)

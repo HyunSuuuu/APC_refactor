@@ -32,30 +32,38 @@ namespace APC.UI
 
         Action onYes;
 
+        /// <summary>창을 띄운 횟수 — 내가 띄운 창이 아직 그대로인지 볼 때.</summary>
+        public int Serial { get; private set; }
+
         /// <summary>둘 중 하나라도 떠 있는가.</summary>
         public bool IsOpen => confirmPanel.activeSelf || alertPanel.activeSelf;
 
         void Awake()
         {
             Close(); // 씬에서 고치느라 켜 둔 채 저장해도 닫힌 채 시작
-            yesButton.onClick.AddListener(() =>
-            {
-                var then = onYes;
-                Close(); // 먼저 닫아야 then이 알림창을 바로 띄울 수 있다
-                then?.Invoke();
-            });
+            yesButton.onClick.AddListener(Accept);
             noButton.onClick.AddListener(Close);
             okButton.onClick.AddListener(Close);
         }
 
-        /// <summary>[네]를 누르면 닫고 yes. [아니오]는 닫기만 한다. 버튼 글자는 상점 안내만 바꾼다 (UI 문서 2).</summary>
-        public void Confirm(string title, string message, Action yes, string yesText = "네", string noText = "아니오")
+        /// <summary>[네]를 누른 것과 같다.</summary>
+        public void Accept()
+        {
+            if (!yesButton.interactable) return;
+            var then = onYes;
+            Close(); // 먼저 닫아야 then이 알림창을 바로 띄울 수 있다
+            then?.Invoke();
+        }
+
+        /// <summary>[네]를 누르면 닫고 yes. [아니오]는 닫기만 한다. 버튼 글자는 상점 안내만 바꾼다 (UI 문서 2). canYes = false면 [네]가 꺼진다 (까닭은 문구에).</summary>
+        public void Confirm(string title, string message, Action yes, string yesText = "네", string noText = "아니오", bool canYes = true)
         {
             Close();
             onYes = yes;
             confirmTitle.text = title;
             confirmMessage.text = message;
             yesLabel.text = yesText;
+            yesButton.interactable = canYes;
             noLabel.text = noText;
             Show(confirmPanel, confirmWindow);
         }
@@ -82,8 +90,9 @@ namespace APC.UI
             alertPanel.SetActive(false);
         }
 
-        static void Show(GameObject panel, RectTransform window)
+        void Show(GameObject panel, RectTransform window)
         {
+            Serial++;
             panel.SetActive(true);
             window.DOKill();
             window.localScale = Vector3.one * 0.9f;

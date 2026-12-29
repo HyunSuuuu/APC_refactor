@@ -151,7 +151,7 @@ namespace APC.UI
                 var candidate = list[i];
                 var title = $"지원자 {i + 1}";
                 var face = FaceOf(staff.ModelOf(candidate));
-                cards[i].Show(title, face, staff.GetHireCost(candidate), database.Staff.GetWage(candidate.Stats.Total), candidate.Hired, candidate == picked,
+                cards[i].Show(title, face, staff.GetHireCost(candidate), database.Center == null ? database.Staff.GetWage(candidate.Stats.Total) : 0, candidate.Hired, candidate == picked,
                     () =>
                     {
                         picked = candidate;
@@ -203,7 +203,7 @@ namespace APC.UI
             noWorkers.SetActive(workers.Count == 0);
         }
 
-        static string RoleOf(StaffWorker worker) => "직무: " + (worker.Role == StaffRole.Idle ? "미분류" : StaffRules.RoleName(worker.Role));
+        string RoleOf(StaffWorker worker) => "직무: " + (worker.Role == StaffRole.Idle ? "미분류" : database.RoleName(worker.Role));
 
         void AskFire(StaffWorker worker)
         {

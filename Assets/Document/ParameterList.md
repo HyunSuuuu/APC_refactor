@@ -11,6 +11,7 @@
 | **공식 값** | 공식에 들어가 최종값을 바꾸는 값 | 고용금 비율 9 → 고용금 = 능력치 합 × 9 |
 
 - 밸런스 CSV 4개(`Balance/*.csv`)는 파일 안에 설명 칸이 있어 값을 여기 다시 적지 않는다. 1장은 무엇이 들었는지만, 2장은 CSV 밖 값을 적는다.
+- 새 물류센터(`NewGame`) 값은 `Tables/CenterBuilding.csv` · `Tables/CenterLevel.csv` · `Tables/CenterLayout.csv` · `Data/Castle/CenterConfig.asset`에 있다 (GDD 4.3 · 4.7 · 9 · 10.6 · 7.7). 이 문서의 나머지는 옛 Game 값이다.
 - `임시` · `확정`은 GDD 표시를 따른다. 거의 다 `임시`다.
 
 ---
@@ -87,7 +88,7 @@
 | 값 | 지금 | 파일 · 항목 |
 |---|---|---|
 | 파트 길이 (하루 = 3파트) | 180초 | `EconomyConfig` `partLengthSeconds` |
-| 카메라 각도 · 줌 범위 | 인스펙터 | `ControlsConfig` `pitch` · `yaw` · `minDistance` · `maxDistance` (최대 줌아웃 GDD 17 #11) |
+| 카메라 각도 · 줌 범위 | 인스펙터 | `ControlsConfig` `pitch` · `yaw` · `minDistance` · `maxDistance` (최대 줌아웃 GDD 17 #26) |
 | 튜토리얼 줌인 | 인스펙터 | `ControlsConfig` `spotlight*` |
 
 ## 3. 공식
@@ -108,4 +109,4 @@
 
 ## 4. 정해지지 않은 값
 
-GDD [17. 확인 필요 사항](GDD.md#17-확인-필요-사항)에 모은다. 값 쪽 주요 항목: 분류 작업대 해금(#1) · 레벨 속도(#6) · 넘침 · 수리(#7) · 최대 줌아웃(#11) · 오프라인 수익(#18).
+GDD [17. 확인 필요 사항](GDD.md#17-확인-필요-사항)에 모은다. 값 쪽 주요 항목: 범위 · 자리 수(#9) · 판매 값(#10) · 교육(#12) · 금액 전부(#21) · 최대 줌아웃(#26). **이 문서의 값은 아직 옛 기획(v0.4) 표 기준**이다 — 새 값은 GDD 4.7 · 6.1 · 7장 · 9.1에 있고, 표를 고치면서(CheckList N0-4) 이 문서도 맞춘다.

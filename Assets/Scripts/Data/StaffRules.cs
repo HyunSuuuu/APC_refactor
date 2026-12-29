@@ -5,7 +5,7 @@ namespace APC.Data
 {
     /// <summary>알바 직무 (GDD 10.3). 하차(Unload) = 트럭 → 하차 팔레트, 분류(Scan) = 하차 팔레트 → 분류 작업대, 보관(Sort) = 색 라인(작업대가 없으면 하차 팔레트) → 선반, 상차(Pick) = 선반 → 상차 트럭. Forklift = 지게차 열쇠 칸(보관 · 상차 알바가 받음). 숫자 고정 — 끝에만 더한다.</summary>
     // Sort = 운반 · Pick = 상차 (이름은 옛 그대로, M24-4). 3 = 옛 반품 (M23-1 삭제) — 저장된 숫자를 지키려고 비워 둠
-    public enum StaffRole { Unload, Sort, Pick, Forklift = 4, Scan = 5, Idle = 7 } // 6 = 옛 검수 (M25-2, M45-2에서 없앰 — 세이브는 운반으로 바꿔 읽음), 7 = 대기실 (M35-1: 일 안 함, 인사실 근처에서 쉼)
+    public enum StaffRole { Unload, Sort, Pick, Forklift = 4, Scan = 5, Idle = 7, Repair = 8, Wrap = 9, Train = 10 } // 8 ~ 10 = 새 물류센터의 수리 · 랩핑 · 교육 (GDD 10.3) · 6 = 옛 검수 (M25-2, M45-2에서 없앰 — 세이브는 운반으로 바꿔 읽음), 7 = 대기실 (M35-1: 일 안 함, 인사실 근처에서 쉼)
 
     /// <summary>알바 성격. 2026-12-10 자리만 — 효과 없음. 숫자 고정 — 끝에만 더한다.</summary>
     public enum Personality { MachineInept = 0, Hasty = 1, Relaxed = 2, Nocturnal = 3, Kleptomaniac = 4 } // 기계치 · 성급함 · 느긋함 · 야행성 · 도벽
@@ -60,6 +60,9 @@ namespace APC.Data
             StaffRole.Pick => "상차",
             StaffRole.Scan => "분류", // M45-1 (옛 스캔)
             StaffRole.Idle => "대기 명단",
+            StaffRole.Repair => "수리",
+            StaffRole.Wrap => "랩핑",
+            StaffRole.Train => "교육",
             _ => "지게차",
         };
 
@@ -121,6 +124,9 @@ namespace APC.Data
         [SerializeField, Tooltip("Forklift 직무 (지게차)")] Color forkliftColor = new(0.95f, 0.8f, 0.15f);
         [SerializeField, Tooltip("Scan 직무 (스캔)")] Color scanColor = new(0.3f, 0.6f, 0.95f);
         [SerializeField, Tooltip("대기실 알바 (M35-1)")] Color idleColor = new(0.6f, 0.6f, 0.6f);
+        [SerializeField, Tooltip("수리 직무 (새 물류센터)")] Color repairColor = new(0.85f, 0.3f, 0.25f);
+        [SerializeField, Tooltip("랩핑 직무 (새 물류센터)")] Color wrapColor = new(0.95f, 0.5f, 0.75f);
+        [SerializeField, Tooltip("교육 받는 중 (새 물류센터)")] Color trainColor = new(0.45f, 0.8f, 0.4f);
 
         public float StressPerTrip => stressPerTrip;
         public int SortsPerStress => sortsPerStress;
@@ -181,6 +187,9 @@ namespace APC.Data
             StaffRole.Pick => pickColor,
             StaffRole.Scan => scanColor,
             StaffRole.Idle => idleColor,
+            StaffRole.Repair => repairColor,
+            StaffRole.Wrap => wrapColor,
+            StaffRole.Train => trainColor,
             _ => forkliftColor,
         };
 

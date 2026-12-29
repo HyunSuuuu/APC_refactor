@@ -12,6 +12,7 @@ namespace APC.Visuals
     /// 건물(SiteGrid 열린 칸) 밖 픽셀엔 실외 색, 안 픽셀엔 실내 색을 곱한다. 칸 마스크는 점 샘플링이라 벽 경계에서 안팎 색이 섞이지 않는다.
     /// **바뀜** (최적화 2차 4.1, 2026-12-05): 전엔 후처리 `Hidden/APC/DayTint`(Full Screen Pass, 깊이 필요)가 했다 — 값 이름은 그대로.
     /// 하늘: 방향광을 끄면 절차 스카이박스가 갈색으로 변해(빛을 읽음) 카메라를 단색 지우기로 바꾸고, 그 색에 실외 색을 곱한다 (최대 줌아웃 모서리에만 보임).
+    /// 새 물류센터는 잔디색(`CenterConfig.LawnColor`), 떨어진 사장실 방 안에서만 원래 색.
     /// 실외 = 파트(오전 · 오후 · 새벽) 색, `transitionSeconds` 동안 바뀜. 실내 = 늘 흰색(낮), 파산이면 `EconomyConfig.BankruptLight` — 페이드 없이 한 번에 (M26-6).
     /// 밤 문 빛 (2026-12-01): 새벽이면 하차장 · 상차장 문 구멍으로 실내 빛이 툰 빛기둥처럼 새어 나온다 — 문 안쪽 높은 곳 가상 광원에서
     /// 문 구멍을 지나는 점만 실내(낮) 색이 되어 바닥 · 트럭에 경계가 또렷한 사다리꼴(2단)이 생긴다. Light 없음.
@@ -76,7 +77,7 @@ namespace APC.Visuals
             var interior = parts != null && parts.Bankrupt ? Color.white * database.Economy.BankruptLight : Color.white;
             Shader.SetGlobalColor(ExteriorId, Color.white - exterior.linear); // 전역 색은 linear로 (TechStack 5.7b)
             Shader.SetGlobalColor(InteriorId, Color.white - interior); // 파산 배율은 색이 아니라 밝기 배율 — 그대로
-            if (sky != null) sky.backgroundColor = (skyColor.linear * exterior.linear).gamma; // 셰이더처럼 선형에서 곱함
+            if (sky != null) sky.backgroundColor = (Sky.linear * exterior.linear).gamma; // 셰이더처럼 선형에서 곱함
             night = Mathf.MoveTowards(night, CurrentPart() == NightPart ? 1f : 0f, step);
             UpdateDoorLights(night * interior.r); // 파산(실내 어두움)이면 문 빛도 그만큼 약하게
         }
@@ -113,6 +114,8 @@ namespace APC.Visuals
         }
 
         Color ExteriorTarget() => exteriorTints[CurrentPart() - 1];
+
+        Color Sky => database.Center != null ? database.Center.LawnColor : skyColor;
 
         /// <summary>열린 칸 = 1인 마스크 (칸 1개 = 텍셀 1개, 둘레 1칸 여백 = 0).</summary>
         void BuildMask()

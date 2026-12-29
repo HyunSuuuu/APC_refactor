@@ -3,6 +3,7 @@ using APC.Core;
 using APC.Data;
 using APC.Interaction;
 using APC.Logistics;
+using APC.Site;
 using UnityEngine;
 
 namespace APC.Staff
@@ -15,13 +16,15 @@ namespace APC.Staff
         // 대기 위치는 어떤 존 사각형에서도 이만큼(m) 떨어진다 (몸이 존에 걸쳐 바닥 색이 켜지지 않게, 알바 반경 0.3 근처)
         const float WaitZoneClearance = 0.2f;
 
+        const float WrapFirst = 12f; // 상차 알바는 래핑 박스를 이만큼(m) 가까운 것으로 친다 — 한 번에 두 배를 싣는다 `임시`
+
         /// <summary>분류 작업대 1개에 분류 알바 1명 (M54-1, GDD 7.3 — 옛: 같이 스캔 최대 `MaxScanners`). 플레이어는 같이 할 수 있다.</summary>
         const int StaffPerSortStation = 1;
 
         // 직무별로 볼 존을 미리 나눠 둔다 (2026-11-27). 판단마다 존 전체(TycoonTest 약 190개)를 돌며 직무와 상관없는 존까지 확인하던 것.
         // 종류(타입 · 보관 종류)만으로 나눈다 — IsRoleZone은 상태와 무관해 목록 안이면 그대로 맞다 (R6-1: 옛 IsRoleZone · CouldBeRoleZone 둘을 하나로)
         internal static readonly List<CargoZone> DropZones = new();
-        static readonly List<CargoZone>[] RoleZones = { new(), new(), new(), new(), new(), new(), new(), new() }; // StaffRole 값 순서 (3 = 옛 반품 · 5 = 스캔 · 6 = 검수 · 7 = 대기실, 비어 있음 — TryScan · M35-1)
+        static readonly List<CargoZone>[] RoleZones = { new(), new(), new(), new(), new(), new(), new(), new(), new(), new(), new() }; // StaffRole 값 순서 (3 = 옛 반품 · 5 = 스캔 · 6 = 검수 · 7 = 대기실, 비어 있음 — TryScan · M35-1)
         static int zoneListVersion = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -61,6 +64,7 @@ namespace APC.Staff
 
                 var score = NearestSlotDistance(cargoZone, from) + CountSameRoleAt(cargoZone, drop) * (drop ? w.rules.CrowdPenalty : w.rules.WorkCrowdPenalty);
                 if (drop && zones != null && cargoZone is TruckLoadZone truck) score += truck.RemainingFor(w.stack.Items[^1].Item) * 2f; // 같은 색 트럭을 반반 채우면 둘 다 늦게 떠난다. 남은 1개 = 2m `임시`
+                if (!drop && cargoZone is WrapDoneZone) score -= WrapFirst;
                 if (score >= bestScore) continue;
                 bestZone = cargoZone;
                 bestScore = score;
@@ -76,7 +80,11 @@ namespace APC.Staff
             foreach (var cargo in w.stack.Items)
             {
                 if (w.network.NearestFor(cargo, from) is not { } station) continue;
-                if (cargo.Origin == CargoOrigin.Unscanned && LandmarkSorter.Of(w.sorters, CargoBranch.Main) is { } main
+                if (w.fullMap.IsCenter())
+                {
+                    if (!w.network.WorthRiding(cargo.Item, cargo.Origin, from, station.transform.position)) continue;
+                }
+                else if (cargo.Origin == CargoOrigin.Unscanned && LandmarkSorter.Of(w.sorters, CargoBranch.Main) is { } main
                     && !Rail.TrainRules.Rides(FlatDistance(from, main.transform.position), FlatDistance(from, station.transform.position))) continue;
                 return station.Platform;
             }
@@ -119,6 +127,7 @@ namespace APC.Staff
         /// </summary>
         bool Wants(CargoZone zone)
         {
+            if (zone is Rail.PlatformZone platform && w.Role == StaffRole.Scan) return w.fullMap.IsCenter() && platform.Station.District == (int)WorkZone.Sorter; // 기차로 온 분류 전 상자
             if (zone is not StorageZone { Storage: { Kind: StorageKind.Pallet } }) return true;
             var hasTable = SharedStorage.HasSortTable(w.sharedStorages);
             return w.Role == StaffRole.Scan ? hasTable : !hasTable;
@@ -174,8 +183,9 @@ namespace APC.Staff
             var from = w.transform.position;
             foreach (var candidate in w.interactionZones)
             {
+                if (candidate is WrapZone != (w.Role == StaffRole.Wrap)) continue;
                 if (candidate is not IScanStation station || candidate.Slots.Length == 0 || !IsSettled(candidate)) continue;
-                if (!station.StaffScanWanted || !station.HasScanRoom(w.interactor) || ScanTakersOther(candidate) >= StaffPerSortStation) continue;
+                if (!station.StaffScanWanted || !station.HasScanRoom(w.interactor) || ScanTakersOther(candidate) >= (candidate is WrapZone wrap ? wrap.Hall.ReadyWraps : StaffPerSortStation)) continue;
                 var distance = NearestSlotDistance(candidate, from) + ScanTakersOther(candidate) * w.rules.WorkCrowdPenalty;
                 if (distance >= bestDistance) continue;
                 best = candidate;
@@ -302,9 +312,10 @@ namespace APC.Staff
         public static bool IsRoleZone(StaffRole role, CargoZone zone) => role switch
         {
             StaffRole.Unload => zone is TruckPickupZone, // 하차 = 트럭 → 하차 팔레트만 (M58)
-            StaffRole.Scan => zone is StorageZone pallet && pallet.Storage.Kind == StorageKind.Pallet, // 분류 = 하차 팔레트 → 분류 작업대 (+ TryScan, M58)
+            StaffRole.Scan => zone is Rail.PlatformZone or StorageZone { Storage: { Kind: StorageKind.Pallet } }, // 분류 = 하차 팔레트 · 분류기 옆 정차 지점(N7-3, `Wants`) → 분류 작업대 (+ TryScan, M58)
             StaffRole.Sort => zone is Rail.PlatformZone or StorageZone { Storage: { Kind: StorageKind.Sorted or StorageKind.Pallet or StorageKind.Transfer } }, // 운반 = 색 라인 · 승강장 → 선반, 작업대가 없으면 하차 팔레트 → 선반도 (M58)
-            StaffRole.Pick => zone is ShelfZone, // 상차 = 선반 → 트럭 바로 (2026-12-11, 옛 M24-3 중간 공간 삭제)
+            StaffRole.Pick => zone is ShelfZone or WrapDoneZone, // 상차 = 선반 → 트럭 바로 (2026-12-11, 옛 M24-3 중간 공간 삭제)
+            StaffRole.Wrap => zone is ShelfZone, // 랩핑 = 선반 → 랩핑 건물 (+ TryScan으로 묶기, N5)
             _ => false,
         };
 

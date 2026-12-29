@@ -79,12 +79,13 @@ namespace APC.Staff
         /// <summary>
         /// 점을 걸을 수 있는 가장 가까운 칸 가운데로 붙인다 (반경 `NavGridConfig.snapRadius`). 알바 생성 위치용 (예전 NavMesh.SamplePosition).
         /// </summary>
-        internal bool TrySnap(Vector3 point, out Vector3 snapped)
+        /// <param name="radius">찾는 반경 (m). 0 = `snapRadius`.</param>
+        internal bool TrySnap(Vector3 point, out Vector3 snapped, float radius = 0f)
         {
             snapped = point;
             var grid = GridFor(point).World.Grid;
             var cell = grid.WorldToCell(point);
-            if (!grid.TryNearestWalkable(cell.x, cell.y, database.NavGrid.SnapCells, out var index)) return false;
+            if (!grid.TryNearestWalkable(cell.x, cell.y, radius > 0f ? Mathf.CeilToInt(radius / database.NavGrid.CellSize) : database.NavGrid.SnapCells, out var index)) return false;
             var center = grid.CellCenter(index);
             snapped = new Vector3(center.x, capsuleMap != null ? capsuleMap.FloorY(point) : point.y, center.z);
             return true;

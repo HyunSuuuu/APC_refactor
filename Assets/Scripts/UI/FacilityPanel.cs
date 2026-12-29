@@ -96,7 +96,7 @@ namespace APC.UI
                 shelves.Add(shelf);
             }
             // 휴게 물건 (소파 · 자판기 · 간식 바구니, M46-8) — '전체' 필터에서만
-            if (id.Length == 0)
+            if (id.Length == 0 && database.Center == null) // 새 물류센터의 휴게실은 강화 대신 카페 · 놀이터 (GDD 10.5)
             {
                 var n = 0;
                 var seats = new List<RestSeat>(restSeats);

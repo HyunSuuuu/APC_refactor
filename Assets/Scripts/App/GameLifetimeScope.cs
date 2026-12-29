@@ -30,8 +30,9 @@ namespace APC.App
                 var parts = r.Resolve<Economy.PartService>(); // 씬 서비스라 부를 때 꺼냄 (없는 씬 = null)
                 return parts != null ? parts.Day : 0;
             }, r.Resolve<Site.FullMap>() != null ? FullMapConfig.Level : 0), Lifetime.Scoped); // 전체 맵은 땅 단계와 따로 최대 레벨
-            builder.Register(r => r.Resolve<GameDatabase>().Objects is { } catalog ? new Site.ObjectInventory(catalog, r.Resolve<Wallet>(), r.Resolve<LevelProgress>(), r.Resolve<Registry<Site.PlacedObject>>(), DockCap(r)) : null, Lifetime.Scoped);
-            builder.Register(r => new PlayerUpgrades(r.Resolve<GameDatabase>().Player, r.Resolve<GameDatabase>().Logistics, r.Resolve<Wallet>(), r.Resolve<LevelProgress>(), r.Resolve<Registry<Logistics.InboundBay>>(), r.Resolve<Registry<Logistics.OutboundBay>>()), Lifetime.Scoped);
+            builder.Register(r => r.Resolve<GameDatabase>().Objects is { } catalog ? new Site.ObjectInventory(catalog, r.Resolve<Wallet>(), r.Resolve<LevelProgress>(), r.Resolve<Registry<Site.PlacedObject>>(), DockCap(r), r.Resolve<GameDatabase>().Center is { } center ? center.SellRate : 0f, r.Resolve<Site.CenterShop>()) : null, Lifetime.Scoped);
+            builder.Register(r => new PlayerUpgrades(r.Resolve<GameDatabase>().Player, r.Resolve<GameDatabase>().Logistics, r.Resolve<Wallet>(), r.Resolve<LevelProgress>(), r.Resolve<Registry<Logistics.InboundBay>>(), r.Resolve<Registry<Logistics.OutboundBay>>(),
+                r.Resolve<GameDatabase>().Center != null ? () => r.Resolve<Site.SiteExpansion>().Stage.CurrentValue : null), Lifetime.Scoped); // 트럭 단계 = 센터 레벨 (N2-6) — 부를 때 꺼냄
             builder.Register(typeof(Registry<>), Lifetime.Scoped); // 켜진 기능 목록 (R3-1) — 형마다 하나, 씬과 함께 사라짐
             builder.Register<Staff.ForkliftYards>(Lifetime.Scoped);
             builder.Register(r => new Staff.RestTrashCarry(r), Lifetime.Scoped); // 휴게 쓰레기 줍기 · 풀 (옛 RestTrash 정적)

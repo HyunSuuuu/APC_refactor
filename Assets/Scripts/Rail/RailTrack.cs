@@ -47,7 +47,7 @@ namespace APC.Rail
         {
             if (!RailLoop.TryBuild(corners, out var loop, out why)) return false;
             why = Block(loop);
-            if (why == null && network.NoneBeside(loop)) why = "역이 하나는 레일 옆에 있어야 해요";
+            if (why == null && !fullMap.IsCenter() && network.NoneBeside(loop)) why = "역이 하나는 레일 옆에 있어야 해요";
             if (why != null) return false;
             Changing?.Invoke();
             Loop = loop;
@@ -111,7 +111,9 @@ namespace APC.Rail
         /// <summary>그 자리(x = 월드 x, y = 월드 z)에서 reach(m) 안에 레일이 지나는가. 0 = 레일 위.</summary>
         public bool Covers(Rect body, float reach = 0f) => Covers(samples, body, reach);
 
-        internal static bool Covers(List<Vector3> points, Rect body, float reach)
+        public IReadOnlyList<Vector3> Samples => samples;
+
+        internal static bool Covers(IReadOnlyList<Vector3> points, Rect body, float reach)
         {
             var r = RailLoop.HalfWidth + reach + (reach > 0f ? 0.01f : -0.01f); // 딱 맞닿는 것은 겹침이 아니고, 딱 reach는 안
             foreach (var p in points)
@@ -166,7 +168,8 @@ namespace APC.Rail
         /// <summary>레일을 못 까는 자리: 놓인 오브젝트 몸체와 방(사무실) 구역. 그리기 화면(RailPlacer)이 빨갛게 그린다.</summary>
         public IEnumerable<Rect> Obstacles()
         {
-            foreach (var placed in placedObjects) if (placed.gameObject.activeInHierarchy) yield return space.BodyOf(placed);
+            foreach (var placed in placedObjects)
+                if (placed.gameObject.activeInHierarchy && !(placed.Id == RailStation.Id && fullMap.IsCenter())) yield return space.BodyOf(placed); // 새 물류센터의 정차 지점은 기찻길 위에 있다
             foreach (var area in areas.Open) if (!area.IsOpenFloor) yield return area.Bounds;
         }
 

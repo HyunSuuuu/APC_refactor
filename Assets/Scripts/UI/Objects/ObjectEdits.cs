@@ -27,10 +27,11 @@ namespace APC.UI
             public Vector3 position;
             public Quaternion rotation;
             public bool removed;   // [빼기] 함 (원래 있던 것은 꺼 둠)
-            public bool sold;      // [판매] 함 — 저장할 때 돈을 받는다 (보관함엔 안 들어감)
 
             public bool Changed => isNew || removed || obj != null && (obj.transform.position != position || obj.transform.rotation != rotation); // 눌러 보기만 한 것은 아님
         }
+
+        const float ObstacleReach = 7f; // 가장 큰 건물(12m)의 가운데에서 모서리까지
 
         readonly List<Edit> edits = new();
         readonly ObjectRules rules;
@@ -43,17 +44,13 @@ namespace APC.UI
         readonly SiteExpansion siteExpansion;
         readonly GameSave save;
         readonly MonoBehaviour host;
-        readonly Wallet wallet;
-        readonly float sellRate;
 
         /// <summary>[적용]이 막혔을 때 알바가 못 가게 된 작업 자리 (빨갛게 깜빡, 2026-12-02).</summary>
         public readonly List<Rect> BlockedRects = new();
 
         public ObjectEdits(ObjectRules rules, ObjectRoutes routes, Areas areas, Registry<PlacedObject> placedObjects, Registry<StaffWorker> staffWorkers,
-            ObjectInventory inventory, StaffService staffService, SiteExpansion siteExpansion, GameSave save, MonoBehaviour host, Wallet wallet, float sellRate)
+            ObjectInventory inventory, StaffService staffService, SiteExpansion siteExpansion, GameSave save, MonoBehaviour host)
         {
-            this.wallet = wallet;
-            this.sellRate = sellRate;
             this.rules = rules;
             this.routes = routes;
             this.areas = areas;
@@ -65,9 +62,6 @@ namespace APC.UI
             this.save = save;
             this.host = host;
         }
-
-        /// <summary>판매 값 = 첫 개 값 × 철거 환불 비율 (강화 비용 · 오른 값은 안 돌려줌).</summary>
-        public int SellPrice(ObjectDefinition definition) => Mathf.FloorToInt(definition.price * sellRate);
 
         public bool HasChanges => edits.Exists(e => e.Changed);
 
@@ -150,21 +144,46 @@ namespace APC.UI
             foreach (var edit in edits)
             {
                 if (!edit.removed || edit.obj == null) continue;
-                if (edit.sold) wallet.Add(SellPrice(rules.Catalog.Get(edit.obj.Id)));
-                if (edit.obj.TryGetComponent<Shelf>(out var shelf)) shelf.ClearCargo(); // 남은 상자는 삭제 (GDD 4.3)
-                if (edit.obj.TryGetComponent<SharedStorage>(out var storage)) storage.ClearCargo();
-                Object.Destroy(edit.obj.gameObject);
+                Discard(edit.obj);
             }
             edits.Clear();
             BlockedRects.Clear();
-            StaffNav.NotifyObstacleChanged(points, 3f);
-            foreach (var worker in staffWorkers) worker.Replan();
-            if (staffService != null) staffService.MarkSlotsDirty(); // 선반 수 = 보관 자리 수 (M53-5)
-            if (siteExpansion != null) siteExpansion.MovePadToPiggy();
-            routes.MarkBefore();
-            save?.PlacementSaved("object");
+            Changed(points);
             message = "적용했어요";
             return true;
+        }
+
+        /// <summary>[판매]: 저장을 기다리지 않고 이것만 바로 없앤다. 돈은 부른 쪽이 준다.</summary>
+        public void Sell(PlacedObject obj)
+        {
+            var points = new List<Vector3> { obj.transform.position };
+            if (Find(obj) is { } edit)
+            {
+                points.Add(edit.position);
+                edits.Remove(edit);
+            }
+            obj.gameObject.SetActive(false); // Destroy는 프레임 끝
+            Discard(obj);
+            BlockedRects.Clear();
+            Changed(points);
+        }
+
+        static void Discard(PlacedObject obj)
+        {
+            if (obj.TryGetComponent<Shelf>(out var shelf)) shelf.ClearCargo(); // 남은 상자는 삭제 (GDD 4.3)
+            if (obj.TryGetComponent<WrapHall>(out var wrapHall)) wrapHall.ClearCargo();
+            if (obj.TryGetComponent<SharedStorage>(out var storage)) storage.ClearCargo();
+            Object.Destroy(obj.gameObject);
+        }
+
+        void Changed(List<Vector3> points)
+        {
+            StaffNav.NotifyObstacleChanged(points, ObstacleReach);
+            foreach (var worker in staffWorkers) worker.Replan();
+            if (staffService != null) staffService.MarkSlotsDirty(); // 선반 수 = 보관 자리 수 (M53-5)
+            if (siteExpansion != null) siteExpansion.PlacementApplied();
+            routes.MarkBefore();
+            save?.PlacementSaved("object");
         }
 
         public void Revert()
@@ -175,15 +194,30 @@ namespace APC.UI
             WallDoor.MarkDirty(); // 되돌린 벽 문 자리 (M53-7)
         }
 
-        /// <summary>[취소]: 이 오브젝트만 처음대로 (꺼낸 것은 보관함으로). 원래 자리를 다른 것이 차지했으면 false + 이유.</summary>
-        public bool Cancel(PlacedObject obj, out string why)
+        /// <summary>[취소]: 이 오브젝트와 딸린 하위 건물만 처음대로 (꺼낸 것은 보관함으로). 원래 자리를 다른 것이 차지했으면 그대로 두고 false + 이유.</summary>
+        public bool Cancel(PlacedObject obj, List<PlacedObject> family, out string why)
         {
             why = null;
             var edit = Find(obj);
             if (edit == null || !edit.Changed) return true;
-            if (!edit.isNew && !rules.CanPlace(obj, edit.position, edit.rotation.eulerAngles.y, out why)) return false;
-            Undo(edit);
-            edits.Remove(edit);
+            var group = new List<Edit> { edit };
+            foreach (var sub in family) if (Find(sub) is { isNew: false } with) group.Add(with);
+            if (!edit.isNew)
+            {
+                // 먼저 돌려놓고 본다 — 하위 건물은 주요 건물이 제자리에 있어야 놓일 수 있다
+                var now = group.ConvertAll(e => (e.obj.transform.position, e.obj.transform.rotation));
+                foreach (var each in group) each.obj.transform.SetPositionAndRotation(each.position, each.rotation);
+                if (!rules.CanStay(obj, group.ConvertAll(e => e.obj).FindAll(o => o != obj), out why))
+                {
+                    for (var i = 0; i < group.Count; i++) group[i].obj.transform.SetPositionAndRotation(now[i].Item1, now[i].Item2);
+                    return false;
+                }
+            }
+            foreach (var each in group)
+            {
+                Undo(each);
+                edits.Remove(each);
+            }
             BlockedRects.Clear();
             WallDoor.MarkDirty();
             return true;
@@ -200,7 +234,7 @@ namespace APC.UI
             }
             if (edit.removed)
             {
-                if (!edit.sold) inventory?.Take(edit.obj.Id, edit.obj.Stage);
+                inventory?.Take(edit.obj.Id, edit.obj.Stage);
                 edit.obj.gameObject.SetActive(true);
             }
             edit.obj.transform.SetParent(edit.parent, true);

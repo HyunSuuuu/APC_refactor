@@ -16,10 +16,12 @@ namespace APC.UI
     {
         public string Name, Size, Description;
         public Sprite Icon;
-        public int UnlockLevel = 1;
+        public Func<int, string> Lock; // 지금 레벨에서 잠긴 까닭 (살 수 있으면 null)
         public Func<int> Owned, Max, Stage;
         public Func<int, int> Price; // 지금부터 n개 더 산 뒤의 다음 1개 값
         public Func<bool> Buy;
+        public Action Run; // 사는 대신 바로 하는 일 (기찻길 그리기)
+        public string PriceText; // 값 대신 쓸 글
         public string BoughtText;
 
         public int Total(int count)
@@ -61,6 +63,10 @@ namespace APC.UI
         [Inject] PlayerUpgrades upgrades;
         [Inject] Wallet wallet;
         [Inject] LevelProgress level;
+        [Inject] CenterShop shop; // 새 물류센터에만 — 잠긴 까닭 (N1-5)
+        [Inject] Rail.IRailDrawing drawing;
+        [Inject] GameManager gameManager;
+        [Inject] BossRoomView bossRoom;
 
         readonly List<ShopItem>[] items = { new(), new(), new() };
         readonly List<ObjectBuyCard> cards = new();
@@ -74,18 +80,20 @@ namespace APC.UI
                 var index = i;
                 tabs[i].onClick.AddListener(() => Select(index));
             }
-            foreach (var definition in database.Objects.Objects)
+            var sorted = new List<ObjectDefinition>(database.Objects.Objects);
+            if (shop != null) sorted.Sort((a, b) => shop.LevelOf(a.id) != shop.LevelOf(b.id) ? shop.LevelOf(a.id).CompareTo(shop.LevelOf(b.id)) : a.price.CompareTo(b.price)); // 먼저 열리는 것부터
+            foreach (var definition in sorted)
             {
-                if (definition.required) continue;
-                items[TabOf(definition)].Add(Of(definition));
+                if (definition.required || definition.id == UpgradePanel.ForkliftId) continue;
+                items[TabOf(definition, shop)].Add(Of(definition));
             }
-            items[1].Add(new ShopItem
+            if (shop == null) items[1].Add(new ShopItem // 새 물류센터는 게이트마다 트럭 1대라 안 산다 (N2-1)
             {
                 Name = unloadTruck.name, Description = unloadTruck.description, Icon = unloadTruck.icon, BoughtText = "하차장으로 와요",
                 Owned = () => upgrades.UnloadTrucks, Max = () => upgrades.UnloadTruckCap, Stage = () => upgrades.UnloadStage,
                 Price = n => upgrades.UnloadTruckCostAt(upgrades.UnloadTrucks + n), Buy = upgrades.TryBuyUnloadTruck,
             });
-            items[1].Add(new ShopItem
+            if (shop == null) items[1].Add(new ShopItem
             {
                 Name = loadTruck.name, Description = loadTruck.description, Icon = loadTruck.icon, BoughtText = "상차장으로 와요",
                 Owned = () => upgrades.LoadTrucks, Max = () => upgrades.LoadTruckCap, Stage = () => upgrades.LoadStage,
@@ -99,13 +107,16 @@ namespace APC.UI
         }
 
         /// <summary>탭 번호 — 0 주요 건물 · 1 하위 건물 · 2 꾸미기 (배치 페이지와 같이 씀).</summary>
-        public static int TabOf(ObjectDefinition definition)
-            => definition.kind == ObjectKind.Decor ? 2 : definition.required || definition.mount != WallMount.None || definition.id == StationId ? 0 : 1;
+        public static int TabOf(ObjectDefinition definition, CenterShop shop)
+            => definition.kind == ObjectKind.Decor ? 2 : shop != null ? shop.IsMain(definition.id) ? 0 : 1 // 새 물류센터: 게이트 · 선반 · 기찻길도 하위 건물 (GDD 4.6)
+                : definition.required || definition.mount != WallMount.None || definition.id == StationId ? 0 : 1;
 
         ShopItem Of(ObjectDefinition definition) => new()
         {
-            Name = definition.displayName, Description = definition.description, Icon = definition.icon, UnlockLevel = definition.unlockLevel,
-            Size = $"{definition.Cells.x} × {definition.Cells.y}칸", BoughtText = "보관함에 넣었어요",
+            Name = definition.displayName, Description = definition.description, Icon = definition.icon,
+            Lock = now => shop != null ? shop.LockOf(definition.id, inventory.Owned) : now < definition.unlockLevel ? $"Lv.{definition.unlockLevel}에 열림" : null,
+            Size = $"{definition.Cells.x} × {definition.Cells.y}칸", BoughtText = definition.id == CenterMap.TrainCar ? "기찻길을 바로 달려요" : "보관함에 넣었어요",
+            PriceText = definition.id == CenterLayoutTable.Rail ? $"1m {definition.price:N0}" : null, Run = definition.id == CenterLayoutTable.Rail ? DrawRail : null,
             Owned = () => inventory.OwnedForLimit(definition), Max = () => inventory.MaxOf(definition), Stage = () => 1,
             Price = n => inventory.PriceOf(definition, n), Buy = () => inventory.Buy(definition.id),
         };
@@ -117,8 +128,31 @@ namespace APC.UI
             Select(0);
         }
 
+        bool alone; // 사장실 화면 없이 열었다 (상점 추가 안내) — 조작은 이 페이지가 막는다
+
+        /// <summary>센터 화면에서 바로 연다 (상점 추가 안내의 [상점으로 이동]).</summary>
+        public void OpenAlone()
+        {
+            if (!alone && !bossRoom.IsOpen)
+            {
+                alone = true;
+                gameManager.OpenPopup(stopTime: false);
+            }
+            Open();
+        }
+
+        /// <summary>기찻길은 사지 않고 그린다 — 값은 그린 길이만큼 저장할 때 (GDD 7.8).</summary>
+        void DrawRail()
+        {
+            gameObject.SetActive(false);
+            bossRoom.Leave();
+            drawing.Begin();
+        }
+
         void OnDisable() // 설명 팝업은 이 페이지 밖에 있다 (건물 원형 메뉴도 쓴다)
         {
+            if (alone) gameManager.ClosePopup(stopTime: false);
+            alone = false;
             if (info != null) info.gameObject.SetActive(false);
         }
 

@@ -54,6 +54,7 @@ namespace APC.Staff
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 교대 없음 · 창고별 알바 수
         [Inject] APC.Core.Registry<Logistics.LandmarkSorter> sorters; // R14: 원본 LandmarkSorter.Of
         [Inject] APC.Site.CannonShow cannonShow; // 성 맵 대포 출퇴근에만 (R15)
+        [Inject] APC.Core.Registry<Site.PlacedObject> placedObjects;
         [Inject] StaffZones zones; // 성 맵 구역 담당제에만 (R15, 원본 정적 StaffZones)
         [SerializeField] StaffWorker workerPrefab;
 
@@ -81,8 +82,8 @@ namespace APC.Staff
         /// <summary>오늘 올린 공고 수 (다음 날 0).</summary>
         public int PostsToday => postsToday;
 
-        /// <summary>지금 공고 가격: 하루 첫 공고 무료, 뒤로 ₩20 · 30 · 40 … (`StaffRules` 새로고침 값 `임시`).</summary>
-        public int PostCost => postsToday == 0 ? 0 : database.Staff.GetManualRefreshCost(postsToday - 1);
+        /// <summary>지금 공고 가격: 하루 첫 공고 무료, 뒤로 ₩20 · 30 · 40 … (`StaffRules` 새로고침 값 `임시`). 새 물류센터는 늘 무료 (GDD 10.1).</summary>
+        public int PostCost => fullMap.IsCenter() || postsToday == 0 ? 0 : database.Staff.GetManualRefreshCost(postsToday - 1);
 
         /// <summary>[공고 올리기] · [다시 공고]: 가격을 내고 후보 3명을 새로 뽑는다. 돈이 모자라면 false.</summary>
         public bool TryPost()
@@ -140,6 +141,7 @@ namespace APC.Staff
         public int SlotCount(StaffRole role)
         {
             if (siteGrid == null || gameManager == null) return int.MaxValue;
+            if (fullMap.IsCenter()) return CenterSeats(role);
             if (fullMap != null) return fullMap.Config.StaffCap(role, Logistics.LandmarkSorter.Of(sorters, APC.Data.CargoBranch.Cold) != null, Logistics.LandmarkSorter.Of(sorters, APC.Data.CargoBranch.Green) != null); // 전체 맵: 열린 창고마다 정해진 수 (원본 R14)
             var n = 0;
             foreach (var seat in staffSeats) // 씬에 고정된 분류 구역도 StaffSeat(분류)를 달면 센다 (원본 M58 CountSortBenches)
@@ -147,6 +149,84 @@ namespace APC.Staff
                 if (seat.Role == role) n += seat.Count;
             }
             return n;
+        }
+
+        /// <summary>새 물류센터의 자리 수 = 놓인 건물마다 `CenterBuilding.csv`의 자리 (GDD 10.3): 하차 게이트 · 분류기 · 선반 · 상차 게이트.</summary>
+        int CenterSeats(StaffRole role)
+        {
+            var n = 0;
+            foreach (var placed in placedObjects)
+                if (RoleAt(placed.Id) == role && database.Center.Buildings.TryGet(placed.Id, out var row)) n += row.seats;
+            return n;
+        }
+
+        /// <summary>그 물건에 놓인 알바의 직무. 직무가 없는 곳이면 null.</summary>
+        public static StaffRole? RoleAt(string id) => id switch
+        {
+            "Unload" => StaffRole.Unload,
+            Site.CenterMap.Sorter => StaffRole.Scan,
+            Site.CenterMap.Workshop => StaffRole.Repair,
+            Site.CenterMap.Wrap => StaffRole.Wrap,
+            Site.CenterMap.Training => StaffRole.Train,
+            _ when id.StartsWith("Shelf", System.StringComparison.Ordinal) => StaffRole.Sort,
+            _ when id.StartsWith("Load", System.StringComparison.Ordinal) => StaffRole.Pick,
+            _ => null,
+        };
+
+        /// <summary>그 건물에 남은 자리 (GDD 10.3).</summary>
+        public int FreeSeats(PlacedObject at)
+        {
+            if (!database.Center.Buildings.TryGet(at.Id, out var row)) return 0;
+            var free = row.seats;
+            foreach (var worker in workers) if (worker.Post == at) free--;
+            return free;
+        }
+
+        /// <summary>끌어서 건물에 놓기: 놓은 곳이 직무. 가득 찼거나 일하는 곳이 아니면 false.</summary>
+        public bool AssignTo(StaffWorker worker, PlacedObject at)
+        {
+            if (worker == null || worker.Fired || RoleAt(at.Id) is not { } role) return false;
+            if (worker.Post == at) return true;
+            if (FreeSeats(at) <= 0) return false;
+            var before = worker.Post;
+            worker.Post = at;
+            if (worker.Role == role || Assign(worker, role))
+            {
+                workersChanged.OnNext(Unit.Default);
+                return true;
+            }
+            worker.Post = before;
+            return false;
+        }
+
+        /// <summary>직무에 맞는 빈 건물에 앉힌다 (끌지 않고 직무를 준 알바 — 치트 · 시험).</summary>
+        bool Seat(StaffWorker worker, StaffRole role)
+        {
+            if (worker.Post != null && RoleAt(worker.Post.Id) == role) return true;
+            foreach (var placed in placedObjects)
+            {
+                if (RoleAt(placed.Id) != role || FreeSeats(placed) <= 0) continue;
+                worker.Post = placed;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>있던 건물이 없어진 알바는 대기로 (GDD 10.3) — 센터 확장 건물 옆으로 걸어간다.</summary>
+        void EnforcePosts()
+        {
+            var changed = false;
+            foreach (var worker in workers)
+            {
+                if (worker.Duty.InReserve) continue;
+                var lost = !ReferenceEquals(worker.Post, null) && (worker.Post == null || !worker.Post.isActiveAndEnabled);
+                if (!lost && Seat(worker, worker.Role)) continue;
+                worker.Post = null;
+                for (var part = 1; part <= PartService.PartsPerDay; part++) worker.Duty.SetRoleForPart(part, null);
+                ApplyPart(worker, CurrentPart);
+                changed = true;
+            }
+            if (changed) workersChanged.OnNext(Unit.Default);
         }
 
         /// <summary>성 맵 대포 출퇴근 중 (R15, 원본 정적 CannonShow.Commutes): 출근 · 일당은 대포가 정한다.</summary>
@@ -157,6 +237,7 @@ namespace APC.Staff
         {
             get
             {
+                if (fullMap.IsCenter()) return database.Center.StaffMax; // 자리와 상관없이 — 남으면 센터 확장 건물 옆에서 기다린다 (GDD 10.1)
                 var n = 0L;
                 foreach (var role in SlotRoles) n += SlotCount(role);
                 return (int)System.Math.Min(int.MaxValue, n * (fullMap != null ? 1 : PartService.PartsPerDay));
@@ -174,6 +255,11 @@ namespace APC.Staff
         /// <summary>자리보다 많이 놓인 직무는 뒤에 뽑은 알바부터 그 파트에서 뺀다 (모듈 · 선반을 치움 · 분류 자리가 줄어듦). 열쇠도 지게차 수까지.</summary>
         void EnforceSlots()
         {
+            if (fullMap.IsCenter())
+            {
+                EnforcePosts();
+                return;
+            }
             var changed = false;
             for (var part = 1; part <= PartService.PartsPerDay; part++)
             {
@@ -375,7 +461,7 @@ namespace APC.Staff
         }
 
         /// <summary>직무가 열렸는가. 지게차 직무는 없어져(M50-1) 늘 false, 나머지는 늘 true.</summary>
-        public bool IsRoleOpen(StaffRole role) => role != StaffRole.Forklift && (role != StaffRole.Scan || fullMap == null); // 전체 맵 분류는 랜드마크가 한다
+        public bool IsRoleOpen(StaffRole role) => role != StaffRole.Forklift && (role != StaffRole.Scan || !fullMap.IsPreview()); // 시안은 하차 알바가 분류기에 바로 넣는다
 
         /// <summary>열쇠를 줄 수 있는가: 지게차 구역이 있고(치우는 중 아님) 지게차를 한 대라도 샀다.</summary>
         public bool KeysOpen => forkliftYards.Open && (siteExpansion == null || siteExpansion.Forklifts > 0);
@@ -459,6 +545,7 @@ namespace APC.Staff
             {
                 if (!IsRoleOpen(role.Value)) return false;
                 if (worker.Duty.GetRoleForPart(part) != role && !HasSlot(role.Value, part)) return false; // 자리 꽉 참 (M50-2)
+                if (fullMap.IsCenter() && !Seat(worker, role.Value)) return false; // 건물마다 자리가 따로 (GDD 10.3)
                 Assigned++;
                 // 알바 1명 = 칸 1개 = 파트 1개 (M50-3): 다른 파트 칸에서 뺀다
                 var workingNow = part == CurrentPart && worker.Duty.GetRoleForPart(part) != null && !worker.OffDuty && worker.gameObject.activeSelf;
@@ -470,7 +557,7 @@ namespace APC.Staff
             worker.Duty.SetRoleForPart(part, role);
             ApplyPart(worker, CurrentPart);
             if (role != null && part == CurrentPart && !wasWorking && !worker.Duty.StartsTomorrow) // 지금 파트 빈자리에 놓아 바로 출근 (M50-15 msg_alba_placed)
-                toasts.Show(APC.Core.ToastKind.Info, Msg("msg_alba_placed", $"{worker.Number}번"), StaffSpawnPoint.Current != null ? StaffSpawnPoint.Current.transform.position : (Vector3?)null, $"{worker.Number}번");
+                toasts.Show(APC.Core.ToastKind.Info, Msg("msg_alba_placed", $"{worker.Number}번"), worker.Post != null ? worker.Post.transform.position : StaffSpawnPoint.Current != null ? StaffSpawnPoint.Current.transform.position : (Vector3?)null, $"{worker.Number}번");
             workersChanged.OnNext(Unit.Default);
             return true;
         }
@@ -480,6 +567,7 @@ namespace APC.Staff
         {
             if (worker == null || worker.Fired || !workers.Contains(worker) || worker.Duty.InReserve) return false;
             for (var p = 1; p <= PartService.PartsPerDay; p++) worker.Duty.SetRoleForPart(p, null);
+            worker.Post = null;
             ApplyPart(worker, CurrentPart);
             workersChanged.OnNext(Unit.Default);
             return true;
@@ -496,11 +584,7 @@ namespace APC.Staff
             if (role == null || worker.Duty.StartsTomorrow) // 대기 명단 = 맵에 없음 (M50-4, 옛 대기실) · 내일부터 (M50-3)
             {
                 if (worker.Duty.InReserve && worker.Role != StaffRole.Idle) worker.Assign(StaffRole.Idle);
-                if (worker.Duty.InReserve && fullMap != null && fullMap.Config.Castle) // 성 맵: 미분류로 맵에 서 있다가 끌어다 놓은 곳의 직무가 된다 (2026-12-28 사용자)
-                {
-                    if (!Commutes) SetDuty(worker, true); // 대포가 있으면 대포가 쏜다 (CannonShow.NextArrival)
-                    return;
-                }
+                if (fullMap.IsCenter()) return; // 배치 전 · 자리를 잃은 알바도 맵에 있다 — 대포 옆에서 기다린다 (GDD 10.3). 아직 안 온 알바는 대포가 쏜다
                 SetDuty(worker, false);
                 return;
             }
@@ -582,6 +666,7 @@ namespace APC.Staff
                     if (p != parts.Part.CurrentValue) worker.Duty.SetRoleForPart(p, null);
             }
             workers.Add(worker);
+            if (fullMap.IsCenter() && role != StaffRole.Idle) Seat(worker, role);
             if (worker.Duty.InReserve || Commutes) worker.HideInReserve(); // 직무를 받을 때까지 화면에 없다 (2026-12-14). 성 맵은 대포가 쏠 때까지
             else FacilityPop.Play(worker.transform, database.Logistics.FacilityPopDuration);
             workersChanged.OnNext(Unit.Default);

@@ -1,5 +1,6 @@
 using APC.Interaction;
 using APC.Orders;
+using APC.Site;
 using UnityEngine;
 using VContainer;
 
@@ -18,6 +19,7 @@ namespace APC.Logistics
         [Inject] APC.Orders.OrderService orderService; // R2-5
         [Inject] Rail.RailNetwork network; // 전체 맵에만 (R15, 원본 정적 RailStation.InDistrict)
         [Inject] APC.Site.CannonShow cannonShow; // 대포 출퇴근(성 맵)에만 (R15, 원본 CannonShow.Commutes)
+        [Inject] APC.Core.Registry<WrapHall> wrapHalls; // 새 물류센터에만 있다 (N5)
         [SerializeField] Shelf shelf;
 
         public Shelf Shelf => shelf;
@@ -37,17 +39,25 @@ namespace APC.Logistics
         public override bool HasCargoFor(Interactor who)
         {
             if (shelf.Item == null || !Warehouse.CanHandle(who, shelf.Item)) return false;
+            if (who.Wraps) return shelf.CountReady > database.Center.WrapBoxes && WrapNeed(who) > 0; // 일반 상자로 채울 몫 4개는 남긴다 `임시`
             var orders = orderService;
             return orders != null && shelf.CountReady > 0 && orders.GetDemand(shelf.Item) + who.Reserved(this, shelf.Item) > 0;
         }
 
+        /// <summary>랩핑 건물에 더 가져갈 이 색 상자 수 (N5).</summary>
+        int WrapNeed(Interactor who) => (WrapHall.Needing(wrapHalls, shelf.Item)?.Need(shelf.Item) ?? 0) + (who.Wraps ? who.Reserved(this, shelf.Item) : 0);
+
+        /// <summary>랩핑 알바가 이 선반에서 가져갈 곳. 없으면 null.</summary>
+        internal WrapHall WrapTarget => WrapHall.Needing(wrapHalls, shelf.Item);
+
         protected override bool CanReceive(Cargo cargo, Interactor who)
             => cargo.Item == shelf.Item
-               && (cargo.Origin == CargoOrigin.Storage // 색 라인에서 온 상자 (분류 작업대)
+               && (cargo.Origin == CargoOrigin.ToWrap && WrapHall.Accepting(wrapHalls, cargo.Item) == null // 랩핑 건물이 없어졌거나 꽉 참 → 되돌림
+                   || cargo.Origin == CargoOrigin.Storage // 색 라인에서 온 상자 (분류 작업대)
                    || (cargo.Origin == CargoOrigin.Shelf && !Economy.PartService.OutboundOpen(partService)) // 상차 시간이 아니면 꺼낸 상자를 되돌림 (M17-1, GDD 7.5)
                    || (cargo.Origin == CargoOrigin.Shelf && !who.RestrictToTarget && ReferenceEquals(cargo.TakenFrom, shelf)) // 플레이어는 이 선반에서 집은 상자를 되돌려 놓음 (2026-12-02)
                    || (cargo.Origin == CargoOrigin.Shelf && cannonShow != null && cannonShow.Running && orderService.GetDockedRemaining(cargo.Item) == 0) // 큰 주문이 시간이 다 돼 떠났다 (성 맵)
-                   || (cargo.Origin == CargoOrigin.Unscanned && fullMap == null && (!who.RestrictToTarget || !SharedStorage.HasSortTable(sharedStorages)))) // 플레이어는 분류를 건너뛰고 하차 상자를 바로 (M45-2), 분류 테이블이 없으면 알바도 (M45-3)
+                   || (cargo.Origin == CargoOrigin.Unscanned && !fullMap.IsPreview() && (!who.RestrictToTarget || !SharedStorage.HasSortTable(sharedStorages)))) // 플레이어는 분류를 건너뛰고 하차 상자를 바로 (M45-2), 분류 테이블이 없으면 알바도 (M45-3)
                && cargo.State == CargoState.Normal
                && shelf.HasSpace
                && (!who.RestrictToTarget || network == null || network.InDistrict(cargo.Info, shelf.transform.position, true)); // 알바는 기차가 정한 구역 선반에만
@@ -85,8 +95,14 @@ namespace APC.Logistics
         {
             cargo = null;
             if (shelf.Item == null || !Warehouse.CanHandle(who, shelf.Item)) return false;
+            if (who.Wraps)
+            {
+                if (WrapNeed(who) > 0 && shelf.CountReady > database.Center.WrapBoxes) cargo = shelf.TakeReady();
+                if (cargo != null) cargo.Origin = CargoOrigin.ToWrap;
+                return cargo != null;
+            }
             var orders = orderService;
-            var demand = orders != null && orders.GetDemand(shelf.Item) + who.Reserved(this, shelf.Item)
+            var demand = orders != null && orders.GetDemand(shelf.Item) + (who.RestrictToTarget ? 0 : WrapNeed(who)) + who.Reserved(this, shelf.Item)
                 - CarriedIndex.HeldByPlayer(who, shelf.Item, CargoOrigin.Shelf) > 0; // 플레이어 손 상자도 수요를 채운 것 (2026-12-02)
             if (demand) cargo = shelf.TakeReady(); // 출처는 Shelf 그대로 → 상차 존만 받는다
             return cargo != null;

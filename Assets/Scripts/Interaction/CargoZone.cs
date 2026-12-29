@@ -38,8 +38,13 @@ namespace APC.Interaction
             if (who.TransferTimer < who.TransferInterval) return;
 
             // 옮길 것이 없으면 간격을 채운 채로 둬서, 생기는 즉시 옮긴다.
-            who.TransferTimer = TryTransfer(who) ? 0f : who.TransferInterval;
+            var moved = TryTransfer(who);
+            who.TransferTimer = moved ? 0f : who.TransferInterval;
+            if (!moved) Work(who, deltaTime);
         }
+
+        /// <summary>옮길 것이 없을 때 서서 하는 일 (랩핑, N5). true = 일하는 중.</summary>
+        protected virtual bool Work(Interactor who, float deltaTime) => false;
 
         bool TryTransfer(Interactor who)
         {

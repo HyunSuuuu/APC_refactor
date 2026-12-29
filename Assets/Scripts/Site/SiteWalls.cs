@@ -276,9 +276,11 @@ namespace APC.Site
             var gone = new List<Transform>();
             foreach (var t in officeBase.Keys) if (t == null) gone.Add(t);
             foreach (var t in gone) officeBase.Remove(t); // 지워진 모듈의 조각
-            foreach (var cell in grid.OpenedCells)
+            var rooms = new List<SiteModule>();
+            foreach (var cell in grid.OpenedCells) rooms.Add(grid.ModuleAt(cell));
+            foreach (var module in grid.GetComponentsInChildren<SiteModule>()) if (Standalone(module)) rooms.Add(module);
+            foreach (var module in rooms)
             {
-                var module = grid.ModuleAt(cell);
                 var walls = IsRoom(module) ? module.transform.Find("Walls") : null;
                 if (walls == null || officeRooms.FindIndex(r => r.module == module) >= 0) continue;
                 NoShadow(walls);
@@ -436,11 +438,11 @@ namespace APC.Site
         {
             var outer = new HashSet<char>();
             foreach (var (side, local) in OfficeSides)
-                if (IsOuterSide(grid, module, local)) outer.Add(side);
+                if (!Standalone(module) && IsOuterSide(grid, module, local)) outer.Add(side);
             var shift = Vector3.zero; // 방이 옮겨 가는 쪽 (walls 로컬). 마주 보는 두 변이 다 바깥 벽이면 그 축은 그대로 — 1칸 폭 부지는 없음
             foreach (var (side, local) in OfficeSides)
                 if (outer.Contains(side) && !outer.Contains(OppositeSide(side))) shift += local * OfficeShift;
-            if (FitsCell) // 옮기는 대신 방을 칸에 꼭 맞게 늘린다 — 나란한 방 사이에 틈이 없게
+            if (FitsCell && !Standalone(module)) // 옮기는 대신 방을 칸에 꼭 맞게 늘린다 — 나란한 방 사이에 틈이 없게
             {
                 shift = Vector3.zero;
                 walls.localScale = new Vector3(CellFit, 1f, CellFit);
@@ -489,6 +491,9 @@ namespace APC.Site
             }
             return true;
         }
+
+        /// <summary>칸이 아니라 물건으로 놓인 방 (새 물류센터 사장실) — 칸에 안 맞으니 바깥 벽에 붙이거나 늘리지 않는다.</summary>
+        static bool Standalone(SiteModule module) => IsRoom(module) && module.GetComponentInParent<PlacedObject>() != null;
 
         Vector2Int SideNeighbor(SiteGrid grid, Vector2Int cell, Vector3 direction)
             => grid.WorldToCell(grid.CellCenter(cell) + direction * database.Site.CellSize);

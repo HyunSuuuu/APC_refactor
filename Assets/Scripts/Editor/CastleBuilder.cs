@@ -55,7 +55,7 @@ namespace APC.EditorTools
 
             var root = new GameObject("Landmark_Castle");
             var placed = root.AddComponent<PlacedObject>();
-            Set(placed, "id", p => p.stringValue = CastleStages.Castle);
+            Set(placed, "id", p => p.stringValue = CenterMap.Castle);
             var body = root.AddComponent<BoxCollider>();
             body.center = new Vector3(0f, 2f, 0f);
             body.size = new Vector3(4.1f, 4f, 4.1f);

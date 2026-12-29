@@ -59,10 +59,19 @@ namespace APC.Core
                 resolver.InjectGameObject(GameObjectOf(copy));
                 return copy;
             }
+#if UNITY_EDITOR
+            var dirty = UnityEditor.EditorUtility.IsDirty(source);
+#endif
             source.SetActive(false); // 프리팹 에셋: 꺼진 채 복제해 Awake 전에 주입
             T created;
             try { created = instantiate(prefab); }
-            finally { source.SetActive(true); }
+            finally
+            {
+                source.SetActive(true);
+#if UNITY_EDITOR // 껐다 켠 것만으로 '수정됨'이 남으면 다음 SaveAssets가 메모리의 옛 내용을 파일에 덮는다 (N0-1). 원래 고치던 프리팹은 그대로 둔다
+                if (!dirty) UnityEditor.EditorUtility.ClearDirty(source);
+#endif
+            }
             var go = GameObjectOf(created);
             resolver.InjectGameObject(go);
             go.SetActive(true);

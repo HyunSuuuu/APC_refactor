@@ -12,6 +12,7 @@ namespace APC.UI
         [SerializeField] Image icon;
         [SerializeField] TMP_Text nameLabel;
         [SerializeField] TMP_Text price;
+        [SerializeField, Tooltip("잠겼을 때는 숨기고 까닭을 캡슐 가득 쓴다")] GameObject coin;
 
         ShopItem item;
 
@@ -26,6 +27,11 @@ namespace APC.UI
         }
 
         public void Refresh(int level)
-            => price.text = level < item.UnlockLevel ? $"Lv.{item.UnlockLevel}에 열림" : item.Owned() >= item.Max() ? "최대" : item.Price(0).ToString("N0");
+        {
+            var locked = item.Lock?.Invoke(level);
+            coin.SetActive(locked == null);
+            price.margin = locked == null ? Vector4.zero : new Vector4(-64f, 0f, -8f, 0f);
+            price.text = locked ?? (item.Owned() >= item.Max() ? "최대" : item.PriceText ?? item.Price(0).ToString("N0"));
+        }
     }
 }

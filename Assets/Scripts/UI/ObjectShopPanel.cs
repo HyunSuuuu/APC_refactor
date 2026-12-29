@@ -26,6 +26,9 @@ namespace APC.UI
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [Inject] APC.UI.ContractPopup contractPopup; // R2-5
+        [Inject] APC.Site.CenterShop shop; // 새 물류센터에만 — 탭 · 묶음 · 잠긴 까닭 (N1-5)
+        [Inject] Rail.IRailDrawing drawing; // 전체 맵에만 — 기찻길 카드 (N7-1)
+        [Inject] CenterDialogs dialogs; // 새 물류센터에만 — 구매 확인 · 완료창
         [Header("레이아웃 · 참조")]
         [SerializeField, Tooltip("카드 원본 (꺼진 채)")] RectTransform cardTemplate;
         [SerializeField, Tooltip("[기능 | 꾸미기] 리퀴드 알약 토글")] PlacementModeToggle kindToggle;
@@ -39,6 +42,8 @@ namespace APC.UI
         [SerializeField, HideInInspector] Button functionTab;
         [SerializeField, HideInInspector] Button decorTab;
 
+        static readonly Color FadedIcon = new(1f, 1f, 1f, 0.4f); // 그림 바탕이 카드 색이라 어둡게 칠하면 네모로 보인다
+        static readonly Color[] GroupColors = { new(0.85f, 0.58f, 0.24f), new(0.76f, 0.50f, 0.24f), new(0.26f, 0.60f, 0.49f), new(0.84f, 0.44f, 0.37f), new(0.36f, 0.47f, 0.74f), new(0.56f, 0.44f, 0.75f) }; // 새 물류센터 묶음 점
         static readonly Color HeaderText = new(0.23f, 0.15f, 0.07f);
         static readonly Color CountBg = new(0.937f, 0.886f, 0.784f);
         static readonly Color CountLine = new(0.839f, 0.769f, 0.647f);
@@ -64,7 +69,8 @@ namespace APC.UI
         sealed class ZoneGroup
         {
             public string Title;
-            public ObjectZone Zones;
+            public Color Color;
+            public int Order;
             public readonly List<ObjectDefinition> Items = new();
         }
 
@@ -75,7 +81,7 @@ namespace APC.UI
 
         ObjectKind kind = ObjectKind.Function;
 
-        /// <summary>주문 전화기 탭 (M56-3 보충, 사용자 2026-12-16): 물류 = 기능 중 쉼 아닌 것, 쉼 = 놓는 구역이 쉼(Rest)인 기능, 꾸미기 = 꾸미기.</summary>
+        /// <summary>주문 전화기 탭 (M56-3 보충, 사용자 2026-12-16): 물류 = 기능 중 쉼 아닌 것, 쉼 = 놓는 구역이 쉼(Rest)인 기능, 꾸미기 = 꾸미기. 새 물류센터는 물류 = 주요 건물, 쉼 = 하위 건물 (N1-5).</summary>
         public enum Category { Logistics, Rest, Decor }
 
         Category category = Category.Logistics;
@@ -190,6 +196,7 @@ namespace APC.UI
         void EnsureFilterBarLayout()
         {
             if (filterBar == null) return;
+            if (shop != null) MakeFilterScroll(); // 묶음이 많아 종이 밖으로 나간다
             var hlg = filterBar.GetComponent<HorizontalLayoutGroup>();
             if (hlg == null) hlg = filterBar.gameObject.AddComponent<HorizontalLayoutGroup>();
             hlg.childControlWidth = true;
@@ -199,6 +206,25 @@ namespace APC.UI
             hlg.spacing = 10f;
             hlg.padding = new RectOffset(0, 0, 0, 0);
             hlg.childAlignment = TextAnchor.MiddleLeft;
+        }
+
+        /// <summary>필터 줄을 옆으로 미는 줄로: 원래 자리는 창이 되고 칩은 그 안의 줄에.</summary>
+        void MakeFilterScroll()
+        {
+            var window = filterBar;
+            if (window.TryGetComponent<HorizontalLayoutGroup>(out var old)) DestroyImmediate(old); // 창에 남으면 줄의 폭을 다시 정한다
+            filterBar = UiKit.Node("Chips", window);
+            filterBar.anchorMin = Vector2.zero;
+            filterBar.anchorMax = new Vector2(0f, 1f);
+            filterBar.pivot = new Vector2(0f, 0.5f);
+            filterBar.sizeDelta = Vector2.zero;
+            filterBar.anchoredPosition = Vector2.zero;
+            filterBar.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            window.gameObject.AddComponent<RectMask2D>();
+            var scroll = window.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = window;
+            scroll.content = filterBar;
+            scroll.vertical = false;
         }
 
         void SelectKind(ObjectKind value)
@@ -278,13 +304,13 @@ namespace APC.UI
             {
                 var definition = catalogObjects[i];
                 if (definition.kind != kind || definition.required || definition.id == UpgradePanel.ForkliftId) continue; // 지게차는 전화기 [트럭] 탭 (M56-8)
-                if (kind == ObjectKind.Function && IsRest(definition) != (category == Category.Rest)) continue; // 물류 · 쉼 탭 나눔
+                if (kind == ObjectKind.Function && (shop != null ? !shop.IsMain(definition.id) : IsRest(definition)) != (category == Category.Rest)) continue; // 물류 · 쉼 탭 나눔
                 if (ObjectPlacer.HintRect != null && ObjectPlacer.HintId != null && definition.id != ObjectPlacer.HintId) continue; // 첫 튜토리얼: 놓을 물건만 (M56-12)
-                var title = ZoneText(definition.zones);
+                var (title, order) = shop != null ? shop.GroupOf(definition.id) : (ZoneText(definition.zones), ZoneSortOrder(definition.zones));
                 var group = FindGroup(title);
                 if (group == null)
                 {
-                    group = new ZoneGroup { Title = title, Zones = definition.zones };
+                    group = new ZoneGroup { Title = title, Order = order, Color = shop != null ? GroupColors[order % GroupColors.Length] : ZoneColor(definition.zones) };
                     groups.Add(group);
                 }
                 group.Items.Add(definition);
@@ -292,16 +318,16 @@ namespace APC.UI
 
             groups.Sort((a, b) =>
             {
-                var orderA = ZoneSortOrder(a.Zones);
-                var orderB = ZoneSortOrder(b.Zones);
-                return orderA != orderB ? orderA.CompareTo(orderB) : string.CompareOrdinal(a.Title, b.Title);
+                return a.Order != b.Order ? a.Order.CompareTo(b.Order) : string.CompareOrdinal(a.Title, b.Title);
             });
 
             for (var i = 0; i < groups.Count; i++)
             {
-                groups[i].Items.Sort((a, b) => a.unlockLevel != b.unlockLevel ? a.unlockLevel.CompareTo(b.unlockLevel) : a.price.CompareTo(b.price));
+                groups[i].Items.Sort((a, b) => LevelOf(a) != LevelOf(b) ? LevelOf(a).CompareTo(LevelOf(b)) : a.price.CompareTo(b.price));
             }
         }
+
+        int LevelOf(ObjectDefinition definition) => shop != null ? shop.LevelOf(definition.id) : definition.unlockLevel;
 
         ZoneGroup FindGroup(string title)
         {
@@ -319,7 +345,7 @@ namespace APC.UI
             for (var i = 0; i < groups.Count; i++)
             {
                 var g = groups[i];
-                CreateChip(g.Title, g.Title, zoneFilter == g.Title, ZoneColor(g.Zones));
+                CreateChip(g.Title, g.Title, zoneFilter == g.Title, g.Color);
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(filterBar);
         }
@@ -429,7 +455,7 @@ namespace APC.UI
             dotImg.sprite = pillSprite;
             dotImg.type = Image.Type.Sliced;
             dotImg.pixelsPerUnitMultiplier = 0.1f;
-            dotImg.color = ZoneColor(group.Zones);
+            dotImg.color = group.Color;
             dotImg.raycastTarget = false;
             var dotRt = (RectTransform)dotGo.transform;
             dotRt.sizeDelta = new Vector2(18f, 18f);
@@ -587,6 +613,11 @@ namespace APC.UI
 
         void Buy(string id)
         {
+            if (shop != null)
+            {
+                AskBuy(id);
+                return;
+            }
             var inventory = objectInventory;
             if (inventory != null && TutorialPlace(id, inventory))
             {
@@ -604,6 +635,32 @@ namespace APC.UI
             }
         }
 
+        /// <summary>새 물류센터: 확인창 → 산 뒤 완료창 (GDD 11.3).</summary>
+        void AskBuy(string id)
+        {
+            if (objectInventory.CanBuy(id) != ObjectInventory.BuyBlock.None) return;
+            if (id == CenterLayoutTable.Rail)
+            {
+                contractPopup.CloseThen(drawing.Begin); // 값은 그린 길이만큼 저장할 때
+                return;
+            }
+            var definition = database.Objects.Get(id);
+            var name = definition.displayName;
+            dialogs.Ask("구매", $"{Korean.Object(name)} ₩{objectInventory.PriceOf(definition):N0}에 살까요?", () =>
+            {
+                if (objectInventory.Buy(id)) dialogs.Show("구매 완료", $"{Korean.Object(name)} {(id == CenterMap.TrainCar ? "샀어요.\n기찻길을 바로 달려요." : "보관함에 넣었어요.\n센터 모형 탁자의 배치에서 놓으세요.")}", definition.icon);
+            });
+        }
+
+        string OwnedText(ObjectDefinition definition, bool locked)
+        {
+            if (locked) return shop != null ? shop.LockOf(definition.id, objectInventory.Owned) : $"Lv.{definition.unlockLevel}에 열림";
+            if (shop != null && definition.id == CenterLayoutTable.Rail) return "그린 길이만큼 내요";
+            var owned = objectInventory.OwnedForLimit(definition);
+            var max = objectInventory.MaxOf(definition);
+            return max == int.MaxValue ? $"가진 개수 {owned}" : $"가진 개수 {owned}/{max}";
+        }
+
         void Refresh()
         {
             var inventory = gameManager != null ? objectInventory : null;
@@ -615,8 +672,8 @@ namespace APC.UI
                 var block = inventory.CanBuy(definition.id);
                 if (TutorialPlace(definition.id, inventory)) block = ObjectInventory.BuyBlock.None;
                 var locked = block == ObjectInventory.BuyBlock.Locked;
-                entry.OwnedText.text = locked ? $"Lv.{definition.unlockLevel}에 열림" : $"가진 개수 {inventory.OwnedForLimit(definition)}/{inventory.MaxOf(definition)}";
-                entry.IconImage.color = locked ? lockedTint : Color.white;
+                entry.OwnedText.text = OwnedText(definition, locked);
+                entry.IconImage.color = !locked ? Color.white : shop != null ? FadedIcon : lockedTint;
                 entry.BuyButton.interactable = block == ObjectInventory.BuyBlock.None;
                 if (entry.BuyLabel != null)
                 {
@@ -625,6 +682,7 @@ namespace APC.UI
                         ObjectInventory.BuyBlock.Locked => "잠김",
                         ObjectInventory.BuyBlock.Max => "최대",
                         _ when TutorialPlace(definition.id, inventory) => "무료",
+                        _ when shop != null && definition.id == CenterLayoutTable.Rail => $"₩{definition.price:N0}/m",
                         _ => $"₩{inventory.PriceOf(definition):N0}", // 살수록 오름 (M56-4)
                     };
                 }

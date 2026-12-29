@@ -353,6 +353,15 @@ namespace APC.Cameras
                 .SetLink(gameObject);
         }
 
+        /// <summary>땅 전체가 화면에 들어오는 강조 배율 (<see cref="Spotlight"/>의 zoom). 비스듬히 봐서 대각선 길이로 잡는다.</summary>
+        public float ZoomToFit(Rect land)
+        {
+            var across = land.size.magnitude * 1.05f; // 화면 가로로 필요한 m
+            var high = across * Mathf.Sin(config.Pitch * Mathf.Deg2Rad);
+            var goal = Mathf.Max(high, across / Mathf.Max(0.1f, cam.aspect)) * 0.5f;
+            return goal / (config.Orthographic ? OrthographicPerDistance : Mathf.Tan(config.FieldOfView * 0.5f * Mathf.Deg2Rad)) / config.DefaultDistance;
+        }
+
         public void EndSpotlight()
         {
             spotlight = false;

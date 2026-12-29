@@ -23,7 +23,8 @@ namespace APC.UI
 
         static readonly (StaffRole role, string name, string job)[] Rows =
         {
-            (StaffRole.Unload, "하차", "트럭에서 분류기로"), (StaffRole.Sort, "보관", "분류기에서 선반으로"), (StaffRole.Pick, "상차", "선반에서 트럭으로"),
+            (StaffRole.Unload, "하차", "트럭에서 팔레트로"), (StaffRole.Scan, "분류", "팔레트에서 분류기로"), (StaffRole.Sort, "운반", "선반으로"),
+            (StaffRole.Pick, "상차", "선반에서 트럭으로"), (StaffRole.Wrap, "랩핑", "상자 4개를 묶기"), (StaffRole.Repair, "수리", "고장 난 선반 고치기"),
         };
         static readonly Color Ink = new Color32(84, 62, 66, 255), Teal = new Color32(40, 128, 130, 255), Red = new Color32(236, 92, 88, 255), Cream = new Color32(255, 240, 216, 255);
 
@@ -60,6 +61,12 @@ namespace APC.UI
         void Build(Vector2 page)
         {
             var portrait = page.y > page.x;
+            var need = portrait ? 640f + 230f * Rows.Length : 520f + 150f * Rows.Length; // 제목 · 단추까지의 높이
+            var fit = Mathf.Min(1f, page.y / need); // 직무가 많아 종이를 넘으면 위쪽을 맞춰 통째로 줄인다
+            var root = (RectTransform)transform;
+            root.pivot = new Vector2(0.5f, 1f);
+            root.localScale = Vector3.one * fit;
+            page /= fit;
             var width = Mathf.Min(page.x - 130f, 1240f);
             var rowHeight = portrait ? 230f : 150f;
             var top = portrait ? -190f : -150f;

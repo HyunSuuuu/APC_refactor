@@ -223,7 +223,7 @@ namespace APC.UI
             if (message.Contains("{region}") || message.Contains("{이/가}") || message.Contains("{을/를}"))
             {
                 var name = Region(region).DisplayName;
-                message = message.Replace("{region}", name).Replace("{이/가}", Josa(name, "이", "가")).Replace("{을/를}", Josa(name, "을", "를"));
+                message = message.Replace("{region}", name).Replace("{이/가}", Core.Korean.Josa(name, "이", "가")).Replace("{을/를}", Core.Korean.Josa(name, "을", "를"));
             }
             return message;
         }

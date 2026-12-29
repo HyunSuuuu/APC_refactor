@@ -66,24 +66,30 @@ namespace APC.UI
                 return;
             }
             var owned = item.Owned();
-            var left = item.Max() - owned;
+            var left = item.Run != null ? 1 : item.Max() - owned; // 기찻길은 수량 없이 그린다
             count = Mathf.Clamp(count, 1, Mathf.Max(1, left));
             var total = item.Total(count);
-            var locked = level.Level.CurrentValue < item.UnlockLevel;
+            var locked = item.Lock?.Invoke(level.Level.CurrentValue);
 
             var first = item.Size == null ? $"가진 수: {owned} / {item.Max()}대" : $"크기: {item.Size}";
             infoLabel.text = $"{first}\n하는 일: {item.Description}\n단계: {item.Stage()}단계";
             countLabel.text = count.ToString();
             minus.interactable = count > 1;
-            plus.interactable = !locked && count < left;
-            priceLabel.text = $"가격: {total:N0}";
-            var block = locked ? $"Lv.{item.UnlockLevel}에 열림" : left <= 0 ? "더 살 수 없어요" : wallet.Cash.CurrentValue < total ? "돈이 부족해요" : null;
+            plus.interactable = locked == null && count < left;
+            priceLabel.text = $"가격: {item.PriceText ?? total.ToString("N0")}";
+            var block = locked ?? (left <= 0 ? "더 살 수 없어요" : item.Run == null && wallet.Cash.CurrentValue < total ? "돈이 부족해요" : null);
             buy.interactable = block == null;
-            buyLabel.text = block ?? "구매하기";
+            buyLabel.text = block ?? (item.Run != null ? "그리기" : "구매하기");
         }
 
         void Buy()
         {
+            if (item.Run != null)
+            {
+                gameObject.SetActive(false);
+                item.Run();
+                return;
+            }
             var bought = 0;
             for (var left = count; left > 0 && item.Buy(); left--) bought++; // 사는 동안 Refresh가 count를 줄일 수 있어 따로 센다
             if (bought == 0) return;

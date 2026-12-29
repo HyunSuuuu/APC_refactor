@@ -1,0 +1,31 @@
+﻿id,name,kind,parent,width,depth,range,seats,level,afterArea,price,rate,priceGroup,max,#memo
+string,string,CenterBuildingKind,string,float,float,float,int,int,bool,int,float,string,int,string
+#ObjectCatalog id,이름,Main 주요 · Sub 하위 · Gate 벽 · Rail 기찻길,주요 건물 id,본체 가로 (m),본체 앞뒤 (m),본체 둘레 범위 (m),알바 자리,열리는 센터 레벨,TRUE = 잠긴 구역도 열어야 함,첫 개 값 (₩ 임시),n번째 = 값 × 비율^(n−1),같이 세는 이름,최대 개수 (0 = 제한 없음),메모
+LandmarkCastle,센터 확장 건물,Main,,8,8,0,0,1,,0,1,,1,땅 한가운데 고정 — 상점에 없음
+Office,사장실,Main,,12,12,0,0,1,,0,1,,1,처음부터 있음 — 상점에 없음
+Storage,곰돌이 젠가,Main,,12,12,12,0,1,,200,3,,0,보관 구역 — 필요한 만큼
+LandmarkMain,분류기,Main,,12,12,8,2,1,,800,1,,1,
+LandmarkRest,휴게실,Main,,12,12,9,4,1,,600,1,,1,자리 = 쉬는 자리
+LandmarkWorkshop,수리소,Main,,12,12,11,2,2,,1500,1,,1,
+LandmarkWrap,랩핑 건물,Main,,12,12,11,2,3,,4000,1,,1,
+LandmarkTraining,알바 교육장,Main,,12,12,8,1,3,,4000,1,,1,
+LandmarkTrain,기차역,Main,,12,12,7,0,4,,8000,1,,1,
+ShelfBrown,빨강 선반,Sub,Storage,3,2,0,1,1,,40,1.015,,0,
+ShelfBlue,파랑 선반,Sub,Storage,3,2,0,1,1,TRUE,50,1.015,,0,
+ShelfPurple,노랑 선반,Sub,Storage,3,2,0,1,3,,60,1.015,,0,
+ShelfGreen,초록 선반,Sub,Storage,3,2,0,1,4,,70,1.015,,0,
+Cafe,카페,Sub,LandmarkRest,6,6,0,0,2,,400,1.5,,100,
+Playground,놀이터,Sub,LandmarkRest,6,6,0,0,2,,400,1.5,,100,
+Workbench,작업대,Sub,LandmarkWorkshop,4,3,0,0,2,,600,1.5,,100,
+Crane,크레인,Sub,LandmarkWorkshop,5,5,0,0,2,,1200,1.5,,100,
+WrapRack,랩핑재 보관대,Sub,LandmarkWrap,4,3,0,0,3,,1000,1.5,,100,
+Gym,헬스장,Sub,LandmarkTraining,6,6,0,0,3,,2000,1.5,,100,
+Counsel,상담소,Sub,LandmarkTraining,6,6,0,0,3,,2000,1.5,,100,
+Unload,하차 게이트,Gate,,12,6,0,2,1,,300,1.35,,0,왼쪽 벽 · 하차 팔레트 포함
+LoadBrown,빨강 상차 게이트,Gate,,4,6,0,2,1,,300,1.35,Load,0,오른쪽 벽
+LoadBlue,파랑 상차 게이트,Gate,,4,6,0,2,1,TRUE,300,1.35,Load,0,오른쪽 벽
+LoadPurple,노랑 상차 게이트,Gate,,4,6,0,2,3,,300,1.35,Load,0,오른쪽 벽
+LoadGreen,초록 상차 게이트,Gate,,4,6,0,2,4,,300,1.35,Load,0,오른쪽 벽
+Rail,기찻길,Rail,LandmarkTrain,1,1,0,0,4,,20,1,,0,1m마다
+RailStation,정차 지점,Rail,LandmarkTrain,4,4,0,0,4,,800,1.2,,6,기찻길 위
+Train,기차,Rail,LandmarkTrain,3,3,0,0,4,,3000,1.5,,2,기찻길 위 — 크기는 배치에 안 씀

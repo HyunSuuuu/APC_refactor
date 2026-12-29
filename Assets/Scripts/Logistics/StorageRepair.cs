@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using APC.Core;
 using APC.Interaction;
+using APC.Site;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
@@ -16,6 +17,7 @@ namespace APC.Logistics
     /// - [광고 수리] = 보상형 광고를 보면 돈 수리처럼 바로 (2026-12-12 사용자).
     /// - 알바도 직접 수리 (StaffWorker.TryRepair — 돈 안 냄). 누군가 고치는 동안 다른 사람은 직접 수리를 못 한다.
     ///   알바가 고치는 중에도 플레이어는 말풍선에서 돈 · 광고로 바로 고칠 수 있다 (2026-12-12 사용자).
+    /// - 새 물류센터(GDD 7.6): 수리소가 있어야 고친다(플레이어 · 수리소 알바), 작업대 · 크레인이 빠르게 한다. 고장 난 선반은 보관함에 못 넣고 판매만.
     /// - 고치기 싫으면 오브젝트 배치에서 빼면 된다 (지우면 고장도 같이 사라짐). 세이브에는 남기지 않는다 `임시`.
     /// </summary>
     public sealed class StorageRepair : MonoBehaviour, APC.Core.IUpdate
@@ -26,6 +28,8 @@ namespace APC.Logistics
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Rules.IAds adService; // R2-5
         [Inject] BrokenStorages broken; // 옛 정적 목록 (남김 다시 고치기)
+        [Inject] Registry<Site.PlacedObject> placed; // 새 물류센터: 수리소 · 작업대 · 크레인 (GDD 7.6)
+        [Inject] Toasts toasts;
         [Inject] Vfx.VfxPool vfx; // R14: 공용 이펙트 풀 (원본 정적 VfxPool)
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Color BrokenTint = new(0.45f, 0.45f, 0.47f);
@@ -59,6 +63,25 @@ namespace APC.Logistics
         Image adButton;
 
         public bool IsBroken { get; private set; }
+
+        const float SmokeInterval = 1.6f; // 고장 난 동안 연기 (새 물류센터) `임시`
+        const float NeedNoticeInterval = 1.5f;
+        float smokeAt, needNoticeAt;
+        TextMeshProUGUI fixLabel;
+
+        /// <summary>고칠 수 있나 — 새 물류센터는 수리소가 있어야 한다. 없으면 판매하고 새로 산다 (GDD 7.6).</summary>
+        bool CanFix => database.Center == null || placed.CountPlaced(CenterMap.Workshop) > 0;
+
+        /// <summary>수리 속도 배율: 작업대 +50% · 크레인 +100% (더한다, 여러 개여도 한 번).</summary>
+        float Speed
+        {
+            get
+            {
+                var center = database.Center;
+                if (center == null) return 1f;
+                return 1f + (placed.CountPlaced(CenterMap.Workbench) > 0 ? center.WorkbenchRepair : 0f) + (placed.CountPlaced(CenterMap.Crane) > 0 ? center.CraneRepair : 0f);
+            }
+        }
 
         /// <summary>지금 고치는 사람 (없으면 null). 다른 사람은 못 고친다.</summary>
         public Interactor Repairer => repairer;
@@ -137,7 +160,10 @@ namespace APC.Logistics
                 }
             }
 
-            SetLabel("수리 필요", BrokenText);
+            SetLabel(database.Center != null ? "고장" : "수리 필요", BrokenText);
+            if (database.Center == null) return;
+            var name = TryGetComponent<PlacedObject>(out var self) ? database.Objects.Get(self.Id)?.displayName : null;
+            toasts.Show(ToastKind.Broken, database.AlbaMessage(CanFix ? "msg_shelf_broken" : "msg_shelf_broken_no_shop", name ?? "선반"), transform.position, name);
         }
 
         void SetLabel(string text, Color color)
@@ -230,6 +256,13 @@ namespace APC.Logistics
         {
             if (!IsBroken || repairer == who) return;
             if (cleanupOnly) { if (!who.RestrictToTarget && promptFor != who) ShowPrompt(who); return; } // 수습 중 색 라인: 플레이어만 돈 · 광고로 바로 (2026-12-16 사용자)
+            if (!CanFix)
+            {
+                if (who.RestrictToTarget || Time.time < needNoticeAt) return;
+                needNoticeAt = Time.time + NeedNoticeInterval;
+                ShowNotice("수리소가 필요해요");
+                return;
+            }
             if (who.RestrictToTarget) { if (repairer == null) StartRepair(who); } // 알바 (고치러 온 알바만 — Target일 때만 불림)
             else if (promptFor != who) ShowPrompt(who);
         }
@@ -274,6 +307,11 @@ namespace APC.Logistics
                 else ShowCountdown("수습 중", cleanup);
             }
             else if (repairer != null) TickRepair();
+            else if (database.Center != null && Time.time >= smokeAt)
+            {
+                smokeAt = Time.time + SmokeInterval;
+                Smoke(body.position + Vector3.up * 1.6f, 1f, 3, 0.5f);
+            }
             if (!IsBroken) return; // TickRepair · 수습이 고침
             if (promptFor != null)
             {
@@ -300,22 +338,23 @@ namespace APC.Logistics
                 StopRepair();
                 return;
             }
+            var speed = Speed * repairer.Pace;
             var seconds = database.Logistics.RepairSeconds;
-            progress += Time.deltaTime;
+            progress += Time.deltaTime * speed;
             knockTimer -= Time.deltaTime;
             if (knockTimer <= 0f)
             {
                 knockTimer = KnockInterval;
                 Knock();
             }
-            ShowCountdown("수리 중", seconds);
+            ShowCountdown("수리 중", seconds, speed);
             if (progress >= seconds) Fix(paid: false);
         }
 
         /// <summary>수량 글자 자리에 "{what} N초" (남은 초, 올림) — 초가 바뀔 때만 글자를 만든다.</summary>
-        void ShowCountdown(string what, float seconds)
+        void ShowCountdown(string what, float seconds, float speed = 1f)
         {
-            var left = Mathf.CeilToInt(Mathf.Max(0f, seconds - progress));
+            var left = Mathf.CeilToInt(Mathf.Max(0f, seconds - progress) / speed);
             var label = storage.CountLabel;
             if (left == shownSeconds || label == null) return;
             shownSeconds = left;
@@ -350,6 +389,7 @@ namespace APC.Logistics
         void ShowPrompt(Interactor who)
         {
             if (prompt == null) prompt = BuildPrompt();
+            if (fixLabel != null) fixLabel.text = $"직접 수리\n<size=75%>{Mathf.CeilToInt((database.Logistics.RepairSeconds - progress) / Speed)}초</size>"; // 작업대 · 크레인 · 남은 진행만큼
             promptFor = who;
             prompt.SetActive(true);
             prompt.transform.DOKill();
@@ -405,6 +445,7 @@ namespace APC.Logistics
             payButton = AddButton(go.transform, "Pay", cleanupOnly ? -140f : -280f, $"₩{config.RepairCost:N0}\n<size=75%>바로 수리</size>", PayColor, OnPay);
             adButton = AddButton(go.transform, "Ad", cleanupOnly ? 140f : 0f, "광고 보고\n<size=75%>바로 수리</size>", AdColor, OnAd);
             if (!cleanupOnly) fixButton = AddButton(go.transform, "Fix", 280f, $"직접 수리\n<size=75%>{config.RepairSeconds:0}초</size>", FixColor, OnFix);
+            if (fixButton != null) fixLabel = fixButton.GetComponentInChildren<TextMeshProUGUI>(true);
             go.SetActive(false);
             return go;
         }

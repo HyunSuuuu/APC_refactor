@@ -35,6 +35,9 @@ namespace APC.Site
         /// <summary>발판이 나와도 되는 차례인가.</summary>
         protected virtual bool Ready => true;
 
+        /// <summary>발판 없이 놓자마자 열린다 (새 물류센터: 상점에서 이미 값을 냈다).</summary>
+        protected virtual bool OpensFree => false;
+
         protected abstract void Opened();
 
         IEnumerator Start()
@@ -42,8 +45,14 @@ namespace APC.Site
             player = playerMover.transform;
             renderers = art.GetComponentsInChildren<Renderer>();
             openMaterials = System.Array.ConvertAll(renderers, r => r.sharedMaterial);
-            foreach (var r in renderers) r.sharedMaterial = lockedMaterial;
+            if (!OpensFree) foreach (var r in renderers) r.sharedMaterial = lockedMaterial;
             foreach (var part in openParts) part.SetActive(false);
+            if (OpensFree)
+            {
+                yield return new WaitForSeconds(0.1f); // 배치 화면(멈춘 시간)에서 저장한 뒤
+                Unlock();
+                yield break;
+            }
             yield return new WaitUntil(() => Ready);
             SpawnPad(0, Title, Price, Unlock, true);
         }

@@ -35,8 +35,6 @@ namespace APC.UI
         [SerializeField, Tooltip("컴퓨터가 여는 플레이어 업그레이드 페이지")] PlayerUpgradePage upgradePage;
         [SerializeField] Item[] items;
 
-        static readonly Vector3 DoorStep = new(0f, 0f, -6.5f); // 방 로컬, 문 밖
-
         [Inject] Areas areas;
         [Inject] PlayerMover player;
         [Inject] GameManager gameManager;
@@ -44,6 +42,18 @@ namespace APC.UI
         [Inject] ObjectPlacer placer;
         [Inject] Toasts toasts;
         Camera view;
+        [Inject] Registry<PlacedObject> placedObjects;
+        static readonly Vector3 DoorStep = new(0f, 0f, -5.5f); // 방 로컬, 문 밖
+        Area room;
+
+        /// <summary>땅에 놓인 사장실 방 (`Office` 안의 방 모듈).</summary>
+        Area Room()
+        {
+            if (room is { Alive: true }) return room;
+            foreach (var placed in placedObjects)
+                if (placed.Id == CenterMap.Office) return room = areas.Of(placed.GetComponentInChildren<Data.SiteModule>());
+            return null;
+        }
 
         /// <summary>화면이 떠 있는 동안 파트 교대 배너 · 정산 창은 뜨지 않는다.</summary>
         public bool IsOpen => body.activeSelf;
@@ -73,7 +83,7 @@ namespace APC.UI
         bool Inside()
         {
             var at = player.transform.position;
-            return areas.Find(CastleStages.BossRoom) is { } room && room.Contains(at) && room.TryRoomRect(out var rect) && rect.Contains(new Vector2(at.x, at.z));
+            return Room() is { IsOpen: true } here && here.Contains(at) && here.TryRoomRect(out var rect) && rect.Contains(new Vector2(at.x, at.z));
         }
 
         void Enter()
@@ -86,11 +96,15 @@ namespace APC.UI
             view.cullingMask = 0; // 다 가려진 센터를 그리지 않게
         }
 
-        void Leave()
+        /// <summary>[센터로]: 문 앞으로 나온다. 닫혀 있으면 아무 일 없다.</summary>
+        public void Leave()
         {
-            var room = areas.Find(CastleStages.BossRoom).Root;
-            var step = room.TransformPoint(DoorStep);
-            player.Teleport(new Vector3(step.x, player.transform.position.y, step.z), Quaternion.LookRotation(room.TransformDirection(DoorStep)));
+            if (!IsOpen) return;
+            if (Room() is { } here)
+            {
+                var step = here.Root.TransformPoint(DoorStep);
+                player.Teleport(new Vector3(step.x, player.transform.position.y, step.z), Quaternion.LookRotation(here.Root.TransformDirection(DoorStep)));
+            }
             Close();
         }
 

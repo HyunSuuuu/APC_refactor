@@ -1,9 +1,11 @@
+using APC.Site;
 using UnityEngine;
 
 namespace APC.Staff
 {
     /// <summary>
     /// 알바 스트레스 (M27 · M50-7 · M50-10, R6-1 나눔). 한 번 옮기기 · 분류 n개 · 지게차 한 번마다 오르고(휴게실이 있을 때만), 휴게실에서 준다. 출근하면 0.
+    /// 새 물류센터(GDD 10.5): 휴게실이 없어도 처음부터 오르고, 분류 알바는 분류기에 넣은 상자 수로 오르고, 놀이터가 있으면 덜 오른다. 도망은 없다 (`StaffWorker.Tired`).
     /// 쉬어야 하는데 못 쉰(휴게실 앞에서 기다린) 시간도 여기서 잰다 — `RestRunawaySeconds` 지나면 도망.
     /// </summary>
     public sealed class StaffStress
@@ -30,15 +32,32 @@ namespace APC.Staff
         /// <summary>스트레스를 올린다 (M50-7: 옮기기 · 분류 · 지게차 일에서만 — 기다리기 · 걷기 0). 휴게실이 없으면 오르지 않는다.</summary>
         internal void Add(float amount)
         {
-            if (owner.Fired || owner.rules == null || amount <= 0f || !RestArea.AnyOpen(owner.restAreas, owner.restSeats) || owner.fullMap != null) return; // 전체 맵은 스트레스 없음 (원본 R14)
+            if (owner.Fired || owner.rules == null || amount <= 0f || owner.fullMap.IsPreview()) return; // 발표 시안은 스트레스 없음 (원본 R14)
+            if (owner.fullMap.IsCenter())
+            {
+                if (owner.placedObjects.CountPlaced(CenterMap.Playground) > 0) amount *= 1f - owner.database.Center.PlaygroundRelief;
+            }
+            else if (!RestArea.AnyOpen(owner.restAreas, owner.restSeats)) return;
             value = Mathf.Min(Max, value + amount);
         }
 
         /// <summary>분류(스캔) 자리가 상자를 끝냈다 (`Interactor.Worked`). 분류 중일 때만 센다.</summary>
         internal void OnSorted(int boxes)
         {
+            if (owner.job.Scanning) Sorted(boxes);
+        }
+
+        /// <summary>한 번 옮기기를 끝냈거나(empty) 상자를 내려놓았다 (M50-7). 새 물류센터의 분류 알바는 넣은 상자 수로 센다.</summary>
+        internal void OnDropped(int boxes, bool empty)
+        {
+            if (owner.Role == APC.Data.StaffRole.Scan && owner.fullMap.IsCenter()) Sorted(boxes);
+            else if (empty) Add(owner.riding ? owner.rules.StressPerForkliftTrip : owner.rules.StressPerTrip);
+        }
+
+        void Sorted(int boxes)
+        {
             var rules = owner.rules;
-            if (!owner.job.Scanning || rules == null) return;
+            if (rules == null) return;
             sortedBoxes += boxes;
             var per = Mathf.Max(1, rules.SortsPerStress);
             Add(sortedBoxes / per * rules.StressPerSort);

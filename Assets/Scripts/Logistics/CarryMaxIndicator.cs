@@ -29,8 +29,8 @@ namespace APC.Logistics
             labelTransform = label.transform;
             label.gameObject.SetActive(false);
 
-            stack.Count
-                .CombineLatest(stack.Capacity, (count, capacity) => count >= capacity)
+            stack.Load
+                .CombineLatest(stack.Capacity, (load, capacity) => load >= capacity)
                 .DistinctUntilChanged()
                 .Subscribe(SetVisible)
                 .AddTo(this);

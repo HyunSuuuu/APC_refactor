@@ -1,4 +1,5 @@
 using APC.Interaction;
+using APC.Site;
 using UnityEngine;
 
 namespace APC.Logistics
@@ -15,16 +16,16 @@ namespace APC.Logistics
         public OutboundBay Bay => bay;
 
         /// <summary>이 트럭이 그 품목을 앞으로 받을 수 (성 맵 상차 알바는 적게 남은 트럭부터 채운다).</summary>
-        internal int RemainingFor(Data.ItemDefinition item) => bay.DockedTruck != null ? bay.DockedTruck.Order.GetRemaining(item) : 0;
+        public int RemainingFor(Data.ItemDefinition item) => bay.DockedTruck != null ? bay.DockedTruck.Order.GetRemaining(item) : 0;
 
         protected override bool CanReceive(Cargo cargo, Interactor who)
         {
             var truck = bay.DockedTruck;
             return truck != null
                    && (cargo.Origin == CargoOrigin.Shelf
-                       || (cargo.Origin == CargoOrigin.Unscanned && fullMap == null && !who.RestrictToTarget)) // 플레이어는 분류를 건너뛰고 하차 상자를 바로 (M45-2)
-                   && cargo.State == CargoState.Normal
-                   && truck.Order.GetRemaining(cargo.Item) > 0;
+                       || (cargo.Origin == CargoOrigin.Unscanned && !fullMap.IsPreview() && !who.RestrictToTarget)) // 플레이어는 분류를 건너뛰고 하차 상자를 바로 (M45-2)
+                   && cargo.State is CargoState.Normal or CargoState.Wrapped
+                   && truck.Order.GetRemaining(cargo.Item) >= cargo.Boxes; // 래핑 박스는 4개 자리가 남아야 (GDD 7.7)
         }
 
         protected override void Receive(Cargo cargo, Interactor who) => bay.DockedTruck.Receive(cargo);

@@ -13,6 +13,7 @@ namespace APC.UI
     {
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] Site.FullMap fullMap; // 성 맵에만 (R15, 원본 FullMap.Instance)
+        [Inject] Data.GameDatabase database;
         [Inject] Site.SiteExpansion siteExpansion; // R15: 원본 SiteExpansion.Instance
         [SerializeField] TMP_Text levelLabel;
         [SerializeField, Tooltip("Filled · Horizontal Image")] Image xpFill;
@@ -31,7 +32,7 @@ namespace APC.UI
             progress = levelProgress;
             xpFill.fillAmount = 0f;
             castle = fullMap != null && fullMap.Config.Castle;
-            if (castle) return; // 성 맵은 레벨 대신 성 단계를 보인다 (Update)
+            if (castle) return; // 새 물류센터는 센터 레벨을 보인다 (Update)
 
             progress.Level
                 .Subscribe(level =>
@@ -47,20 +48,20 @@ namespace APC.UI
         }
 
         bool castle;
-        int shownStage, shownPaid = -1;
+        int shownStage;
 
-        /// <summary>성 맵: 성 단계 · 다음 성까지 넣은 돈.</summary>
+        /// <summary>새 물류센터: 센터 레벨 + 땅 크기 (GDD 11.1).</summary>
         void Update()
         {
             if (!castle || siteExpansion == null) return;
             var expansion = siteExpansion;
-            var paid = expansion.Pad != null ? expansion.Pad.Paid : 0;
-            if (shownStage == expansion.Stage.CurrentValue && shownPaid == paid) return;
-            (shownStage, shownPaid) = (expansion.Stage.CurrentValue, paid);
-            var cost = expansion.NextStage.cost;
-            levelLabel.text = $"성 {shownStage}단계";
-            xpLabel.text = expansion.IsMaxStage ? "다 컸어요!" : $"₩{paid:N0}/₩{cost:N0}";
-            xpFill.fillAmount = expansion.IsMaxStage ? 1f : (float)paid / cost;
+            if (shownStage == expansion.Stage.CurrentValue) return;
+            shownStage = expansion.Stage.CurrentValue;
+            var stages = database.Site.Stages;
+            var size = stages[shownStage - 1].size;
+            levelLabel.text = $"센터 Lv.{shownStage}";
+            xpLabel.text = $"땅 {size.x} × {size.y}칸";
+            xpFill.fillAmount = (float)shownStage / stages.Count;
         }
 
         /// <summary>글자는 누적 번 돈 (`₩1,240/₩2,000`), 바는 이번 레벨 안에서 찬 비율.</summary>

@@ -14,6 +14,9 @@ namespace APC.Logistics
 
         /// <summary>금덩이 (황금 트럭, GDD 7.9). 하차 팔레트 칸을 차지하고, 근처를 지나는 사람이 흡수 → 저금통. 옮기지 않는다. 숫자 고정 — 끝에만 더한다.</summary>
         Gold = 3,
+
+        /// <summary>래핑 박스 (N5, GDD 7.7): 같은 색 상자 4개를 묶은 것. 손에서 2칸, 상차 트럭만 받는다.</summary>
+        Wrapped = 4,
     }
 
     /// <summary>화물을 마지막으로 꺼낸 곳. 존이 받을 수 있는지 판단할 때 쓴다 (예: 트럭 → 선반 직행 금지, GDD 7.2).</summary>
@@ -41,6 +44,9 @@ namespace APC.Logistics
         /// <summary>메인 분류기를 거친 냉동 · 온실 상자 (전체 맵, 아직 분류 전) → 그 창고 분류기 입구와 역만 받는다.</summary>
         Cold = 8,
         Green = 9,
+
+        /// <summary>랩핑 알바가 선반에서 꺼낸 상자 → 랩핑 건물 (N5). 받을 건물이 없어지면 선반에 되돌린다.</summary>
+        ToWrap = 10,
     }
 
     /// <summary>
@@ -97,6 +103,10 @@ namespace APC.Logistics
         public UnityEngine.Object TakenFrom { get => info.TakenFrom; set => info.TakenFrom = value; }
 
         public Transform Visual => visual;
+
+        /// <summary>안에 든 상자 수 · 손에서 차지하는 칸 (래핑 박스 = 4 · 2, GDD 7.7).</summary>
+        public int Boxes => State == CargoState.Wrapped ? database.Center.WrapBoxes : 1;
+        public int HandSlots => State == CargoState.Wrapped ? database.Center.WrapHandSlots : 1;
 
         /// <summary>
         /// 통 튀기 (분류 · 쌓일 때). 원래 크기로 되돌린 뒤 시작 — 펀치는 시작 크기로 돌아가서, 다른 펀치 도중에 시작하면
@@ -211,9 +221,10 @@ namespace APC.Logistics
 
             var config = database.Logistics;
             var capsule = Unsorted && !isGold ? Branch != CargoBranch.Main ? fullMap.Config.BoxModel(Branch) : config.UnsortedBoxModel : null; // 분류 전 = 캡슐 (M57-8, 까면 품목 상자)
-            var prefab = isGold || Item == null ? null : capsule != null ? capsule : Item.BoxModel;
-            ShowModel(prefab, capsule != null ? config.UnsortedBoxScale : Item != null ? Item.ModelScale : 1f, capsule != null);
-            if (capsule != null && activeModel != null) TintCapsule();
+            var wrapped = State == CargoState.Wrapped;
+            var prefab = isGold || Item == null ? null : wrapped ? database.Center.WrapBoxModel : capsule != null ? capsule : Item.BoxModel;
+            ShowModel(prefab, wrapped ? 1f : capsule != null ? config.UnsortedBoxScale : Item != null ? Item.ModelScale : 1f, wrapped || capsule != null);
+            if ((wrapped || capsule != null) && activeModel != null) TintCapsule();
             if (activeModel != null || isGold)
             {
                 if (boxRenderer != null) boxRenderer.enabled = false;
@@ -228,7 +239,7 @@ namespace APC.Logistics
             ResetVisualScale();
         }
 
-        /// <summary>캡슐 아래쪽(이름에 "bottom")을 안의 상자 색으로 — 윗 뚜껑은 투명이라 색을 안 넣는다 (2026-12-18, 옛: "top" M57-8).</summary>
+        /// <summary>캡슐 아래쪽 · 래핑 박스 안 상자(이름에 "bottom")를 안의 상자 색으로 — 윗 뚜껑은 투명이라 색을 안 넣는다 (2026-12-18, 옛: "top" M57-8).</summary>
         void TintCapsule()
         {
             foreach (var r in activeModel.GetComponentsInChildren<Renderer>())

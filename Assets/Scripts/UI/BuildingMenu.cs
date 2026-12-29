@@ -2,7 +2,6 @@ using APC.Controls;
 using APC.Core;
 using APC.Data;
 using APC.Interaction;
-using APC.Rail;
 using APC.Site;
 using DG.Tweening;
 using TMPro;
@@ -13,9 +12,9 @@ using VContainer;
 namespace APC.UI
 {
     /// <summary>
-    /// 주요 건물 원형 메뉴 (2026-12-29, UI 문서 13). 센터에서 주요 건물(`CastleStages`의 랜드마크)을 짧게 누르면 건물 위쪽 반원에 정보 · 업그레이드 · 닫기가 뜬다. 시간은 흐른다.
-    /// 정보 = 설명 팝업(34, <see cref="ObjectInfoPopup"/>), 업그레이드 = 확인창(2) → 그 건물 발판에 돈을 한 번에 낸다. 성은 땅 넓히기 발판.
-    /// 아직 잠긴 건물은 개방 말풍선(<see cref="LockedAreaPopup"/>)이 맡는다. 버튼은 씬에 놓아 두고 `SetActive`로 켠다.
+    /// 주요 건물 원형 메뉴 (2026-12-29, UI 문서 13). 센터에서 주요 건물(`CenterBuilding.csv`의 Main)을 짧게 누르면 건물 위쪽 반원에 정보 · 업그레이드 · 닫기가 뜬다. 시간은 흐른다.
+    /// 정보 = 설명 팝업(34, <see cref="ObjectInfoPopup"/>), 업그레이드 = 확인창(2). 센터 확장 건물 = 땅 넓히기, 분류기 = 다음 부품 사기(N2-5), 기차역 = 기찻길 그리기(N7-1). 나머지는 정보만.
+    /// 잠긴 구역은 개방 말풍선(<see cref="LockedAreaPopup"/>)이 맡는다. 버튼은 씬에 놓아 두고 `SetActive`로 켠다.
     /// </summary>
     public sealed class BuildingMenu : MonoBehaviour
     {
@@ -35,11 +34,12 @@ namespace APC.UI
         [Inject] DialogUI dialog;
         [Inject] SiteExpansion site;
         [Inject] CastleWorks works;
+        [Inject] Rail.IRailDrawing drawing;
         [Inject] Registry<PlacedObject> placedObjects;
 
+        CenterRules rules;
         PlacedObject building;
         ObjectDefinition definition;
-        ExpansionPad pad;
         Vector3 center;
         int shownCost = -1;
 
@@ -48,6 +48,7 @@ namespace APC.UI
         void Awake()
         {
             Hide();
+            rules = new CenterRules(database, placedObjects);
             infoButton.onClick.AddListener(ShowInfo);
             upgradeButton.onClick.AddListener(AskUpgrade);
             closeButton.onClick.AddListener(Hide);
@@ -92,7 +93,7 @@ namespace APC.UI
             building = target;
             definition = database.Objects.Get(target.Id);
             center = bounds.center;
-            upgradeButton.gameObject.SetActive(target.Id is not (CastleStages.Sorter or CastleStages.Cold or CastleStages.Warm)); // 스스로 강화되지 않는 건물
+            upgradeButton.gameObject.SetActive(target.Id is CenterMap.Castle or CenterMap.Sorter or CenterMap.Train); // 나머지는 스스로 강화되지 않는다
             ring.gameObject.SetActive(true);
             ring.DOKill();
             ring.localScale = Vector3.one * 0.6f;
@@ -107,7 +108,7 @@ namespace APC.UI
             var nearest = float.MaxValue;
             foreach (var placed in placedObjects)
             {
-                if (!IsMain(placed.Id) || placed.TryGetComponent<LockedLandmark>(out var locked) && !locked.Unlocked) continue;
+                if (!rules.IsMain(placed.Id)) continue;
                 var root = placed.transform.Find("Art") is { } art ? art : placed.transform.Find("Models") is { } models ? models : placed.transform; // 바닥 자리 · 줄은 뺀다
                 var hit = false;
                 var all = new Bounds();
@@ -125,35 +126,27 @@ namespace APC.UI
             return best;
         }
 
-        static bool IsMain(string id) => id is CastleStages.Castle or CastleStages.Sorter or CastleStages.Cold or CastleStages.Warm or CastleStages.Train
-            or CastleStages.Rest or CastleStages.Training or CastleStages.Workshop;
-
-        /// <summary>그 건물이 지금 파는 강화 발판. 여럿이면(기차) 가장 싼 것 `임시`. 다 샀거나 다음 발판이 아직 안 나왔으면 null.</summary>
-        ExpansionPad FindPad()
-        {
-            if (building.Id == CastleStages.Castle) return site.Pad;
-            ExpansionPad best = null;
-            foreach (var each in building.GetComponentsInChildren<ExpansionPad>())
-                if (each.enabled && (best == null || each.Remaining < best.Remaining)) best = each;
-            return best;
-        }
-
         int Stage => building.Id switch
         {
-            CastleStages.Castle => site.Stage.CurrentValue,
-            CastleStages.Rest => works.Level(ZoneBuilding.Kind.Rest) + 1,
-            CastleStages.Training => works.Level(ZoneBuilding.Kind.Training) + 1,
-            CastleStages.Workshop or CastleStages.Sorter => works.SorterLevel + 1,
-            CastleStages.Train => building.GetComponent<TrainLandmark>().Level,
+            CenterMap.Castle => site.Stage.CurrentValue,
+            CenterMap.Sorter => works.SorterLevel + 1,
             _ => 1,
+        };
+
+        /// <summary>지금 살 것의 값. 살 것이 없으면 0 (끝까지 샀거나, 나온 부품부터 끼워야 한다).</summary>
+        int Price => building.Id switch
+        {
+            CenterMap.Castle => site.UpgradePrice,
+            CenterMap.Sorter when !works.PartWaiting && works.SorterLevel > 0 => works.NextPartPrice, // 첫 부품은 공짜로 나와 있다
+            _ => 0,
         };
 
         void Refresh()
         {
-            pad = FindPad();
-            costPill.SetActive(pad != null && upgradeButton.gameObject.activeSelf);
-            upgradeButton.interactable = pad != null && pad.CanPay && wallet.Cash.CurrentValue >= pad.Remaining;
-            if (pad != null && shownCost != pad.Remaining) cost.text = $"{shownCost = pad.Remaining:N0}";
+            var price = Price;
+            costPill.SetActive(price > 0);
+            upgradeButton.interactable = building.Id == CenterMap.Train || price > 0 && wallet.Cash.CurrentValue >= price; // 기찻길 값은 그린 길이만큼 저장할 때
+            if (price > 0 && shownCost != price) cost.text = $"{shownCost = price:N0}";
         }
 
         void ShowInfo()
@@ -170,12 +163,14 @@ namespace APC.UI
 
         void AskUpgrade()
         {
-            var buying = pad;
-            dialog.Confirm($"{definition.displayName} 업그레이드", $"{buying.Title.Replace("\n", " · ")}\n필요 재화 {buying.Remaining:N0}", () =>
-            {
-                if (buying != null && wallet.Cash.CurrentValue >= buying.Remaining) buying.PayAll(); // 묻는 동안에도 시간이 흐른다
-            });
+            var id = building.Id;
+            var price = Price;
             Hide();
+            if (id == CenterMap.Train) drawing.Begin();
+            else if (id == CenterMap.Castle)
+                dialog.Confirm("센터 확장", $"땅을 {site.NextStage.size.x} × {site.NextStage.size.y}칸으로 넓힐까요?\n필요 재화 {price:N0}", () => site.TryUpgrade()); // 묻는 동안 돈이 줄었으면 안 산다
+            else
+                dialog.Confirm("분류기 강화", $"{Korean.Object(works.NextPartName)} 살까요? 필요 재화 {price:N0}\n분류기 앞에 나오면 들어서 끼우세요.", () => works.TryBuyPart());
         }
 
         /// <summary>건물 중심에 묶음 중심. 버튼이 화면 옆 · 위, 세로 화면의 조이스틱 자리로 나가지 않게 민다.</summary>

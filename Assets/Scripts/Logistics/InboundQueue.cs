@@ -4,6 +4,7 @@ using APC.Contracts;
 using APC.Core;
 using APC.Data;
 using APC.Orders;
+using APC.Site;
 using DG.Tweening;
 using R3;
 using UnityEngine;
@@ -27,6 +28,8 @@ namespace APC.Logistics
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] Warehouse warehouse; // R2-5
+        [Inject] Site.FullMap fullMap; // 새 물류센터: 게이트마다 1대 · 첫 하차 알바를 놓으면 시작 (N2-1)
+        [Inject] Staff.StaffService staff;
         const float AppearDuration = 0.25f;
 
         [SerializeField] InboundTruck truckPrefab;
@@ -41,6 +44,7 @@ namespace APC.Logistics
         readonly Dictionary<InboundTruck, (InboundBay bay, int slot)> slotOf = new(); // 나가 있는 트럭 → 그 칸 · 자리
         int arrived; // 만든 하차 트럭 수 (첫 대 = 튜토리얼 트럭)
         int docked;  // 하차장에 넘긴 트럭 수
+        bool started; // 새 물류센터: 첫 하차 알바를 놓았다 — 그 뒤로는 알바가 없어도 온다
 
         /// <summary>디버그 메뉴: 다음 도착 트럭을 황금 트럭으로.</summary>
         public static bool ForceGoldenNext;
@@ -95,11 +99,12 @@ namespace APC.Logistics
             {
                 yield return null;
                 // 트럭 = 일반(선반이 하나라도 있을 때) · 황금 (GDD 6.2, 2026-11-24 — 색 뽑기 · 3대 연속 삭제).
-                if (truckPrefab == null || !Site.StartSequence.TrucksOpen || !AnyShelf()) continue; // 상차 1을 지어야 시작 (옛 GDD 9.6)
+                if (truckPrefab == null || !Site.StartSequence.TrucksOpen || !Ready()) continue; // 상차 1을 지어야 시작 (옛 GDD 9.6)
                 var bays = inboundBays;
                 if (bays.Count == 0) continue;
-                var perDock = config.InboundTrucksPerDock;
-                var total = Mathf.Min(upgrades.UnloadTrucks, bays.Count * perDock);
+                var center = fullMap.IsCenter(); // 새 물류센터는 트럭을 따로 안 산다 — 게이트마다 1대 (GDD 7.1)
+                var perDock = center ? 1 : config.InboundTrucksPerDock;
+                var total = center ? bays.Count : Mathf.Min(upgrades.UnloadTrucks, bays.Count * perDock);
                 for (var i = 0; i < bays.Count; i++)
                 {
                     // 산 대수를 칸마다 고르게 (앞 칸부터 1대씩 더, M56-6)
@@ -131,6 +136,9 @@ namespace APC.Logistics
             fleet[at.slot] = FillAtOnce ? 0f : Time.time + database.Logistics.GetInboundReturn(upgrades.UnloadStage);
         }
 
+        /// <summary>트럭이 올 때가 됐나: 새 물류센터 = 첫 알바를 하차 게이트에 놓은 뒤 (GDD 7.1), 그 밖 = 선반이 하나라도 있을 때.</summary>
+        bool Ready() => fullMap.IsCenter() ? started = started || staff.CountRole(StaffRole.Unload) > 0 : AnyShelf();
+
         bool AnyShelf()
         {
             foreach (var c in database.Companies)
@@ -143,7 +151,7 @@ namespace APC.Logistics
         InboundTruck Arrive(InboundBay target, LogisticsConfig config)
         {
                 var truck = TruckPool.Get(truckPrefab, transform);
-                var tutorialTruck = arrived++ == 0 && !Site.StartSequence.OfficeBuilt; // 튜토리얼 트럭: 황금 없음 (상자는 평소 30, `튜토리얼_v2` 설정 — M56-12)
+                var tutorialTruck = arrived++ == 0 && (!Site.StartSequence.OfficeBuilt || fullMap.IsCenter()); // 새 물류센터도 첫 트럭은 보통 트럭. 튜토리얼 트럭: 황금 없음 (상자는 평소 30, `튜토리얼_v2` 설정 — M56-12)
                 var step = upgrades.UnloadStage - 1; // 하차 트럭 단계 (M56-6, 강화는 M56-7)
                 truck.LoadNormal(config.GetNormalTruckCapacity(step));
                 if (!tutorialTruck && (ForceGoldenNext || Random.value < database.GoldenTruck.Chance)) truck.MakeGolden(); // 황금 트럭 (GDD 7.9)
