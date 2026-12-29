@@ -10,8 +10,8 @@
 
 ## 이어서 하기 (2026-12-29)
 
-**끝난 것:** 1 ~ 7번 측정까지. 휴대폰 After 결과는 `Optimization.md` 2.6 — 본 베이킹 −9 ~ −11ms, 매니저 Flow는 이득 없음.
-**다음:** 사용자 결정 두 가지 (맨 아래 "확인할 것").
+**끝난 것:** 1 ~ 7번 측정 + 본 베이킹 툴(14종 × 11개 동작, 기본 켬). 휴대폰 결과는 `Optimization.md` 2.6(Flow) · 2.7(본 베이킹 −9 ~ −13ms).
+**다음:** Flow 코드를 지울지 사용자 결정 (맨 아래 "확인할 것").
 
 **다시 잴 때**
 1. 측정은 **NewGame**에서 (사용자). `Unity.exe -batchmode -quit -projectPath … -buildTarget Android -executeMethod APC.EditorTools.PerfCompareBuilds.BatchRelease -newgame`
@@ -20,7 +20,7 @@
 4. 값을 믿기 전에 `inView`(화면 안 알바)와 `drawCalls`를 본다.
 
 **알아둘 것**
-- 본 베이킹은 기본 꺼짐. DEBUG `Anim:` 버튼으로 켠다. Flow는 `Move:` 버튼.
+- 본 베이킹은 기본 켬. DEBUG `Anim:` 버튼으로 알바만 옛 Animator와 비교한다. 모델 · 애니를 바꾸면 메뉴 `APC > Art > Bake Worker Animations`. Flow는 `Move:` 버튼.
 - `FinalFormTests`(Game)는 세이브의 파트가 테스트 중에 바뀌면 "알바 16 → 0"으로 실패한다 (오전 알바 퇴근). 다시 돌려 확인한다.
 - `NewGame`에서 레벨을 올리는 디버그 치트(`while (!level.IsMax) level.LevelUpNow(…)`)를 시작 직후 부르면 에디터가 멈춘다. 이 브랜치의 변경이 아니며 아직 안 고쳤다.
 - `NavMeshObstacle` 제거는 이 브랜치와 별개라 넣지 않았다. 브랜치 `perf/remove-navmesh-obstacle`에 있다 (이 브랜치 위에 커밋 하나).
@@ -151,7 +151,7 @@
 - [x] 표 하나로: 기준 · 1안 · 3안, 모여 걷기 · 두 화면 (2안은 PC에서 더 느려 휴대폰은 안 잼, 이긴 것이 하나라 합친 것은 없음)
 - [ ] 고르는 기준: **휴대폰 릴리즈 빌드, 최대 줌아웃의 메인 스레드 평균**. 차이가 5% 안이면 p99, 그래도 비슷하면 코드가 적은 쪽
 - [ ] 사용자가 고르면 진 안의 코드 · 토글을 지움. 전부 이득이 없으면 지금 방식 유지
-- [ ] EditMode 전체 · 씬 연기 테스트 통과
+- [x] EditMode 전체 · 씬 연기 테스트 통과
 - [x] 문서: `Optimization.md` 1 · 2장(기기 정보 포함), `Wiki.md` 새 스크립트, `CheckList.md` 인수인계
 
 ## 놓치기 쉬운 상황
@@ -170,5 +170,4 @@
 
 ## 확인할 것
 
-- 본 베이킹을 운반 등 나머지 상태 · 코스튬 모델로 넓히고 기본으로 켤지
 - 이득이 없는 Flow 코드 · 토글을 지울지

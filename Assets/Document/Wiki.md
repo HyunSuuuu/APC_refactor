@@ -917,7 +917,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### CharacterAnimator
 [Characters/CharacterAnimator.cs](../Scripts/Characters/CharacterAnimator.cs)
 
-- **역할**: 캐릭터 모델 애니 (플레이어 · 알바 공용). 상태 = 빈손 `idle` / `walk`, 맨손으로 들기 `carry_idle` / `carry_move`, 밀기 도구(`UsePush`) `idle` / `push` (서기 / 걷기).
+- **역할**: 캐릭터 모델 애니 (플레이어 = Animator, 알바 · 역원 · 조 대원 = 구운 애니 `BoneSkin`). 상태 = 빈손 `idle` / `walk`, 맨손으로 들기 `carry_idle` / `carry_move`, 밀기 도구(`UsePush`) `idle` / `push` (서기 / 걷기).
 - **박자**: `Stride`(초) 지점부터 클립을 튼다. `StaffWorker`가 알바마다 0 ~ 1초로 무작위 — 여럿이 걸어도 발이 안 맞는다. 본 베이킹(`BoneSkin.Play`)도 같다.
 - **지게차**: `UseRiding`이면 늘 `riding` (컨트롤러 상태는 `CharacterArt.PrepareAssets`가 더함).
 - **잡혀 끌림**: `UseHandling`이면 늘 `handling` — 다른 모든 상태보다 먼저. `StaffWorker.BeginDrag` · `EndDrag`가 켜고 끈다. 지게차 탄 알바는 안 켬(탄 모습 그대로).
@@ -2033,17 +2033,19 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **주의**: 실행 중 오브젝트를 돌리는 코드를 새로 넣으면 `Refresh`를 부른다. 버퍼를 붙인 렌더러는 정적 · 동적 배칭에서 빠진다(SRP 배처는 유지).
 
 #### BoneSkin
-[Visuals/BoneSkin.cs](../Scripts/Visuals/BoneSkin.cs)
+[Visuals/BoneSkin.cs](../Scripts/Visuals/BoneSkin.cs) · [Data/BoneSkinSet.cs](../Scripts/Data/BoneSkinSet.cs) · [Editor/BoneSkinBaker.cs](../Scripts/Editor/BoneSkinBaker.cs)
 
-- **역할**: 본 베이킹 시제품(비교용, 기본 끔) — Animator · 스킨 메시 대신 구운 뼈 행렬 텍스처로 셰이더(`Shaders/BoneSkin.hlsl`)가 정점을 옮긴다. 유니폼 알바의 idle · walk만.
-- **동작**: `Play(상태)`가 구운 상태면 자식 `BakedSkin`(`MeshRenderer`)을 켜고 Animator · 스킨을 끈다. 아니면 Animator를 보이던 자세에서 이어 켜고 false. 굽기 · 넘기는 값은 Optimization 2.5.
-- **연결**: `StaffWorker.Wear` → `SkinnedCombine.Combine(…, boneUv: true)`가 붙임, `CharacterAnimator`가 상태마다 부름. 켜기 = `DebugMenu` `Anim:` 버튼(`BoneSkin.Enabled`). `ObserveOutline`(탭) · `WallCutout`(가림 제외)은 이름 `BakedSkin`으로 알아본다.
-- **주의**: `APC/Toon`에 패스를 더하면 `APC_BONE_SKIN`도 넣는다. 섞는 시간 0.12초 · 30fps는 셰이더와 같은 값이어야 한다. `M_Toon`의 GPU 인스턴싱을 끄면 빌드에서 변형이 빠진다.
+- **역할**: 본 베이킹 — 알바 · 역원 · 조 대원을 Animator · 스킨 메시 없이, 미리 구운 뼈 행렬 텍스처로 셰이더(`Shaders/BoneSkin.hlsl`)가 움직인다. 플레이어만 Animator.
+- **굽기**: 메뉴 `APC > Art > Bake Worker Animations`(`BoneSkinBaker`) → `Data/BoneSkinSet.asset`(모델 14종 × 동작 11개, 1.8MB, `GameDatabase.BoneSkins`). 게임 중에는 굽지 않는다.
+- **동작**: `Create`가 모델 아래 `BakedSkin`(`MeshRenderer`)을 만들고, `Play(상태)`가 바뀔 때만 값 4개를 재질 블록에 넣는다. `FollowHead`를 부르면 멈춰 있는 머리뼈를 구운 자리로 매 프레임 옮긴다(대방출 머리띠).
+- **연결**: `SkinnedCombine.Combine(모델, BoneSkins)`이 만들고 Animator를 끈다. `CharacterAnimator`가 상태마다 부름. `ObserveOutline`(탭) · `WallCutout`(가림 제외) · 지게차 지붕 자르기는 이름 `BakedSkin`으로 알아본다.
+- **주의**: 모델 · 애니를 바꾸면 **다시 굽는다** — 안 구우면 옛 동작이 나온다(콘솔 경고 · `BoneSkinTests`가 알림, 뼈 수까지 다르면 에러를 찍고 Animator로 그림). 동작을 더하면 `BoneSkinSet.States`에도. 뼈에 물건을 붙이려면 `FollowHead`처럼 따로 옮겨야 한다. `APC/Toon`에 패스를 더하면 `APC_BONE_SKIN`도 넣는다. 섞는 시간 0.12초 · 30fps는 셰이더와 같은 값. `M_Toon`의 GPU 인스턴싱을 끄면 빌드에서 변형이 빠진다. 비교 = `DebugMenu` `Anim:` 버튼(`BoneSkin.Enabled`, 알바의 지금 모습만).
 
 #### SkinnedCombine
 [Visuals/SkinnedCombine.cs](../Scripts/Visuals/SkinnedCombine.cs)
 
 - **역할**: 알바 스킨 메시 합치기 — 드로 줄이기. 알바 1명 = 스킨 메시 6개 × (툰 + 외곽선 2패스 + PC는 깊이 · 노멀) 드로라 100명이면 배치 2000 가까이 됐다.
+- **본 베이킹**: `Combine(루트, BoneSkins)`이면 합친 메시에 뼈 번호 · 가중치를 uv4 · uv5로 넣고 스킨 렌더러 대신 `BoneSkin`을 만든다. 아래 스킨 렌더러 길은 비교할 때 · 구운 것이 없을 때만.
 - **동작**: 정적 `Combine(코스튬 루트)` — `StaffWorker.Setup`이 고른 코스튬에 부른다(CharacterToon이 이미 재질을 바꾼 뒤). 켜진 SkinnedMeshRenderer들의 정점 · 노멀 · 탄젠트 · UV · 색 · 뼈 가중치를 이어 붙이고(정점은 원래 메시 공간, bindpose 그대로 — 스킨 결과는 렌더러 위치와 무관), 뼈 배열은 부품 순서대로 이어 붙인다(중복 허용). 재질별 서브메시 → 새 자식 `CombinedSkin` 렌더러 하나, 원래 부품은 끈다(남겨 둠). 재질 2~4개가 셰이더 · 값 · 켜진 패스가 같고 텍스처만 다르면(유니폼 피부 · 옷 · 머리) `Graphics.CopyTexture`로 2×2 아틀라스(GPU만, 기기 압축 형식 그대로, 밉은 압축 블록 크기까지) + UV를 칸으로 옮겨 **서브메시 1개 · 공유 재질 1개**. 합친 메시 · 아틀라스는 코스튬(메시 · 재질 묶음)마다 한 번 만들어 캐시.
 - **주의**: 메시 fbx는 Read/Write 켬(`Art/Model/Worker` 알바 fbx 5개, 꺼져 있으면 합치지 않음). UV가 0~1 밖이면 아틀라스가 깨진다(유니폼 0.014~0.987 확인). 플레이어는 합치지 않음. 결과(TycoonTest 알바 100명): PC 기본 화면 배치 2323 → 1376(합치기만), 줌아웃 추정 알바 1명 스킨 드로 8.2 → 3.2(아틀라스 포함), 유니폼 95명 서브메시 1 · 코스튬 5명은 재질 1~2라 그대로. 아틀라스 텍스처 형식(Android 빌드 설정이면 ASTC)을 이 기기가 못 쓰면(`SystemInfo.IsFormatSupported`, PC 에디터) 아틀라스 없이 합친다 (전에는 `new Texture2D` 실패 NRE로 TycoonTest 알바 뽑기가 첫 명에서 멈춤). 텍스처 크기(밉마다)가 압축 블록(ASTC 6×6 등)으로 나누어떨어지지 않으면 아틀라스를 안 만든다 — 512²는 Android에서 아틀라스 없음(깨짐 방지). 합친 뒤 `Animator.Rebind` — 알바 Animator가 CullUpdateTransforms라 묶을 때 본 렌더러(합치며 끈 것)만 알면 늘 안 보임으로 판단해 뼈가 멈춘다.
 
@@ -2675,7 +2677,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Debugging/StaffMoveBench.cs](../Scripts/Debugging/StaffMoveBench.cs) · [Staff/StaffMarkers.cs](../Scripts/Staff/StaffMarkers.cs)
 
 - **역할**: 알바 100명 이동 비용 비교. 에디터와 기기에서 같은 코드. DEBUG `Bench 100 workers` 또는 실행 인자 `-staffbench[=초]`(5초 미만 = 동작 확인용 한 바퀴)로 시작한다.
-- **동작**: 최종 형태를 만들고 알바를 100명(전원 유니폼)으로 맞춘 뒤 장면 idle → busy → walk(`StaffWorker.DebugRoam`) → crowd(작업 자리가 가장 몰린 8m 안에서만 걷기) → scale100 · 200 · 400(인원을 늘리며 base · managerFlow만), 화면 near · far에서 방식 base · moveOff(`StaffNav.Frozen`) · managerFlow(`StaffNav.Mode`, walk · busy만) · boneSkin(`BoneSkin.Enabled`, 〃) · animOff · bodyOff를 차례를 바꿔 가며 잰다. 결과 = `persistentDataPath/StaffBench/시각.csv`, 개발 빌드는 오래 걸린 항목 25개도 `시각-top.csv`.
+- **동작**: 최종 형태를 만들고 알바를 100명(전원 유니폼)으로 맞춘 뒤 장면 idle → busy → walk(`StaffWorker.DebugRoam`) → crowd(작업 자리가 가장 몰린 8m 안에서만 걷기) → mixed(〃, 절반은 코스튬 · 절반은 상자 든 자세) → scale100 · 200 · 400(인원을 늘리며 base · managerFlow만), 화면 near · far에서 방식 base · moveOff(`StaffNav.Frozen`) · managerFlow(`StaffNav.Mode`, walk · busy만) · animator(본 베이킹 전 — `StaffWorker.DebugRewear`, 〃) · bodyOff를 차례를 바꿔 가며 잰다. 결과 = `persistentDataPath/StaffBench/시각.csv`, 개발 빌드는 오래 걸린 항목 25개도 `시각-top.csv`.
 - **연결**: 구간 마커 `StaffMarkers`(`Staff.Think` · `Staff.WaitSpot` · `Staff.ChooseStand`), 횟수 `StaffMover.ParkRequests` · `StaffThinkBudget.TotalThinks`.
 - **주의**: 이번 실행은 저장하지 않는다(`DebugBlockSave`). walk로 바꾼 알바는 되돌리지 않으므로 끝나면 다시 켠다. 장면 하나만 = `-staffbench=8:crowd`(이름 앞부분). **NewGame에서 잰다** — Game에서는 알바가 화면에 거의 안 잡힌다(`inView` 열로 확인). NewGame의 idle · busy는 대포 출근이라 그대로 쓰지 않는다. 구간 값은 에디터 · 개발 빌드에만 있고 릴리즈는 NA.
 
@@ -2849,6 +2851,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 | `APC > Module > New Module...` | [ModuleFactory](../Scripts/Editor/ModuleFactory.cs) (`ModuleCreatorWindow`) | 빈 n × m 모듈 틀을 `Assets/Prefabs/Modules/Module_이름.prefab`으로 만든다 |
 | `APC > Art > Build Test Module` | [ArtModuleBuilder](../Scripts/Editor/ArtModuleBuilder.cs) | 아트 시험용 빈 모듈 `Assets/Prefabs/Modules/Test/Module_ArtTest.prefab`: 바닥 `floor1_basic.fbx` 10 × 10장(1장 = 1m, 메시 실제 크기를 재서 맞춤) + 공용 재질 `M_Prop`(`Color_Pallet.png`). 바닥 충돌체는 그대로 두고 큐브 렌더러만 끔. 게임 배치(SiteLayout)에는 안 들어감 |
 | `APC > Art > Apply Character Models` | [CharacterArt](../Scripts/Editor/CharacterArt.cs) | 캐릭터 모델 적용: 애니 idle · walk · carry · pull 반복 켜기, 모델 아바타 생성, 재질 `M_Char_모델`(`*_P.psd`, 없으면 부위별 `M_Char_모델_body · _head` — 메시 top · bottom = `_body.psd` / 나머지 `_head.psd`. 같은 이름 `.tga`는 색 없는 마스크라 안 씀), 컨트롤러 `Ani/Character.controller`. 씬 Player에 모델 + `CharacterAnimator`(임시 몸통 렌더러는 끔, 스택 높이 1.6) → 씬 저장, 알바 프리팹 다시 만들기(`StaffWorkerPrefab`). 플레이어 = `player_SBS2`, 기본 알바(`Workers[0]`, `StaffWorker.models[0]`) = `worker_uniformT2`. 옛 `player` · `player_SBS` · `uniformT` 모델 · 텍스처 · 재질 삭제. **StaffWorker를 덮어쓰므로 쓰지 않는다** (코스튬 macaron2 · oceansunfish · takoyaki가 프리팹에만 있음): 모델만 바꿀 땐 `Model` 아래 해당 자식만 갈아 끼운다 |
+| `APC > Art > Bake Worker Animations` | [BoneSkinBaker](../Scripts/Editor/BoneSkinBaker.cs) | 알바 · 역원 모델 14종의 동작 11개를 `Data/BoneSkinSet.asset`에 굽고 `GameDatabase`에 연결한다 (약 1초). 모델 · 애니를 바꾸면 다시 |
 | `APC > Art > Group Module Children` | [ModuleGrouping](../Scripts/Editor/ModuleGrouping.cs) | 하차 · 상차 · 반품 모듈 프리팹의 `Content` 자식을 기능 묶음(`TruckDock` · `UnloadSpace` · `ReturnShelf` · `RepackOutputArea`) 빈 부모로 모은다 (월드 위치 그대로, 여러 번 실행해도 같음) |
 | `APC > Art > Add Module Floor` | [ModuleFloorEditor](../Scripts/Editor/ModuleFloorEditor.cs) | 모든 모듈 프리팹에 `ModuleFloor`를 붙인다. 바닥은 모듈 프리팹 루트 인스펙터에서 칠한다 (TechStack 참고) |
 | `APC > Art > Build Fur Shells (고른 모델)` | [FurShellBuilder](../Scripts/Editor/FurShellBuilder.cs) | 고른 fbx의 정점 색 G 면으로 털 층 메시 `{이름}_Fur.asset`을 만든다(덮어씀) |
