@@ -169,6 +169,7 @@ namespace APC.Site
             var now = cannonHeight * (sizes != null ? sizes.CannonPillar : 1f) / tower.localScale.y;
             foreach (var (part, y, scale) in parts)
             {
+                part.gameObject.SetActive(y >= pillar || now > 0f); // 기둥 높이 0 = 기둥 · 띠 없이 포신만
                 part.localPosition = new Vector3(part.localPosition.x, y < pillar ? y * now / pillar : y + now - pillar, part.localPosition.z);
                 if (part.name == "Tower") part.localScale = new Vector3(part.localScale.x, scale * now / pillar, part.localScale.z);
             }

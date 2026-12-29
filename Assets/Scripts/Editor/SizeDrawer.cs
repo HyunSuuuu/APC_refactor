@@ -8,8 +8,11 @@ namespace APC.EditorTools
     [CustomPropertyDrawer(typeof(SizeAttribute))]
     public sealed class SizeDrawer : PropertyDrawer
     {
-        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label) =>
-            EditorGUI.Slider(position, property, SizeAttribute.Min, SizeAttribute.Max, new GUIContent(((SizeAttribute)attribute).Label, label.tooltip));
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
+        {
+            var size = (SizeAttribute)attribute;
+            EditorGUI.Slider(position, property, size.Min, SizeAttribute.Max, new GUIContent(size.Label, label.tooltip));
+        }
     }
 
     /// <summary>`CenterSizeConfig` 인스펙터: 쓰는 법 안내 · 한 번에 되돌리기.</summary>

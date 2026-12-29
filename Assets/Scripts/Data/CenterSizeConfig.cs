@@ -6,9 +6,10 @@ namespace APC.Data
     /// <summary>인스펙터에 한국어 이름 + 배율 슬라이더로 보인다 (`SizeDrawer`).</summary>
     public sealed class SizeAttribute : PropertyAttribute
     {
-        public const float Min = 0.3f, Max = 2f;
+        public const float Max = 2f;
         public readonly string Label;
-        public SizeAttribute(string label) => Label = label;
+        public readonly float Min;
+        public SizeAttribute(string label, float min = 0.3f) => (Label, Min) = (label, min);
     }
 
     /// <summary>
@@ -46,7 +47,7 @@ namespace APC.Data
 
         [Header("대포")]
         [SerializeField, Size("대포 전체"), Tooltip("대포 전체 크기입니다. 알바가 날아오는 시작 위치도 포신을 따라갑니다. 줄일수록 화면을 덜 가립니다.")] float cannon = 1f;
-        [SerializeField, Size("대포 기둥 높이"), Tooltip("기둥만 늘이거나 줄입니다. 포신 크기는 그대로입니다. [대포 전체]와 곱해져서, 둘 다 0.5면 높이는 약 4분의 1이 됩니다.")] float cannonPillar = 1f;
+        [SerializeField, Size("대포 기둥 높이", 0f), Tooltip("기둥만 늘이거나 줄입니다. 포신 크기는 그대로입니다. 0이면 기둥과 빨간 띠가 사라지고, 포신이 노란 받침판째 바닥으로 내려옵니다. 대포 자리는 계속 막혀 있습니다. [대포 전체]와 곱해져서, 둘 다 0.5면 높이는 약 4분의 1이 됩니다.")] float cannonPillar = 1f;
 
         [Header("캐릭터")]
         [SerializeField, Size("사장 (플레이어)"), Tooltip("플레이어 캐릭터입니다. 드는 상자의 크기는 그대로이고 손 높이는 따라갑니다. 이동 속도와 지나갈 수 있는 폭은 바뀌지 않습니다.")] float player = 1f;
