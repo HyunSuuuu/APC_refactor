@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using APC.Data;
 using UnityEngine;
 
 namespace APC.Visuals
@@ -18,6 +19,7 @@ namespace APC.Visuals
         {
             public Mesh mesh;
             public Vector2Int[] materialSources; // 서브메시마다 (부품 번호, 그 부품의 서브메시) — 재질을 그 부품에서 가져온다
+            public Material[] boneMaterials;      // 본 베이킹한 모델이 같이 쓰는 재질
             public Material atlasMaterial;        // 재질들을 텍스처 아틀라스 하나로 묶었으면 그 재질 (서브메시 1개), 아니면 null
         }
 
@@ -30,27 +32,39 @@ namespace APC.Visuals
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Cache.Clear(); // 도메인 리로드 없는 Play에서도 지난 Play의 메시를 다시 쓰지 않게
 
-        /// <summary>root 아래 켜진 스킨 메시를 하나로 합친다. 합친 렌더러를 돌려준다 (부품이 2개 미만이거나 읽을 수 없으면 null).</summary>
-        public static SkinnedMeshRenderer Combine(GameObject root)
+        /// <summary>합칠 부품 (켜진 스킨 메시). 본 베이킹 툴도 이 순서로 뼈를 적는다.</summary>
+        public static SkinnedMeshRenderer[] PartsOf(GameObject root) => System.Array.FindAll(
+            root.GetComponentsInChildren<SkinnedMeshRenderer>(false), r => r.enabled && r.sharedMesh != null && r.name != ChildName);
+
+        /// <summary>
+        /// root 아래 켜진 스킨 메시를 하나로 합친다 (부품이 2개 미만이거나 읽을 수 없으면 그대로 둔다).
+        /// 구운 애니(bones)가 있는 모델은 스킨 렌더러 대신 <see cref="BoneSkin"/>으로 그리고 Animator를 끈다.
+        /// </summary>
+        public static void Combine(GameObject root, BoneSkinSet bones = null)
         {
             Parts.Clear();
-            foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(false))
-                if (r.enabled && r.sharedMesh != null && r.name != ChildName) Parts.Add(r);
-            if (Parts.Count < 2) return null;
+            Parts.AddRange(PartsOf(root));
+            if (Parts.Count < 2) return; // 이미 합쳤다
             foreach (var part in Parts)
-                if (!part.sharedMesh.isReadable) return null;
+                if (!part.sharedMesh.isReadable) return;
 
-            var key = Key(root);
+            var model = BoneSkin.Enabled && bones != null ? FindBaked(root, bones) : null;
+            var key = Key(root) + (model != null ? "|bone" : "");
             if (!Cache.TryGetValue(key, out var baked))
             {
-                baked = Bake();
-                if (baked == null) return null;
+                baked = Bake(model != null);
+                if (baked == null) return;
                 Cache[key] = baked;
+            }
+            if (model != null)
+            {
+                ShowBaked(root, baked, model);
+                return;
             }
 
             // 뼈는 부품 순서대로 이어 붙인다 (같은 뼈가 여러 번 나와도 된다 — bindpose가 부품마다 다를 수 있다)
-            var bones = new List<Transform>();
-            foreach (var part in Parts) bones.AddRange(part.bones);
+            var joints = new List<Transform>();
+            foreach (var part in Parts) joints.AddRange(part.bones);
 
             var first = Parts[0];
             var go = new GameObject(ChildName) { layer = first.gameObject.layer };
@@ -59,7 +73,7 @@ namespace APC.Visuals
             go.transform.localScale = first.transform.localScale;
             var combined = go.AddComponent<SkinnedMeshRenderer>();
             combined.sharedMesh = baked.mesh;
-            combined.bones = bones.ToArray();
+            combined.bones = joints.ToArray();
             combined.rootBone = first.rootBone;
             combined.quality = first.quality;
             combined.updateWhenOffscreen = false;
@@ -67,17 +81,7 @@ namespace APC.Visuals
             combined.receiveShadows = first.receiveShadows;
             combined.localBounds = Bounds(combined.rootBone != null ? combined.rootBone : go.transform);
 
-            if (baked.atlasMaterial != null) combined.sharedMaterials = new[] { baked.atlasMaterial };
-            else
-            {
-                var materials = new Material[baked.materialSources.Length];
-                for (var i = 0; i < materials.Length; i++)
-                {
-                    var source = baked.materialSources[i];
-                    materials[i] = Parts[source.x].sharedMaterials[source.y];
-                }
-                combined.sharedMaterials = materials;
-            }
+            combined.sharedMaterials = MaterialsOf(baked);
 
             foreach (var part in Parts) part.enabled = false;
             Parts.Clear();
@@ -85,8 +89,50 @@ namespace APC.Visuals
             var animator = root.GetComponentInChildren<Animator>();
             if (animator == null) animator = root.GetComponentInParent<Animator>();
             if (animator != null) animator.Rebind();
-            return combined;
         }
+
+        /// <summary>합치기 전으로 (Animator와 본 베이킹을 한 자리에서 비교할 때만). 뒤이어 <see cref="Combine"/>을 부른다.</summary>
+        internal static void Undo(GameObject root)
+        {
+            foreach (var r in root.GetComponentsInChildren<Renderer>(false))
+                if (r.name is ChildName or BoneSkin.ChildName)
+                {
+                    r.gameObject.SetActive(false); // Destroy는 프레임 끝
+                    Object.Destroy(r.gameObject);
+                }
+                else if (r is SkinnedMeshRenderer) r.enabled = true;
+            root.GetComponentInChildren<Animator>().enabled = true;
+        }
+
+        /// <summary>구운 것이 지금 모델과 안 맞으면 null (Animator로 그린다).</summary>
+        static BoneSkinSet.Model FindBaked(GameObject root, BoneSkinSet bones)
+        {
+            var model = bones.Find(root.name);
+            var count = 0;
+            var supported = true;
+            foreach (var part in Parts)
+            {
+                count += part.bones.Length;
+                foreach (var m in part.sharedMaterials) supported &= BoneSkin.Supports(m);
+            }
+            if (model != null && model.texture != null && model.bones == count && supported) return model;
+            Debug.LogError($"[SkinnedCombine] {root.name}: 구운 애니가 없거나 모델과 다릅니다 — 메뉴 APC > Art > Bake Worker Animations를 실행하세요");
+            return null;
+        }
+
+        static void ShowBaked(GameObject root, Baked baked, BoneSkinSet.Model model)
+        {
+            var animator = root.GetComponentInChildren<Animator>();
+            baked.boneMaterials ??= BoneSkin.Materials(MaterialsOf(baked), model);
+            BoneSkin.Create(animator.transform, baked.mesh, baked.boneMaterials, model, Parts[0]);
+            animator.enabled = false;
+            foreach (var part in Parts) part.enabled = false;
+            Parts.Clear();
+        }
+
+        static Material[] MaterialsOf(Baked baked) => baked.atlasMaterial != null
+            ? new[] { baked.atlasMaterial }
+            : System.Array.ConvertAll(baked.materialSources, source => Parts[source.x].sharedMaterials[source.y]);
 
         static string Key(GameObject root)
         {
@@ -99,7 +145,7 @@ namespace APC.Visuals
             return key.ToString();
         }
 
-        static Baked Bake()
+        static Baked Bake(bool boneUv)
         {
             var vertices = new List<Vector3>();
             var normals = new List<Vector3>();
@@ -205,6 +251,19 @@ namespace APC.Visuals
             combined.SetUVs(0, uvs);
             if (anyColors) combined.SetColors(colors);
             combined.boneWeights = weights.ToArray();
+            if (boneUv)
+            {
+                var two = QualitySettings.skinWeights == SkinWeights.TwoBones; // 모바일 품질: 유니티 스키닝처럼 큰 두 뼈만
+                var index = new List<Vector4>(weights.Count);
+                var weight = new List<Vector4>(weights.Count);
+                foreach (var w in weights)
+                {
+                    index.Add(new Vector4(w.boneIndex0, w.boneIndex1, w.boneIndex2, w.boneIndex3));
+                    weight.Add(two ? new Vector4(w.weight0, w.weight1) / (w.weight0 + w.weight1) : new Vector4(w.weight0, w.weight1, w.weight2, w.weight3));
+                }
+                combined.SetUVs(4, index);
+                combined.SetUVs(5, weight);
+            }
             combined.bindposes = bindposes.ToArray();
             combined.subMeshCount = triangles.Count;
             for (var i = 0; i < triangles.Count; i++) combined.SetTriangles(triangles[i], i);

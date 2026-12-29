@@ -15,19 +15,19 @@ namespace APC.Data
         [SerializeField, Tooltip("넣으면 시점 · 렌즈 · 평소 줌을 그 파일에서 읽는다 (여기 적힌 값은 안 씀). 줌 최소 · 최대와 나머지는 이 파일 것")] ControlsConfig viewSource;
 
         [Header("카메라 — 시점")]
-        [SerializeField, Range(10f, 89f), Tooltip("내려다보는 각도. 90에 가까울수록 위에서 수직으로 봄")] float pitch = 45f;
-        [SerializeField, Range(-180f, 180f), Tooltip("45 = 부지가 마름모(아이소메트릭)로 보임 (GDD 4.1). 바닥 글자 방향은 Build Site를 다시 실행해야 맞춰짐")] float yaw = 45f;
-        [SerializeField, Tooltip("카메라가 바라보는 높이 (플레이어 발 기준 m). 올리면 플레이어가 화면 아래로 내려감")] float focusHeight = 0f;
-        [SerializeField, Min(0.01f), Tooltip("추적 감쇠 (초)")] float followDamping = 0.15f;
+        [SerializeField, Range(10f, 89f), Tooltip("내려다보는 각도. 90에 가까울수록 위에서 수직으로 봄")] float pitch = 35f;
+        [SerializeField, Range(-180f, 180f), Tooltip("45 = 부지가 마름모(아이소메트릭)로 보임 (GDD 4.1). 바닥 글자 방향은 Build Site를 다시 실행해야 맞춰짐")] float yaw = -45f;
+        [SerializeField, Tooltip("카메라가 바라보는 높이 (플레이어 발 기준 m). 올리면 플레이어가 화면 아래로 내려감")] float focusHeight = 3.87f;
+        [SerializeField, Min(0.01f), Tooltip("추적 감쇠 (초)")] float followDamping = 0.1f;
 
         [Header("카메라 — 렌즈")]
         [SerializeField, Tooltip("켜면 원근감 없는 직교 투영 (아이소메트릭 게임에서 흔함)")] bool orthographic = false;
-        [SerializeField, Range(10f, 90f), Tooltip("원근 투영의 세로 시야각")] float fieldOfView = 60f;
+        [SerializeField, Range(10f, 90f), Tooltip("원근 투영의 세로 시야각")] float fieldOfView = 38f;
 
         [Header("카메라 — 줌 (카메라 거리 m, 작을수록 확대)")]
-        [SerializeField, Range(5f, 60f), Tooltip("평소 줌. Play 중에 밀면 바로 바뀐다. 직교 투영이면 화면 세로 절반 = 이 거리의 절반 (20 → 10m)")] float defaultDistance = 18f;
-        [SerializeField, Min(1f), Tooltip("줌 최소 거리 (가장 가까이)")] float minDistance = 12f;
-        [SerializeField, Min(1f), Tooltip("줌 최대 거리 (가장 멀리)")] float maxDistance = 30f;
+        [SerializeField, Range(5f, 60f), Tooltip("평소 줌. Play 중에 밀면 바로 바뀐다. 직교 투영이면 화면 세로 절반 = 이 거리의 절반 (20 → 10m)")] float defaultDistance = 11.3f;
+        [SerializeField, Min(1f), Tooltip("줌 최소 거리 (가장 가까이)")] float minDistance = 5f;
+        [SerializeField, Min(1f), Tooltip("줌 최대 거리 (가장 멀리)")] float maxDistance = 60f;
         [SerializeField, Min(0.1f), Tooltip("에디터/PC 마우스 휠 한 칸당 거리 변화")] float scrollZoomStep = 2f;
         [SerializeField, Min(1f), Tooltip("이 거리보다 멀면 선반 · 보관함 용량 글자 · 트럭 개수 글자를 숨긴다 (드로 줄이기, 2026-11-30 임시). 2m 더 가까워지면 다시 보임")] float labelHideDistance = 40f;
 

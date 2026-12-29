@@ -4,7 +4,9 @@
     "references": [
         "APC.Rules",
         "APC.Data",
+        "APC.Navigation",
         "APC.Game",
+        "APC.Editor",
         "APC.UI",
         "APC.Debug",
         "CSVSystem",

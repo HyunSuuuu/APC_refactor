@@ -29,7 +29,7 @@ namespace APC.EditorTools
         [MenuItem("APC/Build/Android — 성능 비교 · 개발 (GC · 드로우콜 값)")]
         static void BuildDevelopment() => EditorApplication.delayCall += () => Run(true);
 
-        /// <summary>명령줄 빌드: Unity.exe -batchmode -quit -projectPath … -buildTarget Android -executeMethod APC.EditorTools.PerfCompareBuilds.BatchRelease</summary>
+        /// <summary>명령줄 빌드: Unity.exe -batchmode -quit -projectPath … -buildTarget Android -executeMethod APC.EditorTools.PerfCompareBuilds.BatchRelease (NewGame 씬은 뒤에 -newgame)</summary>
         public static void BatchRelease() => Run(false);
         public static void BatchDevelopment() => Run(true);
 
@@ -52,7 +52,7 @@ namespace APC.EditorTools
                 Building = true;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
-                    scenes = new[] { "Assets/Scenes/Game.unity" },
+                    scenes = new[] { System.Environment.CommandLine.Contains("-newgame") ? "Assets/Scenes/NewGame.unity" : "Assets/Scenes/Game.unity" },
                     locationPathName = path,
                     target = BuildTarget.Android,
                     targetGroup = BuildTargetGroup.Android,

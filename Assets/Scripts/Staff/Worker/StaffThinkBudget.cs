@@ -28,9 +28,13 @@ namespace APC.Staff
             return max;
         }
 
+        /// <summary>지금까지 판단한 수 (`StaffMoveBench`).</summary>
+        public int TotalThinks { get; private set; }
+
         /// <summary>판단 1번을 센다 (성능 측정).</summary>
         internal void CountThink()
         {
+            TotalThinks++;
             if (thinkFrame != Time.frameCount)
             {
                 thinkFrame = Time.frameCount;

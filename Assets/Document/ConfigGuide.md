@@ -109,7 +109,8 @@
 | `ObjectCatalog` · `SiteLayout` · `LevelTable` | 오브젝트 크기 · 최대 개수 / 시작 배치 · 장 / 레벨업 배너 |
 | 연출 (`CarryConfig` · `CashFlyConfig` · `StampConfig` · `GoldenTruckConfig` · `WallFadeConfig` · `BrokeCashConfig`) | 느낌만, 규칙에 영향 없음. `CashFlyConfig` · `StampConfig`는 사용자가 맞춘 값 |
 | `OrderRules` | 지금 안 씀 (옛 주문 수량 — 상차 트럭은 싣는 수만큼 받는다) |
-| `NavGridConfig` · `NavBenchmarkConfig` | 길찾기 격자 · 측정 (프로그래머용) |
+| `NavGridConfig` · `NavBenchmarkConfig` | 길찾기 격자 · 측정 (프로그래머용). 알바 흩어져 걷기 = `NavGridConfig`의 `laneOffset`(좌우 폭 m) · `paceSpread`(속도 차이) |
+| `BoneSkinSet` | 미리 구운 알바 애니. 손으로 고치지 않는다 — 메뉴 `APC > Art > Bake Worker Animations`가 만든다 |
 | `GameDatabase` | 위 파일들을 묶는 목차. 바꾸지 않는다 |
 
 > `_Capsule` · `Full/` · `Tycoon/` · `Vertical/`은 **시안 씬용 복사본**이다. 본 게임(`Game` 씬)은 `Assets/Data` 바로 아래 파일을 쓴다.
