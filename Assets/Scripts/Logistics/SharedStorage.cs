@@ -400,6 +400,7 @@ namespace APC.Logistics
             if (visibleMax > 0) pile.VisibleMax = visibleMax;
             if (!countLabel.TryGetComponent<Visuals.Billboard>(out var billboard)) return;
             billboard.PullToCamera = Shelf.LabelPull; // 높이 쌓인 상자 · 앞에 놓인 선반에 안 가리게 (선반 글자와 같게, 2026-12-14 사용자 — 옛 4m)
+            if (fullMap.IsCenter() && kind == StorageKind.Pallet) countLabel.enabled = false; // 말풍선(`UI.LoadTags`)이 대신
             if (fullMap != null) return; // 전체 맵: 글자 대신 게이지 (StorageOverflow)
             count.Subscribe(n => countLabel.SetText("{0}/{1}", n, capacity)).AddTo(this);
             if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 용량 글자 숨김 (2026-11-30)

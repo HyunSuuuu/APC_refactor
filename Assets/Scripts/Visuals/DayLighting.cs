@@ -26,7 +26,6 @@ namespace APC.Visuals
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
-        [Inject] APC.Characters.PlayerMover player; // 새 물류센터: 사장실 방 안인가
         /// <summary>디버그: 0 = 파트 따름, 1 · 2 · 3 = 그 시간대로 고정.</summary>
         public static int ForcePart;
 
@@ -116,7 +115,7 @@ namespace APC.Visuals
 
         Color ExteriorTarget() => exteriorTints[CurrentPart() - 1];
 
-        Color Sky => database.Center != null && !siteGrid.RoomCells.Contains(siteGrid.WorldToCell(player.transform.position)) ? database.Center.LawnColor : skyColor;
+        Color Sky => database.Center != null ? database.Center.LawnColor : skyColor;
 
         /// <summary>열린 칸 = 1인 마스크 (칸 1개 = 텍셀 1개, 둘레 1칸 여백 = 0).</summary>
         void BuildMask()

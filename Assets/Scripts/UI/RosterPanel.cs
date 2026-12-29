@@ -23,6 +23,7 @@ namespace APC.UI
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] DialogUI dialog;
         [SerializeField, Tooltip("보관함 · 직군 칸")] RosterColumn[] columns;
         [SerializeField, Tooltip("카드 템플릿 (가로 · 세로 화면이 각자 다른 모양으로 씬에 둔다)")] RosterCard cardTemplate;
         [SerializeField, Tooltip("알바 n/최대")] TMP_Text headerLabel;
@@ -54,12 +55,6 @@ namespace APC.UI
         [Header("드래그 고스트 (최상위 Canvas 맨 아래에 비활성으로 둔다)")]
         [SerializeField, Tooltip("드래그 중 손가락을 따라다니는 작은 이름 사각형. 마스크 밖으로 나가도 보이도록 Canvas 직속에 둔다")] RectTransform dragGhost;
         [SerializeField] TMP_Text dragGhostLabel;
-
-        [Header("해고 확인")]
-        [SerializeField] GameObject confirm;
-        [SerializeField] TMP_Text confirmLabel;
-        [SerializeField] Button confirmButton;
-        [SerializeField] Button cancelButton;
 
         readonly List<RosterCard> cards = new();
         readonly List<RosterReserveChip> reserveChips = new();
@@ -115,9 +110,6 @@ namespace APC.UI
             if (inspectCloseButton != null) inspectCloseButton.onClick.AddListener(CloseInspect);
             if (inspectBackdropButton != null) inspectBackdropButton.onClick.AddListener(CloseInspect);
 
-            if (confirm != null) confirm.SetActive(false);
-            if (confirmButton != null) confirmButton.onClick.AddListener(ConfirmFire);
-            if (cancelButton != null) cancelButton.onClick.AddListener(CloseConfirm);
             if (partButtons != null)
             {
                 for (var i = 0; i < partButtons.Length; i++)
@@ -305,24 +297,23 @@ namespace APC.UI
             if (inspectOverlay != null && inspectOverlay.activeSelf) inspectOverlay.SetActive(false);
             pendingFire = worker;
             var unpaid = worker.Duty.UnpaidWage > 0 ? $"\n밀린 일급 {worker.Duty.UnpaidWage:N0}원을 함께 내요" : ""; // M50-12
-            confirmLabel.text = $"{worker.DisplayName}을(를) 해고할까요?\n<size=75%>고용금은 돌려받지 않습니다{unpaid}</size>";
-            confirm.SetActive(true);
+            dialog.Confirm("알바 해고", $"{worker.DisplayName}을(를) 해고할까요?\n<size=75%>고용금은 돌려받지 않습니다{unpaid}</size>", ConfirmFire);
         }
 
         void ConfirmFire()
         {
-            if (pendingFire != null && staffService != null)
-            {
-                if (inspectingWorker == pendingFire) CloseInspect();
-                staffService.Fire(pendingFire);
-            }
-            CloseConfirm();
+            var worker = pendingFire;
+            pendingFire = null;
+            if (worker == null || staffService == null) return;
+            if (inspectingWorker == worker) CloseInspect();
+            staffService.Fire(worker);
         }
 
         void CloseConfirm()
         {
+            if (pendingFire == null) return; // 다른 화면이 띄운 창은 닫지 않는다
             pendingFire = null;
-            if (confirm != null) confirm.SetActive(false);
+            dialog.Close();
         }
 
         void Refresh()

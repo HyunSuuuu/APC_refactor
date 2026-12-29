@@ -100,8 +100,8 @@ namespace APC.Site
             return n;
         }
 
-        /// <summary>다음 1개 값 (M56-4): price × priceRate^(가진 수 − 시작 무료 수). 같은 `priceGroup`은 합쳐 셈.</summary>
-        public int PriceOf(ObjectDefinition definition) => NextPrice(definition, 0);
+        /// <summary>다음 1개 값 (M56-4): price × priceRate^(가진 수 − 시작 무료 수). 같은 `priceGroup`은 합쳐 셈. ahead = 그만큼 더 산 뒤의 값 (여러 개 살 때 합계).</summary>
+        public int PriceOf(ObjectDefinition definition, int ahead = 0) => NextPrice(definition, -ahead);
 
         /// <summary>팔 때 돌려받는 돈 = 마지막에 산 1개 값 × `CenterConfig.SellRate` (N1-3, GDD 4.4).</summary>
         public int SellPriceOf(ObjectDefinition definition) => Mathf.FloorToInt(NextPrice(definition, 1) * sellRate);
@@ -137,7 +137,7 @@ namespace APC.Site
         /// <summary>산다 → 보관함 +1 (1단계). 막히면 false.</summary>
         public bool Buy(string id)
         {
-            if (CanBuy(id) != BuyBlock.None || !wallet.TrySpend(PriceOf(id))) return false;
+            if (CanBuy(id) != BuyBlock.None || !wallet.TrySpend(PriceOf(id), what: catalog.Get(id).displayName)) return false;
             Add(id);
             return true;
         }

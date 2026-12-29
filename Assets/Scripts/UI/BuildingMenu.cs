@@ -1,195 +1,187 @@
-using System;
-using System.Collections.Generic;
 using APC.Controls;
 using APC.Core;
 using APC.Data;
+using APC.Interaction;
 using APC.Site;
-using APC.Staff;
-using APC.Visuals;
 using DG.Tweening;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 using VContainer;
-using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace APC.UI
 {
     /// <summary>
-    /// 건물 원형 메뉴 (N1-1, GDD 9.1 · 11.3): 건물을 짧게 누르면 그 위에 둥글게 단추가 뜬다. 다른 곳을 누르거나 창이 열리면 닫힌다.
-    /// 센터 확장 건물 = 땅 넓히기, 분류기 = 다음 부품 사기(N2-5), 기차역 = 기찻길 그리기(N7-1). 건물마다 무엇이 뜨는지는 <see cref="Items"/>에 더한다. 새 물류센터(`FullMapLifetimeScope`)에서만 만든다.
+    /// 주요 건물 원형 메뉴 (2026-12-29, UI 문서 13). 센터에서 주요 건물(`CenterBuilding.csv`의 Main)을 짧게 누르면 건물 위쪽 반원에 정보 · 업그레이드 · 닫기가 뜬다. 시간은 흐른다.
+    /// 정보 = 설명 팝업(34, <see cref="ObjectInfoPopup"/>), 업그레이드 = 확인창(2). 센터 확장 건물 = 땅 넓히기, 분류기 = 다음 부품 사기(N2-5), 기차역 = 기찻길 그리기(N7-1). 나머지는 정보만.
+    /// 잠긴 구역은 개방 말풍선(<see cref="LockedAreaPopup"/>)이 맡는다. 버튼은 씬에 놓아 두고 `SetActive`로 켠다.
     /// </summary>
     public sealed class BuildingMenu : MonoBehaviour
     {
-        const float TapSeconds = 0.35f, TapSlopPx = 20f; // 알바 탭(StaffDragger)과 같게
-        const float Circle = 150f, Radius = 190f;        // 단추 지름 · 건물에서 떨어진 거리 (UI px) `임시`
+        [SerializeField, Tooltip("버튼 묶음 (꺼진 채, 크기 0 = 건물 중심)")] RectTransform ring;
+        [SerializeField] Button infoButton, upgradeButton, closeButton;
+        [SerializeField, Tooltip("업그레이드 비용 캡슐 — 지금 살 것이 없으면 숨김")] GameObject costPill;
+        [SerializeField] TMP_Text cost;
+        [SerializeField] ObjectInfoPopup info;
+        [SerializeField, Tooltip("짧은 탭을 넘겨준다")] LockedAreaPopup lockedArea;
 
-        const float Edge = 140f;                         // 화면 끝에서 이만큼은 안쪽 (UI px)
+        const float SideReach = 370f, TopReach = 430f, LowReach = 90f; // 묶음 중심에서 버튼 끝까지 + 여백
+        const float HudTop = 120f, JoystickTop = 640f; // 세로 화면 1080 × 1920 기준 (UI 문서 13)
 
-        readonly struct Item
-        {
-            public readonly string Label, Sub;
-            public readonly Action Run; // null = 눌러도 안 됨
-            public Item(string label, string sub, Action run) => (Label, Sub, Run) = (label, sub, run);
-        }
-
-        [Inject] GameManager game;
-        [Inject] Registry<PlacedObject> placedObjects;
-        [Inject] SiteExpansion expansion;
+        [Inject] GameManager gameManager;
+        [Inject] GameDatabase database;
         [Inject] Wallet wallet;
-        [Inject] CenterDialogs dialogs;
+        [Inject] DialogUI dialog;
+        [Inject] SiteExpansion site;
         [Inject] CastleWorks works;
         [Inject] Rail.IRailDrawing drawing;
+        [Inject] Registry<PlacedObject> placedObjects;
 
-        RectTransform ring;
-        PlacedObject target;
-        int pressId = int.MinValue, staffTapFrame = -1;
-        Vector2 pressAt;
-        float pressTime;
+        CenterRules rules;
+        PlacedObject building;
+        ObjectDefinition definition;
+        Vector3 center;
+        int shownCost = -1;
 
-        /// <summary>메뉴가 떠 있는 건물 (없으면 null).</summary>
-        public PlacedObject Target => target;
+        public bool IsOpen => ring.gameObject.activeSelf || info.gameObject.activeSelf;
 
-        public static void Create(IObjectResolver resolver)
+        void Awake()
         {
-            var menu = UiKit.Screen<BuildingMenu>(440); // HUD 위, 명찰 시트(450) 아래
-            resolver.Inject(menu);
-            resolver.Resolve<StaffTaps>().Tapped += _ => menu.staffTapFrame = Time.frameCount;
+            Hide();
+            rules = new CenterRules(database, placedObjects);
+            infoButton.onClick.AddListener(ShowInfo);
+            upgradeButton.onClick.AddListener(AskUpgrade);
+            closeButton.onClick.AddListener(Hide);
+            lockedArea.TappedElsewhere += OnTapped;
+        }
+
+        /// <summary>뒤로가기: 설명 팝업까지 닫는다.</summary>
+        public void Close()
+        {
+            Hide();
+            info.gameObject.SetActive(false);
+        }
+
+        void Hide()
+        {
+            building = null;
+            ring.gameObject.SetActive(false);
         }
 
         void Update()
         {
-            if (game.IsGameplayInputBlocked)
+            if (!ring.gameObject.activeSelf) return;
+            if (building == null || !building.isActiveAndEnabled || gameManager.IsGameplayInputBlocked || dialog.IsOpen || lockedArea.IsOpen) Hide();
+        }
+
+        void LateUpdate() // 카메라가 움직인 뒤
+        {
+            if (!ring.gameObject.activeSelf || building == null) return;
+            Place();
+            Refresh();
+        }
+
+        /// <summary>건물이면 연다. 빈 곳이거나 이미 뜬 건물이면 닫는다.</summary>
+        void OnTapped(Vector2 screen)
+        {
+            var target = Find(Camera.main.ScreenPointToRay(screen), out var bounds);
+            if (target == null || target == building)
             {
-                Close();
-                pressId = int.MinValue;
+                Hide();
                 return;
             }
-            if (target != null && !target.isActiveAndEnabled) Close();
-            foreach (var pointer in PointerInput.Active)
-            {
-                if (pointer.Phase == TouchPhase.Began && !UiHitTest.IsOverUi(pointer.Position))
-                {
-                    Close();
-                    (pressId, pressAt, pressTime) = (pointer.Id, pointer.Position, Time.unscaledTime);
-                }
-                else if (pointer.Id == pressId && pointer.IsEnding)
-                {
-                    pressId = int.MinValue;
-                    // 건물 앞의 알바를 누른 것이면 알바 정보만 (StaffDragger가 이 프레임에 먼저 알린다)
-                    if (staffTapFrame != Time.frameCount && Time.unscaledTime - pressTime < TapSeconds && Vector2.Distance(pressAt, pointer.Position) <= TapSlopPx) TapAt(pointer.Position);
-                }
-            }
+            building = target;
+            definition = database.Objects.Get(target.Id);
+            center = bounds.center;
+            upgradeButton.gameObject.SetActive(target.Id is CenterMap.Castle or CenterMap.Sorter or CenterMap.Train); // 나머지는 스스로 강화되지 않는다
+            ring.gameObject.SetActive(true);
+            ring.DOKill();
+            ring.localScale = Vector3.one * 0.6f;
+            ring.DOScale(1f, 0.22f).SetEase(Ease.OutBack, 1.4f).SetLink(ring.gameObject);
         }
 
-        void LateUpdate()
+        /// <summary>광선에 가장 먼저 닿는 열린 주요 건물.</summary>
+        PlacedObject Find(Ray ray, out Bounds bounds)
         {
-            if (target == null) return;
-            var at = Camera.main.WorldToScreenPoint(target.transform.position + Vector3.up * 2f);
-            var side = Edge * ring.lossyScale.x; // 건물이 화면 끝에 걸려도 단추는 화면 안에
-            ring.position = new Vector2(Mathf.Clamp(at.x, side, Screen.width - side), Mathf.Clamp(at.y, 0f, Screen.height - side * 2f));
-        }
-
-        /// <summary>화면 자리를 눌렀다 (자동 검사도 부른다): 메뉴가 있는 건물 중 카메라에서 가장 가까운 것.</summary>
-        public void TapAt(Vector2 screen)
-        {
-            var ray = Camera.main.ScreenPointToRay(screen);
             PlacedObject best = null;
+            bounds = default;
             var nearest = float.MaxValue;
             foreach (var placed in placedObjects)
             {
-                if (Items(placed) == null) continue;
-                foreach (var r in placed.GetComponentsInChildren<MeshRenderer>())
+                if (!rules.IsMain(placed.Id)) continue;
+                var root = placed.transform.Find("Art") is { } art ? art : placed.transform.Find("Models") is { } models ? models : placed.transform; // 바닥 자리 · 줄은 뺀다
+                var hit = false;
+                var all = new Bounds();
+                foreach (var part in root.GetComponentsInChildren<MeshRenderer>())
                 {
-                    if (!r.enabled || !r.bounds.IntersectRay(ray, out var distance) || distance >= nearest) continue;
+                    if (part.GetComponentInParent<InteractionZone>() != null) continue; // 발판 · 바닥 구역
+                    if (all.size == Vector3.zero) all = part.bounds;
+                    else all.Encapsulate(part.bounds);
+                    if (!part.bounds.IntersectRay(ray, out var distance) || distance >= nearest) continue;
                     nearest = distance;
-                    best = placed;
+                    hit = true;
                 }
+                if (hit) (best, bounds) = (placed, all);
             }
-            if (best != null) Open(best);
+            return best;
         }
 
-        /// <summary>그 건물의 단추들. 메뉴가 없는 건물은 null.</summary>
-        List<Item> Items(PlacedObject placed)
+        int Stage => building.Id switch
         {
-            if (placed.Id == CenterMap.Sorter)
-                return new List<Item> { works.SorterMaxed ? new Item("업그레이드", "최고 단계", null)
-                    : works.PartWaiting || works.SorterLevel == 0 ? new Item("업그레이드", "부품부터 끼우기", null)
-                    : new Item("업그레이드", $"{works.NextPartName} ₩{works.NextPartPrice:N0}", AskPart) };
-            if (placed.Id == CenterMap.Train) return new List<Item> { new Item("기찻길", "그리기", drawing.Begin) };
-            if (placed.Id != CenterMap.Castle) return null;
-            return new List<Item> { expansion.IsMaxStage ? new Item("업그레이드", "최고 레벨", null) : new Item("업그레이드", $"₩{expansion.UpgradePrice:N0}", AskUpgrade) };
+            CenterMap.Castle => site.Stage.CurrentValue,
+            CenterMap.Sorter => works.SorterLevel + 1,
+            _ => 1,
+        };
+
+        /// <summary>지금 살 것의 값. 살 것이 없으면 0 (끝까지 샀거나, 나온 부품부터 끼워야 한다).</summary>
+        int Price => building.Id switch
+        {
+            CenterMap.Castle => site.UpgradePrice,
+            CenterMap.Sorter when !works.PartWaiting && works.SorterLevel > 0 => works.NextPartPrice, // 첫 부품은 공짜로 나와 있다
+            _ => 0,
+        };
+
+        void Refresh()
+        {
+            var price = Price;
+            costPill.SetActive(price > 0);
+            upgradeButton.interactable = building.Id == CenterMap.Train || price > 0 && wallet.Cash.CurrentValue >= price; // 기찻길 값은 그린 길이만큼 저장할 때
+            if (price > 0 && shownCost != price) cost.text = $"{shownCost = price:N0}";
+        }
+
+        void ShowInfo()
+        {
+            info.Open(new ShopItem
+            {
+                Name = definition.displayName, Description = definition.description, Icon = definition.icon,
+                Size = $"{definition.Cells.x} × {definition.Cells.y}칸", Stage = StageNow(Stage),
+            });
+            Hide();
+
+            static System.Func<int> StageNow(int stage) => () => stage;
         }
 
         void AskUpgrade()
         {
-            var size = expansion.NextStage.size;
-            var price = expansion.UpgradePrice;
-            var lack = price - wallet.Cash.CurrentValue;
-            dialogs.Ask("센터 확장", $"땅을 {size.x} × {size.y}칸으로 넓힐까요?\n₩{price:N0}", () => expansion.TryUpgrade(), lack > 0 ? $"₩{lack:N0} 모자라요" : null);
+            var id = building.Id;
+            var price = Price;
+            Hide();
+            if (id == CenterMap.Train) drawing.Begin();
+            else if (id == CenterMap.Castle)
+                dialog.Confirm("센터 확장", $"땅을 {site.NextStage.size.x} × {site.NextStage.size.y}칸으로 넓힐까요?\n필요 재화 {price:N0}", () => site.TryUpgrade()); // 묻는 동안 돈이 줄었으면 안 산다
+            else
+                dialog.Confirm("분류기 강화", $"{Korean.Object(works.NextPartName)} 살까요? 필요 재화 {price:N0}\n분류기 앞에 나오면 들어서 끼우세요.", () => works.TryBuyPart());
         }
 
-        void AskPart()
+        /// <summary>건물 중심에 묶음 중심. 버튼이 화면 옆 · 위, 세로 화면의 조이스틱 자리로 나가지 않게 민다.</summary>
+        void Place()
         {
-            var lack = works.NextPartPrice - wallet.Cash.CurrentValue;
-            dialogs.Ask("분류기 강화", $"{Korean.Object(works.NextPartName)} 살까요? ₩{works.NextPartPrice:N0}\n분류기 앞에 나오면 들어서 끼우세요.", () => works.TryBuyPart(), lack > 0 ? $"₩{lack:N0} 모자라요" : null);
-        }
-
-        void Open(PlacedObject placed)
-        {
-            Close();
-            target = placed;
-            ring = UiKit.Node("Ring", transform);
-            ring.sizeDelta = Vector2.zero;
-            var items = Items(placed);
-            for (var i = 0; i < items.Count; i++)
-            {
-                var angle = (90f + ((items.Count - 1) * 0.5f - i) * 55f) * Mathf.Deg2Rad; // 위쪽 부채꼴에 왼쪽부터
-                Add(items[i], new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Radius, i * 0.05f);
-            }
-            LateUpdate();
-        }
-
-        void Add(Item item, Vector2 at, float delay)
-        {
-            var circle = UiKit.Shape(item.Label, ring, item.Run != null ? UiKit.Green : UiKit.Grey, 0f, UiKit.Brown, 6f, UIShape.Kind.Circle);
-            circle.raycastTarget = true;
-            var rect = circle.rectTransform;
-            rect.sizeDelta = Vector2.one * Circle;
-            rect.anchoredPosition = Vector2.zero;
-            var arrow = UiKit.Node("Arrow", rect).gameObject.AddComponent<UnityEngine.UI.Image>();
-            arrow.sprite = Arrow;
-            arrow.color = UiKit.Cream;
-            arrow.raycastTarget = false;
-            arrow.rectTransform.sizeDelta = Vector2.one * 74f;
-            arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 180f); // 그림은 아래 꼭짓점
-            var plate = UiKit.Shape("Plate", rect, UiKit.Cream, 22f, UiKit.Brown, 5f).rectTransform;
-            plate.anchoredPosition = new Vector2(0f, -Circle * 0.5f - 34f);
-            plate.sizeDelta = new Vector2(230f, 92f);
-            var label = UiKit.Text("Label", plate, 30f, UiKit.Brown);
-            UiKit.Fill(label.rectTransform);
-            label.text = $"{item.Label}\n<size=85%><color=#8A7058>{item.Sub}</color></size>";
-            if (item.Run != null)
-            {
-                var button = circle.gameObject.AddComponent<UnityEngine.UI.Button>();
-                button.targetGraphic = circle;
-                button.onClick.AddListener(() =>
-                {
-                    Close();
-                    item.Run();
-                });
-            }
-            rect.localScale = Vector3.zero;
-            rect.DOScale(1f, 0.22f).SetDelay(delay).SetEase(Ease.OutBack).SetUpdate(true).SetLink(circle.gameObject);
-            rect.DOAnchorPos(at, 0.22f).SetDelay(delay).SetEase(Ease.OutBack).SetUpdate(true).SetLink(circle.gameObject);
-        }
-
-        Sprite arrowSprite;
-        Sprite Arrow => arrowSprite != null ? arrowSprite : arrowSprite = GuideArrow.CreateTriangle();
-
-        public void Close()
-        {
-            target = null;
-            if (ring != null) Destroy(ring.gameObject);
-            ring = null;
+            var at = Camera.main.WorldToScreenPoint(center);
+            var scale = ring.lossyScale.x / ring.localScale.x;
+            var side = SideReach * scale;
+            var low = ((ScreenLayout.Portrait ? JoystickTop : 0f) - LowReach) * scale;
+            ring.position = new Vector2(Mathf.Clamp(at.x, side, Mathf.Max(side, Screen.width - side)),
+                Mathf.Clamp(at.y, low, Mathf.Max(low, Screen.height - (HudTop + TopReach) * scale)));
         }
     }
 }

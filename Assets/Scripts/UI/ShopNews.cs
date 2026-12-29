@@ -1,5 +1,4 @@
 using System.Linq;
-using APC.Contracts;
 using APC.Site;
 using VContainer;
 
@@ -12,12 +11,12 @@ namespace APC.UI
         {
             var shop = resolver.Resolve<CenterShop>();
             var dialogs = resolver.Resolve<CenterDialogs>();
-            var popup = resolver.Resolve<ContractPopup>();
+            var page = resolver.Resolve<ObjectBuyPage>();
             resolver.Resolve<SiteExpansion>().Upgraded += level =>
             {
                 var opened = shop.OpenedAt(level);
                 if (opened.Count == 0) return;
-                dialogs.Show("새 건물이 열렸어요!", string.Join(" · ", opened.Select(d => d.displayName)), opened[0].icon, "상점으로", () => popup.Open(Desk.Phone));
+                dialogs.Show("새 건물이 열렸어요!", string.Join(" · ", opened.Select(d => d.displayName)), opened[0].icon, "상점으로", page.OpenAlone);
             };
         }
     }

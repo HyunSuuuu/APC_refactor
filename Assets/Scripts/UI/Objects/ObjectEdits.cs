@@ -26,8 +26,9 @@ namespace APC.UI
             public Transform parent;
             public Vector3 position;
             public Quaternion rotation;
-            public bool removed;   // [빼기] · [판매] 함 (원래 있던 것은 꺼 둠)
-            public bool sold;      // [판매] 함 — 보관함에 안 들어갔다
+            public bool removed;   // [빼기] 함 (원래 있던 것은 꺼 둠)
+
+            public bool Changed => isNew || removed || obj != null && (obj.transform.position != position || obj.transform.rotation != rotation); // 눌러 보기만 한 것은 아님
         }
 
         const float ObstacleReach = 7f; // 가장 큰 건물(12m)의 가운데에서 모서리까지
@@ -62,7 +63,7 @@ namespace APC.UI
             this.host = host;
         }
 
-        public bool HasChanges => edits.Count > 0;
+        public bool HasChanges => edits.Exists(e => e.Changed);
 
         /// <summary>배치 화면 시작: 기록을 비우고 지금 닿는 작업 자리를 기준으로.</summary>
         public void Begin()
@@ -143,47 +144,102 @@ namespace APC.UI
             foreach (var edit in edits)
             {
                 if (!edit.removed || edit.obj == null) continue;
-                if (edit.obj.TryGetComponent<Shelf>(out var shelf)) shelf.ClearCargo(); // 남은 상자는 삭제 (GDD 4.3)
-                if (edit.obj.TryGetComponent<WrapHall>(out var wrapHall)) wrapHall.ClearCargo();
-                if (edit.obj.TryGetComponent<SharedStorage>(out var storage)) storage.ClearCargo();
-                Object.Destroy(edit.obj.gameObject);
+                Discard(edit.obj);
             }
             edits.Clear();
             BlockedRects.Clear();
+            Changed(points);
+            message = "적용했어요";
+            return true;
+        }
+
+        /// <summary>[판매]: 저장을 기다리지 않고 이것만 바로 없앤다. 돈은 부른 쪽이 준다.</summary>
+        public void Sell(PlacedObject obj)
+        {
+            var points = new List<Vector3> { obj.transform.position };
+            if (Find(obj) is { } edit)
+            {
+                points.Add(edit.position);
+                edits.Remove(edit);
+            }
+            obj.gameObject.SetActive(false); // Destroy는 프레임 끝
+            Discard(obj);
+            BlockedRects.Clear();
+            Changed(points);
+        }
+
+        static void Discard(PlacedObject obj)
+        {
+            if (obj.TryGetComponent<Shelf>(out var shelf)) shelf.ClearCargo(); // 남은 상자는 삭제 (GDD 4.3)
+            if (obj.TryGetComponent<WrapHall>(out var wrapHall)) wrapHall.ClearCargo();
+            if (obj.TryGetComponent<SharedStorage>(out var storage)) storage.ClearCargo();
+            Object.Destroy(obj.gameObject);
+        }
+
+        void Changed(List<Vector3> points)
+        {
             StaffNav.NotifyObstacleChanged(points, ObstacleReach);
             foreach (var worker in staffWorkers) worker.Replan();
             if (staffService != null) staffService.MarkSlotsDirty(); // 선반 수 = 보관 자리 수 (M53-5)
             if (siteExpansion != null) siteExpansion.PlacementApplied();
             routes.MarkBefore();
             save?.PlacementSaved("object");
-            message = "적용했어요";
-            return true;
         }
 
         public void Revert()
         {
-            for (var i = edits.Count - 1; i >= 0; i--)
-            {
-                var edit = edits[i];
-                if (edit.obj == null) continue;
-                if (edit.isNew)
-                {
-                    inventory?.Add(edit.obj.Id, edit.obj.Stage);
-                    Object.Destroy(edit.obj.gameObject);
-                    continue;
-                }
-                if (edit.removed)
-                {
-                    if (!edit.sold) inventory?.Take(edit.obj.Id, edit.obj.Stage);
-                    edit.obj.gameObject.SetActive(true);
-                }
-                edit.obj.transform.SetParent(edit.parent, true);
-                edit.obj.transform.SetPositionAndRotation(edit.position, edit.rotation);
-                Visuals.PaletteShade.Refresh(edit.obj);
-            }
+            for (var i = edits.Count - 1; i >= 0; i--) Undo(edits[i]);
             edits.Clear();
             BlockedRects.Clear();
             WallDoor.MarkDirty(); // 되돌린 벽 문 자리 (M53-7)
+        }
+
+        /// <summary>[취소]: 이 오브젝트와 딸린 하위 건물만 처음대로 (꺼낸 것은 보관함으로). 원래 자리를 다른 것이 차지했으면 그대로 두고 false + 이유.</summary>
+        public bool Cancel(PlacedObject obj, List<PlacedObject> family, out string why)
+        {
+            why = null;
+            var edit = Find(obj);
+            if (edit == null || !edit.Changed) return true;
+            var group = new List<Edit> { edit };
+            foreach (var sub in family) if (Find(sub) is { isNew: false } with) group.Add(with);
+            if (!edit.isNew)
+            {
+                // 먼저 돌려놓고 본다 — 하위 건물은 주요 건물이 제자리에 있어야 놓일 수 있다
+                var now = group.ConvertAll(e => (e.obj.transform.position, e.obj.transform.rotation));
+                foreach (var each in group) each.obj.transform.SetPositionAndRotation(each.position, each.rotation);
+                if (!rules.CanStay(obj, group.ConvertAll(e => e.obj).FindAll(o => o != obj), out why))
+                {
+                    for (var i = 0; i < group.Count; i++) group[i].obj.transform.SetPositionAndRotation(now[i].Item1, now[i].Item2);
+                    return false;
+                }
+            }
+            foreach (var each in group)
+            {
+                Undo(each);
+                edits.Remove(each);
+            }
+            BlockedRects.Clear();
+            WallDoor.MarkDirty();
+            return true;
+        }
+
+        void Undo(Edit edit)
+        {
+            if (edit.obj == null) return;
+            if (edit.isNew)
+            {
+                inventory?.Add(edit.obj.Id, edit.obj.Stage);
+                Object.Destroy(edit.obj.gameObject);
+                return;
+            }
+            if (edit.removed)
+            {
+                inventory?.Take(edit.obj.Id, edit.obj.Stage);
+                edit.obj.gameObject.SetActive(true);
+            }
+            edit.obj.transform.SetParent(edit.parent, true);
+            edit.obj.transform.SetPositionAndRotation(edit.position, edit.rotation);
+            Visuals.PaletteShade.Refresh(edit.obj);
         }
     }
 }

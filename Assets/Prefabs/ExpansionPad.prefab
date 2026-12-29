@@ -252,6 +252,8 @@ MonoBehaviour:
   moneyPrefab: {fileID: 3304086136639343708, guid: fb1e7fb4a57e4904ab2a6e3a2668e8ef, type: 3}
   moneyInterval: 0.07
   moneyFlyDuration: 0.25
+  icon: {fileID: 2377212669820146247}
+  lockIcon: {fileID: 21300000, guid: 6e20c49ace88c7146b6be97bc71ddeb2, type: 3}
 --- !u!114 &6498989856349197086
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -337,6 +339,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7708818524221195680, guid: b472dcfdd7edfb4448e426dd856079c9, type: 3}
   m_PrefabInstance: {fileID: 8516495503585175419}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2377212669820146247 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6254697091866031420, guid: b472dcfdd7edfb4448e426dd856079c9, type: 3}
+  m_PrefabInstance: {fileID: 8516495503585175419}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
 --- !u!114 &2853765875063040814 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5884576852741475413, guid: b472dcfdd7edfb4448e426dd856079c9, type: 3}

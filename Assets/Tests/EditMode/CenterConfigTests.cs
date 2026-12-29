@@ -70,7 +70,7 @@ namespace APC.Tests
             foreach (var row in Config.Buildings.Rows)
             {
                 var prefab = objects.Get(row.id)?.prefab;
-                if (prefab == null) continue; // 기찻길 · 기차
+                if (prefab == null || row.id == "Office") continue; // 기찻길 · 기차, 사장실은 맵 위의 방이라 크기를 안 바꾼다
                 Assert.AreEqual(0.5f, small.Of(row.id), row.id);
                 var model = Visuals.SizedModel.ModelOf(prefab.transform);
                 Assert.IsNotNull(model, row.id);

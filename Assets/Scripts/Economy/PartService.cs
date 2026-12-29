@@ -27,6 +27,9 @@ namespace APC.Economy
         /// <summary>낸 알바비 (그날 근무한 파트 수 × 파트 시급).</summary>
         public int Wages { get; internal set; }
 
+        /// <summary>오늘 쓴 돈 중 알바비가 아닌 것 (새 물류센터만).</summary>
+        public int Other { get; internal set; }
+
         /// <summary>
         /// 일급을 못 받은 알바와 못 준 금액(`밀린 + 오늘`) (M50-11): 고용 순서로 전부 낼 수 있는 알바만 받고(부분 없음, 뒤 알바는 받을 수 있음),
         /// 못 받으면 [확인] 때 밀린 일급 · 날 수 +1 → 출근 때 도망 확률. 옛 스트레스 급등(M44-2) · 벌금 · 고용청 딱지(M26-5)는 삭제.
@@ -102,6 +105,7 @@ namespace APC.Economy
         readonly ReactiveProperty<float> remaining = new(0f);
         readonly Subject<SettlementResult> settlementReady = new();
         readonly Subject<Unit> shift = new();
+        readonly Subject<Unit> newDay = new();
 
         SettlementResult pending;
         int settled; // 끝낸 하루 수 (튜토리얼 제외)
@@ -132,8 +136,23 @@ namespace APC.Economy
 
         public bool IsRunning => part.Value > 0 && pending == null;
 
-        /// <summary>새 물류센터는 하루가 없다 (GDD 8.2): 1파트에 머물러 교대 · 영수증 · 일급 · 공과금 · 파산이 오지 않는다. 조명도 늘 낮.</summary>
-        public bool Clockless => fullMap.IsCenter();
+        /// <summary>새 물류센터는 파트가 없다 (GDD 8.2): 하루가 1파트로 쭉 흐르고, 끝나면 일급만 나가고 바로 다음 날. 교대 · 공과금 · 파산은 없다. 조명도 늘 낮.</summary>
+        public bool Partless => fullMap.IsCenter();
+
+        /// <summary>파트 없는 하루가 끝나 다음 날이 됐다.</summary>
+        public Observable<Unit> OnNewDay => newDay;
+
+        /// <summary>날마다 쓴 돈 (달력).</summary>
+        public SpendLedger Spends { get; } = new();
+
+        const int DayMinutes = 24 * 60, ClockStep = 10;
+
+        /// <summary>파트 없는 하루의 시계 (분, 10분 단위).</summary>
+        public int ClockMinute => CurrentPartLength <= 0f ? 0
+            : Mathf.Min(DayMinutes - ClockStep, Mathf.FloorToInt((1f - remaining.Value / CurrentPartLength) * DayMinutes / ClockStep) * ClockStep);
+
+        /// <summary>파트 없는 하루의 시간대 — HUD 그림에만 쓴다 (1 오전 06시 · 2 오후 12시 · 3 새벽 0시부터).</summary>
+        public int ClockPhase => ClockMinute < 6 * 60 ? 3 : ClockMinute < 12 * 60 ? 1 : 2;
 
         /// <summary>튜토리얼 파트 중 (시계가 흐르지 않음).</summary>
         public bool Tutorial { get; private set; }
@@ -229,6 +248,7 @@ namespace APC.Economy
                     if ((part.Value == 0 || Tutorial) && Site.StartSequence.OfficeBuilt) BeginPart(1);
                 })
                 .AddTo(this);
+            playerWallet.Spent.Subscribe(s => Spends.Add(Day, s.kind, s.amount)).AddTo(this);
             playerWallet.Earned.Subscribe(amount => dayIncome += amount).AddTo(this);
             // 파산 복구: 재화가 0 이상이 되면 불이 다시 켜진다 (M26-6)
             playerWallet.Cash.Subscribe(cash =>
@@ -249,11 +269,12 @@ namespace APC.Economy
             remaining.Dispose();
             settlementReady.Dispose();
             shift.Dispose();
+            newDay.Dispose();
         }
 
         void Update()
         {
-            if (!IsRunning || Tutorial || AlwaysOpen || Clockless) return; // 타이쿤 시험: 교대하면 1파트 직무만 있는 알바가 모두 퇴근한다
+            if (!IsRunning || Tutorial || AlwaysOpen) return; // 타이쿤 시험: 교대하면 1파트 직무만 있는 알바가 모두 퇴근한다
             remaining.Value = Mathf.Max(0f, remaining.Value - Time.deltaTime);
             if (remaining.Value <= 0f) EndPart();
         }
@@ -261,7 +282,12 @@ namespace APC.Economy
         /// <summary>파트를 지금 끝낸다 (디버그 'End Part'). 새벽(또는 튜토리얼 상차 파트)이면 하루 끝 영수증.</summary>
         public void EndPart()
         {
-            if (!IsRunning || Clockless) return;
+            if (!IsRunning) return;
+            if (Partless)
+            {
+                EndDay();
+                return;
+            }
             if (Tutorial && part.Value == InboundPart)
             {
                 ShiftTutorial(); // 디버그 'End Part'
@@ -276,6 +302,26 @@ namespace APC.Economy
             }
             pending = BuildReceipt();
             settlementReady.OnNext(pending);
+        }
+
+        /// <summary>파트 없는 하루의 끝 (GDD 8.2): 일급을 주고 바로 다음 날로 넘긴 뒤, 끝난 하루의 정산을 보여 준다 (보기만 — `Confirm`할 것이 없다).</summary>
+        void EndDay()
+        {
+            var unpaid = staffService != null ? staffService.PayWages() : new List<(StaffWorker, int)>();
+            if (unpaid.Count > 0) toasts.Show(APC.Core.ToastKind.Unpaid, database.AlbaMessage("msg_unpaid", unpaid.Count));
+            var wages = Spends.Of(Day, Core.SpendKind.Wage);
+            var spent = Spends.Total(Day);
+            var result = new SettlementResult
+            {
+                Day = Day, Income = dayIncome, Trucks = dayTrucks, Boxes = dayBoxes,
+                Wages = wages, Other = spent - wages, Total = dayIncome - spent, CashAfter = playerWallet.Cash.CurrentValue,
+            };
+            result.Unpaid.AddRange(unpaid);
+            settled++;
+            dayTrucks = dayBoxes = dayIncome = 0;
+            BeginPart(1);
+            newDay.OnNext(Unit.Default);
+            settlementReady.OnNext(result);
         }
 
         /// <summary>
@@ -447,8 +493,8 @@ namespace APC.Economy
         void BeginPart(int number)
         {
             Tutorial = false;
-            CurrentPartLength = database.Economy.PartLengthSeconds;
-            remaining.Value = CurrentPartLength;
+            CurrentPartLength = database.Economy.PartLengthSeconds * (Partless ? PartsPerDay : 1);
+            remaining.Value = CurrentPartLength * (Partless && settled == 0 ? 1f - database.Center.FirstDayHour / 24f : 1f);
             part.Value = number;
         }
     }

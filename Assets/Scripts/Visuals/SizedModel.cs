@@ -66,7 +66,7 @@ namespace APC.Visuals
         {
             var shelf = placed.GetComponentInChildren<Logistics.ShelfModel>(true);
             if (shelf != null) return shelf.transform;
-            foreach (var path in new[] { "Art", "Models", "CatGate", "UnloadSpace/Zone/Box_Interaction" })
+            foreach (var path in new[] { "Art", "Station_Building/Art", "Models", "CatGate", "UnloadSpace/Zone/Box_Interaction" })
                 if (placed.Find(path) is { } found) return found;
             return null;
         }

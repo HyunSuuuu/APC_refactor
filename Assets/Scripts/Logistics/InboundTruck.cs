@@ -22,6 +22,8 @@ namespace APC.Logistics
         [Inject] APC.Site.FullMap fullMap; // 전체 맵 프로토타입 씬에만 (R14)
         [Inject] CargoPool cargoPool; // R2-5
         [Inject] APC.Core.Registry<LandmarkSorter> sorters; // R14: 전체 맵 분류기 (냉동 · 온실 상자 섞기)
+        APC.Core.Registration<InboundTruck> registration; // 켜진 동안 Registry<InboundTruck>에 (적재량 말풍선)
+        [Inject] void BindRegistry(APC.Core.Registry<InboundTruck> registry) => registration.Bind(registry, this);
         [SerializeField, Tooltip("화물이 튀어나오는 위치 (픽업 존 쪽 옆면)")] Transform cargoExit;
         [SerializeField] TMP_Text countLabel;
 
@@ -36,6 +38,12 @@ namespace APC.Logistics
         public CompanyDefinition Company { get; private set; }
         public bool HasCargo => load.Count > 0;
         public ReadOnlyReactiveProperty<int> Remaining => remaining;
+
+        /// <summary>싣고 온 상자 수.</summary>
+        public int Capacity { get; private set; }
+
+        /// <summary>적재량 말풍선(`UI.LoadTags`)이 붙는 자리.</summary>
+        public Vector3 TagPoint => rig.Top;
 
         /// <summary>하차 알바가 집으러 오는 중인 수 (GDD 7.5 예약). 같은 화물을 두고 여러 알바가 오지 않게.</summary>
         public int Reserved { get; private set; }
@@ -59,15 +67,15 @@ namespace APC.Logistics
 
         void Awake() => remaining.Subscribe(n => countLabel.SetText("{0}", n)).AddTo(this);
 
-        // 전체 맵은 글자를 안 쓴다 — 남은 상자는 짐칸에 보인다 (2026-12-22 사용자)
+        // 전체 맵은 이 글자를 안 쓴다 — 새 물류센터는 `UI.LoadTags` 말풍선 (UI 문서 14)
         void Start()
         {
             if (fullMap != null) countLabel.enabled = false;
             else if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 남은 개수 글자 숨김 (2026-11-30, Start = 풀이 먼저 만들어도 카메라 Awake 뒤)
         }
 
-        void OnEnable() => tick.Start(this);
-        void OnDisable() => tick.Stop(this);
+        void OnEnable() { registration.Enable(this); tick.Start(this); }
+        void OnDisable() { registration.Disable(this); tick.Stop(this); }
         void OnDestroy() => remaining.Dispose();
 
         /// <summary>TruckPool에 돌려줄 때: 실은 화물 · 예약 · 황금 상태를 지운다 (모델은 다음 Load가 바꾼다).</summary>
@@ -177,7 +185,7 @@ namespace APC.Logistics
             Company = company;
             load.Clear();
             load.AddRange(items);
-            remaining.Value = load.Count;
+            remaining.Value = Capacity = load.Count;
             truckStep = 0; // 하차 트럭 단계 없음 (M46-4 — TruckStep은 상차 트럭)
             SetModel(database.Logistics.GetNormalTruckModel(0)); // 하차 트럭 = 흰색 (M47-5, 옛: 회사 색)
         }
@@ -188,7 +196,7 @@ namespace APC.Logistics
             Company = null;
             load.Clear();
             for (var i = 0; i < count; i++) load.Add(null);
-            remaining.Value = load.Count;
+            remaining.Value = Capacity = load.Count;
             truckStep = 0;
             SetModel(database.Logistics.GetNormalTruckModel(0));
         }

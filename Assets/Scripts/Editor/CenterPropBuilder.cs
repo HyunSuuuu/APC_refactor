@@ -33,7 +33,6 @@ namespace APC.EditorTools
         {
             new("Storage", BearJenga, 0f, 0f, 3.4f, 3.4f, 5f, 7.6f),
             new("LandmarkWrap", WrapHall, 0f, 0f, 6.6f, 5f, 4f, 7.6f),
-            new("Office", OfficeHouse, 0f, 1.6f, 6f, 4.6f, 3f, 5.6f),
             new("Cafe", CafeHut, 0f, 0f, 5.4f, 5.4f, 3f, 4.2f),
             new("Playground", PlaySlide, 0f, 0f, 5.4f, 5.4f, 3f, 4.2f),
             new("Workbench", ToolBench, 0f, 0f, 3.6f, 2.4f, 1.5f, 2.8f),
@@ -75,6 +74,7 @@ namespace APC.EditorTools
                 Object.DestroyImmediate(root);
                 report += $" {row.name} {mesh.vertexCount}";
             }
+            BuildOffice();
             BuildLock(material);
             BuildWrapBox(material);
             BuildCatGates(material);
@@ -82,6 +82,25 @@ namespace APC.EditorTools
             AssetDatabase.SaveAssetIfDirty(AssetDatabase.LoadAssetAtPath<ObjectCatalog>(CatalogPath));
             foreach (var prop in Props) AssetDatabase.SaveAssetIfDirty(AssetDatabase.LoadAssetAtPath<Mesh>($"{Folder}/Center_{prop.Id}.asset"));
             Debug.Log($"[임시 모형] 구움 (정점):{report}");
+        }
+
+        /// <summary>땅에 놓는 사장실 (GDD 4.6): 사장실 방 모듈을 12 × 12m 자리에 그대로 넣는다. 문은 앞(−z), 문 앞 2.5m는 비운다.</summary>
+        static void BuildOffice()
+        {
+            const float back = 1.2f, wall = 9.3f; // 방을 뒤로 미는 거리 · 벽 바깥 너비 (m)
+            var root = new GameObject("Center_Office");
+            Set(root.AddComponent<PlacedObject>(), "id", p => p.stringValue = CenterMap.Office);
+            var solid = root.AddComponent<BoxCollider>(); // 놓기 판정(CenterRules.Solid)만 읽는다 — 막는 것은 방 벽
+            solid.enabled = false;
+            solid.center = new Vector3(0f, 1.5f, back);
+            solid.size = new Vector3(wall, 3f, wall);
+            var room = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Modules/Module_BossRoom.prefab"), root.transform);
+            room.transform.localPosition = new Vector3(0f, 0f, back);
+            foreach (var desk in room.GetComponentsInChildren<PlacedObject>(true)) Object.DestroyImmediate(desk); // 가구는 방에 딸린 것 — 따로 놓이거나 골라지지 않게
+            Object.DestroyImmediate(room.GetComponent<ModuleFloor>()); // 바닥은 땅의 잔디 그대로 — 방이 제 것을 깔면 무늬가 어긋난다
+            foreach (var floor in new[] { "Floor", "FloorArt", "RoomFloor" }) room.transform.Find(floor).gameObject.SetActive(false);
+            PrefabUtility.SaveAsPrefabAsset(root, $"{PropFolder}/Center_Office.prefab");
+            Object.DestroyImmediate(root);
         }
 
         /// <summary>잠긴 구역 자물쇠 (N2-3) — 놓는 물건이 아니라 `CenterConfig.lockModel`. 가운데를 축으로 돈다.</summary>
@@ -307,15 +326,6 @@ namespace APC.EditorTools
         {
             Tube(at, r * 0.35f, r * 0.35f, h + 0.24f, 12, C.Wood);
             Lathe(at + Vector3.up * 0.1f, 18, film, (0f, 0f), (r, 0.03f), (r, h - 0.03f), (0f, h));
-        }
-
-        /// <summary>사장실 입구: 뒤에 작은 집, 앞에 밟는 발판.</summary>
-        static void OfficeHouse()
-        {
-            Hall(0f, 1.8f, 4.6f, 3.4f, 0f, 2.7f, 1.5f, C.Blue);
-            RBox(new Vector3(0f, 0.04f, -2.2f), new Vector3(3.6f, 0.08f, 2.6f), C.Gold, 0.04f);
-            RBox(new Vector3(0f, 0.07f, -2.2f), new Vector3(3.1f, 0.08f, 2.1f), C.Red, 0.04f);
-            Star(new Vector3(0f, 2.05f, -0.35f), 0.42f, 0.14f, C.Gold, 0f);
         }
 
         static void CafeHut()

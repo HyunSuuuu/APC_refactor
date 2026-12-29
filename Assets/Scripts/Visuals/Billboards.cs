@@ -16,6 +16,7 @@ namespace APC.Visuals
         readonly List<Billboard> boards = new();
         readonly LabelSpread spread;
         Transform cameraTransform;
+        Camera view;
         int frame = -1;
 
         public Billboards(LabelSpread spread) => this.spread = spread;
@@ -28,6 +29,18 @@ namespace APC.Visuals
 
         /// <summary>카메라를 찾았나 (없으면 돌리지 않는다 — 옛과 같게).</summary>
         public bool HasCamera => Refresh();
+
+        /// <summary>
+        /// 크기 1 = UI 문서 100px(1080 기준)로 만든 월드 표시를 `at`에 놓고 카메라를 보게 한다. 화면 세로 절반이 `fullSizeUntil`보다 멀면 `smallest`배까지 줄인다.
+        /// `pull`만큼 카메라 쪽으로 당겨 상자에 가리지 않게 한다 (정사영이라 크기 그대로). `HasCamera`일 때만 부른다.
+        /// </summary>
+        public void PlaceTag(Transform tag, Vector3 at, float pull, float fullSizeUntil, float smallest)
+        {
+            var half = view.orthographicSize;
+            var pixel = 2f * half / Screen.height * Mathf.Min(Screen.width, Screen.height) / 1080f; // 문서 1px의 월드 크기
+            tag.localScale = Vector3.one * (100f * pixel * Mathf.Clamp(fullSizeUntil / half, smallest, 1f));
+            tag.SetPositionAndRotation(at - Forward * pull, Facing);
+        }
 
         internal void Add(Billboard board)
         {
@@ -61,6 +74,7 @@ namespace APC.Visuals
             {
                 var cam = Camera.main;
                 if (cam == null) return false;
+                view = cam;
                 cameraTransform = cam.transform;
             }
             Facing = cameraTransform.rotation;

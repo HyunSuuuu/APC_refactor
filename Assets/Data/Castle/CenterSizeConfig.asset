@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: CenterSizeConfig
   m_EditorClassIdentifier: APC.Data::APC.Data.CenterSizeConfig
   castle: 1.2
-  office: 1
   storage: 1
   sorter: 0.9
   rest: 0.75

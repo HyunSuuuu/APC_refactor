@@ -21,7 +21,6 @@ namespace APC.Data
     {
         [Header("주요 건물")]
         [SerializeField, Size("센터 확장 건물"), Tooltip("땅 한가운데 있는 건물입니다. 센터 레벨이 올라 모습이 바뀌어도 같은 배율이 적용됩니다.")] float castle = 1f;
-        [SerializeField, Size("사장실 입구"), Tooltip("사장실로 들어가는 건물입니다. 건물 안의 사장실 방 크기는 바뀌지 않습니다.")] float office = 1f;
         [SerializeField, Size("곰돌이 젠가"), Tooltip("선반을 둘레에 놓는 보관 건물입니다. 선반 크기는 아래 [선반]에서 따로 조절합니다.")] float storage = 1f;
         [SerializeField, Size("분류기"), Tooltip("상자를 색깔별로 나누는 뽑기 기계입니다. 기계에 붙는 부품도 같이 커집니다. 색깔별로 상자가 나오는 자리는 그대로라, 너무 키우면 상자를 가릴 수 있습니다.")] float sorter = 1f;
         [SerializeField, Size("휴게실"), Tooltip("알바가 쉬는 풀장과 파라솔입니다. 쉬는 자리는 그대로라, 키우면 알바가 풀장 안에 서 있는 것처럼 보일 수 있습니다.")] float rest = 1f;
@@ -71,7 +70,6 @@ namespace APC.Data
         public float Of(string id) => id switch
         {
             "LandmarkCastle" => castle,
-            "Office" => office,
             "Storage" => storage,
             "LandmarkMain" => sorter,
             "LandmarkRest" => rest,

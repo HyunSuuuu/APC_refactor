@@ -33,6 +33,7 @@ namespace APC.Interaction
         public int Cost => cost;
         public int Paid => paid;
         public int Remaining => cost - paid;
+        public string Title => nameLabel.text;
 
         [Inject] Wallet wallet; // R2-5
         Wallet Wallet => wallet;
@@ -78,6 +79,21 @@ namespace APC.Interaction
             }
             return (float)paid / cost;
         }
+
+        /// <summary>서 있지 않고 버튼으로 넣기 (UI 문서 12): 가진 돈을 남은 금액까지 한 번에. 다 차면 완료.</summary>
+        public void PayAll()
+        {
+            if (!CanPay) return;
+            var got = Wallet.SpendUpTo(Remaining);
+            paid += got;
+            RefreshCost();
+            if (got > 0) PayFeedback(null);
+            SetGauge(cost > 0 ? (float)paid / cost : 1f);
+            if (Remaining == 0) OnCompleted(null);
+        }
+
+        /// <summary>지금 돈을 받는 발판인가 (다 냈거나 조건 전이면 아님).</summary>
+        public virtual bool CanPay => !done;
 
         /// <summary>돈이 들어가는 동안: 몸 → 박스로 돈 다발이 포물선으로 날아가 빨려 들어가고, 박스가 통통 튄다.</summary>
         void PayFeedback(Interactor who)

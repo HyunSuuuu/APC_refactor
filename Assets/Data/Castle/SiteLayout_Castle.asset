@@ -26,7 +26,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R8C7
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -40,7 +39,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R7C6
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -54,7 +52,6 @@ MonoBehaviour:
     content: 
     stage: 1
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R1C1
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -68,7 +65,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R1C2
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -82,7 +78,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R1C3
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -96,7 +91,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R1C4
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -110,7 +104,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R1C5
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -124,7 +117,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R1C6
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -138,7 +130,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R1C7
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -152,7 +143,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R1C8
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -166,7 +156,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R1C9
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -180,7 +169,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R1C10
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -194,7 +182,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R2C1
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -208,7 +195,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R2C2
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -222,7 +208,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R2C3
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -236,7 +221,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R2C4
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -250,7 +234,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R2C5
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -264,7 +247,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R2C6
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -278,7 +260,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R2C7
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -292,7 +273,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R2C8
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -306,7 +286,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R2C9
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -320,7 +299,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R2C10
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -334,7 +312,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R3C1
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -348,7 +325,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R3C2
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -362,7 +338,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R3C3
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -376,7 +351,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R3C4
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -390,7 +364,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R3C5
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -404,7 +377,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R3C6
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -418,7 +390,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R3C7
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -432,7 +403,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R3C8
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -446,7 +416,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R3C9
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -460,7 +429,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R3C10
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -474,7 +442,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R4C1
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -488,7 +455,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R4C2
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -502,7 +468,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R4C3
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -516,7 +481,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R4C4
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -530,7 +494,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R4C5
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -544,7 +507,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R4C6
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -558,7 +520,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R4C7
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -572,7 +533,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R4C8
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -586,7 +546,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R4C9
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -600,7 +559,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R4C10
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -614,7 +572,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R5C1
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -628,7 +585,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R5C2
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -642,7 +598,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R5C3
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -656,7 +611,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R5C4
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -670,7 +624,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R5C5
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -684,7 +637,6 @@ MonoBehaviour:
     content: 
     stage: 1
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R5C6
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -698,7 +650,6 @@ MonoBehaviour:
     content: 
     stage: 1
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R5C7
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -712,7 +663,6 @@ MonoBehaviour:
     content: 
     stage: 1
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R5C8
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -726,7 +676,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R5C9
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -740,7 +689,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R5C10
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -754,7 +702,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R6C1
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -768,7 +715,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R6C2
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -782,7 +728,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R6C3
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -796,7 +741,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R6C4
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -810,7 +754,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R6C5
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -824,7 +767,6 @@ MonoBehaviour:
     content: 
     stage: 1
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R6C6
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -838,7 +780,6 @@ MonoBehaviour:
     content: 
     stage: 1
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R6C7
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -852,7 +793,6 @@ MonoBehaviour:
     content: 
     stage: 1
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R6C8
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -866,7 +806,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R6C9
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -880,7 +819,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R6C10
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -894,7 +832,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R7C1
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -908,7 +845,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R7C2
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -922,7 +858,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R7C3
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -936,7 +871,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R7C4
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -950,7 +884,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R7C5
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -964,21 +897,6 @@ MonoBehaviour:
     content: 
     stage: 1
     zone: 0
-    separate: 0
-    insideWalls: 0
-  - id: BossRoom
-    module: {fileID: 6676918541067930893, guid: 99664802fbe8a1f4c82819c7b6089327, type: 3}
-    row: 6
-    column: 24
-    rotation: 0
-    isStartArea: 1
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: "\uC0AC\uC7A5\uC2E4"
-    stage: 1
-    zone: 0
-    separate: 1
     insideWalls: 0
   - id: Empty_R7C7
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -992,7 +910,6 @@ MonoBehaviour:
     content: 
     stage: 1
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R7C8
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1006,7 +923,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R7C9
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1020,7 +936,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R7C10
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1034,7 +949,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R8C1
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1048,7 +962,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R8C2
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1062,7 +975,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R8C3
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1076,7 +988,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R8C4
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1090,7 +1001,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R8C5
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1104,7 +1014,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R8C6
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1118,7 +1027,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R8C8
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1132,7 +1040,6 @@ MonoBehaviour:
     content: 
     stage: 2
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R8C9
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1146,7 +1053,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R8C10
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1160,7 +1066,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R9C1
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1174,7 +1079,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R9C2
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1188,7 +1092,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R9C3
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1202,7 +1105,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R9C4
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1216,7 +1118,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R9C5
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1230,7 +1131,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R9C6
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1244,7 +1144,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R9C7
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1258,7 +1157,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R9C8
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1272,7 +1170,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R9C9
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1286,7 +1183,6 @@ MonoBehaviour:
     content: 
     stage: 3
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R9C10
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1300,7 +1196,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R10C1
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1314,7 +1209,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R10C2
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1328,7 +1222,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R10C3
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1342,7 +1235,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R10C4
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1356,7 +1248,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R10C5
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1370,7 +1261,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R10C6
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1384,7 +1274,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R10C7
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1398,7 +1287,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R10C9
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1412,7 +1300,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   - id: Empty_R10C10
     module: {fileID: 6141205791527666534, guid: 4f211b464a8c29645b465ea755c40002, type: 3}
@@ -1426,7 +1313,6 @@ MonoBehaviour:
     content: 
     stage: 4
     zone: 0
-    separate: 0
     insideWalls: 0
   background: []
   stages:

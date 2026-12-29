@@ -427,6 +427,7 @@ namespace APC.EditorTools
 
             var top = BoundsOf(walls, doorPiece).max.y;
             // 매달린 안내판 — 방 가운데 위 (2026-12-11 사용자, 옛 떠 있는 글자 대체). 3 × 1 사무실은 방(칸)마다 하나 (M52-2)
+            if (label == "사장실") return; // 1칸 사장실은 안내판 없음 (2026-12-29 사용자)
             var labels = label.Split('|');
             for (var i = 0; i < labels.Length; i++)
             {

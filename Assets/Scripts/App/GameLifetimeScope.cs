@@ -39,6 +39,7 @@ namespace APC.App
             builder.Register<Logistics.BrokenStorages>(Lifetime.Scoped); // 고장 목록 (옛 StorageRepair 정적)
             builder.Register<Visuals.LabelSpread>(Lifetime.Scoped); // 글자 밀어내기 (옛 Billboard 정적)
             builder.Register<TutorialProgress>(Lifetime.Scoped); // 끝낸 열림 안내 · 안내 중 (R5-2: 옛 UI.TutorialGuide 정적)
+            builder.Register<Site.SpaceOpenings>(Lifetime.Scoped); // 잠긴 구역이 열림 → 알림창 (UI 문서 12)
             builder.Register<Staff.StaffTaps>(Lifetime.Scoped); // 알바 짧게 탭 → 정보 시트 (R5-2)
             builder.Register<Toasts>(Lifetime.Scoped); // Toast 줄 (R5-2: 옛 UI.ToastQueue 정적) — 화면은 아래 빌드 콜백에서 묶음
             builder.Register<UI.PlacementLabels>(Lifetime.Scoped); // 배치 화면 용량 글자 숨김 (옛 정적 클래스)
@@ -72,6 +73,11 @@ namespace APC.App
             Scene<UI.ContractPopup>(builder);
             builder.Register<Contracts.IDeskScreen>(r => r.Resolve<UI.ContractPopup>(), Lifetime.Scoped); // 컴퓨터 → 책상 화면 (R5-2)
             Scene<UI.SettingsPopup>(builder);
+            var dialog = Find<UI.DialogUI>();
+            builder.Register(_ => dialog != null ? dialog : UnityEngine.Object.Instantiate(UnityEngine.Resources.Load<UI.DialogUI>("DialogUI")), Lifetime.Scoped); // 공용 확인창 · 알림창 — NewGame만 씬에 놓여 있다
+            Scene<UI.BossRoomView>(builder);
+            Scene<UI.ToastQueue>(builder);
+            Scene<UI.SettlementPopup>(builder);
             Scene<Site.StartSequence>(builder);
             // R2-5 Find 제거: 각자 FindFirstObjectByType으로 찾던 씬 하나짜리
             Scene<Characters.PlayerMover>(builder);
@@ -90,7 +96,7 @@ namespace APC.App
             builder.RegisterBuildCallback(resolver =>
             {
                 Spawn.Bind(resolver);
-                UI.ToastQueue.Attach(resolver.Resolve<Toasts>());
+                UI.ToastQueue.Attach(resolver.Resolve<Toasts>(), resolver.Resolve<UI.ToastQueue>());
                 UI.StaffInfoSheet.Attach(resolver.Resolve<Staff.StaffTaps>());
                 foreach (var root in gameObject.scene.GetRootGameObjects()) resolver.InjectGameObject(root);
             });

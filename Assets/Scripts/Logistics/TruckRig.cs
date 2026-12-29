@@ -135,7 +135,10 @@ namespace APC.Logistics
         }
 
         const float BlobScale = 1.1f; // 차체보다 살짝 넓게 `임시`
-        readonly Dictionary<GameObject, (Vector2 size, Vector2 center)> footprints = new(); // 모델 → 트럭 로컬 바닥 크기 · 중심
+        readonly Dictionary<GameObject, (Vector2 size, Vector2 center, float top)> footprints = new(); // 모델 → 트럭 로컬 바닥 크기 · 중심 · 지붕 높이
+
+        /// <summary>모델 지붕 가운데 (월드) — 적재량 말풍선이 붙는다.</summary>
+        public Vector3 Top => activeModel != null && footprints.TryGetValue(activeModel, out var foot) ? transform.TransformPoint(foot.center.x, foot.top, foot.center.y) : transform.position;
 
         static GameObject plainTemplate;
 
@@ -191,9 +194,11 @@ namespace APC.Logistics
             t.localPosition = new Vector3(0f, 0f, backZ - minZ);
             // 블롭 그림자(저사양) 크기
             Vector2 min = new(float.MaxValue, float.MaxValue), max = new(float.MinValue, float.MinValue);
+            var top = 0f;
             foreach (var r in created.GetComponentsInChildren<Renderer>())
             {
                 var b = r.bounds;
+                top = Mathf.Max(top, transform.InverseTransformPoint(b.max).y);
                 foreach (var x in new[] { b.min.x, b.max.x })
                 foreach (var z in new[] { b.min.z, b.max.z })
                 {
@@ -202,7 +207,7 @@ namespace APC.Logistics
                     max = Vector2.Max(max, new Vector2(p.x, p.z));
                 }
             }
-            if (min.x <= max.x) footprints[created] = (max - min, (min + max) * 0.5f);
+            if (min.x <= max.x) footprints[created] = (max - min, (min + max) * 0.5f, top);
             created.SetActive(shown);
             transform.localScale = keepScale;
         }

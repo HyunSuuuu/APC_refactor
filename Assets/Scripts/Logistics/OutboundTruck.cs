@@ -1,5 +1,6 @@
 using APC.Core;
 using APC.Orders;
+using APC.Site;
 using DG.Tweening;
 using R3;
 using TMPro;
@@ -19,6 +20,8 @@ namespace APC.Logistics
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 별관 보너스 · 아이콘 말풍선
+        APC.Core.Registration<OutboundTruck> registration; // 켜진 동안 Registry<OutboundTruck>에 (적재량 말풍선)
+        [Inject] void BindRegistry(APC.Core.Registry<OutboundTruck> registry) => registration.Bind(registry, this);
         [SerializeField, Tooltip("상자가 들어가는 위치 (뒷문)")] Transform cargoEntry;
         [SerializeField] TMP_Text orderLabel;
         [SerializeField, Tooltip("모델 갈아 끼우기 · 문 · 바퀴 (M36-2). 상차 트럭 = 무작위 색 × 트럭 단계")] TruckRig rig;
@@ -27,6 +30,18 @@ namespace APC.Logistics
         System.IDisposable orderSubscription; // 풀에서 다시 쓰므로 AddTo(this) 대신 직접 푼다
 
         public Order Order { get; private set; }
+
+        /// <summary>주문 모든 줄의 실은 수 · 필요 수 합.</summary>
+        public int Loaded { get; private set; }
+        public int Needed { get; private set; }
+
+        /// <summary>적재량 말풍선(`UI.LoadTags`)이 붙는 자리.</summary>
+        public Vector3 TagPoint => rig.Top;
+
+        bool Tagged => fullMap.IsCenter(); // 새 물류센터는 말풍선을 씬의 `UI.LoadTags`가 띄운다
+
+        void OnEnable() => registration.Enable(this);
+        void OnDisable() => registration.Disable(this);
 
         float nextLoadAt;
         int stage = 1; // 맡은 주문 색의 트럭 단계 (Assign 때) // 싣는 속도 (M46-6): 누가 넣든 이 시각 전엔 안 받는다
@@ -53,7 +68,7 @@ namespace APC.Logistics
             orderSubscription?.Dispose();
             orderSubscription = null;
             Order = null;
-            Bubble.transform.DOKill(true);
+            if (!Tagged) Bubble.transform.DOKill(true);
         }
 
         OrderBubble Bubble
@@ -67,7 +82,11 @@ namespace APC.Logistics
             }
         }
 
-        void Start() { if (cameraRig != null) cameraRig.HideWhenZoomedOut(Bubble.Canvas, this); } // 줌아웃하면 주문 말풍선 숨김 (2026-11-30)
+        void Start()
+        {
+            if (Tagged) orderLabel.gameObject.SetActive(false);
+            else if (cameraRig != null) cameraRig.HideWhenZoomedOut(Bubble.Canvas, this); // 줌아웃하면 주문 말풍선 숨김 (2026-11-30)
+        }
 
         void OnDestroy() => orderSubscription?.Dispose();
 
@@ -96,7 +115,7 @@ namespace APC.Logistics
                 .OnComplete(cargo.Release);
             t.DOScale(0.6f, config.FlyDuration).SetEase(Ease.InQuad);
 
-            Bubble.Punch();
+            if (!Tagged) Bubble.Punch();
         }
 
         /// <summary>주문 말풍선 (GDD 11.2): 모든 줄 합 `실은 / 필요` + 막대. 색 = 아직 덜 실은 첫 줄의 테이프 색, 다 실으면 초록.</summary>
@@ -113,7 +132,8 @@ namespace APC.Logistics
                 color = line.Item.TapeColor;
                 colored = true;
             }
-            Bubble.Set(loaded, total, color);
+            (Loaded, Needed) = (loaded, total);
+            if (!Tagged) Bubble.Set(loaded, total, color);
         }
     }
 }

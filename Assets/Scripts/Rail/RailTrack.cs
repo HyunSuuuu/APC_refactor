@@ -5,6 +5,8 @@ using APC.Site;
 using UnityEngine;
 using VContainer;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("APC.Editor")] // 자가 점검(RailSelfTest)이 Points · Covers를 본다
+
 namespace APC.Rail
 {
     /// <summary>
@@ -114,14 +116,28 @@ namespace APC.Rail
         internal static bool Covers(IReadOnlyList<Vector3> points, Rect body, float reach)
         {
             var r = RailLoop.HalfWidth + reach + (reach > 0f ? 0.01f : -0.01f); // 딱 맞닿는 것은 겹침이 아니고, 딱 reach는 안
-            for (var i = 0; i < points.Count; i++)
-            {
-                var p = points[i];
-                var dx = Mathf.Max(body.xMin - p.x, p.x - body.xMax, 0f);
-                var dz = Mathf.Max(body.yMin - p.z, p.z - body.yMax, 0f);
-                if (dx * dx + dz * dz < r * r) return true;
-            }
+            foreach (var p in points)
+                if (Touches(p, body, r)) return true;
             return false;
+        }
+
+        static bool Touches(Vector3 p, Rect body, float r)
+        {
+            var dx = Mathf.Max(body.xMin - p.x, p.x - body.xMax, 0f);
+            var dz = Mathf.Max(body.yMin - p.z, p.z - body.yMax, 0f);
+            return dx * dx + dz * dz < r * r;
+        }
+
+        /// <summary>레일이 덮는 1m 칸을 모두 더한다 — 칸마다 Covers를 부르면 넓은 땅에서 1초가 넘는다.</summary>
+        public void AddCoveredCells(HashSet<Vector2Int> cells) => AddCoveredCells(samples, cells);
+
+        internal static void AddCoveredCells(List<Vector3> points, HashSet<Vector2Int> cells)
+        {
+            const float r = RailLoop.HalfWidth - 0.01f; // Covers(reach 0)와 같은 폭
+            foreach (var p in points)
+            for (var x = Mathf.FloorToInt(p.x - r); x <= Mathf.FloorToInt(p.x + r); x++)
+            for (var z = Mathf.FloorToInt(p.z - r); z <= Mathf.FloorToInt(p.z + r); z++)
+                if (Touches(p, new Rect(x, z, 1f, 1f), r)) cells.Add(new Vector2Int(x, z));
         }
 
         void BuildView()

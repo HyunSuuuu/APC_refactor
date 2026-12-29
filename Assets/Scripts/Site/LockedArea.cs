@@ -24,7 +24,6 @@ namespace APC.Site
         [Inject] GameDatabase database;
         [Inject] SiteGrid grid;
         [Inject] CenterShop shop;
-        [Inject] INotices notices;
         [Inject] Characters.PlayerMover player;
         [Inject] Registry<PlacedObject> placed;
 
@@ -101,6 +100,7 @@ namespace APC.Site
             pad = Spawn.Instantiate(grid.GetComponent<SiteUnlocker>().PadPrefab, transform); // 주입 (발판도 상호작용 구역)
             pad.name = "LockedAreaPad";
             pad.Setup(null, "잠긴 구역\n<size=70%>돈 넣기</size>", database.Center.LockedAreaPrice);
+            pad.SetOpensSpace("두 번째 상차 게이트를 놓을 수 있어요!\n파랑 게이트와 선반도 상점에 열렸어요."); // 누르면 개방 말풍선, 다 내면 알림창 (UI 문서 12)
             pad.Purchased += Open;
             FacilityPop.Play(pad.transform, database.Logistics.FacilityPopDuration);
             model = Instantiate(database.Center.LockModel, transform).transform;
@@ -116,7 +116,6 @@ namespace APC.Site
             DOTween.Kill(opened);
             DOTween.Sequence().Append(opened.DOPunchScale(Vector3.one * 0.35f, 0.35f, 6, 0.5f)).Append(opened.DOScale(0f, 0.25f).SetEase(Ease.InBack))
                 .SetLink(opened.gameObject).OnComplete(() => Destroy(opened.gameObject));
-            notices.Show("새로운 공간 개방", "두 번째 상차 게이트를 놓을 수 있어요!\n파랑 게이트와 선반도 상점에 열렸어요.");
         }
 
         /// <summary>게이트 옆 벽 자리 중 가장 가까운 빈 곳 (게이트 하나 + 안쪽 돈 발판이 들어갈 만큼). 아래쪽 먼저 — 시퀀스의 둘째 상차 게이트 자리(위쪽은 보관 구역). 벽이 다 찼으면 게이트 안쪽 앞.</summary>

@@ -93,18 +93,16 @@ graph TD
 | `Site` | 부지 격자 · 모듈 해금 · 장 확장 · 벽 · 놓인 오브젝트, 전체 맵 · 캡슐 맵 · 발표 시안 |
 | `Rail` | 전체 맵 기차 (레일 · 역 · 역원 · 기차) |
 | `Visuals` | 툰 · 외곽선 · 그림자 · 월드 글자 · 돈 날리기 연출 |
-| `BrokeCash` | 저금통 깨기 연출 R&D (별도 씬, 게임 흐름에 연결 안 됨) |
 
 ### 1.3 씬
 
 | 씬 | 스코프 | 내용 |
 |---|---|---|
 | `Scenes/Game.unity` | `GameLifetimeScope` | 본 게임. 세이브 · 부재중 정산 있음 |
-| `Scenes/NewGame.unity` | `FullMapLifetimeScope` | 새 물류센터 (N1: 센터 4레벨 땅 3 · 5 · 7 · 10칸 · 하차 서 / 상차 동 · 정차 지점 기차 · 대포로 알바 등장 · 떨어진 사장실 방). `GameDatabase_Castle` · `FullMapConfig_Castle`, 레벨 1은 `CenterSiteBaker`로 구워 둠. 세이브 없음 |
+| `Scenes/NewGame.unity` | `FullMapLifetimeScope` | 새 물류센터 (N1: 센터 4레벨 땅 3 · 5 · 7 · 10칸 · 하차 서 / 상차 동 · 정차 지점 기차 · 대포로 알바 등장 · 땅 위 사장실 방). `GameDatabase_Castle` · `FullMapConfig_Castle`, 레벨 1은 `CenterSiteBaker`로 구워 둠. 세이브 없음 |
 | `Scenes/NewGame_Teams.unity` | `TeamShowLifetimeScope` | 옛 전체 맵(북 하차 · 남 상차) + 조별 출동 시안 |
 | `Lab/ToyLook/ToyLook_Test.unity` | `CapsuleLifetimeScope` | 캡슐토이 2층 맵 시안 |
 | `Scenes/TycoonTest.unity` | `GameLifetimeScope` | 15 × 15 부지 시험 |
-| `Scenes/BrokeCashScene.unity` | 없음 | 저금통 깨기 R&D |
 | `Scenes/Worker.unity` | 없음 | 알바 모델 모아 보기 — 14종이 서성거린다 (`WorkerShowcase`) |
 
 `Game.unity`의 주요 오브젝트:
@@ -118,6 +116,7 @@ graph TD
 | `Player` | PlayerMover · PlayerSetup · Interactor · CarryStack · CarryMaxIndicator · CashCollector |
 | `CargoPool` | CargoPool |
 | `HUD Canvas` | UiBootstrap + HUD · 팝업 · 배치 화면 (꺼진 채 저장 → UiBootstrap이 켬) |
+| `HudTop` (`NewGame`만) | 늘 떠 있는 HUD: 조이스틱 · 재화 2칸 · 날짜 · 메뉴 · 미니맵. 기준 1080 × 1920, 정렬 −1(창보다 뒤). 안 쓰는 레벨 · 카메라 · 설정 버튼 · 지게차 패널은 꺼진 `Unused` 아래 — `HUD Canvas`에 두면 UiBootstrap이 켠다 |
 | `Site` | SiteGrid · SiteExpansion · StartSequence + 시작 모듈 프리팹 인스턴스, 아래 `Logistics`(Warehouse · ContractService · OrderService · PartService · StaffService) |
 
 ---
@@ -211,7 +210,6 @@ void OnDisable() => registration.Disable(this);
 | Game → UI (컴퓨터) | `Contracts.IDeskScreen` | `UI.ContractPopup` |
 | Game → UI (오브젝트 놓기) | `Site.IObjectPlacing` (`PlaceAt` · `MoveTo`) | `UI.ObjectPlacer` |
 | Game → UI (레일 그리기) | `Rail.IRailDrawing` | `UI.RailPlacer` (전체 맵만) |
-| App → UI (미니맵) | — | `FullMapLifetimeScope` 빌드 콜백이 `UI.MiniMap.Create` |
 
 월드에 뜨는 표시(`Billboard` · `LabelSpread` · `FloatingNotice` · `CashFlyEffect` · `StorageGauge` · `UIShape`)는 게임 층이 쓰므로 UI가 아닌 `Visuals`에 있다.
 
@@ -264,7 +262,7 @@ GameSave — 세이브가 있으면 불러오기(경제 → 구조 → 놓인 �
 ContractService (한 프레임 뒤) — 레벨이 된 색(회사)을 입고 시작 → OrderService · PartService가 구독
    ▼
 전체 맵(NewGame)만: FullMapStart — 튜토리얼 건너뛰기 · 시작 세트 놓기 (IObjectPlacing.PlaceAt)
-   └ 새 물류센터는 그 위에 StartScreen — 로그인 → 다운로드 확인창 → 화면 누르기까지 HUD를 끄고 조작을 막는다 (시간은 흐름)
+   └ 새 물류센터는 그 위에 StartScreen — [게임 시작] → 로딩이 끝날 때까지 HUD를 덮고 조작을 막는다 (시간은 흐름)
 ```
 
 - `StartSequence`(빈 땅에서 건물 세우기, 옛 GDD 9.6)는 Game 씬에 없다. 정적 값 `TrucksOpen` · `OfficeBuilt`만 남아 튜토리얼이 트럭을 묶는 데 쓴다.
@@ -375,8 +373,8 @@ Complete ─ 상태 Departed → 수입(실은 수 × 그 색 단가) 지갑으�
 사장실 오브젝트 앞에 0.5초 멈춤 (ContractPC = GaugeZone)
    ▼  IDeskScreen.Open(desk) = UI.ContractPopup (시간은 흐름, 이동 · 상호작용만 막힘)
       Phone(주문 전화기) → ObjectShopPanel: 사기 → ObjectInventory(보관함)에 개수 +1 · 트럭 · 지게차 대수 +1
-      Office(센터 모형 탁자) → 설비 · 트럭 강화 / [배치] → ObjectPlacer / [벨트] → BeltPlacer
-      Boss(컴퓨터) → UpgradePanel: 사장 힘 · 속도 (PlayerUpgrades)
+      Office(센터 모형 탁자, `NewGame`은 바로 ObjectPlacer — 설비 · 트럭은 컴퓨터) → 설비 · 트럭 강화 / [배치] → ObjectPlacer / [벨트] → BeltPlacer
+      Boss(컴퓨터) → UpgradePanel(`NewGame`은 PlayerUpgradePage): 사장 힘 · 속도 (PlayerUpgrades)
       Hr(인사 책상) → 공고 · 자리 배치 · 목록 (StaffService)
 ObjectPlacer (배치 화면, 시간 멈춤, PlacementCameraConfig 카메라)
    │  보관함 카드 → 1개 꺼냄 → ObjectEditor 끌기 · [돌리기] · [빼기] → ObjectRules 판정(겹침 · 작업 자리 · 동선 ObjectRoutes)
@@ -429,7 +427,7 @@ StaffWorker.OnUpdate (Ticker) → state.Tick
 ### 3.8 성 맵 한 바퀴 (NewGame, R15)
 
 ```
-FullMapStart → CenterArranger.PlaceStart (레벨 1 땅 · 사장실 입구 · 분류기 · 곰돌이 젠가 + 선반 4 · 하차 1 · 상차 2) → CannonShow.Begin
+FullMapStart → CenterArranger.PlaceStart (레벨 1 땅 · 사장실 · 분류기 · 곰돌이 젠가 + 선반 4 · 하차 1 · 상차 2) → CannonShow.Begin
 
 하차 트럭 (서쪽 벽) → 하차 알바가 꺼내 → 가까우면 걸어서 / 멀면 승강장(PlatformZone)에서 기차로
    ▼  분류기 투입구에 던져 넣음 → LandmarkSorter + SorterMotion: 초당 PerSecond개 × CastleWorks.SorterScale
@@ -441,7 +439,7 @@ FullMapStart → CenterArranger.PlaceStart (레벨 1 땅 · 사장실 입구 · 
 ```
 
 - 센터 레벨 = 3 × 3 → 5 × 5 → 7 × 7 → 10 × 10칸. 넓어지면 놓인 것이 가까운 벽을 따라 옮겨진다. 가득 찬 배치는 `CenterLayout.csv`([최종 형태]).
-- 사장실: 입구(`Office`) 발판 → `OfficeTrips`가 화면을 가리고 떨어진 방으로, 방 문 → 입구 앞으로.
+- 사장실: 땅에 놓인 `Office`(프리팹 `Center_Office` = 방 모듈 `Module_BossRoom`) 안으로 걸어 들어가면 `BossRoomView`, [센터로] = 문 앞.
 - 기차 = `TrainLandmark`(놓으면 열림 · 정차 지점 2개) → `RailPlacer`로 그리기(1m마다 값) → 상점에서 산 `Train` 수만큼 달림. [최종 형태]는 `CenterArranger.LayRail`(배치표 고리 + 정차 지점 6곳) · `FillTrains`. 상자의 내릴 곳은 구역(`District`)이고 `RailNetwork`가 고른다. 역 앞 더미는 없다 — 사람이 든 채 서 있는 기차에 바로 싣고 내린다.
 - 분류기 부품(`MachinePart`) 단계는 `CastleWorks`에 있다. 첫 톱니바퀴는 분류기를 놓은 뒤 `LandmarkSorter`가 내놓는다.
 - 옛 전체 맵(북 하차 · 남 상차 · 저금통)은 `NewGame_Teams`에 남는다 (`FullMapConfig.Castle` 꺼짐).
@@ -511,7 +509,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 | [CompanyDefinition](../Scripts/Data/CompanyDefinition.cs) | `Companies/Company_A` ~ `Company_D` | **입고 시작 레벨**(`unlockLevel`), **가중치**(`weight`, 입고 회사 비율), `isLarge`(D사, 지금은 표시만), 품목 1종, 입고 트럭 적재량, **선반 구역**(`shelfAreaId`, 임시), **단가**(`contractUnitPrice`, 출고 상자 1개당 현금) |
 | [LevelTable](../Scripts/Data/LevelTable.cs) | `LevelTable` | 레벨(= 장)별 해금 메모 `rows`(`LevelTableRow` = level · unlockNote, 같은 파일). 보통 ScriptableObject — 값은 `Assets/Data/Balance/Level.csv`와 양방향([BalanceSync](#balancesync-2026-12-15)) |
 | [CenterConfig](../Scripts/Data/CenterConfig.cs) | `CenterConfig` | 새 물류센터 설정 (N0-4) — 건물 · 레벨 표와 시작 돈 · 잠긴 구역 · 교육 · 랩핑 값. `GameDatabase.Center`(`GameDatabase_Castle`만, 나머지 null) |
-| [CenterSizeConfig](../Scripts/Data/CenterSizeConfig.cs) | `CenterSizeConfig` | 새 물류센터 겉모습 크기 배율 — `CenterConfig.Sizes`. 건물은 `Of(id)`, 대포 · 캐릭터 · 차량은 속성. 인스펙터는 `SizeDrawer`(한국어 이름 · 슬라이더 · 모두 1로) |
+| [CenterSizeConfig](../Scripts/Data/CenterSizeConfig.cs) | `CenterSizeConfig` | 새 물류센터 겉모습 크기 배율 — `CenterConfig.Sizes`. 건물은 `Of(id)`(사장실 `Office`는 맵 위의 방이라 없음), 대포 · 캐릭터 · 차량은 속성. 인스펙터는 `SizeDrawer`(한국어 이름 · 슬라이더 · 모두 1로) |
 | [CenterBuildingTable](../Scripts/Data/CenterBuildingTable.cs) | `CenterBuildingTable` | 건물 표 — `Assets/Data/Tables/CenterBuilding.csv`(본체 · 범위 · 자리 · parent · 열리는 레벨 · 값). `CenterBuildingKind` = Main · Sub · Gate · Rail |
 | [CenterLevelTable](../Scripts/Data/CenterLevelTable.cs) | `CenterLevelTable` | 센터 레벨 표 — `Assets/Data/Tables/CenterLevel.csv`(땅 칸 · 값) |
 | [CenterLayoutTable](../Scripts/Data/CenterLayoutTable.cs) | `CenterLayoutTable` | 가득 찬 센터 배치표 — `Assets/Data/Tables/CenterLayout.csv`(no · item · 가운데 x · y · yaw, 땅 왼쪽 위가 (0, 0), 기찻길은 모서리 차례대로) |
@@ -531,7 +529,6 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 | [CarryConfig](../Scripts/Data/CarryConfig.cs) | `CarryConfig` | 상자 높이(0.5 = 색 상자 0.3 × 배율 1.667), 쓰레기 모델 배율 2.5, **스택 휘어짐**(`leanCurve` · `curveLevels` · `tiltAlongCurve`, `LeanFactor(층)`), 비행 · 착지 연출, 스택 흔들림 스프링, MAX 표시, '넣을 수 없음' 그림, **알림 글자 재질** `noticeMaterial`(TMP Overlay) |
 | [LogisticsConfig](../Scripts/Data/LogisticsConfig.cs) | `LogisticsConfig` | 보관소 · 선반 용량, **반품**(반품 확률 · 반품 팔레트 12 · 재포장 입력 6 · 성공 70% · 쓰레기 출력 6 · 재포장 팔레트 6 · 재포장 2초 · 쓰레기 들기 12), 입고 · 출고 트럭 후진 · 출발 · 재등장 시간, 사무실 게이지, 팝 연출 시간 |
 | [SiteLayout](../Scripts/Data/SiteLayout.cs) | `SiteLayout` | 칸 크기, **모듈 배치 목록** (아래 설명) |
-| [BrokeCashConfig](../Scripts/Data/BrokeCashConfig.cs) | `BrokeCashConfig` | 정산 저금통 깨기 연출 (R&D): 번 돈 ÷ 기준 = 비율 → `maxRatio`(2)까지 `amountCurve`로 t → 조각 수(8~120) · 흘러내리는 시간 · 더미 반경 · 높이 · 출렁 각도 · 카메라 흔들림을 (최소, 최대) 보간, 저금통 안 돈 높이(비율 0~1), 돈 종류 단계(`billRatio` 0.3 · `bundleRatio` 1), 타이밍(내려옴 0.75 · 쩌적까지 0.35 · 깨짐까지 0.3), 금액 가중치(동전 1 · 지폐 3 · 다발 8). 값은 모두 `임시`. GameDatabase에 안 넣음 — BrokeCashScene의 `BrokeCashDirector`가 직접 참조 |
 | [CashFlyConfig](../Scripts/Data/CashFlyConfig.cs) | `CashFlyConfig` | 주운 현금 → HUD 저금통 **달러 아이콘 연출**: 비행 시간, **속도 그래프**(`moveCurve`, 시간 0~1 → 경로 진행 0~1, 기울기 = 속도, 1을 넘기면 지나쳤다 돌아옴), 포물선 높이, **출발 랜덤 반경**(`startRadius`, HUD px — 플레이어 화면 위치 둘레 원 안 무작위 지점에서 출발, 0 = 중앙), 기본 크기, **크기 그래프**(`scaleCurve`, 시간 → 배율), 도착 때 저금통 아이콘 튐. Build Site가 `CashFlyEffect`에 직접 연결 (없으면 만듦, 비면 `OrDefault`) |
 | [GoldenTruckConfig](../Scripts/Data/GoldenTruckConfig.cs) | `GoldenTruckConfig` | **황금 트럭** (GDD 7.9, `LogisticsConfig`에서 옮김): 확률 · 금 값 배율, 몸체 색(`solidColor` = `_BaseMap`을 흰색으로 덮어 단색) · 깜빡임, 반짝임 파티클(`M_GoldSparkle`, `APC/ParticleFlat`) — 점광원은 삭제(최적화 2차 4.1, 셰이더가 빛을 안 받음), 쏟기(지연 · 간격 · 튐 · 쌓는 모양 · 떠남 지연), 흡수(반경 · 간격 · 비행 · 회전 · 크기 그래프). `GameDatabase.GoldenTruck` (비면 `OrDefault`). 값은 매번 읽으므로 Play 중 조절 가능 |
 | [StampConfig](../Scripts/Data/StampConfig.cs) | `StampConfig` | 책상 창 **도장 연출**: 누르기 배율 · 시간, 카드 위 머무는 시간, 복귀 시간 · 이징, 자국 · 필터, 흔들림 · 사유 시간, 계약 후 팝업 닫힘 지연. **`GameDatabase`가 아니라** Build Site가 `Stamp` · `StampCard` · `ContractPopup`에 직접 연결 (없으면 만들고, 연결이 비면 기본값 `OrDefault`) |
@@ -672,7 +669,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 자주 바뀌는 숫자 글자를 문자열 없이 TMP에 넣는 확장 함수. `SetGrouped(n, prefix, suffix)` = 쉼표 숫자(`₩1,240` · `+180`), `SetGrouped(prefix, a, middle, b)` = 두 숫자(`₩9,380/₩17,000`), `SetClock(seconds, prefix)` = `mm:ss`.
 - **동작**: 정적 `char[64]` 버퍼에 쓰고 `TMP_Text.SetCharArray`. `PutGrouped` · `PutClock`은 테스트용으로 공개(`NumberTextTests` — `ToString("N0")`와 같은 모양).
-- **연결**: `CashView` · `LevelView` · `PartClockView` · `PartDialHud` · `CashFlyEffect` · `PurchasePad` · `PiggyBankView` · `BrokeCashHud`. 쉼표 없는 수는 TMP `SetText("{0}/{1}", a, b)`를 바로 씀(`Shelf` · `SharedStorage` · `InboundTruck` · `RestSeat` · `OrderBubble`).
+- **연결**: `CashView` · `LevelView` · `PartClockView` · `PartDialHud` · `CashFlyEffect` · `PurchasePad` · `PiggyBankView`. 쉼표 없는 수는 TMP `SetText("{0}/{1}", a, b)`를 바로 씀(`Shelf` · `SharedStorage` · `InboundTruck` · `RestSeat` · `OrderBubble`).
 - **주의**: 메인 스레드 전용(버퍼 공유). 같은 값이면 부르지 않게 호출하는 쪽에서 막는다(TMP는 같은 글자여도 다시 그림). `.text`를 읽으면 그때 문자열이 생긴다.
 
 #### Ticker · TickSlot
@@ -684,11 +681,11 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **쓰는 형**: 늘 — `StorageOverflow` · `Interactor` · `StaffWorker` · `RestSeat` · `RestTrash` · `OutboundBay` · `ConveyorBelt` · `ForkliftYard` · `ForkliftLift` · `InboundTruck` · `BeltGate`, Late = `Shelf` · `CarryStack` · `CharacterAnimator` · `TruckRig` · `ScanIndicator`. 조건부 — `StorageRepair`(고장 난 동안만), `InteractionZone`(사람이 있는 동안만, `AlwaysUpdates`면 늘 — 스캔 팔레트 `StorageZone` · `TruckPickupZone`). 싱글턴 · UI(`CameraRig` · 팝업 · HUD …)는 Unity `Update` 그대로. 머리 위 표시(`Billboard` · `StressGauge` · `ForkliftWaitBubble`)는 R9-5.
 - **주의**: 새 게임 객체 컴포넌트는 `Update` 대신 이것을 쓴다. `Spawn`이나 `Resolver.Inject`를 거치지 않고 `AddComponent`만 하면 주입이 없어 돌지 않는다.
 
-#### Toasts · TutorialProgress · FrameLimit
-[Core/Toasts.cs](../Scripts/Core/Toasts.cs) · [Core/TutorialProgress.cs](../Scripts/Core/TutorialProgress.cs) · [Core/FrameLimit.cs](../Scripts/Core/FrameLimit.cs)
+#### Toasts · TutorialProgress · FrameLimit · GameOptions
+[Core/Toasts.cs](../Scripts/Core/Toasts.cs) · [Core/TutorialProgress.cs](../Scripts/Core/TutorialProgress.cs) · [Core/FrameLimit.cs](../Scripts/Core/FrameLimit.cs) · [Core/GameOptions.cs](../Scripts/Core/GameOptions.cs)
 
-- **역할**: Game 층이 UI · Debug를 모르게 떼어낸 상태. `Toasts` = Toast 줄(`ToastKind` 순위 · 3개까지 · `Posted` 이벤트 · `TryTake`), `TutorialProgress` = 끝낸 열림 안내 키(`Export` · `Restore` — 세이브) + 안내 중(`Guiding`, `TutorialGuide`가 `BindGuide`로 알림), `FrameLimit` = 목표 프레임(PlayerPrefs, 옛 `Debugging`).
-- **연결**: `Toasts`·`TutorialProgress`는 Game 스코프 Scoped. 화면은 `UI/ToastQueue` · `UI/TutorialGuide`. `FrameLimit`은 `GameManager` · `SettingsPopup` · `DebugMenu` · `FpsCounter`.
+- **역할**: Game 층이 UI · Debug를 모르게 떼어낸 상태. `Toasts` = Toast 줄(`ToastKind` 순위 · 3개까지 · `Posted` 이벤트 · `TryTake`), `TutorialProgress` = 끝낸 열림 안내 키(`Export` · `Restore` — 세이브) + 안내 중(`Guiding`, `TutorialGuide`가 `BindGuide`로 알림), `FrameLimit` = 목표 프레임(PlayerPrefs, 옛 `Debugging`, 절전 모드면 30), `GameOptions` = 설정 창 값(PlayerPrefs) — 배경음 · 효과음 · 알림 · 진동은 아직 읽는 곳이 없다, `ApplyPowerSave` = 프레임 + 그림자.
+- **연결**: `Toasts`·`TutorialProgress`는 Game 스코프 Scoped. 화면은 `UI/ToastQueue` · `UI/TutorialGuide`. `FrameLimit`은 `GameOptions` · `SettingsPopup` · `SettingsRows` · `DebugMenu` · `FpsCounter`. `GameOptions`는 `GameManager`(시작) · `SettingsRows`.
 
 #### Spawn
 [Core/Spawn.cs](../Scripts/Core/Spawn.cs)
@@ -769,7 +766,8 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **파산**: `Misses`가 `bankruptMisses`(3)이면 밀린 금액만큼 재화 음수 · 알바 모두 `Quit` · 불 꺼짐은 `DayLighting`이 `Bankrupt`를 보고 실내만 한 번에 (`SetBankrupt`는 상태만, 디버그 public). 파산 중엔 공과금 청구 없음. `Wallet.Cash` ≥ 0이 되면(구독) 불 복구. `Bankrupt` · `Arrears`.
 - **튜토리얼 파트**: `BeginTutorialPart`(파트 0 → 1, `Tutorial`, 시계 안 흐름) · `ShiftTutorial`(1 → 2 + `OnShift`). 1파트 `EndPart` = 교대만, 2파트 `EndPart` = 튜토리얼 영수증(`Day` · 공과금에 안 셈) → [확인] → 1일 오전. `TutorialBoxes` 5(`임시`) → **8**(M46-11 — 튜토리얼 하차 트럭 상자 = 첫 상차 트럭 수), 정적 `TutorialPhase`. M46-11부터 튜토리얼 파트는 안 불림(튜토리얼은 파트 0으로 진행).
 - **연결**: `Part` · `Remaining`(HUD 시계), `OnShift`, `CountShipment`(OutboundBay, 영수증 출고 줄), `LastSettlement` · `PiggyFullAmount`, `CurrentPartLength`(고용한 파트 시급 비율). 수치는 `EconomyConfig` '하루 · 고정지출 · 파산'.
-- **새 물류센터** (N0-2): `Clockless`(= `FullMap.IsCenter()`)면 1파트에 머문다 — 시계 · 교대 · 영수증 · 일급 · 공과금 · 파산 없음, `PartDialHud`도 숨김.
+- **새 물류센터** (GDD 8.2): `Partless`(= `FullMap.IsCenter()`)면 하루가 1파트로 쭉 흐른다(파트 길이 × 3). 끝나면 `EndDay` → `StaffService.PayWages` → 바로 다음 날(`OnNewDay`) → 끝난 날의 `SettlementResult`를 `OnSettlementReady`로(보기만, `Confirm`할 것 없음) — 교대 · 공과금 · 파산 없음. `ClockMinute` = HUD 시각(24시간), `ClockPhase` = 오전 · 오후 · 새벽 그림.
+- **지출 기록**: `Wallet.Spent`를 받아 `Spends`(`SpendLedger`)에 날 · 종류마다 더한다. `Spent`의 `what`(산 것의 이름)은 `TrySpend`를 부르는 쪽이 넘기고 `QuickReceipt`가 쓴다.
 - **주의**: 영수증 대기 중(`IsRunning = false`)엔 시간이 흐르지 않는다. 영수증은 `EndPart`에서 계산하고 [확인] 때 그대로 적용한다. 옛 남은 시간 보너스 · 파트 정산 · 미지급(밀린 시급) 규칙은 M26에서 삭제.
 
 #### PiggyBankView
@@ -783,6 +781,12 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **동작**: `layers`(아래부터 `FillPivot/Layer1~3`, 층마다 `Papper_Money` 30개 → (D2): 층마다 합친 메시 `Bills` 1개, 프리팹 렌더러 94 → 7 — 에디터에서 한 번 합친 것이라 저금통 모델을 다시 가져오면 다시 합친다)가 있으면 단계만큼 층을 켜고 새 층은 팝. 없으면 옛 방식 — `fill`(피벗 바닥)의 y 크기. 유리통 위에 `Piggy_Bank` 모델(`PiggyTop`).
 
 ### 7.3 Contracts — 회사 입고
+
+#### SpendLedger
+[Economy/SpendLedger.cs](../Scripts/Economy/SpendLedger.cs)
+
+- **역할**: 날마다 어디에 돈을 썼는지 (달력 · 지출 말풍선). 종류 = `Core.SpendKind`(시설 · 고용 · 일급 · 교육 · 수리), 보이는 순서 · 이름은 `Kinds` · `Label`.
+- **주의**: 새 지출은 `Wallet.TrySpend(값, SpendKind)`로 종류를 넘긴다(안 넘기면 시설). 돌려줄 때는 `Wallet.Refund`. 세이브에는 없다 — `NewGame`이 저장을 하지 않아서.
 
 #### ContractService
 [Contracts/ContractService.cs](../Scripts/Contracts/ContractService.cs)
@@ -878,20 +882,20 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **주차 지게차에 놓기 — 바뀜**: 지게차 직무 대신 **열쇠**(`StaffService.ToggleKey`, 직무 그대로). `CanBoardForklift` = 지금 보관 · 상차 + 열쇠 없음 + 빈 열쇠. 머리 위 글 `지게차 열쇠`.
 - **화면 가장자리 이동**: `Track`이 매 프레임 `CameraRig.DragEdgePan(손가락)`, 놓기 · 취소 때 `EndDragPan`. CameraRig: 띠 `EdgeBand` 0.12 · 속도 `EdgePanSpeed` 18m/s(× 거리 ÷ 기본 거리), 끄는 동안 추적 멈춤(`dragPan`), 미는 쪽 화면 끝 바닥이 `SiteGrid.TryGetOpenRect` + 반 칸(`CellSize` × 0.5)을 넘지 않게 축마다 자름. 밀었으면 놓을 때 `ReturnToFollow`(추적 모드만). 벨트 끌어 그리기(위에서 보기)도 같은 함수를 쓴다.
 - **되살림**: 명부 배치와 **함께** 쓴다. 놓으면 직무를 `StaffService.Assign`(명부와 같은 길 — 명부 갱신 · 빈 지게차 확인 · `Assigned` +1)으로 바꾸고, 못 바꾸거나(잠김 · 빈 지게차 없음) 작업 존이 아니면 제자리. 같은 직무 존에 놓으면 그 자리에서 다시 판단. `FloatingJoystick` · `CameraRig`의 손가락 양보(`ClaimsPointer`)도 되살림. 옛 정적 `StaffDragger.Assigned`는 없음(`StaffService.Assigned`).
-- **손가락 = 알바 = 놓을 자리**: `lastGround` = 손가락 광선이 바닥(y 0)과 만나는 점 — 알바 발 · 놓을 존 판정 · 놓을 때 내려놓는 자리가 모두 이 점. 옛 `LiftHeight` 3.5m 들어 올리기는 자리가 어긋나 삭제. 끄는 동안 `ShowDropTarget`: `RoleFor` + 지게차(`CanBoardForklift` · `ForkliftYard.CanBoard`)로 바뀔 직무가 있으면 머리 위(발 + `HeadHeight` 3.2m, 크기 `RoleFontPx` 72) 초록 이름표(`HireCard.RoleName`, 폰트 `TmoneyRoundWindExtraBold SDF`를 불러온 폰트에서 찾음, 없으면 기본 폰트 굵게), 없으면 숨김. 노란 링은 꾹 누를 때만. 값 `임시`.
-- **놓을 수 있는 자리**: `ShowDropTarget` → `ShowDropZones` — `RoleFor`가 있는 `InteractionZone.Active`의 `WorldRect` 전부 + 탈 수 있는 주차 지게차(`ForkliftYard.BoardRects`)를 `FloorMarks`에 매 프레임 다시 그림(노랑, `lastGround`가 든 곳은 초록), 놓일 지점 = `DecalBatch.AddRing` 원판. 둘 다 `PullToCamera`만큼 당겨 높은 선반 뒤도 보임. `TruckPickupZone`은 팔레트 존 안이라 안 그림. 놓기 · 취소 때 `HideDropZones`.
+- **손가락 = 놓을 자리, 알바는 살짝 위**: `lastGround` = 손가락 광선이 바닥(y 0)과 만나는 점 — 놓을 존 판정 · 놓을 때 내려놓는 자리. 끄는 알바 발은 화면에서 `LiftPx` 90(1920 기준) 위, 크기 110%(`StaffWorker.BeginDrag`, `EndDrag`가 되돌림). 링 · 이름표는 `NewGame`의 `StaffDragUI/Canvas`에 꺼진 채 있고, 없는 씬은 코드가 만든다. 끄는 동안 `ShowDropTarget`: `RoleFor` + 지게차(`CanBoardForklift` · `ForkliftYard.CanBoard`)로 바뀔 직무가 있고 놓을 수 있으면(`CanTake` — 같은 직무거나 빈자리) 머리 위(발 + `HeadHeight` 3.2m, 크기 `RoleFontPx` 72) 초록 이름표(`HireCard.RoleName`, 폰트 `TmoneyRoundWindExtraBold SDF`를 불러온 폰트에서 찾음, 없으면 기본 폰트 굵게), 없으면 숨김. 노란 링은 꾹 누를 때만. 값 `임시`.
+- **놓을 수 있는 자리**: `ShowDropTarget` → `ShowDropZones` — `RoleFor`가 있는 `InteractionZone.Active`의 `WorldRect` 전부 + 탈 수 있는 주차 지게차(`ForkliftYard.BoardRects`)를 `FloorMarks`에 매 프레임 다시 그림(`CanTake`인 직무만, 초록 — `lastGround`가 든 곳은 `HoverColor`로 더 진하게), 놓일 지점 = `DecalBatch.AddRing` 원판(놓을 수 있을 때만). 둘 다 `PullToCamera`만큼 당겨 높은 선반 뒤도 보임. `TruckPickupZone`은 팔레트 존 안이라 안 그림. 놓기 · 취소 때 `HideDropZones`.
 - **선반보다 앞**: `DragTo`에 넘기는 자리를 카메라 쪽으로 `PullToCamera` 30m 당긴다 — 벽 · 선반(12.55m) · 용량 글자보다 앞. 직교 카메라라 화면 자리는 같고, 놓을 자리 `lastGround`는 당기기 전 값.
 - **역할**: 알바 끌어다 배치 (엑셀 '배치'). 게임 화면에서 알바(화면 위치 60px 안)를 누르면 잡아 끌고, 놓은 자리의 존으로 직무를 바꾼다. **꾹 누르기 0.35초**로 잡는다 — 누르는 동안 알바 머리 위 노란 링이 참(코드로 그린 고리, 화면 오버레이 캔버스), 20px 넘게 움직이거나 떼면 취소(손가락은 그동안 차지하지 않아 화면 이동 · 조이스틱이 씀), 다 차면 손가락을 차지하고 `FloatingJoystick`은 그 손가락을 놓는다. 값 `임시`. 작업 자리에 놓을 때마다 정적 `Assigned` +1 (튜토리얼 끝 단계).
 - **동작**: `PointerInput` Began → 가장 가까운 알바 `BeginDrag`(일 멈춤 · 예약 풀기) → 손가락 아래 바닥(y = 0 평면)으로 `DragTo`(= `Warp`) → 손을 떼면 `InteractionZone.FindAt`으로 존을 찾아 `RoleFor` → `EndDrag` → `StaffService.Assign`. 존이 아니면 제자리 · 직무 그대로. 팝업 등으로 입력이 막히면 취소.
 - **직무 매핑**: 하차 팔레트(`Pallet`) · 트럭 옆(`TruckPickupZone`) = 하차, 작업대(`Scan`) · 벨트 스캔 구역 = 스캔, 색 라인(`Sorted`) = 운반, 일반 선반 · 트럭 적재 = 상차(옛: 선반 = 운반, 중간 공간 `Loading` = 상차), D 랙 = 지게차(열렸을 때).
-- **연결**: GameManager가 있는 씬이 열리면 스스로 생김(`Bootstrap` + `SceneManager.sceneLoaded` — 씬을 다시 열어도(세이브 지우고 다시 시작) 다시 생김). `[DefaultExecutionOrder(-50)]` — 같은 프레임에 조이스틱보다 먼저 손가락을 잡고, `FloatingJoystick`은 `ClaimsPointer`인 손가락을 건너뛴다.
+- **연결**: `NewGame`은 씬의 `StaffDragUI`를 쓴다(`Awake`가 `instance`를 잡아 새로 안 만듦). 그 밖에 GameManager가 있는 씬이 열리면 스스로 생김(`Bootstrap` + `SceneManager.sceneLoaded` — 씬을 다시 열어도(세이브 지우고 다시 시작) 다시 생김). `[DefaultExecutionOrder(-50)]` — 같은 프레임에 조이스틱보다 먼저 손가락을 잡고, `FloatingJoystick`은 `ClaimsPointer`인 손가락을 건너뛴다.
 - **주의**: 근무 파트는 바꾸지 않음(지금 근무 중인 알바만 잡힘). 대기실(Idle) 알바도 잡아서 작업 존에 놓으면 그 직무로. 존 종류를 새로 만들면 `RoleFor`에 넣어야 놓을 자리로 보인다.
 
 #### FloatingJoystick
 [Controls/FloatingJoystick.cs](../Scripts/Controls/FloatingJoystick.cs)
 
 - **역할**: UI가 아닌 곳을 누르면 그 자리에 나타나는 조이스틱. `Value`(크기 0~1)를 낸다.
-- **동작**: 누른 포인터 id를 붙잡고 따라간다. 반경은 1920×1080 기준 px(`joystickRadius`). 입력이 막힌 상태이거나 `InputEnabled = false`(자유 카메라)면 놓는다.
+- **동작**: 누른 포인터 id를 붙잡고 따라간다. 반경은 1920×1080 기준 px(`joystickRadius`). 입력이 막힌 상태이거나 `InputEnabled = false`(자유 카메라)면 놓는다. `areaHeight`(캔버스 단위, 0 = 전체)를 넣으면 화면 아래 그 높이 안을 눌러야 나타난다 — 잡은 뒤에는 밖으로 끌어도 유지. `NewGame` = 640.
 
 ### 7.7 Cameras — 카메라
 
@@ -1217,6 +1221,14 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **전체 맵**: 발표 시안(`IsPreview`)은 모두 게이지만, 새 물류센터는 선반만 넘치고 터진다(팔레트 · 분류기는 게이지만, GDD 7.2 · 7.6).
 - **주의**: 선반 뿌리(`Shelf` = 프리팹 뿌리)는 배치가 옮기므로 흔들지 않고 자식만. 꺼낸 상자의 Visual 위치 · 회전은 `CargoPile.RemoveAt`이 되돌림. `LabelPull`(4m) = 보관 수량 글자 `Billboard.PullToCamera`. 멈춘 동안(timeScale 0)은 선반 떨림 없음, 타이머도 안 감. 경고가 꺼지면(`OnDisable` 포함) 위치 · 회전 되돌림.
 
+#### RepairTag
+[Logistics/RepairTag.cs](../Scripts/Logistics/RepairTag.cs)
+
+- **역할**: 고장 난 선반 위 표시 (UI 문서 16, GDD 7.6) — 깜빡이는 경고 아이콘 / 렌치 + 진행 게이지. 새 물류센터의 선반만.
+- **동작**: `StorageRepair`가 `Show(꼭대기)` · `SetProgress(고치는 중, 비율, 남은 초)` · `Hide`를 부른다. 켜진 동안만 `Ticker` Late로 자리 · 크기를 맞춘다(`Billboards.PlaceTag`, `StressTag`와 같이 씀).
+- **프리팹**: `Prefabs/UI/RepairTag`가 `Prefabs/Objects/Shelf_*` 4개 안에 꺼진 채 들어 있다(`Full/Shelf_*_Full`은 변형이라 따라온다). 새 선반 프리팹에는 `Shelf.repairTag` · `brokenOutline`(덮개, 선 순서) · `brokenFill`을 넣어야 뜬다.
+- **테두리**: `StorageRepair`가 고장 동안 선반 렌더러 끝 슬롯에 재질 둘을 더했다가 뺀다 — `M_Outline_BrokenMask`(덮개: 몸통 자리에 스텐실 64) → `M_Outline_Broken`(선: 덮개 밖에만). 셰이더는 `APC/OutlineGroup` 하나, `OutlinePasses`의 OutlineOuter 패스에서 큐 순서로 그린다. 선반 프리팹의 `BrokenFill`(꺼진 상자)이 판 사이 · 두 짝 사이 틈을 막아 안쪽 선이 안 생긴다. 색 · 굵기는 `M_Outline_Broken`의 `_OuterColor` · `_OuterWidth`.
+
 #### StorageRepair
 [Logistics/StorageRepair.cs](../Scripts/Logistics/StorageRepair.cs)
 
@@ -1339,7 +1351,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### OutboundTruck
 [Logistics/OutboundTruck.cs](../Scripts/Logistics/OutboundTruck.cs)
 
-- **역할**: 출고 트럭 1대. 주문 1건을 맡고 위에 **주문 말풍선**(`OrderBubble`)을 띄운다 (GDD 11.2): 모든 줄 합 `실은 / 필요` + 막대, 색 = 덜 실은 첫 줄 `TapeColor`, 다 실으면 초록.
+- **역할**: 출고 트럭 1대. 주문 1건을 맡고 위에 **주문 말풍선**(`OrderBubble`, 새 물류센터는 `UI.LoadTags`)을 띄운다 (GDD 11.2): 모든 줄 합 `실은 / 필요` + 막대, 색 = 덜 실은 첫 줄 `TapeColor`, 다 실으면 초록.
 
 #### OrderBubble
 [Logistics/OrderBubble.cs](../Scripts/Logistics/OrderBubble.cs)
@@ -1380,7 +1392,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### TrainingDesk · TrainingPanel
 [Staff/TrainingDesk.cs](../Scripts/Staff/TrainingDesk.cs) · [UI/TrainingPanel.cs](../Scripts/UI/TrainingPanel.cs)
 
-- **역할**: 새 물류센터의 알바 교육 (GDD 10.6). `TrainingDesk` = 규칙 · 진행, `TrainingPanel` = 걷기 · 운동 · 상담 고르는 창.
+- **역할**: 새 물류센터의 알바 교육 (GDD 10.6). `TrainingDesk` = 규칙 · 진행, `TrainingPanel` = 걷기 · 운동 · 상담 고르는 창(씬 `TrainingUI`, 2026-12-29).
 - **동작**: `StaffDragger`가 교육장에 놓으면 `Ask` → `Asked`(창) → `TryStart`(교육비 · 배치) → 교육장 앞에 서 있는 동안 시간 → `StaffWorker.Train`(능력치 +1) → 대기 + 알림 `msg_trained`. 자리(`Post`)가 바뀌면 교육비를 돌려준다.
 - **연결**: `FullMapLifetimeScope`가 `IsCenter()`일 때만, 다른 씬은 null(`Prototypes`). 수치는 `CenterConfig`(`trainingSeconds` · `trainingPricePerStep`). 서는 자리는 `StaffWaitSpot`(교육장 앞 7m).
 
@@ -1505,8 +1517,16 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### StressGauge
 [Staff/StressGauge.cs](../Scripts/Staff/StressGauge.cs)
 
-- **새 물류센터**: 휴게실이 없어도 보이고, `StaffWorker.Tired`면 위에 `지침`.
+- **새 물류센터**: 쓰지 않는다(첫 틱에 스스로 꺼짐) — 프리팹의 `StressTag`가 대신한다.
 - **역할**: 알바 머리 위(2.3m) 스트레스 게이지. `StaffWorker.Awake`가 `Attach` — 스프라이트 2장(검은 바탕 · 채움, 흰 텍스처로 만듦), 카메라 방향을 본다. 휴게실이 있고 스트레스 > 0일 때만 보임, 색 초록 → 노랑 → 빨강 (도망 깜빡임은 M44-3에서 삭제). M50-7 삭제. (최적화 2차 4.6): `LateUpdate`는 보임이 바뀔 때만 바탕 · 채움을 켜고 끄고(자식 열거 없음), 색이 다를 때만 넣는다.
+
+#### StressTag
+[Staff/StressTag.cs](../Scripts/Staff/StressTag.cs)
+
+- **역할**: 알바 머리 위 표정 + 스트레스 게이지 (UI 문서 15, GDD 10.5). 새 물류센터에서만 — 다른 씬에서는 스스로 꺼진다.
+- **동작**: `Ticker` Late마다 머리 위에 놓고 카메라를 본다. 크기 1 = 문서 100px인 월드 스프라이트를 카메라 넓이에 맞춰 키운다. 게이지 색 = `colors`(그라데이션), 표정 경계 = `sosoFrom` · `badFrom`, 글 = `Tired` · `Duty.UnpaidDays`. 값이 바뀔 때만 그림을 고친다.
+- **연결**: `Commute.Flying`이면 `Body`를 끈다. 배치 화면에서는 `UI.PlacementLabels`가 통째로 끈다(`StaffWorker.StressTag`). 높이는 `CenterSizeConfig`의 알바 배율을 따라간다 (2026-12-29).
+- **프리팹**: `Prefabs/StaffWorker` → `StressTag/Body`. 그림은 `Art/UI/Face_*` · `Bar_S_*`(막대는 흰 그림에 색을 곱한다).
 
 #### StaffSeat
 [Staff/StaffSeat.cs](../Scripts/Staff/StaffSeat.cs)
@@ -1540,7 +1560,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
   - **출근 나눠 켜기** (최적화 2차 4.5): `ApplyDuty`는 꺼져 있던(출근할) 알바를 `arrivals` 줄에 넣고, `Update` 첫머리 `TickArrivals`가 프레임마다 `ArrivalsPerFrame`(2 `임시`)명씩 지금 파트로 `ApplyPart` — 한 프레임에 20명 켜면 에디터 4.8ms(명당 0.24ms)였다. 이미 켜진 알바 · 퇴근은 바로. 줄이 비면 `OnWorkersChanged`.
 
-- **새 물류센터**: 대포가 서 있으면(`CannonShow.Running`) `Spawn`은 알바를 숨겨 두고(대포가 쏨), `ApplyPart`는 출근시키지 않고, `GetDayWage`는 0. 한도는 자리와 상관없이 `CenterConfig.StaffMax`(100), 새 후보는 무료, 직무 없는 알바도 맵에 남는다(`StaffWorker.Unplaced` → 일을 찾지 않고 대포 옆 `CannonShow.WaitPoint` 둘레에서 대기). 알바마다 놓은 건물 = `StaffWorker.Post`, 자리 = `CenterBuilding.csv`의 `seats`. `Assign`(직무만 줌 — 치트)이면 `Seat`가 빈 건물을 골라 준다. 건물이 없어지면 `EnforcePosts`가 대기로 돌린다. `SpawnTemp` = 대방출 임시 알바(명단 밖, `ShowWalker.Ground`로 대포 옆 바닥에).
+- **새 물류센터**: 대포가 서 있으면(`CannonShow.Running`) `Spawn`은 알바를 숨겨 두고(대포가 쏨), `ApplyPart`는 출근시키지 않고, `GetDayWage`는 0. 한도는 자리와 상관없이 `CenterConfig.StaffMax`(100), 새 후보는 무료, 직무 없는 알바도 맵에 남는다(`StaffWorker.Unplaced` → 일을 찾지 않고 대포 옆 `CannonShow.WaitPoint` 둘레에서 대기). 알바마다 놓은 건물 = `StaffWorker.Post`, 자리 = `CenterBuilding.csv`의 `seats`. `Assign`(직무만 줌 — 치트)이면 `Seat`가 빈 건물을 골라 준다. 건물이 없어지면 `EnforcePosts`가 대기로 돌린다. `SpawnTemp` = 대방출 임시 알바(명단 밖, `ShowWalker.Ground`로 대포 옆 바닥에). `SetHeadcount(role, n)` · `BulkHireCost` = 알바 관리 [인원수 조절](`HeadcountPanel`)의 한 번에 고용 · 해고 — 기다리는 알바가 있으면 돈 없이 먼저 쓴다. `ModelOf(candidate)` = 후보 얼굴 사진용 모델(고용하면 같은 모습).
 - **연결**: `StaffSpawnPoint.Current`, `StaffRules`, `PartService`(후보 교체), `HirePanel`(고용 탭), `RosterPanel`(배치 탭), 디버그 메뉴 `Staff` 절.
 - **주의**: 네비메시가 없으면 `Spawn`은 null이고 고용도 실패한다 (돈은 나가지 않음).
 
@@ -1815,6 +1835,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 모듈 해금 발판 (`PurchasePad`, GDD 4.4). 겉모습 = 중첩 프리팹 `Prefabs/UnlockBox_`(바닥에 눕힌 월드 캔버스: `Fill` 아래→위 게이지 = `GaugeRingView.fill`, `Frame`, 돈 아이콘, `CostText` = 남은 금액) + 모듈 이름(`NameLabel`). 바닥판(`floor`) 없음. 캔버스에 `GraphicRaycaster` 없음 · `raycastTarget` 끔 — 화면 터치를 막지 않게.
 - **동작**: `Setup(placementId, 이름, 비용)`. 다 내면 `SiteGrid.Unlock(placementId)`(id가 비면 안 함) → `Purchased` 이벤트 → XP +3(`RewardXp` false면 없음) → 사라짐.
+- **잠긴 구역**: `SetOpensSpace(알림 문장, 잠긴 건물)`을 부르면 그림이 자물쇠로 바뀌고 `OpensSpace` = true — `SiteExpansion`(땅) · `LockedLandmark`(첫 발판)가 부른다. 다 내면 `SpaceOpenings.Open`(씬 서비스, [Site/SpaceOpenings.cs](../Scripts/Site/SpaceOpenings.cs)).
 - **연결**: `SiteUnlocker` · `StartSequence`가 만든다. 프리팹은 `StandardModules.ExpansionPadPrefab` (M5에 있다가 v0.3에서 지웠던 것을 M11-3 때 되살림).
 
 #### StartSequence
@@ -1893,26 +1914,19 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **연결**: 둘 다 `FullMapLifetimeScope` 함수 등록, Game · 다른 시안 씬은 `Prototypes.RegisterNoCastle`로 null — 부르는 쪽이 null이면 강화 · 배치 없음. 쓰는 곳 `FullMapStart` · `SiteExpansion` · `TrainLandmark` · `FullMapFinalForm` · `LandmarkSorter` · `UI.BuildingMenu` · `MachinePart` · `UI.GuideArrow`(`Pointing`).
 - **주의**: 게임 층이라 UI를 모른다 — 화살표는 `GuideArrow`가 `Pointing`을 읽는다(원본은 부품이 `GuideArrow.TutorialTarget`을 직접 씀).
 
-#### OfficeTrips
-[UI/OfficeTrips.cs](../Scripts/UI/OfficeTrips.cs)
+#### CenterDialogs · UiKit
+[UI/CenterDialogs.cs](../Scripts/UI/CenterDialogs.cs) · [UI/UiKit.cs](../Scripts/UI/UiKit.cs) · [Core/INotices.cs](../Scripts/Core/INotices.cs)
 
-- **역할**: 사장실 드나들기 (N1-4, GDD 4.6). 입구 건물의 발판을 밟으면 화면을 가리고 떨어진 방으로, 방 문으로 가면 입구 앞으로.
-- **연결**: `PlayerMover.Teleport` · `CameraRig.SnapToTarget`. 방 자리는 `CenterMap.RoomCell`.
-- **주의**: 방은 `ModulePlacement.separate`라 땅 크기 · 카메라 범위 · 미니맵 · 알바 길에서 빠진다.
-
-#### BuildingMenu · CenterDialogs · UiKit
-[UI/BuildingMenu.cs](../Scripts/UI/BuildingMenu.cs) · [UI/CenterDialogs.cs](../Scripts/UI/CenterDialogs.cs) · [UI/UiKit.cs](../Scripts/UI/UiKit.cs) · [Core/INotices.cs](../Scripts/Core/INotices.cs)
-
-- **역할**: `BuildingMenu` = 건물을 짧게 누르면 뜨는 원형 메뉴 (N1-1, GDD 11.3). `CenterDialogs` = 확인창(`Ask`, 화면 가운데) · 공용 알림창(`Show`, 아래 변을 화면 아래 5%에 맞춤), 하나씩 차례로. `UiKit` = 코드로 짓는 창의 색 · 글꼴 · 조각. `INotices` = 게임 층이 알림창을 부르는 포트.
-- **연결**: `FullMapLifetimeScope`가 새 물류센터에서만 만든다(다른 씬은 null). 단추를 더하려면 `BuildingMenu.Items`. 분류기 `업그레이드`는 `CastleWorks.TryBuyPart`(N2-5), 기차역 `기찻길`은 `IRailDrawing.Begin`(N7-1).
-- **주의**: 창이 떠 있는 동안 이동 · 상호작용만 막고 시간은 흐른다(`OpenPopup(stopTime: false)`). 알바를 누른 탭은 `StaffTaps`로 알아채 메뉴를 열지 않는다.
+- **역할**: `CenterDialogs` = 확인창(`Ask`) · 공용 알림창(`Show`)을 하나씩 차례로 띄우는 줄. 창은 씬의 공용 `DialogUI`를 쓴다. `UiKit.Pop` = 창이 뜰 때 튀어나오는 움직임(확인창 · 수익 · 달력 · 알림이 같이 쓴다). `INotices` = 게임 층이 알림창을 부르는 포트.
+- **연결**: `FullMapLifetimeScope`가 새 물류센터에서만 만든다(다른 씬은 null). `Ticker`에 들어가 창이 닫혔는지 본다(`DialogUI.Serial`).
+- **주의**: 창이 떠 있는 동안 이동 · 상호작용만 막고 시간은 흐른다(`OpenPopup(stopTime: false)`).
 
 #### StartScreen
 [UI/StartScreen.cs](../Scripts/UI/StartScreen.cs)
 
-- **역할**: 새 물류센터의 시작 화면 (N8-1, GDD 15.2). 로그인 · 다운로드는 모양만.
-- **동작**: 땅이 열리면 `CameraRig.Spotlight`로 땅 전체를 비춘다 → [로그인] → `CenterDialogs.Ask` → 화면 전체 단추 → `Enter()`: HUD를 켜고 카메라 · 조작을 돌려준 뒤 0.5초에 걸쳐 사라진다. 치트 · 자동 검사는 `Enter()`를 바로 부른다.
-- **연결**: `FullMapLifetimeScope` 빌드 콜백이 `StartScreen.Create(resolver)`. 캔버스 순서 475(확인창 480 바로 아래). `CenterConfig.StartScreen`이 꺼져 있으면 안 만든다.
+- **역할**: 새 물류센터의 시작 화면 (N8-1, GDD 15.2). 로그인은 없다 (2026-12-29 뺌).
+- **동작**: `PlayButton` → (`CenterConfig.AskDownload`를 켰을 때만 `Download` 창, 지금은 꺼짐) → 로딩 → `Enter()`: 팝업 잠금을 풀고 자신을 끈다. `SettingsButton` = `SettingsPopup.Open`, `QuitButton` = `SettingsPopup.AskQuit`. 그림과 버튼은 `Picture`(배경 · 로고 · 버튼 3개) 아래, 세로 전용. `Block`은 뒤 HUD 누름을 막는 투명 그림. 치트 · 자동 검사는 `Enter()`를 바로 부른다. [게임 시작]을 누르면 `Leave()` 코루틴: 구멍(`Loading/Iris`, `UIShape` 고리)이 버튼으로 오므라듦 → `Runner`(캐릭터 · 막대)가 `FullMapStart.Done`과 `loadSeconds`를 기다림 → 플레이어 자리에서 열림 → `Enter()`. `Enter()`를 바로 부르면 로딩 중이어도 끝난다(`CenterSkip`).
+- **연결**: `NewGame` 씬의 `StartScreen`(꺼진 채 저장). `FullMapLifetimeScope` 빌드 콜백이 `CenterConfig.StartScreen`이 켜져 있으면 켠다. 캔버스 순서 464(설정 창 465 · 확인창 470 아래). 주입이 `Awake`보다 늦어 주입받은 것은 누를 때 읽는다. 그림은 `Art/Temp/Title`, 버튼은 `Art/UI/Button_Title_Yellow_31` · `Button_Beige_42`, 로딩의 뛰는 캐릭터는 `Art/Spine/TitleCharacter`(`SkeletonGraphic`), 글꼴은 `Fonts/Cafe24Ssurround TMP SDF`.
 
 #### CenterRules · CenterMove
 [Site/CenterRules.cs](../Scripts/Site/CenterRules.cs) · [Site/CenterMove.cs](../Scripts/Site/CenterMove.cs)
@@ -2046,7 +2060,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Visuals/CashFlyEffect.cs](../Scripts/Visuals/CashFlyEffect.cs)
 
 - **머리 위 +금액**: `PopAmount(줍는 사람, 금액)` — 상차장 현금(`CashZone`) · 금(`TruckPickupZone`)은 닿는 즉시 `AddToPiggy` 후 이걸 부른다. `amountTemplate`(TMP, 공유 외곽선 재질) 복제를 머리 위(`headHeight`) 화면 자리에 `LateUpdate`로 붙이고 `riseDistance`만큼 떠오르며 끝 40%에 흐려짐. 같은 사람이 `mergeWindow` 안에 또 주우면 새 글자 대신 금액을 더하고 튐. 템플릿은 Build Site HUD가 `SiteBuilder.CashAmountTemplate`로 만듦.
-- **역할**: 주운 현금이 HUD 저금통 아이콘(`CashHud/PiggyIcon`)으로 날아가는 연출 (지금은 깨기 연출 `BrokeCashDirector`만 씀). 달러 아이콘(`Art/Temp/Dollor`, Build Site가 Sprite로 가져옴)이 플레이어 화면 위치에서 포물선(2차 베지어)으로 날아가 작아지고, 도착하면 콜백(저금통 +) + 아이콘 튐.
+- **역할**: 주운 현금이 HUD 저금통 아이콘(`CashHud/PiggyIcon`)으로 날아가는 연출 (출고 돈: `OutboundBay.Pay`가 트럭에서 지폐 1~8장). 달러 아이콘(`Art/Temp/Dollor`, Build Site가 Sprite로 가져옴)이 플레이어 화면 위치에서 포물선(2차 베지어)으로 날아가 작아지고, 도착하면 콜백(저금통 +) + 아이콘 튐.
 - **동작**: 주입받은 `CashFlyEffect`의 `Fly(월드 위치, onArrive)`. 아이콘은 풀로 재사용. 값은 `CashFlyConfig` — 시간은 일정하게(Linear) 흐르고 위치는 `moveCurve`, 크기는 `scaleCurve`로 정한다. DOTween(`DOVirtual.Float`) — 파티클 대신 쓴 이유: 움직이는 UI 목표 · 한 장씩 도착 콜백.
 - **주의**: HUD Canvas 아래 `CashFly` 전체 층 (레이캐스트 안 막음). 날아가는 중 파트가 끝나면 그 돈은 다음 파트 저금통으로 들어간다.
 
@@ -2078,7 +2092,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 시간대 조명 — 건물(열린 칸) 밖은 파트(오전 · 오후 · 새벽) 색, 안은 늘 낮. 파산이면 안만 어둡게. 새벽엔 하차 · 상차장 문 밖으로 실내 빛이 샌다.
 - **동작**: 방향광 · 주변광은 건드리지 않는다. `SiteGrid.OpenedCells`로 칸 마스크를 만들어 전역 `_DayInteriorMask` · `_DayInteriorMaskST`, 해금(`OnUnlocked`) 때 다시. 매 프레임 `_DayExteriorShade` · `_DayInteriorShade`(= 1 − 색) — 실외는 `transitionSeconds`(4초) 동안 `MoveTowards`, 실내 파산(`BankruptLight` 0.3)은 페이드 없이 한 번에. 후처리가 깊이로 월드 위치를 되돌려 마스크 안이면 실내, 밖(하늘 포함)이면 실외를 곱한다.
-  - **하늘**: 카메라를 단색 지우기로 바꾸고 매 프레임 색을 넣는다. 새 물류센터는 잔디색(`CenterConfig.LawnColor`) — 10 × 10을 멀리서 보면 화면 구석이 잔디 바닥 끝 바깥이다. 플레이어가 떨어진 사장실 방(`SiteGrid.RoomCells`)에 있을 때만 원래 회갈색.
+  - **하늘**: 카메라를 단색 지우기로 바꾸고 매 프레임 색을 넣는다. 새 물류센터는 잔디색(`CenterConfig.LawnColor`) — 10 × 10을 멀리서 보면 화면 구석이 잔디 바닥 끝 바깥이다.
   - **문 빛**: 새벽 정도 `night`(실외와 같은 속도로 0 ↔ 1) × 실내 밝기 → `_DoorLightStrength`. 0보다 크면 매 프레임 `Registry<InboundBay>` · `Registry<OutboundBay>`마다 문 자리(베이 칸 가운데에서 `ParkPoint` 바깥 방향으로 반 칸 = 주차장 쪽 칸 경계, 옆 위치는 주차 줄)를 `_DoorLights`(최대 8) · `_DoorLightShape`로. 후처리가 픽셀마다 문 안쪽 가상 광원(문 안 8m · 높이 13m `임시`)에서 그 점까지 선이 문 구멍(셔터 `truck_exit` 크기 = 반폭 2.6 · 높이 5.74m)을 지나는지 보고, 지나면 그 픽셀에 **실내(낮) 색**을 곱한다 — 툰 빛기둥, 경계 1픽셀만 부드럽게, 2단(문 가까이 낮 색 그대로 · 멀리 밤과 반쯤 섞음). 끝(문 위쪽 경계 쪽 35% `임시`)은 제곱 감쇠로 흐리게 사라진다 — 옆 경계만 또렷. 바닥 빛은 문에서 약 6.3m (= 거리 × 문 높이 / (광원 높이 − 문 높이)). 빛을 더하지 않고 곱하는 색만 바꾸므로 모바일(HDR 꺼짐)에서도 그대로.
 
 - **연결**: `PartService.Awake`가 씬에 없으면 붙인다. 디버그 Site 줄 `Auto/AM/PM/Night`(`ForcePart`) · `Bankrupt`.
@@ -2225,41 +2239,6 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **연결**: `FlatMaterialImport`(소품 · 벽 fbx) · `OfficeWalls` · `SiteWalls`.
 - **주의**: `CombineMeshes`는 uv3를 돌리지 않으므로 합친 메시는 합친 뒤 다시 부른다.
 
-### 7.16 BrokeCash — 저금통 깨기 R&D
-
-#### BrokeCashPlan
-[BrokeCash/BrokeCashPlan.cs](../Scripts/BrokeCash/BrokeCashPlan.cs)
-
-- **역할**: 한 번의 연출 계획 (순수 계산, 공용). `Create(번 돈, 기준, config, 날아가는 때, seed)` → 비율 · t · 단계(1 동전 · 2 + 지폐 · 3 + 다발) · 조각마다 종류 · 금액 · 출발 시각 · 더미 자리 · 날아가는 시각. 같은 seed면 결과가 같다 (두 버전 비교용).
-- **동작**: 금액은 종류 가중치 비례로 나누고 나머지는 마지막 조각 → 합 = 번 돈. 시각은 깨지는 순간 기준. `FillAt(t, 구멍 높이)` = 깨진 뒤 남은 돈 높이.
-
-#### BrokeCashDirector
-[BrokeCash/BrokeCashDirector.cs](../Scripts/BrokeCash/BrokeCashDirector.cs)
-
-- **역할**: 연출 진행 (공용). `Play(번 돈, 기준, 모드, seed)` · `Skip` · `Finished`.
-- **동작**: 몸체(`PiggyBody`)에 Prepare → Lower → (crackDelay) Crack + "쩌적!" → (breakDelay) Break + "와장창!" · 유리 조각 12 · 카메라 흔들림 → 조각마다 구멍에서 `DOJump`(+회전) → 착지(납작 + 튐, 아래일수록 앞) → `Fly` 시각에 숨기고 `CashFlyEffect.Fly` → 도착마다 `BrokeCashHud.Add`. 다 도착하면 Finish → 영수증 안내. 배경(벽 · 바닥 사각형)은 Awake에 코드로.
-- **주의**: 모든 트윈 `SetUpdate(true)`(정산 중 timeScale 0 대비) + `SetId(this)` — 건너뛰기 · 다시 재생은 `DOTween.Kill(this)` 한 번. 늦게 도착한 비행은 `playId`로 무시. 조각 120개라 Awake에서 `DOTween.SetTweensCapacity(1250, 312)`.
-
-#### PiggyBody · PiggyBodyTween
-[BrokeCash/PiggyBody.cs](../Scripts/BrokeCash/PiggyBody.cs) · [BrokeCash/PiggyBodyTween.cs](../Scripts/BrokeCash/PiggyBodyTween.cs)
-
-- **역할**: `PiggyBody`(추상, 공용) = 안에 든 돈(몸통 타원 `SpriteMask` 안 격자 스프라이트, `SetFill`로 높이만큼 보임) · 금(`PiggyCracks`) · `HolePosition` · `HoleFraction`. 움직임 `Lower` · `Crack` · `Break` · `SnapBroken`은 버전마다.
-- **PiggyBodyTween**: 오브젝트 = 사슬 고정점(화면 위 밖), 자식 `Body`(유리 이미지 한 장)를 통째로. 내려옴 `DOMoveY`(OutBack 1.6) · 출렁 = `DOLocalRotate` 왕복 Sequence(진폭 × −0.62씩 6번) · 쩌적/깨짐 = `Body.DOPunchPosition`.
-- **연결**: 이미지 `Art/Temp/BrokeCash/Piggy_Glass.png`(1024 × 572, 100 px = 1) + 재질 `M_SpriteMultiply`. 몸통 · 구멍 · 고정점 위치는 빌더가 이미지 픽셀 좌표로 잡음(몸통 (520, 305) 반지름 262 × 188, 구멍 (727, 430)).
-
-#### PiggyCracks
-[BrokeCash/PiggyCracks.cs](../Scripts/BrokeCash/PiggyCracks.cs)
-
-- **역할**: 우측 하단 금 · 구멍 (공용). 위치 = 금 시작점 = 돈이 나오는 곳. `Prepare(seed)` → 금 11줄(LineRenderer 흰 번짐 + 어두운 선, 대부분 몸통 안쪽으로) · 구멍 테두리 12각을 뽑고 숨김, `Crack(초)` = 한 번에 퍼짐 + 반짝임, `Break` = 구멍 테두리.
-- **주의**: 로컬 좌표라 부모(DOTween 이미지 · 스켈레톤 금 뼈)를 따라감.
-
-#### BrokeCashHud · BrokeCashArt · BrokeCashTester
-[BrokeCash/BrokeCashHud.cs](../Scripts/BrokeCash/BrokeCashHud.cs) · [BrokeCash/BrokeCashArt.cs](../Scripts/BrokeCash/BrokeCashArt.cs) · [BrokeCash/BrokeCashTester.cs](../Scripts/BrokeCash/BrokeCashTester.cs)
-
-- **BrokeCashHud**: 좌측 하단 "정산할 돈"(아이콘 = `CashFlyEffect` 목표) — `Add`(숫자 + 튐) · `Finish`(큰 튐 + 색) · `ShowEmpty`("…텅") · `ShowReceipt`(아래 가운데 안내).
-- **BrokeCashArt**: 동전 · 지폐 · 다발 · 원 · 유리 조각 · 단추 · 사각형 스프라이트를 코드로 그려 캐시 (아트 오면 교체).
-- **BrokeCashTester**: IMGUI 오른쪽 위 — 번 돈 예시(0 · 60 · 200 · 450 · 900) · 번 돈/기준 입력 · 날아가는 때(착지하자마자 / 다 쏟아진 뒤) · 다시 재생 · 같은 모양 다시 · 건너뛰기 · 배속(`DOTween.timeScale` 1 · 0.5 · 0.25). 시작하면 450 / 300.
-
 ---
 
 ## 8. APC.Services — 서버 · 광고
@@ -2373,6 +2352,14 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: HUD 좌상단 `Lv.N`(줄바꿈 없이 자동 크기) + 경험치 아이콘(`Art/Temp/Star`, Build Site, **XP가 오를 때마다 통통 튐** `xpIconPunch`) + 경험치 바 + **누적** `TotalXp/NextLevelXp` (Lv.1 `0/30` → Lv.2 `30/80`). 바는 이번 레벨 안에서 찬 비율로 부드럽게 차고, 레벨이 오르면 패널이 튄다. **M46-1**: 글자 = `₩누적/₩다음 장 조건`, 바 = (누적 − 이번 장 조건) / 두 조건 차, 최대 레벨이면 `MAX` · 바 가득. 새 물류센터는 레벨 대신 `센터 Lv.N` · `땅 N × N칸`(N1-1).
 
+#### StaffPage · StaffHireCard · StaffRow
+[UI/StaffPage.cs](../Scripts/UI/StaffPage.cs) · [UI/StaffHireCard.cs](../Scripts/UI/StaffHireCard.cs) · [UI/StaffRow.cs](../Scripts/UI/StaffRow.cs)
+
+- **역할**: `NewGame` 인사 책상의 알바 페이지 — 고르기 · 고용 · 관리 · 능력치 · 해고 확인 (UI 문서 37 · 38 · 39 · 42, GDD 13.1).
+- **동작**: 창 네 개 중 하나만 켠다(`Show`). 고용 = `StaffService.TryHire`, 새로고침 = `TryPost`, 해고 = `Fire`. 후보 · 알바 · 돈이 바뀌면 열린 창만 다시 그린다. 얼굴은 `StaffPortrait`로 모델마다 한 번만 찍어 같이 쓴다.
+- **연결**: 씬 `HudTop/Staff`(꺼진 채) — `Desk` · `Hire` · `Manage` · `Stats` · `Confirm`, 알바 줄은 `RowTemplate` 복제. `BossRoomView.staffPage`가 연다. [인원수 조절] = `IDeskScreen.Open(Desk.Hr)` → `HeadcountPanel`(씬 `ContractPopup/BodyPortrait/…/HeadcountPage`, `ContractPopupView.headcountPage`).
+- **주의**: 성 맵은 스트레스가 쌓이지 않아 관리 창 게이지가 늘 0이다. 대포로 다시 출근하면 알바 모습이 바뀌어 얼굴도 바뀐다.
+
 #### CapsuleFillBar
 [UI/CapsuleFillBar.cs](../Scripts/UI/CapsuleFillBar.cs)
 
@@ -2384,8 +2371,8 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### PartShiftBanner
 [UI/PartShiftBanner.cs](../Scripts/UI/PartShiftBanner.cs)
 
-- **역할**: 파트 교대 배너 — 파트 전환(`PartService.OnShift`) 시 게임을 멈추지 않고(CanvasGroup `blocksRaycasts = false`) 화면 상단에 회전 다이얼 패널을 잠깐 띄웠다 사라진다. HUD Canvas `PartShiftBanner`(항상 활성) 아래 `Banner`(평소 비활성). 레벨업 배너가 떠 있으면 끝난 뒤 뜸(`waiting`), 떠 있거나 기다리는 동안 `Busy` = true → 레벨업 배너가 그 뒤로 미룸.
-- **PartDialHud** (오른쪽 위 시계 패널): 튜토리얼 동안(`PartService.TutorialPhase`)은 파트 0(트럭 뒷문 전)이어도 오전 색 · '튜토리얼' · '하차'로 띄워 둔다 — 시간은 안 셈. 파트 0의 튜토리얼 여부는 파트 변경 없이 바뀔 수 있어 `Update`에서 확인.
+- **역할**: 파트 교대 배너 — 파트 전환(`PartService.OnShift`) 시 게임을 멈추지 않고(CanvasGroup `blocksRaycasts = false`) 화면 상단에 회전 다이얼 패널을 잠깐 띄웠다 사라진다. HUD Canvas `PartShiftBanner`(항상 활성) 아래 `Banner`(평소 비활성). 레벨업 배너가 떠 있으면 끝난 뒤 뜸(`waiting`), 떠 있거나 기다리는 동안 `Busy` = true → 레벨업 배너가 그 뒤로 미룸. 사장실 화면(`BossRoomView.IsOpen`) 동안은 안 뜨고, 떠 있을 때 들어가면 바로 끈다.
+- **PartDialHud** (오른쪽 위 시계 패널): 새 물류센터는 날짜 · 시간대 그림 · 흐르는 시각(`partLabel`은 씬에서 비움). 그림 뒤 판 = `iconPlate` · `plateColors`(비우면 없음). `startMonth` · `startDay`를 넣으면 `n일차` 대신 날짜(1일차부터 하루씩), `panelBg`를 비우면 파트 색을 안 칠한다 (`NewGame`). 튜토리얼 동안(`PartService.TutorialPhase`)은 파트 0(트럭 뒷문 전)이어도 오전 색 · '튜토리얼' · '하차'로 띄워 둔다 — 시간은 안 셈. 파트 0의 튜토리얼 여부는 파트 변경 없이 바뀔 수 있어 `Update`에서 확인.
 
 #### LevelUpBanner
 [UI/LevelUpBanner.cs](../Scripts/UI/LevelUpBanner.cs)
@@ -2434,14 +2421,31 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: HUD 파트 시계(레벨 패널 아래) `2파트 상차 · 02:47` (1 = 하차, 2 = 상차). 계약 전(파트 0)엔 숨고, 10초 남으면 빨갛게. 튜토리얼 파트 중엔 시간 대신 `튜토리얼`.
 
+#### SettlementButton
+[UI/SettlementButton.cs](../Scripts/UI/SettlementButton.cs)
+
+- **역할**: 사장실 화면 동안 지나간 정산을 다시 보는 버튼 (GDD 13.1). 씬 `HudTop/SettlementButton`(꺼진 채, `BossRoom`보다 앞 순서라 사장실에 가려진다).
+- **동작**: `SettlementPopup.OnReady`가 사장실이 열려 있으면(`BossRoomView.IsOpen`) `PartService.Confirm`을 바로 부르고 `Show(result)`. 5초는 사장실을 닫고 빠른 영수증까지 자른 때부터 세고, 크기 = 1 + 0.3 × sin. 누르면 `SettlementPopup.Review` — 보기만 하고 정산은 다시 안 한다. 여러 번 지나갔으면 마지막 것만.
+
+#### QuickReceipt
+[UI/QuickReceipt.cs](../Scripts/UI/QuickReceipt.cs)
+
+- **역할**: 사장실에서 쓴 내역을 나올 때 한 장으로 보여 주는 빠른 영수증 (GDD 11.4). 씬 `HudTop/QuickReceipt`(항상 켜 둠, `Body`만 켜고 끔, 사장실 페이지들보다 뒤 순서라 위에 그려짐).
+- **동작**: `Wallet.Spent`를 받아 `BossRoomView.IsOpen`이고 일급이 아니면 `bought`에 모은다(같은 종류 · 이름은 한 줄). `BossRoomView.Left`(배치 화면으로 바뀔 때는 안 부름) 뒤 `GameState.Playing`이면 `LateUpdate`에서 `Print` — 기찻길 그리기 · 정산이 떠 있으면 끝난 뒤. 종이 길이는 줄 수(`rows` 6개)에 맞춘다. 올라오기 0.2초 → 뽑기 0.42초 → 기다리기 `waitSeconds` → `Cut`(손잡이가 좌우 번갈아 0.165초) → 날아감. 뽑는 중 누르면 끝으로 건너뛴다. 자르기 시작하면 `Dim`의 터치를 꺼서 바로 움직일 수 있다. `IsBusy`인 동안 `SettlementButton`은 5초를 세지 않는다.
+- **연결**: 종이 = `ReceiptPaperGraphic` + `ReceiptCurl`. `icons`는 `SpendKind` 순서.
+- **주의**: `Gap` · `Streak`은 피벗을 좌우로 바꾸므로 가로 stretch 앵커여야 자리가 안 밀린다.
+
 #### SettlementPopup
 [UI/SettlementPopup.cs](../Scripts/UI/SettlementPopup.cs)
 
+- **새 물류센터 모양** (2026-12-29): `NewGame`은 그림이 `Art/Temp/HUD/Toy_*`(주황 계산대)이고 `keys`(줄마다 눌리는 단추) · `flag`(`OK!`) · `otherValue`(그 밖의 지출) · `calendar`(날짜)를 쓴다. 공과금 카드는 꺼 두고 연결을 비웠다. `lip` = 구멍 그림 `Slot`. 아래 그림 설명은 옛 씬 기준.
+- **올라오기** (2026-12-29): 줄마다 종이가 그 줄 아래(`BottomOf`)까지 `feedDuration`(0.34초, OutQuint) 동안 올라와 멈추고, `rowInterval`(0.58초)마다 다음 줄로 간다. 글씨는 처음부터 찍혀 있고, 멈추는 순간 값이 튀고 단추가 눌리고 도장이 찍힌다. 나오는 중에 누르면 `SkipPrinting`이 연출을 끄고 남은 길이를 `hurrySeconds`(전체 기준 0.4초) 속도로 뽑는다.
+- **`OK!` 표지판**: `Body/Printer/Flag`. 출력기 자식이지만 자기 `Canvas`(Override Sorting, order 1)로 영수증 앞에 그린다. 다 나오면 오른쪽에 누워 있던 것이(-95도) 반시계로 돌아 선다(0.42초 OutBack, 아래 끝이 축). 자리 = `Flag`의 Pos X · Y(아래 끝 기준), 기둥 = `Stem`, 판 = `Head`.
 - **역할**: 일일 정산 = 영수증 출력기 (2파트 끝, 게임 멈춤, UI 샘플 `BillScene` 방식). 스프라이트 = `Resources/Receipt`(배출구 `_1`(9-slice 왼 110 · 오른 40, 몸체와 같은 열) · 몸체 `_2`(9-slice 왼 110, 아래 60, 오른 40, 위 130 — 늘려도 그려진 LED 구간, 모서리는 그대로) · LED `_4` · 도장 `_6` · 아이콘 `_7` `_8` `_9` `_10` `_13`) + LED 번짐 `Resources/LedGlow`(원형 흰 그라디언트 128px, `_5`는 사각으로 번져 안 씀). 출력기 = 배출구 · 몸체(덮개 `_0`은 사용자가 뺌, 위치 · 크기는 사용자가 씬에서 조정), 영수증 마스크 아래 끝 = 배출구 틈. [확인]은 출력기 자식 맨 뒤(맨 위에 그려짐).
 - **말림** (UI 샘플과 같음): 종이 = `ReceiptPaperGraphic`(톱니 · 도트 질감 메시, 루트 = 말린 부분 `Part.Curl`, 첫 자식 `PaperFlat` = 평평한 부분) + `ReceiptCurl`(위 90 구간, 반지름 28, 원근 588, `towardViewer` 끔 = 화면 안쪽으로 넘어감). 글씨 · 아이콘엔 `ReceiptCurlVertex`가 실행 때 붙는다. 각도 = `curlMaxDegrees`(190) × smoothstep(나온 길이 / `curlRampDistance` 560) + 줄마다 펄럭임(`feedFlutterDegrees` 18, 0.6초 감쇠 사인) + 뜯을 때 `tearCurlDegrees` 20. 위 84는 빈 여백(글씨가 접히지 않게).
-- **동작**: `Open` → 배경 `dim` 검정 0.7 페이드 + 출력기(`printer`)가 아래에서 OutBack으로 올라옴 → 출력 중(떨림 루프 + LED 주황, 번짐 `ledGlow`(40px)가 1 → 2.2배로 퍼지며 0.85 → 0으로 사라짐 0.7초 반복 = UI 샘플 ping, 글자 `PRINTING`) → `rows`(머리 `APC 물류센터 공식 정산표` · `[일일 물류 정산서]` · `DAY N` → 상차 수익 · 알바 시급 · 출고(트럭 · 상자) · 반품 처리 → 순수익 `NET PROFIT`(도장 칸 포함) → 알바 안내 → 뜯기 안내, 익일 예보 없음) 차례로: 종이(`paper`, 위 끝 기준)가 그 줄 아래 + 18까지 밀려 나옴(0.34초 OutQuint) → 줄 페이드 + 값 0.75 → 1.45 → 1 튐 → 순수익 줄이면 `정산 완료` 쾅(2.4 → 0.92 → 1.06 → 1). 끝나면 LED 초록 + 번짐 1.6배 · 알파 0.35 고정 · `DONE` · [확인] 튀어나옴. 출력 중 배경을 누르면 `sequence.Complete` = 끝까지 건너뛰기. 마지막 줄 뒤 `stubMargin`(40)만큼 더 밀어낸 뒤 `FinishPrinting`에서 `ReceiptTear.ShowPerforation(SlotY)`로 절취선 표시. [확인] → `ReceiptTear.CreateSequence`(절취선 뜯기, 단계마다 `ShakeScreen(stepShake 5)`, 끊길 때 `snapShake` 16 + 출력기 아래로 툭) → 출력기 내려감 · 배경 밝아짐 → `ClosePopup` → `PartService.Confirm`. 알바 안내 줄(미지급 · 퇴사)은 내용이 있을 때만.
+- **동작**: `Open` → 배경 `dim` 검정 0.7 페이드 + 출력기(`printer`)가 아래에서 OutBack으로 올라옴 → 출력 중(떨림 루프 + LED 주황, 번짐 `ledGlow`(40px)가 1 → 2.2배로 퍼지며 0.85 → 0으로 사라짐 0.7초 반복 = UI 샘플 ping, 글자 `PRINTING`) → `rows`(머리 `APC 물류센터 공식 정산표` · `[일일 물류 정산서]` · `DAY N` → 상차 수익 · 알바 시급 · 출고(트럭 · 상자) · 반품 처리 → 순수익 `NET PROFIT`(도장 칸 포함) → 알바 안내 → 뜯기 안내, 익일 예보 없음) → 종이(`paper`, 위 끝 기준)가 줄마다 올라와 멈춤, 값 1 → 1.3 → 1 튐 → 순수익 줄이면 `정산 완료` 쾅(2.4 → 0.92 → 1.06 → 1). 끝나면 LED 초록 + 번짐 1.6배 · 알파 0.35 고정 · `DONE` · [확인] 튀어나옴. 마지막 줄 뒤 `stubMargin`(40)만큼 더 밀어낸 뒤 `FinishPrinting`에서 `ReceiptTear.ShowPerforation(SlotY)`로 절취선 표시. [확인] → `ReceiptTear.CreateSequence`(절취선 뜯기, 단계마다 `ShakeScreen(stepShake 5)`, 끊길 때 `snapShake` 16 + 출력기 아래로 툭) → 출력기 내려감 · 배경 밝아짐 → `ClosePopup` → `PartService.Confirm`. 알바 안내 줄(미지급 · 퇴사)은 내용이 있을 때만.
 - **시간 보너스 줄**: 씬 영수증 `Paper/Bonus`(반품 처리 줄 복제, 아이콘 `Receipt_13`, 줄 간격 62 — 아래 줄 · 종이 높이 844 → 906), `rows` 6번째 · `bonusValue` = `+N`(그날 `SettlementResult.TimeBonus`, 0이어도 표시).
-- **[확인] 버튼**: 열 때부터 보임. 출력 중 [확인] · 배경 탭 = `SkipPrinting`(시퀀스 `Complete` → 바로 다 나온 상태, 넘어가지 않음). 출력이 끝나면 `shakeInterval`(1초)마다 `DOPunchRotation`(`shakeDegrees` 12) 반복 + 글자 `확인 (N)`, `autoConfirmSeconds`(5, `임시`, 비시간 `unscaledDeltaTime`) 뒤 자동 `Confirm`. 닫을 때 `ResetConfirmButton`으로 글자 · 회전 복원.
+- **[확인] 버튼**: 열 때부터 보임. 출력 중 [확인] · 배경 탭 = `SkipPrinting`(빠르게 끝까지 뽑기, 넘어가지 않음). 출력이 끝나면 `shakeInterval`(1초)마다 `DOPunchRotation`(`shakeDegrees` 12) 반복 + 글자 `확인 (N)`, `autoConfirmSeconds`(5, `임시`, 비시간 `unscaledDeltaTime`) 뒤 자동 `Confirm`. 닫을 때 `ResetConfirmButton`으로 글자 · 회전 복원.
 - **어디를 눌러도 [확인]**: `dim.onClick` · 종이 `ReceiptPaperGraphic.Clicked` · `IPointerClickHandler`(처리기 없는 출력기 이미지 · 글씨 클릭이 올라옴) 모두 `Confirm`. 출력 중이면 건너뛰기만.
 - **주의**: 루트는 항상 켜 두고 `body`만 켜고 끈다 (계약 팝업과 같은 구조). `Awake`가 실행 때 바꾸는 것: `ReceiptTear`가 없으면 종이에 붙임, 마스크 `PaperViewport` 폭 600 → `viewportMinWidth` 1600(기운 종이가 옆으로 잘리지 않게), Dim을 사방 `shakePadding` 80 넓힘(화면 흔들림 때 가장자리가 안 보이게).
 - **영수증 폭** (`FitPaperToSlot`, Awake): 배출구 `Lip` 스프라이트의 검은 틈(`slotSpriteRange` px 89 ~ 447)을 9-slice(왼 110 · 오른 40 고정)로 화면 폭에 옮겨, 영수증 폭 = 틈 폭 − 양쪽 `paperSlotGap` 14, 가운데 = 틈 가운데(배출구 가운데보다 약간 왼쪽). 영수증 안 줄은 좌우 stretch라 같이 늘어남. 가로 · 세로 공통.
@@ -2463,6 +2467,15 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **연결**: `SettlementPopup.Update`가 `ReceiptCurl.degrees`를 정한다. `ReceiptCurl.Awake`가 자식 Graphic에 `ReceiptCurlVertex`를 붙인다 (실행 중 자식을 더하면 `RegisterChildren`).
 - **절취선**: `ReceiptTear`가 있으면 정점은 말림 → 뜯기 순서로 변형. `ReceiptPaperGraphic`의 `PaperFlat`은 절취선이 보이면 `EmitTornFlat` = 몸통 · 남는 조각 2벌 격자(절취선 줄 정점 중복, 가로 `perforationPitch` 12 간격, 절취선 위 `bendHeight` 구간은 세로 10 간격) + 양옆 V 노치 + 점선(안 뜯긴 곳) + 톱니 단면 · 테두리(뜯긴 곳).
 - **주의**: 뒤로 넘어가는 말림이라 그리는 순서 = 루트(말린 부분) → 첫 자식 `PaperFlat`(평평한 부분) → 글씨. 말리는 구간에 글씨를 두지 않는다 (위 84 여백).
+
+#### ObjectBuyPage · ObjectBuyCard · ObjectInfoPopup · BuyTrain
+[UI/BuyTrain.cs](../Scripts/UI/BuyTrain.cs) · [UI/ObjectBuyPage.cs](../Scripts/UI/ObjectBuyPage.cs) · [UI/ObjectBuyCard.cs](../Scripts/UI/ObjectBuyCard.cs) · [UI/ObjectInfoPopup.cs](../Scripts/UI/ObjectInfoPopup.cs)
+
+- **역할**: `NewGame` 주문 전화기의 오브젝트 구매 페이지와 설명 팝업 (UI 문서 33 · 34, GDD 13.1).
+- **동작**: 카탈로그(필수 제외)와 트럭 2종을 `ShopItem`으로 묶어 탭 3개로 나눈다 — 벽에 붙는 것(`mount`) · 역 = 주요 건물, 꾸미기(`kind`) = 꾸미기, 나머지 + 트럭 = 하위 건물. 카드 → `ObjectInfoPopup.Open(item)`. 합계 = `ObjectInventory.PriceOf(definition, ahead)` · `PlayerUpgrades.LoadTruckCostAt` · `UnloadTruckCostAt`를 수량만큼 더함. 돈 · 레벨 · 보관함 · 트럭이 바뀌면 다시 그린다.
+- **연결**: 씬 `HudTop/ObjectShop`(꺼진 채) · `HudTop/ObjectInfo`(꺼진 채, 건물 원형 메뉴 `BuildingMenu`와 같이 씀), 카드는 `Stage/CardTemplate`을 처음 열 때 칸마다 모두 복제. `BossRoomView.shop`이 연다. 하는 일 문구 = 카탈로그 `description`, 트럭 이름 · 문구 · 그림 = `ObjectBuyPage` 인스펙터.
+- **기차** (`BuyTrain`, 2026-12-29): `Stage`(1080 × 1920, 화면 아래에 붙음) → `Rail` · `Train`(`Loco` + `Car_*` 3개) · `Top`(돈 · 닫기 · 칸 버튼). `Train`을 옮기면 `OnUpdate`에서 간 만큼 바퀴를 굴리고 몸통을 흔든다. 멈추는 자리 = 칸의 pivot(기둥 사이 가운데). 시간 · 흔들림은 인스펙터(`enterSeconds` 1.4 · `moveSeconds` 0.6 · `leaveSeconds` 0.5 · `shake` 0.2). 그림은 `Art/UI/Train`(임시 — 같은 이름 · 크기로 바꾸면 된다). 열린 동안 `BossRoomView.ShowButtons(false)`.
+- **주의**: 낮은 화면(가로)에서는 기차 판을 줄여 다 보이고 옆 칸도 보인다. 상하차장 · 트럭 아이콘은 `Art/Icons/Objects`에 구운 임시 그림이고 상차장 5개는 색만 칠했다. 다른 시험 씬은 아직 클립보드의 `ObjectShopPanel`을 쓴다.
 
 #### ObjectShopPanel
 [UI/ObjectShopPanel.cs](../Scripts/UI/ObjectShopPanel.cs)
@@ -2487,6 +2500,13 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **연결**: 씬 `FacilityPage`(가로 · 세로) = `ObjectPage` 복제(하위 탭 → 색 필터 5개, `Empty` = 옛 페이지 `Label` 복제). 옛 `FacilityPage`(줄 템플릿)는 지움.
 - **주의**: 씬 `ContractPopup`의 `FacilityPage`에 MCP로 붙였다 — Build Site 빌더에는 없다.
 
+#### PlayerUpgradePage
+[UI/PlayerUpgradePage.cs](../Scripts/UI/PlayerUpgradePage.cs)
+
+- **역할**: `NewGame` 컴퓨터의 플레이어 업그레이드 페이지 · 업그레이드 창 (UI 문서 40 · 41, GDD 13.1).
+- **동작**: 창 두 개(`Page` · `Ability`) 중 하나만 켠다(`Show`). 확인창(`DialogUI`) [네] → `PlayerUpgrades.TryBuy` → 알림창. 돈이 바뀌면 열린 창을 다시 그린다. 플레이어 그림은 `StaffPortrait`로 한 번 찍는다. 정확도는 `Abilities`에 종류가 없어(null) 늘 잠긴다.
+- **연결**: 씬 `HudTop/PlayerUpgrade`(꺼진 채) — `Page` · `Ability` · `Confirm` · `Done`. `BossRoomView.upgradePage`가 연다. [설비 · 트럭] = `IDeskScreen.Open(Desk.Office)`.
+
 #### UpgradePanel
 [UI/UpgradePanel.cs](../Scripts/UI/UpgradePanel.cs)
 
@@ -2498,6 +2518,13 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/TapHint.cs](../Scripts/UI/TapHint.cs)
 
 - **역할**: 튜토리얼 손짓 화살표(정적) — `CreateArrow` · `TapPoint`(콕콕 누르는 자리) · `Show(ref 화살표, 부모, 대상)`. `ObjectPlacer`(카드 → [확인] → [닫기]) · `ContractPopup`([배치] 탭)이 쓴다.
+
+#### TutorialPointer
+[UI/TutorialPointer.cs](../Scripts/UI/TutorialPointer.cs)
+
+- **역할**: 튜토리얼 강조 링 · 화살표 (UI 대상 전용). **만들어만 둠 — 부르는 곳 없음**, 지금 튜토리얼은 옛 배너 · `TapHint`를 그대로 쓴다.
+- **동작**: `Show(RectTransform)` = 링(대상 + 40) + 화살표(100 × 120, 대상 자리에 따라 위 · 옆 · 아래에서), `Show(null)` = 숨김. 대상이 화면 밖이면 링 없이 화면 가장자리에서 그쪽을 가리킨다.
+- **연결**: 프리팹 `Prefabs/UI/TutorialUI`(정렬 49, 1080 × 1920 기준) — `Bubble`(600 × 170, x240 · y140) · `Ring` · `Arrow`가 꺼진 채. `NewGame` 씬 `Site/Logistics`에만 있다. 그림은 `Art/Temp/Tutorial`.
 
 #### ContractPopup
 [UI/ContractPopup.cs](../Scripts/UI/ContractPopup.cs)
@@ -2545,13 +2572,23 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **동작**: 드래그 중엔 `CanvasGroup.blocksRaycasts = false`로 아래 카드가 잡히게 하고, 놓으면 `EventSystem.RaycastAll`로 `StampCard`를 찾는다. 찍혔으면 꾹 누르듯 커졌다 돌아와 카드 위에 잠깐 머문 뒤 제자리로, 못 찍었으면 바로 제자리로 (앞모습으로 바뀜). 제자리(`home`)는 `Awake`의 위치, 계약 팝업 가로 · 세로 배치가 바뀌면 `SetHome`으로 다시 잡는다. 값은 `StampConfig`(누르기 1.25배 · 머무름 0.35초 · 복귀 0.35초 기본), `SetUpdate(true)`.
 - **주의**: Screen Space Overlay 캔버스 기준 (월드 좌표 = 화면 좌표). 스프라이트는 Multiple 모드여도 Build Site의 `LoadSprite`가 첫 스프라이트를 쓴다. MCP 스크린샷은 찍는 순간 Game 뷰 해상도를 바꾸므로, 자동 테스트에서 드롭 좌표는 같은 호출 안에서 구한다.
 
+#### DialogUI
+[UI/DialogUI.cs](../Scripts/UI/DialogUI.cs)
+
+- **역할**: 공용 확인창(네 · 아니오, UI 문서 2) · 알림창(버튼 하나, UI 문서 3). 새 확인 · 알림은 화면마다 만들지 않고 `[Inject] DialogUI`로 이것을 쓴다.
+- **동작**: `Confirm(제목, 문구, yes)` — [네]면 닫고 `yes`, [아니오]는 닫기만. `Alert(제목, 문구, 그림?)` — 그림을 주면 그림 칸이 켜지고 창이 440 → 820으로 커진다. `Close` = 아무 일 없이 닫기, `IsOpen`. 한 번에 하나만 뜬다. 0.2초 팝(시간 정지 중에도).
+- **연결**: `PlayerUpgradePage` · `ObjectUpgradePopup` · `StaffPage` · `ObjectPlacer` · `SettingsPopup`(게임 종료) · `RosterPanel`(옛 해고).
+- **씬**: 프리팹 `Resources/DialogUI`(오버레이 캔버스, 정렬 470 — 안내 메시지 460 위) — `Confirm` · `Alert`는 꺼진 채. `NewGame`은 루트에 놓여 있고, 안 놓인 씬은 `GameLifetimeScope`가 프리팹을 불러온다.
+- **주의**: 루트 `DialogUI`는 늘 켜 두고 두 창만 `SetActive`로 바꾼다. Game · 시험 씬의 옛 `QuitConfirm` · `DiscardConfirm` · 명단 `Confirm`은 꺼진 채 남아 있고 안 쓴다.
+
 #### ToastQueue
 [UI/ToastQueue.cs](../Scripts/UI/ToastQueue.cs)
 
-- **역할**: Toast 줄 (알바 기획서 v1.7 2.11, 2.12). `Toasts.Show(ToastKind, 글, 대상 위치?, 이름표?)`. 순위 `Runaway 1 · Unpaid 2 · TrashFull 3 · Shift 4 · Info 5`, 1 ~ 3 빨강 · 4 ~ 5 남색.
-- **동작**: HUD 바로 아래 한 번에 1개 2.5초(실제 시간), 위에서 0.2초 내려옴. 줄 3개 — 넘치면 순위 낮은 것(같으면 오래된 것) 버림, 꺼낼 땐 순위 높은 것(같으면 먼저 온 것). 탭 = `CameraRig.LookAt(대상)`. 대상이 화면 밖이면 가장자리 화살표(노랑 삼각형) + 안쪽 이름표 5초, 화면에 들어오면 숨김. 값은 모두 `임시` 상수.
+- **역할**: Toast 줄 (알바 기획서 v1.7 2.11, 2.12). `Toasts.Show(ToastKind, 글, 대상 위치?, 이름표?)`. 순위 `Runaway 1 · Unpaid 2 · TrashFull 3 · Shift 4 · Info 5`. 모양은 공용 안내 메시지(UI 문서 4) 하나.
+- **동작**: 760 × 140 패널(위 가운데 y600) 한 번에 1개 2초(실제 시간), 0.2초 팝. 글의 ` — `는 줄바꿈. `ShowNow` = 줄을 안 서고 바로 바꿈(`ObjectPlacer.notice` — 배치 화면 안내). 줄 3개 — 넘치면 순위 낮은 것(같으면 오래된 것) 버림, 꺼낼 땐 순위 높은 것(같으면 먼저 온 것). 탭 = `CameraRig.LookAt(대상)`(대상이 없으면 터치를 막지 않음). 대상이 화면 밖이면 가장자리 화살표 + 안쪽 이름표 5초, 화면에 들어오면 숨김. 값은 모두 `임시` 상수.
 - **연결**: 도망(`StaffService.TickArrivals` 일급 밀림 · `StaffWorker.WaitAngry` 못 쉼) · 일급 못 줌(`PartService` 확인 뒤, 파산 아니면) · 쓰레기통 꽉 참(`WaitAngry`, 못 쉬는 알바가 없다가 처음 생길 때) · 고용(`TryHire`) · 배치(`AssignRole` 지금 파트에 놓아 바로 출근) · 열쇠 잘못(`ForkliftKeyHud`).
-- **주의**: 처음 `Show` 때 코드로 만든 오버레이 캔버스(정렬 460). 진동 · 소리 · 위로 밀어 닫기는 없음.
+- **씬**: 프리팹 `Resources/NoticeUI`(오버레이 캔버스, 정렬 460) — `Panel` · `EdgeArrow` · `EdgeLabel`은 꺼진 채. `NewGame`은 루트에 놓여 있고, 안 놓인 시험 씬은 처음 `Show` 때 프리팹을 불러온다.
+- **주의**: `NewGame`의 옛 배치 토스트(`HUD Canvas/ObjectPlacer/UI/Toast`)는 꺼진 채 남아 있고 안 쓴다 — 시험 씬은 아직 그것을 쓴다. 진동 · 소리 · 위로 밀어 닫기는 없음.
 
 #### StaffInfoSheet
 [UI/StaffInfoSheet.cs](../Scripts/UI/StaffInfoSheet.cs)
@@ -2565,7 +2602,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: 클립보드 책상 팝업의 `명부` 탭 (인덱스 개편). 상단 `PartTabs`(오전·오후·새벽) 아래 직무별 인덱스 `RoleIndexBar`(`RosterRoleTab` × 6: 하차·분류·운반·상차·검수·지게차 — M45-2에서 `RoleTab_Inspect` · `Column_Inspect`는 씬에서 꺼 둠)를 두고, 선택된 직무 칸(`PartBox/List`)만 표시한다. 보관함(`Column_Reserve`)은 파트 구분 없이 미배치 알바(`StaffService.IsInReserve`)를 이름 사각형(`RosterReserveChip`)으로 표시하며, 클릭(터치) 시 동일 가로의 스테이터스 팝업(`InspectOverlay` + `InspectCard`)을 연다.
 - **동작**: `StaffService.OnWorkersChanged` · `OnEnable`마다 `Refresh` — `StaffService.IsInReserve`인 알바는 `RosterReserveChip`으로 보관함에, `GetRoleForPart(selectedPart) == selectedRole`인 알바는 활성 직무 칸에 `RosterCard`로 배치한다. 드래그 앤 드롭으로 보관함 → 직무 인덱스/직무 칸(`DropWorkerToRole`), 직무 카드 → 다른 직무 인덱스(`DropWorkerToRole`) 또는 보관함(`StaffService.MoveToReserve`) 이동을 지원한다.
-- **연결**: `RosterRoleTab` × 6, `RosterColumn` × 7(`Column_Reserve` + 직무 6개), `CardTemplate` / `InspectCard` (세로 `820 × 218`, 가로 `790 × 218`), `ReserveChipTemplate` (`RosterReserveChip`), `InspectOverlay`, 해고 확인 `Confirm`.
+- **연결**: `RosterRoleTab` × 6, `RosterColumn` × 7(`Column_Reserve` + 직무 6개), `CardTemplate` / `InspectCard` (세로 `820 × 218`, 가로 `790 × 218`), `ReserveChipTemplate` (`RosterReserveChip`), `InspectOverlay`, 해고 확인 `DialogUI`.
 - **주의**: 탭이 꺼지면 확인 창과 `InspectOverlay`도 닫힌다.
 - **대기실 연결** (M35-1 + UI 개편 머지, → **바뀜 M37 2026-12-03**): 보관함 = 어느 파트에도 직무가 없는 알바(화면에 없음 — `StaffWorker.HideInReserve`, `StaffRole.Idle`). 파트 탭은 그 파트 직무 칸(`StaffWorker.GetRoleForPart`)으로 보여 주고, 파트 탭에서 직무에 놓으면 `StaffService.AssignRole` = **그 파트 칸만** 바뀜, 보관함에 놓으면 `MoveToReserve` = 세 칸 비움. 칸 고르고 누르기(`SelectCard` → `SelectColumn`)와 끌어 놓기 둘 다 된다.
 
@@ -2610,7 +2647,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### RoomSign
 [UI/RoomSign.cs](../Scripts/UI/RoomSign.cs) (샘플 '구역 텍스트 표시' 시안 02)
 
-- **역할**: 방(사장실 · 사무실 · 인사 담당실 · 휴게실) 이름 매달린 **3D** 안내판 — 방 모듈 바로 아래 `RoomSign`(상자 메시 + TextMeshPro 3D + 아이콘 SpriteRenderer, `Walls` 밖이라 벽 판정 · 그림자 · 컷아웃에 안 잡힘). 옛 `Walls/RoomLabel` 떠 있는 TMP 글자를 대체. 방 가운데 위, 세워진 판 — `Start`에서 한 번 월드 yaw = 기본 시점 yaw(`Controls.Yaw`) − `FaceOffset` 45°(모듈 회전과 상관없이 기본 시점에서 앞면이 화면 우하단), 시점을 돌려도 판은 안 돎 — 판 뒤쪽에 같은 내용(`Board/Back` = `Front` 180° 복사)이 있어 반대 시점에서도 읽힘. (문 위 → 방 가운데, 빌보드 → 세운 판, 캔버스 → 3D, 시점 따라 돎 → 고정 + 앞뒤 양면)
+- **역할**: 방(사무실 · 인사 담당실 · 휴게실, 3 × 1 사무실) 이름 매달린 **3D** 안내판. 1칸 사장실(`Module_BossRoom`, `NewGame`)은 뺐다 (2026-12-29 사용자) — 방 모듈 바로 아래 `RoomSign`(상자 메시 + TextMeshPro 3D + 아이콘 SpriteRenderer, `Walls` 밖이라 벽 판정 · 그림자 · 컷아웃에 안 잡힘). 옛 `Walls/RoomLabel` 떠 있는 TMP 글자를 대체. 방 가운데 위, 세워진 판 — `Start`에서 한 번 월드 yaw = 기본 시점 yaw(`Controls.Yaw`) − `FaceOffset` 45°(모듈 회전과 상관없이 기본 시점에서 앞면이 화면 우하단), 시점을 돌려도 판은 안 돎 — 판 뒤쪽에 같은 내용(`Board/Back` = `Front` 180° 복사)이 있어 반대 시점에서도 읽힘. (문 위 → 방 가운데, 빌보드 → 세운 판, 캔버스 → 3D, 시점 따라 돎 → 고정 + 앞뒤 양면)
 - **동작**: `board`(피벗 위 가운데)를 ±`swingDegrees` 1.2° · `swingPeriod` 3.6초로 흔듦(방마다 위상 다름). 플레이어(`Registry<CashCollector>`의 첫째)가 방 안(모듈 로컬 |x|, |z| ≤ `roomHalf`)이면 알파 → `insideAlpha` 0.15, `fadeSeconds` 0.25초 (모두 `임시`). 흐린 동안만 메시 재질을 반투명 복사본(APC/Flat `_SrcBlend` SrcAlpha, ZWrite 켠 채 Transparent 큐)으로 바꾸고 다 돌아오면 공용 재질로. 글자 `TMP_Text.alpha` · 스프라이트 색 알파도 같이.
 - **연결**: 만드는 곳 = `RoomSignBuilder`.
 
@@ -2630,10 +2667,92 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### MiniMap
 [UI/MiniMap.cs](../Scripts/UI/MiniMap.cs)
 
-- **역할**: 전체 맵 미니맵 (HUD 왼쪽 위): 연 땅 · 분류기 · 적재함 · 레일 · 역 · 기차 · 거의 찬 곳(빨강) · 지금 보는 곳 · 내 위치.
-- **동작**: 화면과 같은 방향으로 돌아가 있다. 그래픽 하나에 다 그리고 0.2초마다 다시 만든다. 접으면 `지도` 단추, 자리는 늘 레벨 칸 바로 아래.
+- **역할**: 미니맵 바탕을 `RenderTexture` 한 장(1024², 밉맵, 5.3MB)에 굽는다: 연 땅 · 분류기 · 적재함 · 레일 · 역 · 문 · 방 · 건물.
+- **동작**: 0.2초마다 상태(땅 · 단계 · 배치 자리 · 레일 · 카메라 방향)를 비교해 **바뀌고 멈춘 뒤 한 번만** 다시 굽는다(같은 장에 덮어씀). 텍스처 내용이 사라졌을 때(`IsCreated`)도 다시 굽는다. 걷는 중이 아니면 쉰다. `Point` = 월드 → 지도 단위(한 변 360, 가운데 0), `TryFind(id)` = 건물 무리 자리.
+- **연결**: 씬 `HudTop/MiniMap`에 붙는다. 바탕을 보여 주는 것은 `MiniMapMarks`, 켜고 끄기는 `MiniMapView`.
 - **그림**: 건물 id → 그림 칸 · 크기 = `Icons`, 그림 한 장(6 × 6칸) = `Resources/MiniMapIcons.png`. 건물을 더하거나 모델이 바뀌면 `Icons`에 줄을 넣고 메뉴 `APC/UI/Bake MiniMap Icons`.
-- **연결**: `FullMapLifetimeScope` 빌드 콜백이 `MiniMap.Create(resolver)` — 만들고 주입한다. 목록(`Registry<…>`) · `RailTrack` · `TrainService` · `CameraRig` 주입.
+- **주의**: Canvas를 거치지 않고 그려서 정점 색을 직접 선형으로 바꾼다. 바탕에 그리는 것을 늘리면 `State()`에도 넣는다.
+
+#### MiniMapMarks
+[UI/MiniMapMarks.cs](../Scripts/UI/MiniMapMarks.cs)
+
+- **역할**: 바탕 위 움직이는 표시 — 내 위치 · 보는 곳 테두리 · 기차 · 거의 찬 곳. `MapBasic/Map` · `MapLarge/Map`에 하나씩.
+- **동작**: 씬에 놓아 둔 오브젝트를 0.2초마다 옮기고 켜고 끈다. 따로 Canvas(`Marks`)라 HUD 전체를 다시 묶지 않는다.
+- **주의**: 기차 토막 40개 · 빨간 점 24개까지만 보인다. 더 필요하면 씬에 늘린다.
+
+#### BoxWipe · BoxHole
+[UI/BoxWipe.cs](../Scripts/UI/BoxWipe.cs) · [UI/BoxHole.cs](../Scripts/UI/BoxHole.cs)
+
+- **역할**: 택배 상자 화면 전환 (GDD 11.4). `BoxHole` = 화면을 덮고 상자 윤곽(육각) 구멍을 내는 그래픽.
+- **동작**: `Play(from, to, swap, done)` — from에서 닫고, 다 가려진 순간 `swap`, to에서 열고 `done`. 자리는 매 프레임 읽는다(카메라가 움직여도 플레이어를 따라감). 멈춘 시간에도 돈다.
+- **연결**: 씬 루트 `BoxWipe`(캔버스 463), 도는 동안만 `Cover`를 켠다. `BossRoomView.wipe`가 부른다. 그림 `Art/UI/BoxWipe/Box` · `Box_Tape`. 길이는 인스펙터 `seconds`.
+- **주의**: `BoxHole.Corners`는 `Box.png` 윤곽과 같은 비율이다 — 그림을 바꾸면 같이 고친다.
+
+#### BossRoomView
+[UI/BossRoomView.cs](../Scripts/UI/BossRoomView.cs)
+
+- **역할**: `NewGame` 사장실 화면 (UI 문서 32, GDD 13.1). 들어가면 화면 전체를 덮는다.
+- **동작**: 걷는 중(`Playing`) 플레이어가 사장실 벽 안쪽(`Area.TryRoomRect`)에 들면 `OpenPopup(stopTime: false)` + `Body` · `BossRoomModels` 켜기. 물건 버튼 = `IDeskScreen.Open`, 주문 전화기는 `ObjectBuyPage.Open`, 인사 책상은 `StaffPage.Open`, 컴퓨터는 `PlayerUpgradePage.Open`, 센터 모형 탁자는 화면을 닫고 `ObjectPlacer.Begin`(플레이어가 방 안에 있어 끝나면 다시 뜬다), 창이 없으면 준비 중 알림(`Toasts.Show`). 문으로 드나들 때는 `BoxWipe`가 다 가린 순간에 화면을 켜고 끈다(`WalkIn` · `WalkOut`, 도는 동안도 `IsOpen`). [센터로] = 전환 뒤 문 앞(`DoorStep`), 기찻길 그리기는 전환 없이 `Leave`, 배치 화면에서 돌아올 때도 바로 뜬다. 방은 `Office` 안의 `SiteModule`에서 찾는다. 열 때 `Follow`가 버튼을 화면에 보이는 물건 자리에 맞춘다. 열린 동안 본 카메라 `cullingMask` 0(가려진 센터를 안 그림), 안내 화살표 끔.
+- **연결**: 씬 `HudTop/BossRoom`(UI)과 루트 `BossRoomModels`(3D 물건 6개 · 방 `Room` · 그림자 판 `FloorShadow` · 원근 카메라 `ModelCamera`). 방 전체를 `Art/Temp/HUD/BossRoom_Models.renderTexture`(1080 × 2400)에 찍고 `Body/Objects`의 `RawImage`가 화면에 꽉 채운다 — 폭은 늘 같고 짧은 화면은 위아래가 잘린다. 닫으면 텍스처를 놓아준다.
+- **크기 고치기**: `BossRoomModels`를 켜고 `<물건>`의 Position · Rotation · Scale을 바꾼다. 버튼과 이름표는 열 때 물건을 따라온다(버튼 크기를 직접 고쳐도 덮어쓴다). 이름표 높이는 `Body/Objects/<물건>/NameTag`의 Pos Y. 켜 둔 채 저장해도 시작할 때 꺼진다.
+- **모델**: `Art/Model/Prop_5/BossRoom/BossRoom_*.fbx` 물건 6개(각 900버텍스 이하)와 방 `BossRoom_Room`, 재질 하나 `M_BossRoom`(`APC/SoftTone`, 21색 팔레트). `Tools/Blender/boss_room_props.py`가 만든다 — 색 · 모양은 스크립트를 고치고 다시 내보낸다: `blender -b --factory-startup -P Tools/Blender/boss_room_props.py -- <프로젝트>/Assets/Art/Model/Prop_5/BossRoom -`. `Prop_5` 아래라 가져올 때 모서리 선 · AO가 구워진다.
+- **주의**: `BossRoomModels`는 (60, 300, −54)에 둔다 — 늘 열린 땅 위라 실내 색(시간대 색 없음), 높아서 바닥 그라데이션 없음. 열 때 본 카메라 방향만큼 돌려 빛이 늘 앞에서 온다. 물건 모델을 바꾸면 같은 이름 자식을 바꾸고 `BossRoomView.items[].model`에 그 렌더러를 넣는다. 바닥 그림자는 본 화면과 같은 방향광 · `M_FloorShadow`라 저사양 등급에선 없다. 가로 화면 배치는 없다.
+
+#### BuildingMenu
+[UI/BuildingMenu.cs](../Scripts/UI/BuildingMenu.cs)
+
+- **역할**: 주요 건물 원형 메뉴 (UI 문서 13, GDD 11.4).
+- **동작**: `LockedAreaPopup.TappedElsewhere`(잠긴 구역이 아닌 곳의 짧은 탭)를 받아 `Registry<PlacedObject>`의 주요 건물(`CenterRules.IsMain`) 중 광선에 가장 먼저 닿는 것을 연다. 매 `LateUpdate`에 건물 중심으로 옮긴다.
+- **연결**: 정보 = `ObjectInfoPopup.Open`(`ShopItem.Buy` = null이면 정보만), 업그레이드 = `DialogUI.Confirm` → 센터 확장 건물 `SiteExpansion.TryUpgrade`, 분류기 `CastleWorks.TryBuyPart`, 기차역은 바로 `IRailDrawing.Begin`. 뒤로가기 = `SettingsPopup.buildingMenu`.
+- **씬**: `HudTop/BuildingMenu`(늘 켜 둠) → `Ring`(꺼진 채, 자체 캔버스 정렬 1).
+- **주의**: 건물 이름 · 설명 · 그림은 `ObjectCatalog_Castle`. 그림은 `MiniMapIcons`에서 잘라 낸 것이라 모델이 바뀌면 다시 만든다.
+
+#### LoadTags · LoadTag
+[UI/LoadTags.cs](../Scripts/UI/LoadTags.cs) · [UI/LoadTag.cs](../Scripts/UI/LoadTag.cs)
+
+- **역할**: 트럭 · 하차 팔레트 위 적재량 말풍선 (UI 문서 14, GDD 11.4). 새 물류센터에서만.
+- **동작**: 매 `LateUpdate`에 `Registry<OutboundTruck>` · `Registry<InboundTruck>` · `Registry<SharedStorage>`(Pallet)를 돌아 화면에 보이는 것만큼 말풍선을 `SetActive`로 켜고 옮긴다. 글자는 수가 바뀔 때만 고친다.
+- **연결**: 자리 = `TruckRig.Top`(모델 지붕) · `SharedStorage.Center` + 쌓인 높이. 수 = `OutboundTruck.Loaded/Needed` · `InboundTruck.Remaining/Capacity`. `ObjectPlacer.IsActive`면 숨김.
+- **씬**: `HudTop/LoadTags`(맨 앞 자식 = 다른 HUD 아래, 자체 캔버스) → `Trucks` 20개 · `Pallets` 10개(꺼진 채). 모양은 프리팹 `Prefabs/UI/LoadTag_Truck` · `LoadTag_Pallet`을 고치면 모두 바뀐다.
+- **주의**: 한 화면에 20 · 10개를 넘으면 넘친 것은 안 보인다 — 씬에 더 놓고 배열에 넣는다.
+
+#### LockedAreaPopup
+[UI/LockedAreaPopup.cs](../Scripts/UI/LockedAreaPopup.cs)
+
+- **역할**: 잠긴 구역 개방 말풍선 (UI 문서 12, GDD 13.1).
+- **동작**: UI 밖 짧은 탭(0.35초 · 20px) → `Registry<InteractionZone>`에서 `ExpansionPad.OpensSpace`인 것을 `IsHit`(발판 바닥 또는 잠긴 건물 경계)으로 찾아 연다. 매 `LateUpdate`에 발판 위로 옮기고, 화면 끝에서 밀리면 꼬리만 구역 쪽으로. 빈 곳 · 같은 구역 탭 · 다른 창 · 뒤로가기(`SettingsPopup.lockedArea`)에 닫힌다.
+- **연결**: [돈 넣기] = `PurchasePad.PayAll`. 알림창은 `SpaceOpenings.Opened`를 듣고 상태가 `Playing`이 되면 `DialogUI.Alert`(땅 보여 주기 연출 뒤).
+- **씬**: `HudTop/LockedArea`(늘 켜 둠) → `Bubble`(꺼진 채, 자체 캔버스 정렬 1). 그림 `Art/UI/Bubble_Body` · `Bubble_Tail`(꼬리가 따로 움직여 나눔) · `Icon_Lock`.
+
+#### EarningsPopup
+[UI/EarningsPopup.cs](../Scripts/UI/EarningsPopup.cs)
+
+- **역할**: 누적 수익 팝업 (UI 문서 24, GDD 11). 씬 `HudTop/Earnings`(스크립트, 늘 켬) 아래 `Panel`을 SetActive로 켜고 끈다.
+- **동작**: `CashHud` 버튼 → `Open`(Playing일 때만, `OpenPopup(stopTime: false)`). 떠 있는 동안 `LevelProgress.Xp` · `Wallet.Cash` · `SiteExpansion.Stage`가 바뀌면 글자를 다시 쓴다.
+- **연결**: 뒤로가기는 `SettingsPopup.earnings`가 닫는다.
+- **주의**: 다음 레벨까지 = `SiteExpansion.UpgradePrice` − 가진 돈. `LevelProgress.NextLevelXp`(옛 장 확장 조건)를 쓰지 않는다.
+
+#### CalendarPopup · CalendarCell
+[UI/CalendarPopup.cs](../Scripts/UI/CalendarPopup.cs) · [UI/CalendarCell.cs](../Scripts/UI/CalendarCell.cs)
+
+- **역할**: 달력 + 지출 말풍선 (UI 문서 22 · 23, GDD 11.4). 씬 `HudTop/Calendar`(스크립트, 늘 켬) 아래 `Panel` · `Panel/Spending`을 SetActive로 켜고 끈다. 날짜 칸은 `Prefabs/UI/CalendarCell` 42개(여섯째 줄은 필요한 달만).
+- **동작**: `PartDialHud/Content/Panel` 버튼 → `Open`(시간은 흐름). 날짜는 `PartDialHud.DateOf`, 지출은 `PartService.Spends`. 떠 있는 동안 지출 · 날이 바뀌면 다시 그린다.
+- **연결**: 뒤로가기는 `SettingsPopup.calendar` → `Back`(말풍선 → 달력 순서).
+
+#### MenuView
+[UI/MenuView.cs](../Scripts/UI/MenuView.cs)
+
+- **역할**: HUD 메뉴 (UI 문서 20, GDD 11.1). `MenuButton`을 누르면 X로 바뀌고 둥근 버튼 6개가 펼쳐진다.
+- **동작**: `Items`를 `SetActive`로 켜고 끈다. 펼친 동안 날짜 칸(`covered`)을 숨긴다. `GameState.Playing`이 아니게 되면(설정 · 사장실 · 정산) 스스로 접는다. 가로 화면은 높이에 맞춰 줄 전체를 줄인다(`Fit`).
+- **연결**: [설정] = `SettingsPopup.openButton`이 이 버튼(직접 듣는다), [게임 종료] = `SettingsPopup.AskQuit`, 나머지는 `soon`의 준비 중 안내(`Toasts`). 창을 만들면 `soon`에서 빼고 잇는다. 뒤로가기는 `SettingsPopup.menu`가 먼저 접는다.
+- **씬**: `HudTop/Menu`(늘 켜 둠) → `Items`(꺼진 채, 자체 캔버스 정렬 1 — 안내 화살표 0보다 앞). 아이콘 `Art/Temp/HUD/Hud_IconMission` · `Book` · `News` · `Bug` · `Power`는 임시 그림, 설정은 `Art/UI/Icon_Gear`.
+
+#### MiniMapView
+[UI/MiniMapView.cs](../Scripts/UI/MiniMapView.cs)
+
+- **역할**: 미니맵 세 모습 `MapButton` · `MapBasic` · `MapLarge` 중 하나만 `SetActive(true)`. 씬 `HudTop/MiniMap`에 붙는다.
+- **동작**: `MapButton`으로 접힌 채 시작한다(`Awake`). 걷는 중(`Playing`)이 아니면 `Body`를 끈다. 거의 찬 곳이 있으면 지도 버튼에 느낌표(`Alert`). 확대 지도의 이름표는 `tags`(건물 이름 앞부분 · 오브젝트 · 옮기는 px) — 그 건물이 있을 때만 켜고 자리를 따라간다.
+- **주의**: `NewGame`에만 있다 — `NewGame_Teams`에는 미니맵이 없다.
 
 #### OfflineRewardPopup
 [UI/OfflineRewardPopup.cs](../Scripts/UI/OfflineRewardPopup.cs)
@@ -2666,8 +2785,12 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### ObjectPlacer
 [UI/Objects/ObjectPlacer.cs](../Scripts/UI/Objects/ObjectPlacer.cs)
 
+- **배치 페이지** (`NewGame`, UI 문서 35, GDD 13.1): `saveButton`을 넣으면 켜진다. UI는 씬 `HudTop/ObjectPlace`(꺼진 채) — `Top`(제목 줄 · 탭 · 목록 `CardTemplate`) · `SelectPanel`, 확인 · 알림은 `DialogUI`. `ObjectEditor.saveLater` = [배치]마다 적용하지 않고 [배치 저장](`Save`)에서 한꺼번에. 탭 분류 = `ObjectBuyPage.TabOf`, 빈 칸 = `ObjectRules.FreeCells` → `ObjectOverlay.DrawFree`(고른 것 · 놓인 수가 바뀔 때만 다시). 시험 씬은 옛 화면(`HUD Canvas/ObjectPlacer/UI`) 그대로.
+- **고른 것의 버튼** (UI 문서 36): `SelectPanel`(가로 레이아웃) — `ObjectEditor.Select`가 종류에 따라 켜고 끄고 `PlaceAboveBody`가 자리를 잡는다. 취소 = `ObjectEdits.Cancel`, 판매 = `TakeAway(true)` → `Edit.sold` → 저장 때 `Wallet.Add(SellPrice)`(첫 개 값 × `LogisticsConfig.BeltRefundRate`, 벨트 철거와 같은 값). 테두리 = `ObjectOverlayColors.Frame`.
+- **업그레이드** (UI 문서 43): [ObjectUpgradePopup](../Scripts/UI/ObjectUpgradePopup.cs), 씬 `HudTop/ObjectPlace/Upgrade` — 값 `EconomyConfig.ShelfStageCosts`, 올리기 `Warehouse.RaiseShelfStage`.
+- **주의**: 몸체 안에 작업 자리가 있는 물건은 카탈로그 `walk`를 `Colliders`나 `Over`로 둔다 — `Block`이면 늘 못 가는 자리로 세어 저장이 막힌다(성 맵 랜드마크가 그랬다, 2026-12-28).
 - **역할**: 오브젝트 배치 화면 (GDD 4.3). 사장실 [배치] 탭의 [오브젝트] → 팝업을 닫고 3D 부지를 비스듬히 위에서(`PlacementCameraConfig`) 본다. 게임은 멈춘다. 이 클래스 = 열기 · 닫기 · 확인창 · 카드 줄(보관함, 테두리 = 강화 단계) · 안내 토스트 · 화살표, 나머지는 부품([9.2](#92-uiobjects--오브젝트-배치-화면)).
-- **동작**: `Begin` = `CameraRig.BeginTopDown` + 격자 · 카드 줄, `BeginWith(id, onEnd)` = 그 물건을 바로 놓기로 열고 닫은 뒤 돌아감(전화기). 고른 오브젝트 위 [확인] · [돌리기] · [빼기], 오른쪽 아래 [시점 회전] · [되돌리기]. 적용 안 한 변경이 있으면 [닫기]에서 확인창 → [버리기]면 되돌리고 나간다. 열 때 장 확장 팝(`FacilityPop`)이 돌던 모듈은 멈춘 시간에도 다시 재생.
+- **동작**: `Begin` = `CameraRig.BeginTopDown` + 격자 · 카드 줄, `BeginWith(id, onEnd)` = 그 물건을 바로 놓기로 열고 닫은 뒤 돌아감(전화기). 고른 오브젝트 위 [확인] · [돌리기] · [빼기], 오른쪽 아래 [시점 회전] · [되돌리기]. 적용 안 한 변경이 있으면 [닫기]에서 확인창(`DialogUI`) → [네]면 되돌리고 나간다. 열 때 장 확장 팝(`FacilityPop`)이 돌던 모듈은 멈춘 시간에도 다시 재생.
 - **연결**: `IObjectPlacing` 구현(`PlaceAt` → `ObjectAutoFill`, `MoveTo`) — `GameLifetimeScope`가 `Scene<ObjectPlacer>` + 포트 등록. 디버그 `DebugFill` · `DebugPlaceAt` · `DebugMoveTo`. 튜토리얼은 정적 `HintId`(그 오브젝트 카드 → 자리를 가리킴, 몸체 자리 고정).
 - **주의**: 씬 `HUD Canvas/ObjectPlacer` 하이어라키(버튼 · 카드 템플릿 · 선택 패널 `SelectPanel`의 Confirm · Rotate · Remove)가 빠지면 Awake에서 예외 — 시험 씬도 같은 구성을 갖춘다.
 
@@ -2678,7 +2801,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
   - `ObjectEditor` = 편집 동작: 고르기 · 끌기 · 보관함에서 꺼내기 · [확인] · 돌리기 · 빼기. 실제 오브젝트를 바로 움직인다(게임은 멈춤).
   - `ObjectEdits` = 건드린 오브젝트의 원래 상태 + [적용](필수 오브젝트 · 동선 확인 → 뺀 것 지우기 · A* 다시 굽기 · 알바 다시 판단) · [되돌리기].
   - `ObjectRules` = 놓기 판정: 칸 0.5m, 뿌리 = 몸체 가운데, 못 놓음 = 모듈 밖 · 경계 넘음 · 허용 구역 아님 · 몸체 겹침 · 벨트 칸 · 다른 작업 존 덮음 · 레일 위. 벽에 붙는 오브젝트(`mount`)는 그 벽에 붙어야 한다. 걸린 상대는 `HasConflict` · `ConflictRect`. 새 물류센터(N1-3)는 하위 건물이 제 주요 건물 범위 안이어야 하고, 주요 건물은 하위 건물 · 작업 자리에 대해 모델이 선 자리만 막는다.
-  - `ObjectRoutes` = 동선 검사: 0.5m 격자에서 사람이 설 수 있는 가장 큰 덩어리에 작업 존이 닿는가 — 열 때 닿던 존(`Before`)이 안 닿게 되면 막힘. 새 물류센터는 땅만 본다(떨어진 사장실 제외).
+  - `ObjectRoutes` = 동선 검사: 0.5m 격자에서 사람이 설 수 있는 가장 큰 덩어리에 작업 존이 닿는가 — 열 때 닿던 존(`Before`)이 안 닿게 되면 막힘. 새 물류센터는 땅만 본다.
   - `ObjectPointer` = 손가락 · 마우스: 오브젝트 위면 고르고 끌기, 빈 곳이면 카메라 이동, 두 손가락 · 휠 = 줌.
   - `ObjectOverlay` = 바닥 그림: 0.5m 격자 + 작업 자리 + 몸체 칸(초록 · 빨강) + 걸린 상대 테두리.
   - `ObjectWallGeometry` · `ObjectWallPusher` = 벽(부지 바깥 벽 · 사무실 방 벽)과 모델의 겹침 판정, 겹치면 벽 안쪽 가장 바깥 1m 격자로 밀고 그래도 안 되면 가까운 놓을 수 있는 칸. 모듈 이동 · 회전 · 해금 · 배치 화면을 나간 뒤 팝 연출이 끝나면 한 번.
@@ -2702,12 +2825,14 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 ### 9.4 UI/Settings — 설정 창
 
-#### 설정 창 — SettingsPopup · PressButton · FpsNotchSelector · MorphToggle · MorphIcon · SettingsAccountView · UIRaycastArea
+#### 설정 창 — SettingsPopup · PressButton · FpsNotchSelector · MorphToggle · MorphIcon · SettingsAccountView · UIRaycastArea · SettingsRows
 [UI/Settings/](../Scripts/UI/Settings/)
+
+- **`NewGame`** (UI 문서 6): 루트 `SettingsUI`(오버레이 캔버스, 정렬 465 — 안내 메시지 460 위 · 확인창 470 아래) → `SettingsPopup`(늘 켜 둠) → `Body`(꺼진 채: 어두운 배경 + `Window`). 가로 · 세로가 같은 창이라 `landscape`에만 넣고 `portrait`는 비운다. 줄 7개는 `SettingsRows`가 켜질 때 `GameOptions` · `FrameLimit` 값으로 채우고 바꾸면 바로 저장. 여는 버튼 = HUD 메뉴의 [설정](`HudTop/Menu/Items/Settings`). `quitButton`이 비어 있어 닫힌 채 뒤로가기 = 종료 확인창. 그림은 `Art/UI`(2D 담당 시안, 1080 × 1920 기준 1:1) — 토글은 `MorphToggle.trackImage`에 켜짐 · 꺼짐 그림을 바꿔 끼우고(`track`은 비움), 프레임 버튼은 `pickedFrame` · `plainFrame`. 아래 설명은 Game · 시험 씬의 옛 창이다.
 
 - **역할**: 설정 창 (시안 `설정샘플UI.html`). 열기 · 닫기 · 시간 정지 · 가로/세로 전환 · 두 화면 값 맞추기까지. 실제 기능(FPS 적용 · 그림자 · 계정 연동 · 게임 종료)은 `SettingsPopup` 이벤트로 넘김 — 기능 담당 팀원 몫. **추가**: 프레임 · 그림자는 디버그 메뉴와 같은 기능에 연결 — `Awake`에서 `onFpsChanged` → `FrameLimit.Set`(PlayerPrefs 저장), `onShadowChanged` → `BlobShadow.SetHidden(!on)`, `Open`마다 `SetFps(Application.targetFrameRate)` · `SetShadow(!BlobShadow.Hidden)`(디버그에서 바꾼 값도 보이게).
 - **하이어라키**: ContractPopup과 같은 구조. `HUD Canvas/SettingsPopup`(루트, 씬엔 꺼진 채 저장 → `UiBootstrap`이 켬, 실행 중 항상 켜 둠) → `Body`(가로) · `BodyPortrait`(세로) — 둘 다 꺼진 채 시작, 각자 `Dim`(뒤 터치 막음) · `Popup` → `DropShadow` · `Frame` · `HazardMask/Hazard`(`HUD_HazardStripe` Tiled, 둥근 `Mask`) · `Body` → `Header`(닫기 `CloseButton`) · `Fps` · `Shadow` · `Account` · `Actions`(`ResumeButton` · `QuitButton`). 가로 = 2열(프레임 | 그림자) + 계정 한 줄, 세로 = 1열. 설정 버튼 `HUD Canvas/SettingsButton`(톱니, 프레스) — 가로 = 시계 패널 왼쪽, 세로 = 시계 패널 아래(`OrientationRect`, 돈 패널과 겹쳐서).
-- **동작**: `SettingsPopup` — 설정 버튼 · 뒤로가기(Input System `Keyboard.escapeKey` = Android Back · PC Esc)로 열고, X · 게임 재개 · 뒤로가기로 닫는다. 열 때 `GameManager.OpenPopup`(timeScale 0) · 닫을 때 `ClosePopup`. `ScreenLayout.IsPortrait`에 맞는 한 벌만 켜고, 열린 채 회전하면 바꿔 켬. 다른 팝업이 열려 있으면(State = Popup) 뒤로가기로 열지 않음. 한 화면에서 바꾼 프레임 · 그림자는 다른 화면에 이벤트 없이 맞춤. [게임 종료] → 화면마다 있는 `QuitConfirm`(설정 창과 같은 사선 틀 · 헤더 "게임 종료" · 안내 글 · [취소] 서브 · [종료] 빨강 프레스, 한 번 더 Dim, 꺼 둠)을 두 화면 같이 켜고 `Dialog`가 0.85 → 1 OutBack으로 튐. [취소] · 뒤로가기 = 확인창만 닫음, 설정 창을 닫으면 확인창도 닫힘. [종료] = `onQuitConfirmed` → `GameSave.Save`의 Task(서버 쓰기까지)를 최대 3초 기다림(뒤끝 DB가 비동기라) → `Application.Quit`(에디터는 Play 멈춤). 3초 넘으면 그냥 끄고 로컬 `save_pending.json`이 다음 실행 때 올라감. `PressButton` — 누르면 `Face`가 그림자 쪽으로 내려가고(OutQuad) 떼면 OutBack으로 튀며 올라옴, 터치 영역은 루트 `UIRaycastArea`라 고정. `FpsNotchSelector` — 30 · 60 · 120 칸, 노치가 OutBack(1.6)으로 미끄러지고 고른 글자 밝게 · 위로. `MorphToggle` — 썸 이동 + 아이콘 회전(오른쪽 = 시계 −360°, 왼쪽 = 반시계) + `MorphIcon` X ↔ 체크 모프, OutBack(1.2) 약 5% 지나쳤다 돌아옴(위치 · 회전만, 모양 · 색은 0~1로 자름). `SettingsAccountView.SetLinked` — 상태 글 · 배지 · 버튼 색만 바꿈(Google만).
+- **동작**: `SettingsPopup` — 설정 버튼 · 뒤로가기(Input System `Keyboard.escapeKey` = Android Back · PC Esc)로 열고, X · 게임 재개 · 뒤로가기로 닫는다. 열 때 `GameManager.OpenPopup`(timeScale 0) · 닫을 때 `ClosePopup`. `ScreenLayout.IsPortrait`에 맞는 한 벌만 켜고, 열린 채 회전하면 바꿔 켬. 다른 팝업이 열려 있으면(State = Popup) 뒤로가기로 열지 않음. 한 화면에서 바꾼 프레임 · 그림자는 다른 화면에 이벤트 없이 맞춤. [게임 종료] → 공용 확인창(`DialogUI`). [아니오] · 뒤로가기 = 확인창만 닫음, 설정 창을 닫으면 확인창도 닫힘. [네] = `onQuitConfirmed` → `GameSave.Save`의 Task(서버 쓰기까지)를 최대 3초 기다림(뒤끝 DB가 비동기라) → `Application.Quit`(에디터는 Play 멈춤). 3초 넘으면 그냥 끄고 로컬 `save_pending.json`이 다음 실행 때 올라감. `PressButton` — 누르면 `Face`가 그림자 쪽으로 내려가고(OutQuad) 떼면 OutBack으로 튀며 올라옴, 터치 영역은 루트 `UIRaycastArea`라 고정. `FpsNotchSelector` — 30 · 60 · 120 칸, 노치가 OutBack(1.6)으로 미끄러지고 고른 글자 밝게 · 위로. `MorphToggle` — 썸 이동 + 아이콘 회전(오른쪽 = 시계 −360°, 왼쪽 = 반시계) + `MorphIcon` X ↔ 체크 모프, OutBack(1.2) 약 5% 지나쳤다 돌아옴(위치 · 회전만, 모양 · 색은 0~1로 자름). `SettingsAccountView.SetLinked` — 상태 글 · 배지 · 버튼 색만 바꿈(Google만).
 - **연결**: 기능 쪽은 주입받은 `SettingsPopup`의 두 화면 공통 이벤트 `onFpsChanged`(int FPS) · `onShadowChanged`(bool) · `onGoogleClicked` · `onQuitConfirmed`(종료 직전) · `onOpenChanged`(bool)를 구독. 저장값 표시는 `SetFps` · `SetShadow` · `SetLinked`(두 화면 다, 이벤트 없음). `Open` · `Close` · `IsOpen`. 만드는 메뉴 = `SettingsPopupBuilder`(4.11).
 - **주의**: 트윈은 전부 `SetUpdate(true)`(시간 정지 중에도 움직임). `TutorialCanvas`(정렬 49)가 HUD Canvas보다 위라 튜토리얼 배너가 설정 창 위에 그려질 수 있다. 에디터에선 Game 뷰에 포커스가 없으면 Esc가 안 들어온다(Input System 설정).
 
@@ -2724,7 +2849,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: 치트 메뉴 (IMGUI). 에디터 · Development 빌드에서 동작하고, `releaseBuild`(기본 켬)면 일반 빌드에서도 동작한다 — 출시 전에 끈다. **왼쪽 아래** `DEBUG` 버튼 또는 F1.
 - **여는 버튼** (큰 버튼 둘이 보관함을 가림): 왼쪽 아래 구석에 작은 톱니 그림 버튼(52px, `GearIcon` — 그림 파일 없이 코드로 그림) 하나. 누르면 오른쪽에 `[DEBUG]` `[CHEAT]`가 펼쳐지고, 다시 누르면 패널까지 닫힌다. F1은 펼치고 DEBUG를 연다.
-- **탭 둘**: `[CHEAT]` = 진행을 바꾸는 것 — 현금 · 현금 존 · 레벨 · 황금 트럭 · 파트 종료 · 오프라인 지급(+N분 · Claim) · 무료 알바(`+직무` 한 줄 3개, 100명 섞어 생성) · 해금(`Unlock`). `[DEBUG]`(F1) = 진행은 그대로인 도구 — 배속 · 일시정지 · 튜토리얼 넘기기 · 끄기 · 오프라인 모드 · 비교 · 서버 시간 · 종료 저장 · 코스튬 100% · Think x4 · 알바 목록 · 시작 건너뛰기 · 제자리 복귀. 한 번에 한 탭만 (`Tab`). 아래 항목 목록은 탭 나누기 전 순서.
+- **탭 둘**: `[CHEAT]` = 진행을 바꾸는 것 — 현금 · 현금 존 · 레벨 · 황금 트럭 · 오프라인 지급(+N분 · Claim) · 무료 알바(`+직무` 한 줄 3개, 100명 섞어 생성) · 해금(`Unlock`). `[DEBUG]`(F1) = 진행은 그대로인 도구 — 배속 · 일시정지 · 파트 종료(새 물류센터는 `하루 넘기기` — 눌러 두면 메뉴를 닫을 때 넘어간다, `dayPending`) · 튜토리얼 넘기기 · 끄기 · 오프라인 모드 · 비교 · 서버 시간 · 종료 저장 · 코스튬 100% · Think x4 · 알바 목록 · 시작 건너뛰기 · 제자리 복귀. 한 번에 한 탭만 (`Tab`). 아래 항목 목록은 탭 나누기 전 순서.
 - **Overflow** (`[CHEAT]` 황금 트럭 아래, `DrawOverflowCheats`): 플레이어에게 가장 가까운 고장 안 난 팔레트 · 선반(`StorageOverflow.DebugNearest`)을 — `Pallet fill` · `Shelf fill` = 가득 채움(경고 → 5초 뒤 무너짐 / 터짐, 그사이 알바가 빼 가면 처음부터), `Pallet topple` · `Shelf burst` = 채우고 바로(`DebugOverfill(true)`). 채우는 상자 = 그 보관함에 원래 오는 것: 하차 · 분류 작업대 = 미분류(`MarkUnsorted`, 트럭처럼), 색 라인 = 제 색, 선반 = 제 품목, 상차 = 있는 상자 색(없으면 첫 품목) — 예전엔 더미 첫 상자 색을 베껴 미분류 더미에 색 없는 '분류된' 상자가 생겨 `PlanForShelves` null 키 에러(고침). `Fix all broken` = 고장 전부 바로 고침(돈 안 씀, `StorageRepair.DebugFixAll`). 머리에 고장 수.
 - **Footprints** (`[DEBUG]` Pause 아래): 발자국 켜고 끄기(`Footprints.enabled`). `Footprints`가 있는 Game 씬에서만 보임, 저장 안 함(시작하면 켜짐).
 - **Rest trash** (`[DEBUG]` Staff 아래, `DrawRestTrash`): 휴게실이 있을 때만. `Fill 30` · `Fill 50` = 모든 휴게실 바닥 쓰레기를 그 수까지 채움(확률 무시, `RestArea.DebugFillTrash`, 이미 많으면 그대로). 머리에 첫 휴게실 `n/50`.
@@ -2838,8 +2963,8 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### FullMapLifetimeScope · TeamShowLifetimeScope · CapsuleLifetimeScope · Prototypes
 [App/FullMapLifetimeScope.cs](../Scripts/App/FullMapLifetimeScope.cs) · [App/TeamShowLifetimeScope.cs](../Scripts/App/TeamShowLifetimeScope.cs) · [App/CapsuleLifetimeScope.cs](../Scripts/App/CapsuleLifetimeScope.cs) · [App/Prototypes.cs](../Scripts/App/Prototypes.cs)
 
-- **역할**: 프로토타입 씬 컨테이너. `GameLifetimeScope`를 물려받아 `ConfigurePrototypes`만 바꾼다. `Prototypes.RegisterNone` = Game 씬용 null 자리(`FullMap` · `CapsuleMap` · `CannonShow` · `TeamShow` + `RegisterNoRail`: `RailTrack` · `TrainService` · `RailNetwork` · `IRailDrawing` + `RegisterNoCastle`: `CastleWorks` · `CastleArranger` · `StaffZones`).
-- **동작**: `FullMapLifetimeScope`(`NewGame`) = `FullMap` · `CannonShow` · 레일 · 기차 · `RailNetwork` · `RailPlacer`(+ `IRailDrawing`) 등록, 성 맵 서비스 `CastleWorks` · `CenterArranger` · `StaffZones`는 함수 등록(R15), `Saves => false`(세이브 · 부재중 정산 없음), 빌드 콜백에서 `MiniMap.Create`. `TeamShowLifetimeScope`(`NewGame_Teams`) = 그 위에 `ConfigureShow`로 진짜 `TeamShow`. `CapsuleLifetimeScope`(`ToyLook_Test`) = `CapsuleMap`만, 세이브는 있음.
+- **역할**: 프로토타입 씬 컨테이너. `GameLifetimeScope`를 물려받아 `ConfigurePrototypes`만 바꾼다. `Prototypes.RegisterNone` = Game 씬용 null 자리(`FullMap` · `CapsuleMap` · `CannonShow` · `TeamShow` + `RegisterNoRail`: `RailTrack` · `TrainService` · `RailNetwork` · `IRailDrawing` + `RegisterNoCastle`: `CastleWorks` · `CenterArranger` · `StaffZones`).
+- **동작**: `FullMapLifetimeScope`(`NewGame`) = `FullMap` · `CannonShow` · 레일 · 기차 · `RailNetwork` · `RailPlacer`(+ `IRailDrawing`) 등록, 성 맵 서비스 `CastleWorks` · `CenterArranger` · `StaffZones`는 함수 등록(R15), `Saves => false`(세이브 · 부재중 정산 없음), 빌드 콜백에서 잠긴 구역 · 사장실 드나들기 · 교육 창 · 상점 추가 안내 · 시작 화면을 만든다(미니맵 · 원형 메뉴는 씬에 있음). `TeamShowLifetimeScope`(`NewGame_Teams`) = 그 위에 `ConfigureShow`로 진짜 `TeamShow`. `CapsuleLifetimeScope`(`ToyLook_Test`) = `CapsuleMap`만, 세이브는 있음.
 - **주의**: 새 프로토타입 기능은 `Prototypes`(null)와 씬 스코프(진짜) 두 곳에 적는다 ([14.6](#146-새-프로토타입-기능)).
 
 ---
@@ -2875,14 +3000,14 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### SettingsPopupBuilder
 [Editor/SettingsPopupBuilder.cs](../Scripts/Editor/SettingsPopupBuilder.cs)
 
-- **역할**: 메뉴 `APC/UI/Build Settings Popup` — 열린 씬 `HUD Canvas`에 설정 창(4.9 설정 창)을 가로 `Body` · 세로 `BodyPortrait` 두 벌 하이어라키로, 설정 버튼 `SettingsButton`(시계 패널 옆, 세로 값 `OrientationRect`)을 만들고 씬 저장. 틀(`BuildFrame`) · 헤더(`BuildHeader`)는 설정 창과 게임 종료 확인창(`BuildQuitConfirm`)이 같이 쓴다. 치수 = 시안 px × 배율(가로 2.3 · 세로 2.8), 폰트 TmoneyRoundWind ExtraBold.
+- **역할**: 메뉴 `APC/UI/Build Settings Popup` — 열린 씬 `HUD Canvas`에 설정 창(4.9 설정 창)을 가로 `Body` · 세로 `BodyPortrait` 두 벌 하이어라키로, 설정 버튼 `SettingsButton`(시계 패널 옆, 세로 값 `OrientationRect`)을 만들고 씬 저장. 틀(`BuildFrame`) · 헤더(`BuildHeader`)는 설정 창이 쓴다. 치수 = 시안 px × 배율(가로 2.3 · 세로 2.8), 폰트 TmoneyRoundWind ExtraBold.
 - **주의**: 이미 있으면 멈춘다. `APC/UI/Rebuild Settings Popup`은 지우고 다시 만든다 — **손으로 고친 값이 사라짐**.
 
 #### RoomSignBuilder
 [Editor/RoomSignBuilder.cs](../Scripts/Editor/RoomSignBuilder.cs)
 
 - **역할**: 방 이름 3D 안내판(4.9 RoomSign)을 모듈 바로 아래 `RoomSign`으로 만든다 — 천장 고정쇠 + 와이어 2줄 + 금색 리벳(구), 판 = 진한 몸통(두께 0.18m) + 왼쪽 방 색 띠 · 크림 앞판(0.04m 튀어나옴) · 아이콘 칸(`Art/Icons/Objects` HrDesk · OfficeComputer · BossComputer · Sofa) · 이름(TMP 3D 4.4) · 영문(2.2) — 판 내용은 `Board/Front`에 묶고 180° 돌린 복사본 `Board/Back`(복사 뒤 자식 위치를 앞면에서 다시 넣음 — TMP 위치가 (0,0)으로 풀리는 일 있음). 루트 yaw = `Controls.Yaw` − 45°(런타임 `RoomSign.Start`가 모듈 회전을 빼고 다시 맞춤). 재질 = 색마다 `Art/Materials/RoomSign/M_RoomSign_{색}.mat`(APC/Flat + `_LAMBERT` — 면마다 밝기가 달라 입체, 시간대 색 받음), 그림자 안 드리움. 방 색: 인사 담당실 #C86D44 · 사무실 #D49B35 · 사장실 #4A3728 · 휴게실 #6F825A. 판 아래끝 = 방 가운데, 벽 윗면(벽 메시 가장 높은 곳) + `Lift` 0.6m, 치수 모두 `임시`.
-- **연결**: `OfficeWalls.BuildRoom`이 방을 세울 때 부름. 메뉴 `APC/UI/Build Room Signs` = 네 방 프리팹의 안내판만 다시 만듦(벽 메시 안 건드림, 옛 TMP 글자면 그 자리에서 바꿈).
+- **연결**: `OfficeWalls.BuildRoom`이 방을 세울 때 부름. 메뉴 `APC/UI/Build Room Signs` = 세 방(1칸 사장실 제외) 프리팹의 안내판만 다시 만듦(벽 메시 안 건드림, 옛 TMP 글자면 그 자리에서 바꿈).
 
 #### FlatMaterialImport
 [Editor/FlatMaterialImport.cs](../Scripts/Editor/FlatMaterialImport.cs)
@@ -2946,7 +3071,6 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 | 메뉴 | 스크립트 | 하는 일 |
 |---|---|---|
 | `APC > Art > Background Layout` | [BackgroundLayoutWindow](../Scripts/Editor/BackgroundLayoutWindow.cs) | 배경 모듈 배치 격자 창. `SiteLayout.background`를 칸 클릭으로 고친다(놓기 · 돌리기 · 지우기, 부지 바깥 칸 수 조절), 씬 미리보기 `[BackgroundPreview]`(DontSave, Play · 창 닫기 때 지움) |
-| `APC > Broke Cash > Build DOTween Scene` | [BrokeCashBuilder](../Scripts/Editor/BrokeCashBuilder.cs) | 저금통 깨기 R&D 씬 `BrokeCashScene`을 **비우고 다시 만든다**: 저금통 이미지 import(Sprite · 100 px) · 재질 `M_SpriteMultiply` · `Data/BrokeCashConfig`(없을 때만) → 직교 카메라(크기 3.575) · `Piggy (DOTween)` · HUD(정산할 돈 · 영수증 안내 · `CashFly`) · `BrokeCash Director`(+ Tester · 월드 글자 3개) → 씬 저장 |
 | `APC > Setup > Build Site` | [SiteBuilder](../Scripts/Editor/SiteBuilder.cs) | `Site` 오브젝트를 지우고 config대로 다시 만든다: 프리팹 확인 → 빈 모듈 참조 채우기 → Ground(네비메시 제외) · NavMeshSurface · Logistics(Warehouse · ContractService · OrderService · StaffService) → 시작 모듈 인스턴스 + SiteUnlocker → HUD(레벨 · 현금 · 레벨업 배너 + 색종이 · (옛 주문서 큐는 지움) · 책상 창(고용 · 배치 · 업그레이드 · 모듈 탭) · 정산 팝업 · 현금 아이콘 층 `CashFly`, 자식은 꺼진 채 저장 + `UiBootstrap`) → 플레이어 위치 + CashCollector → 씬 저장 |
 | `APC > Test > Build Tycoon 15x15 (TycoonTest 씬 덮어쓰기)` | [TycoonTestBuilder](../Scripts/Editor/TycoonTestBuilder.cs) | 타이쿤 시험. 데이터 복사본 `Assets/Data/Tycoon/*_Tycoon`(GameDatabase · SiteLayout · LogisticsConfig · LevelTable · ControlsConfig — 빌드마다 원본 내용으로 다시 채움, 원본 안 바꿈)에 **15 × 15 배치**(옛 8 × 8 — 한 변 = `Size`. 1열 하차장 15, 회전 0, 15열 상차장 15, 회전 180, 2열 = 사무실, 인사 담당실, 사장실 + 스캔 12, 가운데 = 보관 A~D 대각선 섞기 180칸, 하나만 id `StoreD`), 주차 칸 배경, 트럭 간격 2초 · 줄 75, 카메라 최대 거리 225, 장 = 같은 크기 5개(장 수 = 최대 레벨), 넘침 터짐 끔(`overflowBurstDelay` · `shelfBurstRollInterval` 1e9) → `Game.unity`를 `TycoonTest.unity`로 복사 → GameManager 데이터 교체, `StartSequence` · `SiteExpansion` · `TutorialGuide` · `GameSave`(사용자 세이브를 안 건드리게) 제거, 모듈 225개 배치, 대기 줄(부지 아래, 남쪽으로) · 바닥(줄 끝까지) · 플레이어 자리, `TycoonTest` · 성능 패널(`PerformanceHUD`) 추가 → 저장 |
 | `APC > Test > 글자 밀어내기 자가 점검` | [LabelSpreadSelfTest](../Scripts/Editor/LabelSpreadSelfTest.cs) | 용량 글자 밀어내기(`Billboard.Separate`) 점검 |
@@ -2955,6 +3079,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 | `APC > Module > New Module...` | [ModuleFactory](../Scripts/Editor/ModuleFactory.cs) (`ModuleCreatorWindow`) | 빈 n × m 모듈 틀을 `Assets/Prefabs/Modules/Module_이름.prefab`으로 만든다 |
 | `APC > Art > Build Test Module` | [ArtModuleBuilder](../Scripts/Editor/ArtModuleBuilder.cs) | 아트 시험용 빈 모듈 `Assets/Prefabs/Modules/Test/Module_ArtTest.prefab`: 바닥 `floor1_basic.fbx` 10 × 10장(1장 = 1m, 메시 실제 크기를 재서 맞춤) + 공용 재질 `M_Prop`(`Color_Pallet.png`). 바닥 충돌체는 그대로 두고 큐브 렌더러만 끔. 게임 배치(SiteLayout)에는 안 들어감 |
 | `APC > Art > Apply Character Models` | [CharacterArt](../Scripts/Editor/CharacterArt.cs) | 캐릭터 모델 적용: 애니 idle · walk · carry · pull 반복 켜기, 모델 아바타 생성, 재질 `M_Char_모델`(`*_P.psd`, 없으면 부위별 `M_Char_모델_body · _head` — 메시 top · bottom = `_body.psd` / 나머지 `_head.psd`. 같은 이름 `.tga`는 색 없는 마스크라 안 씀), 컨트롤러 `Ani/Character.controller`. 씬 Player에 모델 + `CharacterAnimator`(임시 몸통 렌더러는 끔, 스택 높이 1.6) → 씬 저장, 알바 프리팹 다시 만들기(`StaffWorkerPrefab`). 플레이어 = `player_SBS2`, 기본 알바(`Workers[0]`, `StaffWorker.models[0]`) = `worker_uniformT2`. 옛 `player` · `player_SBS` · `uniformT` 모델 · 텍스처 · 재질 삭제. **StaffWorker를 덮어쓰므로 쓰지 않는다** (코스튬 macaron2 · oceansunfish · takoyaki가 프리팹에만 있음): 모델만 바꿀 땐 `Model` 아래 해당 자식만 갈아 끼운다 |
+| `APC > Art > Bake UI Font (Cafe24)` | [UiFontBaker](../Scripts/Editor/UiFontBaker.cs) | 코드 · 씬 · 프리팹 · 데이터에 나오는 글자를 Cafe24 정적 아틀라스에 굽는다 (TechStack 5.6) |
 | `APC > Art > Bake Worker Animations` | [BoneSkinBaker](../Scripts/Editor/BoneSkinBaker.cs) | 알바 · 역원 모델 14종의 동작 11개를 `Data/BoneSkinSet.asset`에 굽고 `GameDatabase`에 연결한다 (약 1초). 모델 · 애니를 바꾸면 다시 |
 | `APC > Art > Group Module Children` | [ModuleGrouping](../Scripts/Editor/ModuleGrouping.cs) | 하차 · 상차 · 반품 모듈 프리팹의 `Content` 자식을 기능 묶음(`TruckDock` · `UnloadSpace` · `ReturnShelf` · `RepackOutputArea`) 빈 부모로 모은다 (월드 위치 그대로, 여러 번 실행해도 같음) |
 | `APC > Art > Add Module Floor` | [ModuleFloorEditor](../Scripts/Editor/ModuleFloorEditor.cs) | 모든 모듈 프리팹에 `ModuleFloor`를 붙인다. 바닥은 모듈 프리팹 루트 인스펙터에서 칠한다 (TechStack 참고) |
@@ -3044,6 +3169,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Editor/CastleBuilder.cs](../Scripts/Editor/CastleBuilder.cs) · [Editor/CenterPropBuilder.cs](../Scripts/Editor/CenterPropBuilder.cs) · [Editor/CenterSiteBaker.cs](../Scripts/Editor/CenterSiteBaker.cs) · [Editor/MiniMapIconBaker.cs](../Scripts/Editor/MiniMapIconBaker.cs) · [Editor/CastleFlowProbe.cs](../Scripts/Editor/CastleFlowProbe.cs)
 
 - **역할**: 성 맵 에디터 도구 (R15). `CastleBuilder` = 메뉴 `APC/Art/Build Castle`, 성 모델 3단계를 코드로 만든다(`Art/Castle/` · `Landmark_Castle.prefab`, 크기 `Sizes` · 충돌체 `bodies`). `CenterPropBuilder` = `APC/Art/Build Center Props`, 임시 모형 11종(`Prefabs/Center/`)과 오브젝트 목록 줄을 만든다. `CenterSiteBaker` = `APC/Setup/Bake Center Site`, `CenterLevel.csv`로 `SiteLayout_Castle`을 맞추고 열린 `NewGame`에 레벨 1 땅 · 사장실 방 · 시작 세트를 깐다. `MiniMapIconBaker` = 미니맵 아이콘 굽기. `CastleFlowProbe` = 메뉴 `APC/Test/성 물류 측정 (4배속 5분)` · `성 물류 훑어보기 (4배속 1분)` · `성 물류 적은 인원 (…)` — Play 중 [최종 형태]를 만들고 출고 · 밀림을 잰다.
+- **기차역 건물** ([Editor/CastleBuilder.Station.cs](../Scripts/Editor/CastleBuilder.Station.cs), 2026-12-28): 메뉴 `APC/Art/Build Station` = 노란 판자집 · 줄무늬 차양 대기소 · 앞 선로가 있는 역 건물 모델을 굽는다. 도형 · 저장은 성과 같이 쓰고 색은 역 팔레트 32칸, 재질은 `M_Toon`의 변형(`APC/Toon`). 프리팹 `Station_Building`이 이미 있으면 메시 · 재질만 바꾼다(`Landmark_Train`이 이 프리팹을 자식 `Art`로 쓴다). 게임 기능은 `TrainLandmark` 쪽에만 있다.
 - **연결**: 서비스는 `DebugServices.Get<T>()`, 목록은 `Registry<T>`(R15 — 원본 `Instance` · `All`). 상자 수는 `SharedStorage.Stored`.
 - **주의**: 표(`CenterLevel.csv` · `CenterMap.Start`)를 고치면 다시 굽고 `APC/Test/전체 맵 자가 점검`.
 
