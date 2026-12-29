@@ -24,6 +24,7 @@ namespace APC.UI
             wage.text = $"일급 {dayWage:N0}";
             outline.SetActive(picked);
             stamp.gameObject.SetActive(hired);
+            cost.enabled = wage.enabled = !hired; // 속이 빈 도장 자국이 이 글자 자리에 찍힌다
             button.interactable = !hired;
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(pick);
