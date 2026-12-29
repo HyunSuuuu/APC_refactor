@@ -6,6 +6,7 @@
         "APC.Data",
         "APC.Navigation",
         "APC.Game",
+        "APC.Editor",
         "VContainer",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

@@ -350,7 +350,17 @@ namespace APC.Staff
                 models[i].transform.SetParent(i == pick ? modelRoot : wardrobe.transform, false);
             }
             Costume = pick > 0;
-            Visuals.SkinnedCombine.Combine(models[pick], boneUv: pick == 0); // 스킨 메시 6개 → 재질별 하나 (드로 절반, 2026-11-27)
+            Visuals.SkinnedCombine.Combine(models[pick], database.BoneSkins); // 스킨 메시 6개 → 재질별 하나 + 구운 애니
+        }
+
+        /// <summary>외형을 골라 입는다 (측정 · 비교).</summary>
+        public void DebugWear(int pick) => Wear(pick % models.Length);
+
+        /// <summary>지금 `BoneSkin.Enabled`대로 다시 입는다 (Animator와 비교할 때만).</summary>
+        public void DebugRewear()
+        {
+            Visuals.SkinnedCombine.Undo(Model);
+            Visuals.SkinnedCombine.Combine(Model, database.BoneSkins);
         }
 
         /// <summary>지금과 다른 모습으로 (대포 출근마다, 원본 R15).</summary>

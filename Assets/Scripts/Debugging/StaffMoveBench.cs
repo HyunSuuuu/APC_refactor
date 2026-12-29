@@ -67,9 +67,8 @@ namespace APC.Debugging
             ("base", null),
             ("moveOff", (_, on) => StaffNav.Frozen = on),                 // 이동을 막음 = 길찾기 · 몸 옮기기 · 걷는 애니가 빠진 값
             ("managerFlow", (_, on) => StaffNav.Mode = on ? StaffNav.MoveMode.ManagerFlow : StaffNav.MoveMode.AStar), // 구역의 첫 알바만 A*, 나머지는 그가 깐 Flow
-            ("boneSkin", SetBoneSkin), // 본 베이킹 (유니폼 idle · walk)
-            ("animOff", SetAnimation),                                   // 본 베이킹으로 줄일 수 있는 최대 (CPU 애니)
-            ("bodyOff", (w, on) => { SetAnimation(w, on); SetBody(w, on); }), // + 알바를 그리는 몫 전부
+            ("animator", SetAnimator), // 본 베이킹 전 (Animator + 스킨 메시)
+            ("bodyOff", SetBody), // 알바를 그리는 몫 전부
         };
 
         static float measureSeconds = 8f;
@@ -165,7 +164,7 @@ namespace APC.Debugging
             }
             var crowdTargets = new List<Vector3>(targets);
             var crowdZones = new List<Component>(zones);
-            foreach (var scene in new[] { "idle", "busy", "walk", "crowd", "scale100", "scale200", "scale400" })
+            foreach (var scene in new[] { "idle", "busy", "walk", "crowd", "mixed", "scale100", "scale200", "scale400" })
             {
                 if (onlyScene.Length > 0 && !scene.StartsWith(onlyScene, StringComparison.Ordinal)) continue;
                 var scale = scene.StartsWith("scale", StringComparison.Ordinal);
@@ -174,9 +173,11 @@ namespace APC.Debugging
                     crew = int.Parse(scene.Substring(5));
                     yield return Fill();
                 }
-                var roam = scale || scene is "walk" or "crowd";
-                if (scene == "crowd") KeepDensest(crowdTargets, crowdZones);
-                var (goals, goalZones) = scene == "crowd" ? (crowdTargets, crowdZones) : (targets, zones);
+                var gathered = scene is "crowd" or "mixed";
+                var roam = scale || gathered || scene == "walk";
+                if (gathered) KeepDensest(crowdTargets, crowdZones);
+                var (goals, goalZones) = gathered ? (crowdTargets, crowdZones) : (targets, zones);
+                if (scene == "mixed") Mix();
                 if (roam) foreach (var worker in staff.Workers) worker.DebugRoam(goals, goalZones);
                 SetTrucks(gm, scene != "idle");
                 yield return new WaitForSecondsRealtime(Quick ? 5f : scene == "idle" ? IdleSettle : scale || scene == "walk" ? WalkSettle : BusySettle);
@@ -186,7 +187,7 @@ namespace APC.Debugging
                 {
                     var variant = Variants[(i + round) % Variants.Length]; // 도는 순서를 바꿔 앞뒤 차이를 지운다
                     if (scale && variant.name is not ("base" or "managerFlow")) continue;
-                    if (scene == "idle" && variant.name is ("moveOff" or "managerFlow" or "boneSkin" or "animOff")) continue; // 서 있기만 하므로 이동은 0, 애니는 다른 장면에서
+                    if (scene == "idle" && variant.name is ("moveOff" or "managerFlow" or "animator")) continue; // 서 있기만 하므로 이동은 0, 애니는 다른 장면에서
                     yield return Fill();
                     if (roam) foreach (var worker in staff.Workers) worker.DebugRoam(goals, goalZones); // 새로 채운 알바도
                     foreach (var far in new[] { false, true })
@@ -197,7 +198,7 @@ namespace APC.Debugging
                         yield return new WaitForSecondsRealtime(Quick ? 1f : FullSettle);
                         yield return Measure($"{scene},{(far ? "far" : "near")},{variant.name},{round + 1}");
                         Apply(variant.set, false);
-                        yield return null; // 끄고 바로 켜면 CharacterAnimator가 못 알아채 본 베이킹이 꺼진 채 남는다
+                        yield return null; // 갈아입은 옛 렌더러가 지워지게
                     }
                 }
             }
@@ -308,22 +309,22 @@ namespace APC.Debugging
             foreach (var worker in staff.Workers) if (worker != null) set(worker, on);
         }
 
-        static void SetBoneSkin(StaffWorker worker, bool on)
+        static void SetAnimator(StaffWorker worker, bool on)
         {
-            APC.Visuals.BoneSkin.Enabled = on;
-            if (on) return;
-            foreach (var skin in worker.GetComponentsInChildren<APC.Visuals.BoneSkin>()) skin.Play(0); // 바로 Animator로 — 다음 방식이 animOff면 구운 채로 굳는다
+            APC.Visuals.BoneSkin.Enabled = !on;
+            worker.DebugRewear();
         }
 
-        static void SetAnimation(StaffWorker worker, bool off)
-        {
-            if (worker.TryGetComponent<CharacterAnimator>(out var driver)) driver.enabled = !off; // 켜 두면 꺼진 Animator를 매 프레임 찾는다
-            foreach (var animator in worker.GetComponentsInChildren<Animator>()) animator.enabled = !off;
-        }
+        static void SetBody(StaffWorker worker, bool off) => worker.GetComponentInChildren<APC.Visuals.BoneSkin>().GetComponent<Renderer>().forceRenderingOff = off;
 
-        static void SetBody(StaffWorker worker, bool off)
+        /// <summary>실제 게임에 가깝게: 절반은 코스튬, 절반은 상자를 든 자세.</summary>
+        void Mix()
         {
-            foreach (var skin in worker.GetComponentsInChildren<SkinnedMeshRenderer>()) skin.forceRenderingOff = off;
+            for (var i = 0; i < staff.Workers.Count; i++)
+            {
+                if (i % 2 == 0) staff.Workers[i].DebugWear(1 + i / 2 % 13);
+                staff.Workers[i].GetComponent<CharacterAnimator>().UseCarrying = i % 4 < 2;
+            }
         }
 
         IEnumerator Measure(string label)

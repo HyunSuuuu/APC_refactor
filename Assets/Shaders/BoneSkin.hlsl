@@ -1,4 +1,4 @@
-// 본 베이킹 정점 계산 (2026-12-29). 굽는 쪽 = Visuals/BoneSkin.cs. 쓰는 셰이더: UnityPerMaterial에 float4 _BoneTex_TexelSize,
+// 본 베이킹 정점 계산 (2026-12-29). 굽는 쪽 = Editor/BoneSkinBaker.cs, 값을 넘기는 쪽 = Visuals/BoneSkin.cs. 쓰는 셰이더: UnityPerMaterial에 float4 _BoneTex_TexelSize,
 // 정점을 그리는 모든 패스에 `multi_compile_local_vertex _ _BONE_SKIN` + `multi_compile_instancing`.
 // 텍스처 가로 = 뼈 × 3(3 × 4 행렬의 줄), 세로 = 프레임 (클립 끝에 첫 프레임이 한 번 더 있어 세로 보간으로 프레임 사이가 이어진다).
 #ifndef APC_BONE_SKIN_INCLUDED

@@ -27,7 +27,7 @@ Shader "APC/Toon"
         _OuterWidth("Outer Width (관찰 전용, 픽셀)", Float) = 1
         _InnerLineDistance("Inner Line Distance (카메라가 이보다 가까우면 안쪽 선, m)", Float) = 25
         _ClipY("Clip Y (월드 높이, 이 위 꼭짓점은 눌러 숨김 — 지게차 지붕)", Float) = 100000
-        [HideInInspector] _BoneTex("BoneTex (BoneSkin.cs가 구움)", 2D) = "black" {}
+        [HideInInspector] _BoneTex("BoneTex (BoneSkinBaker가 구움)", 2D) = "black" {}
     }
 
     SubShader
