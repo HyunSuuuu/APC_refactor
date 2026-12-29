@@ -194,6 +194,7 @@ namespace APC.Logistics
                     var load = (float)stored / capacity;
                     if (load >= config.OverflowWarnRatio) Warn(Mathf.InverseLerp(config.OverflowWarnRatio, 1f, load));
                     else StopWarning();
+                    return; // 수는 말풍선(`UI.LoadTags`)이 보인다
                 }
                 if (Time.time < nextMark) return;
                 nextMark = Time.time + MarkInterval;

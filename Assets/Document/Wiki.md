@@ -1318,7 +1318,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### OutboundTruck
 [Logistics/OutboundTruck.cs](../Scripts/Logistics/OutboundTruck.cs)
 
-- **역할**: 출고 트럭 1대. 주문 1건을 맡고 위에 **주문 말풍선**(`OrderBubble`)을 띄운다 (GDD 11.2): 모든 줄 합 `실은 / 필요` + 막대, 색 = 덜 실은 첫 줄 `TapeColor`, 다 실으면 초록.
+- **역할**: 출고 트럭 1대. 주문 1건을 맡고 위에 **주문 말풍선**(`OrderBubble`, 새 물류센터는 `UI.LoadTags`)을 띄운다 (GDD 11.2): 모든 줄 합 `실은 / 필요` + 막대, 색 = 덜 실은 첫 줄 `TapeColor`, 다 실으면 초록.
 
 #### OrderBubble
 [Logistics/OrderBubble.cs](../Scripts/Logistics/OrderBubble.cs)
@@ -2626,6 +2626,15 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **연결**: 정보 = `ObjectInfoPopup.Open`(`ShopItem.Buy` = null이면 정보만), 업그레이드 = `DialogUI.Confirm` → 센터 확장 건물 `SiteExpansion.TryUpgrade`, 분류기 `CastleWorks.TryBuyPart`, 기차역은 바로 `IRailDrawing.Begin`. 뒤로가기 = `SettingsPopup.buildingMenu`.
 - **씬**: `HudTop/BuildingMenu`(늘 켜 둠) → `Ring`(꺼진 채, 자체 캔버스 정렬 1).
 - **주의**: 건물 이름 · 설명 · 그림은 `ObjectCatalog_Castle`. 그림은 `MiniMapIcons`에서 잘라 낸 것이라 모델이 바뀌면 다시 만든다.
+
+#### LoadTags · LoadTag
+[UI/LoadTags.cs](../Scripts/UI/LoadTags.cs) · [UI/LoadTag.cs](../Scripts/UI/LoadTag.cs)
+
+- **역할**: 트럭 · 하차 팔레트 위 적재량 말풍선 (UI 문서 14, GDD 11.4). 새 물류센터에서만.
+- **동작**: 매 `LateUpdate`에 `Registry<OutboundTruck>` · `Registry<InboundTruck>` · `Registry<SharedStorage>`(Pallet)를 돌아 화면에 보이는 것만큼 말풍선을 `SetActive`로 켜고 옮긴다. 글자는 수가 바뀔 때만 고친다.
+- **연결**: 자리 = `TruckRig.Top`(모델 지붕) · `SharedStorage.Center` + 쌓인 높이. 수 = `OutboundTruck.Loaded/Needed` · `InboundTruck.Remaining/Capacity`. `ObjectPlacer.IsActive`면 숨김.
+- **씬**: `HudTop/LoadTags`(맨 앞 자식 = 다른 HUD 아래, 자체 캔버스) → `Trucks` 20개 · `Pallets` 10개(꺼진 채). 모양은 프리팹 `Prefabs/UI/LoadTag_Truck` · `LoadTag_Pallet`을 고치면 모두 바뀐다.
+- **주의**: 한 화면에 20 · 10개를 넘으면 넘친 것은 안 보인다 — 씬에 더 놓고 배열에 넣는다.
 
 #### LockedAreaPopup
 [UI/LockedAreaPopup.cs](../Scripts/UI/LockedAreaPopup.cs)
