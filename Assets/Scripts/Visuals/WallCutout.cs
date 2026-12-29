@@ -31,6 +31,7 @@ namespace APC.Visuals
         const string ToonShader = "APC/Toon"; // 동물 트럭 (2026-12-28)
         const string SignPrefix = "sign"; // 간판(sign_색 · 공사 울타리 Sign)은 안 뚫음 (2026-12-28 사용자)
         const string SoftToneShader = "APC/SoftTone"; // 소품 언릿 부드러운 톤 (2026-12-23)
+        const string PastelShaders = "APC/Pastel/"; // 파스텔 손그림 시안 (비교 씬 ShaderCompare만, 2026-12-29)
         const int MaxTargets = 8; // WallCutout.hlsl WALL_CUTOUT_MAX와 같아야 한다
         // 기둥 표시 (WallCutout.hlsl WALL_CUTOUT_WHOLE_BIT). 재질을 나누지 않아 SRP Batcher 그대로, 이름 있는 레이어(0~3)와 안 겹침 (2026-12-01)
         const uint WholeLayerBit = 1u << 7;
@@ -308,7 +309,8 @@ namespace APC.Visuals
         Material CutoutCopy(Material original)
         {
             if (original == null || original.IsKeywordEnabled(CutoutKeyword)) return original;
-            var boxShader = original.shader.name is MatCapToonShader or MatteShader or ToyToneShader or PropToneShader or SoftToneShader;
+            var boxShader = original.shader.name is MatCapToonShader or MatteShader or ToyToneShader or PropToneShader or SoftToneShader
+                || original.shader.name.StartsWith(PastelShaders, StringComparison.Ordinal) && original.shader.keywordSpace.FindKeyword(CutoutKeyword).isValid;
             if (original.shader != cutoutMaterial.shader && !boxShader && original.shader.name is not (FlatShader or ToonShader)) return original;
             if (copies.TryGetValue(original, out var copy)) return copy;
             copy = new Material(original) { name = original.name + " (Cutout)" };

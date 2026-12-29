@@ -1168,8 +1168,8 @@
     "m_PerRendererData": false,
     "m_customAttributes": [],
     "m_Value": {
-        "r": 0.52,
-        "g": 0.5,
+        "r": 0.36,
+        "g": 0.6,
         "b": 0.95,
         "a": 1.0
     },
@@ -1202,7 +1202,7 @@
     "m_Hidden": false,
     "m_PerRendererData": false,
     "m_customAttributes": [],
-    "m_Value": 0.38,
+    "m_Value": 0.3,
     "m_FloatType": 1,
     "m_LiteralFloatMode": false,
     "m_RangeValues": {

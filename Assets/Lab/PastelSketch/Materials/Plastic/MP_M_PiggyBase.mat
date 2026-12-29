@@ -17,8 +17,10 @@ Material:
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
-  stringTagMap: {}
-  disabledShaderPasses: []
+  stringTagMap:
+    RenderType: Opaque
+  disabledShaderPasses:
+  - MOTIONVECTORS
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
@@ -45,7 +47,14 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _CastShadows: 1
     - _Chroma: 0.94
+    - _Cull: 2
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
     - _Gloss: 0.7
     - _GroundHeight: 1.2
     - _HatchStrength: 0.3
@@ -53,15 +62,21 @@ Material:
     - _PaletteShift: 0.1
     - _PaperStrength: 0.02
     - _PastelLift: 0.28
-    - _QueueControl: -1
+    - _QueueControl: 0
     - _QueueOffset: 0
     - _ShadowHue: 0.34
     - _ShadowValue: 0.8
     - _SketchBoil: 0
     - _SketchScale: 1.6
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
     - _Sweep: 0.35
     - _SweepSpeed: 0.14
     - _XRMotionVectorsPass: 1
+    - _ZTest: 4
+    - _ZWrite: 1
+    - _ZWriteControl: 0
     m_Colors:
     - _BaseColor: {r: 0.45, g: 0.39999995, b: 0.3799999, a: 1}
     - _LineColor: {r: 0.41999996, g: 0.29999998, b: 0.62, a: 1}

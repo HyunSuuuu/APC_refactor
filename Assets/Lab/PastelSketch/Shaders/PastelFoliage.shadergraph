@@ -1137,8 +1137,8 @@
     "m_PerRendererData": false,
     "m_customAttributes": [],
     "m_Value": {
-        "r": 0.52,
-        "g": 0.5,
+        "r": 0.36,
+        "g": 0.6,
         "b": 0.95,
         "a": 1.0
     },

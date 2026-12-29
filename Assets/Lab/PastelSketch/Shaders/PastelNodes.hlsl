@@ -124,12 +124,40 @@ void PastelCloudShadow_float(float Cloud, float Strength, float CastShadow, out 
     Shadow = max(CastShadow, smoothstep(0.52, 0.66, Cloud) * Strength);
 }
 
+// 퍼즐 바닥(전체 맵): APC/ToyTone의 퍼즐과 같은 규칙 — 1 = 퍼즐 하나, 경계 = 6m + 8m × n (PuzzleFloorBuilder와 같게). 멀리용 판은 조각 모양을 _PieceMap에서 읽는다
+void PastelPuzzleUV_float(float3 PositionWS, float Size, out float2 UV)
+{
+    UV = (PositionWS.xz + 18) / max(Size, 0.01) * 0.5;
+}
+
+// 한 벌(2 × 2)의 slot번째 조각 가운데 가장 가까운 것의 색 — 돌기가 옆 칸으로 나가도 같은 조각은 같은 색
+half3 PastelPiece(float2 uv, float2 slot, half3 a, half3 b, half3 c)
+{
+    float2 cell = slot + 2 * round((uv - slot - 0.5) * 0.5);
+    float pick = frac(sin(dot(cell, float2(127.1, 311.7))) * 43758.5453) * 3;
+    return pick < 1 ? a : pick < 2 ? b : c;
+}
+
+// Piece = 정점 색: RGBA 중 하나만 1 = 몇 번째 조각, 그 사이 값 = 홈, 모두 0 = 멀리용 판(FarPiece를 쓴다)
+void PastelPuzzle_float(float3 PositionWS, float3 NormalWS, float4 Piece, float4 FarPiece, float4 ColorA, float4 ColorB, float4 ColorC, float Size, out float3 Out, out float3 Normal)
+{
+    float2 uv = (PositionWS.xz + 18) / max(Size, 0.01);
+    float filled = dot(Piece, 1);
+    float px = max(length(ddx(PositionWS.xz)), length(ddy(PositionWS.xz)));
+    float show = filled > 0.01 && filled < 0.9 ? saturate(2 - px / (0.01 * max(Size, 0.01))) : 0; // 홈이 한 픽셀보다 가늘어지면 서서히 지운다
+    float4 piece = filled > 0.01 ? Piece / filled : FarPiece;
+    half3 c = piece.r * PastelPiece(uv, float2(0, 0), ColorA.rgb, ColorB.rgb, ColorC.rgb) + piece.g * PastelPiece(uv, float2(1, 0), ColorA.rgb, ColorB.rgb, ColorC.rgb)
+            + piece.b * PastelPiece(uv, float2(0, 1), ColorA.rgb, ColorB.rgb, ColorC.rgb) + piece.a * PastelPiece(uv, float2(1, 1), ColorA.rgb, ColorB.rgb, ColorC.rgb);
+    Out = c * (1 - 0.45 * show * (1 - filled));
+    Normal = normalize(lerp(float3(0, 1, 0), NormalWS, filled > 0.01 && filled < 0.9 ? show : 1));
+}
+
 // 나무: 흰색 · 회색 칸은 나무 색으로, 진한 칸은 칠한 나무로 남기고 나뭇결을 색연필로 긋는다
 void PastelWood_float(float3 Color, float2 UV, float4 Sketch, float4 WoodColor, float Strength, out float3 Out)
 {
     half3 c = Color;
     half plain = 1 - smoothstep(0.10, 0.28, length(c - PastelMean(c)));
-    c = HueToward(c, WoodColor.rgb, plain * 0.9h, plain * 0.20h);
+    c = HueToward(c * (1 - plain * 0.12h), WoodColor.rgb, plain * 0.9h, plain * 0.30h);
     float ring = UV.x * 5 + Sketch.b * 2.4;
     half grain = smoothstep(0.62, 0.95, abs(frac(ring) - 0.5) * 2) * smoothstep(0.25, 0.55, Sketch.r) * saturate(1.5 - 3 * fwidth(ring));
     Out = HueToward(c * (1 - grain * 0.18h * Strength), WoodColor.rgb, grain * 0.4h * Strength, 0);

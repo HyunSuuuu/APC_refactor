@@ -18,7 +18,8 @@ Material:
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
-  disabledShaderPasses: []
+  disabledShaderPasses:
+  - MOTIONVECTORS
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
@@ -51,7 +52,7 @@ Material:
     - _PaletteShift: 0.12
     - _PaperStrength: 0.05
     - _PastelLift: 0.28
-    - _QueueControl: -1
+    - _QueueControl: 0
     - _QueueOffset: 0
     - _ShadowHue: 0.3
     - _ShadowValue: 0.8
@@ -65,7 +66,7 @@ Material:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _LitColor: {r: 1, g: 0.93, b: 0.72, a: 1}
     - _PaletteColor: {r: 0.62, g: 0.95, b: 0.62, a: 1}
-    - _ShadowColor: {r: 0.52, g: 0.5, b: 0.95, a: 1}
+    - _ShadowColor: {r: 0.36, g: 0.6, b: 0.95, a: 1}
     - _ShadowRamp: {r: 0.5, g: 0.86, b: 0, a: 0}
     - _TipColor: {r: 1, g: 0.92, b: 0.45, a: 1}
   m_BuildTextureStacks: []

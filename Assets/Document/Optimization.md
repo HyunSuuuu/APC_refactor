@@ -87,7 +87,7 @@
 - GC (R10-1, 사용자 세이브 Lv.3 1배속): 14.68 → 13.77KB/프레임, Play 루프 안 게임 할당 약 1.4 → 0.9KB (나머지는 에디터 몫).
 - `APC/SoftTone` Hue Shift (2026-12-28, 에디터 GTX 1660, 2048² 화면 한 겹): 기본 0.26 → 0.37ms, 장난감 표면 0.71 → 0.81ms. 그늘 색의 색상은 정점에서 구한다(픽셀에서 구하면 0.40ms).
 - `APC/SoftTone` 변형 (2026-12-28, 같은 조건 · 한 겹 ms): 최적화 전 0.377 → 기본 0.307 · `_EDGE_OFF` 0.259 · `_HUE_OFF` 0.194 · 둘 다 0.149 · `_RIM` 0.350 / 장난감 표면 0.809 → 0.757 · `_EDGE_OFF` 0.721. Hue Shift 전 곱하기 셰이더는 0.261.
-- `APC/Pastel/*` 시안 (2026-12-29, 에디터 RTX 3060, 2048² 한 겹 ms, 같은 세션): SoftTone 0.224 · SoftTone + 장난감 표면 0.466 → Prop 0.333 · Foliage 0.316 · Character 0.341 · Floor 0.351(그림자 읽기 뺀 값) · Plastic 0.391 · Cardboard 0.406 · Castle 0.416 · Wood 0.463. 기기 측정 전.
+- `APC/Pastel/*` 시안 (2026-12-29, 에디터 RTX 3060, 2048² 한 겹 ms, 같은 세션): SoftTone 0.222 · SoftTone + 장난감 표면 0.472 → Floor 0.266 · Puzzle 0.360(둘 다 그림자 읽기 뺀 값) · Foliage 0.318 · Prop 0.333 · Character 0.340 · Plastic 0.383 · Cardboard 0.397 · Castle 0.416 · Wood 0.478. 구간 14 한 장(1080 × 1920, CPU 포함, 2 ~ 3회): 가까이 `NewGame` 6.3 ~ 8.3 · `ShaderCompare` 7.4 ~ 7.7, 멀리 4.7 ~ 5.1 · 5.1 ~ 5.7. 기기 측정 전.
 - 배경 꽃 · 풀 400개 그림자 끔 (2026-12-28, NewGame · Mobile 에셋 · 1080×1920 · GTX 1660, 켬/끔 번갈아 각 60회 중앙값): 렌더 1회 5.07 → 5.46ms — PC에서는 이득 없음(같은 조건끼리도 0.46ms까지 흔들려 오차 범위). 그림자 전체를 켬 → 끔으로 바꿔도 4.75 → 4.56ms라 PC에서는 그림자 비용이 작다. 기기에서도 이득이 없으면 되돌린다.
 - 패스 확인 (2026-12-28, NewGame 메인 카메라): Mobile 에셋 = 깊이 프리패스 · DepthNormals · SSAO 없음. PC 에셋(에디터) = SSAO 때문에 DepthNormals 프리패스 + CopyColor가 돈다. Android는 PC 등급을 안 쓴다.
 - **기기(G7) 측정은 아직** — CheckList T-4.
