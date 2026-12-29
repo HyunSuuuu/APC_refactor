@@ -42,6 +42,9 @@ namespace APC.UI
         [Inject] SettingsPopup settings; // R2-5
         [Inject] APC.Rail.RailTrack railTrack; // 전체 맵에만 (R14) — 레일 위 · 역 자리 판정
         [Inject] APC.Core.Registry<APC.Rail.RailStation> railStations; // R14: 원본 RailStation.All
+        [Inject] APC.Site.FullMap fullMap; // 전체 맵에만
+        [Inject] CenterDialogs dialogs; // 새 물류센터에만 — [판매] 확인창
+        [Inject] APC.Core.Wallet wallet;
         [SerializeField, Tooltip("위 버튼 줄 · 아래 카드 줄 묶음 (꺼진 채)")] GameObject ui;
         [SerializeField] Button undoButton;
         [SerializeField] Button closeButton;
@@ -130,14 +133,35 @@ namespace APC.UI
         {
             if (rules != null) return;
             var walls = new ObjectWallGeometry(siteWalls, siteGrid, areas);
-            rules = new ObjectRules(areas, space, placedObjects, interactionZones, gameDatabase, walls, railTrack, railStations);
-            routes = new ObjectRoutes(areas, siteGrid, placedObjects, conveyorBelts, interactionZones, rules, gameDatabase);
+            rules = new ObjectRules(areas, space, placedObjects, interactionZones, gameDatabase, walls, railTrack, railStations, fullMap,
+                fullMap.IsCenter() ? new CenterRules(gameDatabase, placedObjects) : null);
+            routes = new ObjectRoutes(areas, siteGrid, placedObjects, conveyorBelts, interactionZones, rules, gameDatabase, fullMap.IsCenter());
             edits = new ObjectEdits(rules, routes, areas, placedObjects, staffWorkers, inventoryService, staffService, siteExpansion, save, this);
             editor = new ObjectEditor(rules, edits, areas, placedObjects, inventoryService,
-                new ObjectEditorView(selectPanel, removeButton, selectPanelOffset, spotSearch, rotateSearch, edgePan, edgePanSpeed), Hint);
+                new ObjectEditorView(selectPanel, removeButton, selectPanelOffset, spotSearch, rotateSearch, edgePan, edgePanSpeed), Hint, dialogs, wallet, dialogs != null ? AddSellButton() : null);
             pointer = new ObjectPointer(editor, wheelZoom);
             wallPusher = new ObjectWallPusher(rules, walls, areas, placedObjects, staffWorkers, inventoryService, toasts, gameDatabase, gameObject, () => IsActive);
             autoFill = new ObjectAutoFill(rules, routes, areas, siteGrid, placedObjects, interactionZones, inventoryService);
+        }
+
+        /// <summary>고른 것 위 네 번째 단추 [판매] (새 물류센터에만, N1-3) — 씬의 [빼기]를 본떠 만들고 넷을 고르게 놓는다.</summary>
+        GameObject AddSellButton()
+        {
+            var sell = Core.Spawn.Instantiate(removeButton, removeButton.transform.parent);
+            sell.name = "Sell";
+            sell.GetComponent<Image>().color = UiKit.Orange;
+            sell.transform.Find("Icon").gameObject.SetActive(false);
+            var label = UiKit.Text("Label", sell.transform, 34f, Color.white);
+            UiKit.Fill(label.rectTransform);
+            label.text = "판매";
+            sell.onClick.AddListener(() => editor.AskSell());
+            var row = new[] { confirmButton, rotateButton, removeButton, sell };
+            for (var i = 0; i < row.Length; i++)
+            {
+                var rect = (RectTransform)row[i].transform;
+                rect.anchoredPosition = new Vector2((i - (row.Length - 1) * 0.5f) * 116f, rect.anchoredPosition.y);
+            }
+            return sell.gameObject;
         }
 
         /// <summary>[닫기]: 적용 안 한 변경이 있으면 확인창 → [버리기]면 되돌리고 진행, [취소]면 onCancel 후 유지.</summary>
@@ -254,7 +278,7 @@ namespace APC.UI
             ui.SetActive(true);
             editor.Rig = rig;
             editor.Reset();
-            overlay = new ObjectOverlay(rules, areas, gameDatabase.Logistics.BeltOverlayMaterial, new ObjectOverlayColors(okColor, badColor, gridLineColor, workAlpha));
+            overlay = new ObjectOverlay(rules, areas, siteGrid.TryGetOpenRect(out var land) ? land : null, gameDatabase.Logistics.BeltOverlayMaterial, new ObjectOverlayColors(okColor, badColor, gridLineColor, workAlpha));
             edits.Begin();
             var inventory = inventoryService;
             inventorySub = inventory?.Changed.Subscribe(_ => BuildCards());
@@ -395,8 +419,10 @@ namespace APC.UI
             if (!IsActive) return;
             UpdateHintArrow();
             if (confirmPanel.activeSelf) return; // 확인창: 지도 입력 안 받음
-            pointer.Read(rig);
-            overlay.Draw(editor.Selected, edits.BlockedRects);
+            if (dialogs == null || !dialogs.IsOpen) pointer.Read(rig); // 판매 확인창이 떠 있으면 지도 입력 안 받음
+            Rect? conflict = null;
+            var ok = editor.Selected != null && editor.Check(out _, out conflict);
+            overlay.Draw(editor.Selected, ok, conflict, edits.BlockedRects);
             editor.PlaceSelectPanel();
         }
 
@@ -424,6 +450,19 @@ namespace APC.UI
             EnsureParts();
             return autoFill.PlaceAt(id, point, yaw, out why);
         }
+
+        /// <summary>새 물류센터의 땅에 배치 규칙에 안 맞게 놓인 것과 까닭 (자동 검사용). 사장실 방 안 가구는 고정이라 뺀다.</summary>
+        public List<string> DebugBroken()
+        {
+            var broken = new List<string>();
+            foreach (var placed in placedObjects)
+            {
+                if (!placed.gameObject.activeInHierarchy || !rules.CanPick(placed) || placed.GetComponentInParent<APC.Data.SiteModule>() is { Kind: APC.Data.SiteModule.ModuleKind.Fixed }) continue;
+                if (!rules.CanPlace(placed, placed.transform.position, placed.transform.eulerAngles.y, out var why)) broken.Add($"{placed.Id} {placed.transform.position} — {why}");
+            }
+            return broken;
+        }
+
         void APC.Site.IObjectPlacing.MoveTo(Transform placed, Vector3 to) => DebugMoveTo(placed, to);
 
         /// <summary>디버그 (전체 맵 최종 형태, 원본 R14): 놓인 오브젝트를 검사 없이 그 자리로 옮긴다 (그 구역에 딸리게). 부른 뒤 `SiteGrid.NotifyMoved`.</summary>

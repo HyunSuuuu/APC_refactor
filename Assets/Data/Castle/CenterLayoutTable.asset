@@ -1,0 +1,724 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93c4e5289defc8642b557da960024f52, type: 3}
+  m_Name: CenterLayoutTable
+  m_EditorClassIdentifier: APC.Data::APC.Data.CenterLayoutTable
+  importErrors: []
+  importedAt: 2026-12-29 12:24:49
+  sourceHash: da6cf0f84fb93fd31b9317bf9ea1c389
+  source: {fileID: 4900000, guid: eab98db863f1a344ebb63de2cd12ae6c, type: 3}
+  rows:
+  - no: 1
+    item: LandmarkCastle
+    x: 61
+    y: 63
+    yaw: 0
+  - no: 2
+    item: Office
+    x: 99
+    y: 112
+    yaw: 0
+  - no: 3
+    item: Unload
+    x: 6
+    y: 7
+    yaw: 0
+  - no: 4
+    item: Unload
+    x: 6
+    y: 19
+    yaw: 0
+  - no: 5
+    item: Unload
+    x: 6
+    y: 31
+    yaw: 0
+  - no: 6
+    item: Unload
+    x: 6
+    y: 43
+    yaw: 0
+  - no: 7
+    item: Unload
+    x: 6
+    y: 55
+    yaw: 0
+  - no: 8
+    item: Unload
+    x: 6
+    y: 67
+    yaw: 0
+  - no: 9
+    item: Unload
+    x: 6
+    y: 79
+    yaw: 0
+  - no: 10
+    item: Unload
+    x: 6
+    y: 91
+    yaw: 0
+  - no: 11
+    item: Unload
+    x: 6
+    y: 103
+    yaw: 0
+  - no: 12
+    item: Unload
+    x: 6
+    y: 115
+    yaw: 0
+  - no: 13
+    item: LoadBrown
+    x: 118
+    y: 5
+    yaw: 180
+  - no: 14
+    item: LoadBlue
+    x: 118
+    y: 17
+    yaw: 180
+  - no: 15
+    item: LoadBrown
+    x: 118
+    y: 29
+    yaw: 180
+  - no: 16
+    item: LoadPurple
+    x: 118
+    y: 41
+    yaw: 180
+  - no: 17
+    item: LoadBlue
+    x: 118
+    y: 53
+    yaw: 180
+  - no: 18
+    item: LoadBrown
+    x: 118
+    y: 64
+    yaw: 180
+  - no: 19
+    item: LoadGreen
+    x: 118
+    y: 76
+    yaw: 180
+  - no: 20
+    item: LoadBlue
+    x: 118
+    y: 88
+    yaw: 180
+  - no: 21
+    item: LoadPurple
+    x: 118
+    y: 99
+    yaw: 180
+  - no: 22
+    item: LoadBrown
+    x: 118
+    y: 111
+    yaw: 180
+  - no: 23
+    item: LandmarkTrain
+    x: 27
+    y: 13
+    yaw: 0
+  - no: 24
+    item: LandmarkMain
+    x: 28
+    y: 58
+    yaw: 270
+  - no: 25
+    item: Storage
+    x: 62
+    y: 34
+    yaw: 0
+  - no: 26
+    item: Storage
+    x: 66
+    y: 88
+    yaw: 0
+  - no: 27
+    item: LandmarkRest
+    x: 95
+    y: 15
+    yaw: 0
+  - no: 28
+    item: LandmarkWrap
+    x: 98
+    y: 47
+    yaw: 0
+  - no: 29
+    item: LandmarkTraining
+    x: 101
+    y: 82
+    yaw: 0
+  - no: 30
+    item: LandmarkWorkshop
+    x: 30
+    y: 97
+    yaw: 0
+  - no: 31
+    item: ShelfGreen
+    x: 47.5
+    y: 17
+    yaw: 0
+  - no: 32
+    item: ShelfGreen
+    x: 52.5
+    y: 17
+    yaw: 0
+  - no: 33
+    item: ShelfGreen
+    x: 57.5
+    y: 17
+    yaw: 0
+  - no: 34
+    item: ShelfGreen
+    x: 62.5
+    y: 17
+    yaw: 0
+  - no: 35
+    item: ShelfGreen
+    x: 67.5
+    y: 17
+    yaw: 0
+  - no: 36
+    item: ShelfBrown
+    x: 46.5
+    y: 25.5
+    yaw: 90
+  - no: 37
+    item: ShelfBrown
+    x: 46.5
+    y: 31.5
+    yaw: 90
+  - no: 38
+    item: ShelfBrown
+    x: 46.5
+    y: 39.5
+    yaw: 90
+  - no: 39
+    item: ShelfBrown
+    x: 46.5
+    y: 45.5
+    yaw: 90
+  - no: 40
+    item: ShelfBrown
+    x: 50.5
+    y: 25.5
+    yaw: 90
+  - no: 41
+    item: ShelfBrown
+    x: 50.5
+    y: 31.5
+    yaw: 90
+  - no: 42
+    item: ShelfBrown
+    x: 50.5
+    y: 39.5
+    yaw: 90
+  - no: 43
+    item: ShelfBrown
+    x: 50.5
+    y: 45.5
+    yaw: 90
+  - no: 44
+    item: ShelfBlue
+    x: 54.5
+    y: 25.5
+    yaw: 90
+  - no: 45
+    item: ShelfBlue
+    x: 54.5
+    y: 31.5
+    yaw: 90
+  - no: 46
+    item: ShelfBlue
+    x: 54.5
+    y: 39.5
+    yaw: 90
+  - no: 47
+    item: ShelfBlue
+    x: 54.5
+    y: 45.5
+    yaw: 90
+  - no: 48
+    item: ShelfBlue
+    x: 69.5
+    y: 25.5
+    yaw: 90
+  - no: 49
+    item: ShelfBlue
+    x: 69.5
+    y: 31.5
+    yaw: 90
+  - no: 50
+    item: ShelfBlue
+    x: 69.5
+    y: 39.5
+    yaw: 90
+  - no: 51
+    item: ShelfBlue
+    x: 69.5
+    y: 45.5
+    yaw: 90
+  - no: 52
+    item: ShelfPurple
+    x: 73.5
+    y: 25.5
+    yaw: 90
+  - no: 53
+    item: ShelfPurple
+    x: 73.5
+    y: 31.5
+    yaw: 90
+  - no: 54
+    item: ShelfPurple
+    x: 73.5
+    y: 39.5
+    yaw: 90
+  - no: 55
+    item: ShelfPurple
+    x: 73.5
+    y: 45.5
+    yaw: 90
+  - no: 56
+    item: ShelfPurple
+    x: 77.5
+    y: 39.5
+    yaw: 90
+  - no: 57
+    item: ShelfPurple
+    x: 77.5
+    y: 45.5
+    yaw: 90
+  - no: 58
+    item: ShelfBrown
+    x: 59.5
+    y: 46.5
+    yaw: 90
+  - no: 59
+    item: ShelfBlue
+    x: 64.5
+    y: 46.5
+    yaw: 90
+  - no: 60
+    item: ShelfBrown
+    x: 49
+    y: 88.5
+    yaw: 90
+  - no: 61
+    item: ShelfBrown
+    x: 49
+    y: 93.5
+    yaw: 90
+  - no: 62
+    item: ShelfBrown
+    x: 49
+    y: 98.5
+    yaw: 90
+  - no: 63
+    item: ShelfBrown
+    x: 57.5
+    y: 105
+    yaw: 0
+  - no: 64
+    item: ShelfBlue
+    x: 62.5
+    y: 105
+    yaw: 0
+  - no: 65
+    item: ShelfBlue
+    x: 73.5
+    y: 105
+    yaw: 0
+  - no: 66
+    item: ShelfPurple
+    x: 78.5
+    y: 105
+    yaw: 0
+  - no: 67
+    item: ShelfBrown
+    x: 55.5
+    y: 75.5
+    yaw: 90
+  - no: 68
+    item: ShelfBrown
+    x: 55.5
+    y: 81.5
+    yaw: 90
+  - no: 69
+    item: ShelfBrown
+    x: 55.5
+    y: 89.5
+    yaw: 90
+  - no: 70
+    item: ShelfBrown
+    x: 55.5
+    y: 95.5
+    yaw: 90
+  - no: 71
+    item: ShelfBlue
+    x: 59.5
+    y: 75.5
+    yaw: 90
+  - no: 72
+    item: ShelfBlue
+    x: 59.5
+    y: 81.5
+    yaw: 90
+  - no: 73
+    item: ShelfBlue
+    x: 59.5
+    y: 89.5
+    yaw: 90
+  - no: 74
+    item: ShelfBlue
+    x: 59.5
+    y: 95.5
+    yaw: 90
+  - no: 75
+    item: ShelfBlue
+    x: 72.5
+    y: 75.5
+    yaw: 90
+  - no: 76
+    item: ShelfBlue
+    x: 72.5
+    y: 81.5
+    yaw: 90
+  - no: 77
+    item: ShelfBlue
+    x: 72.5
+    y: 89.5
+    yaw: 90
+  - no: 78
+    item: ShelfBlue
+    x: 72.5
+    y: 95.5
+    yaw: 90
+  - no: 79
+    item: ShelfPurple
+    x: 76.5
+    y: 75.5
+    yaw: 90
+  - no: 80
+    item: ShelfPurple
+    x: 76.5
+    y: 81.5
+    yaw: 90
+  - no: 81
+    item: ShelfPurple
+    x: 76.5
+    y: 89.5
+    yaw: 90
+  - no: 82
+    item: ShelfPurple
+    x: 76.5
+    y: 95.5
+    yaw: 90
+  - no: 83
+    item: ShelfGreen
+    x: 80.5
+    y: 75.5
+    yaw: 90
+  - no: 84
+    item: ShelfGreen
+    x: 80.5
+    y: 81.5
+    yaw: 90
+  - no: 85
+    item: ShelfGreen
+    x: 80.5
+    y: 89.5
+    yaw: 90
+  - no: 86
+    item: ShelfGreen
+    x: 80.5
+    y: 95.5
+    yaw: 90
+  - no: 87
+    item: ShelfBrown
+    x: 51
+    y: 75.5
+    yaw: 90
+  - no: 88
+    item: ShelfBrown
+    x: 64
+    y: 74.5
+    yaw: 90
+  - no: 89
+    item: ShelfBlue
+    x: 68.5
+    y: 74.5
+    yaw: 90
+  - no: 90
+    item: Cafe
+    x: 84
+    y: 4
+    yaw: 0
+  - no: 91
+    item: Playground
+    x: 92.5
+    y: 3.5
+    yaw: 0
+  - no: 92
+    item: Cafe
+    x: 106
+    y: 5
+    yaw: 0
+  - no: 93
+    item: Playground
+    x: 84.5
+    y: 12.5
+    yaw: 0
+  - no: 94
+    item: Cafe
+    x: 106.5
+    y: 14
+    yaw: 0
+  - no: 95
+    item: Playground
+    x: 85
+    y: 24.5
+    yaw: 0
+  - no: 96
+    item: Cafe
+    x: 94
+    y: 26
+    yaw: 0
+  - no: 97
+    item: Playground
+    x: 105
+    y: 24
+    yaw: 0
+  - no: 98
+    item: WrapRack
+    x: 84.5
+    y: 38
+    yaw: 0
+  - no: 99
+    item: WrapRack
+    x: 84
+    y: 43.5
+    yaw: 0
+  - no: 100
+    item: WrapRack
+    x: 85
+    y: 53
+    yaw: 0
+  - no: 101
+    item: WrapRack
+    x: 84.5
+    y: 59.5
+    yaw: 0
+  - no: 102
+    item: WrapRack
+    x: 94
+    y: 33.5
+    yaw: 0
+  - no: 103
+    item: WrapRack
+    x: 101
+    y: 35.5
+    yaw: 0
+  - no: 104
+    item: WrapRack
+    x: 111
+    y: 34.5
+    yaw: 0
+  - no: 105
+    item: WrapRack
+    x: 110
+    y: 44
+    yaw: 0
+  - no: 106
+    item: WrapRack
+    x: 110.5
+    y: 51.5
+    yaw: 0
+  - no: 107
+    item: WrapRack
+    x: 108.5
+    y: 59.5
+    yaw: 0
+  - no: 108
+    item: WrapRack
+    x: 100
+    y: 58
+    yaw: 0
+  - no: 109
+    item: WrapRack
+    x: 93.5
+    y: 60.5
+    yaw: 0
+  - no: 110
+    item: Gym
+    x: 94
+    y: 71.5
+    yaw: 0
+  - no: 111
+    item: Counsel
+    x: 102.5
+    y: 72
+    yaw: 0
+  - no: 112
+    item: Gym
+    x: 110
+    y: 71.5
+    yaw: 0
+  - no: 113
+    item: Counsel
+    x: 111
+    y: 82
+    yaw: 0
+  - no: 114
+    item: Counsel
+    x: 94.5
+    y: 92
+    yaw: 0
+  - no: 115
+    item: Gym
+    x: 103
+    y: 92.5
+    yaw: 0
+  - no: 116
+    item: Counsel
+    x: 110
+    y: 91.5
+    yaw: 0
+  - no: 117
+    item: Crane
+    x: 16.5
+    y: 83.5
+    yaw: 0
+  - no: 118
+    item: Workbench
+    x: 24
+    y: 83.5
+    yaw: 0
+  - no: 119
+    item: Workbench
+    x: 30.5
+    y: 82.5
+    yaw: 0
+  - no: 120
+    item: Workbench
+    x: 17
+    y: 90.5
+    yaw: 0
+  - no: 121
+    item: Crane
+    x: 18
+    y: 98.5
+    yaw: 0
+  - no: 122
+    item: Crane
+    x: 17.5
+    y: 109
+    yaw: 0
+  - no: 123
+    item: Workbench
+    x: 26
+    y: 109.5
+    yaw: 0
+  - no: 124
+    item: Crane
+    x: 34.5
+    y: 109.5
+    yaw: 0
+  - no: 125
+    item: Workbench
+    x: 42
+    y: 110.5
+    yaw: 0
+  - no: 126
+    item: Crane
+    x: 43
+    y: 100
+    yaw: 0
+  - no: 127
+    item: Workbench
+    x: 41
+    y: 91.5
+    yaw: 0
+  - no: 128
+    item: Rail
+    x: 36
+    y: 20
+    yaw: 0
+  - no: 129
+    item: Rail
+    x: 76
+    y: 20
+    yaw: 0
+  - no: 130
+    item: Rail
+    x: 76
+    y: 33
+    yaw: 0
+  - no: 131
+    item: Rail
+    x: 89
+    y: 33
+    yaw: 0
+  - no: 132
+    item: Rail
+    x: 89
+    y: 103
+    yaw: 0
+  - no: 133
+    item: Rail
+    x: 52
+    y: 103
+    yaw: 0
+  - no: 134
+    item: Rail
+    x: 52
+    y: 85
+    yaw: 0
+  - no: 135
+    item: Rail
+    x: 36
+    y: 85
+    yaw: 0
+  - no: 136
+    item: RailStation
+    x: 36
+    y: 20
+    yaw: 0
+  - no: 137
+    item: RailStation
+    x: 36
+    y: 58
+    yaw: 0
+  - no: 138
+    item: RailStation
+    x: 76
+    y: 20
+    yaw: 0
+  - no: 139
+    item: RailStation
+    x: 89
+    y: 48
+    yaw: 0
+  - no: 140
+    item: RailStation
+    x: 89
+    y: 82
+    yaw: 0
+  - no: 141
+    item: RailStation
+    x: 68
+    y: 103
+    yaw: 0

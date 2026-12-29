@@ -106,7 +106,7 @@ namespace APC.EditorTools
             trains.Configure(2, cars, 60f); // 1분 안에 끝나게 빨리 돈다
             var config = Get<FullMap>().Config;
             var castle = config.Castle;
-            var usual = castle ? CastleStages.Rail : config.DefaultRail;
+            var usual = castle ? CenterMap.Track(Get<GameDatabase>().Center.Layout) : config.DefaultRail;
             var track = Get<RailTrack>();
             Vector2Int[] other = castle
                 ? new Vector2Int[] { new(33, -9), new(87, -9), new(87, -60), new(99, -60), new(99, -99), new(60, -99), new(60, -78), new(33, -78) }

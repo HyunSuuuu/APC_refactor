@@ -102,7 +102,7 @@ namespace APC.Staff
             => point != null && (!taken.TryGetValue(point, out var who) || who == null || who == worker);
 
         // 빈 소파 자리가 있다 (worker가 이미 잡았으면 true) — M53-3: 정원 대신 소파 자리
-        bool HasRoom(StaffWorker worker)
+        internal bool HasRoom(StaffWorker worker)
         {
             foreach (var each in Seats)
             {

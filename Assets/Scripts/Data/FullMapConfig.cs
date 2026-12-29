@@ -11,7 +11,7 @@ namespace APC.Data
         /// <summary>전체 맵의 레벨 (해금은 땅 단계와 돈으로만 — 옛 15레벨 것이 모두 열린 상태).</summary>
         public const int Level = 15;
 
-        [SerializeField, Tooltip("성이 땅을 키우는 맵 (NewGame, 2026-12-23): 3 × 4 → 6 × 6 → 10 × 10, 단계마다 정해진 배치(`CastleStages`). 끄면 옛 6 × 6 시작 (NewGame_Teams)")] bool castle;
+        [SerializeField, Tooltip("성이 땅을 키우는 맵 (NewGame, 2026-12-23): 3 × 3 → 5 × 5 → 7 × 7 → 10 × 10 (`CenterLevel.csv`). 끄면 옛 6 × 6 시작 (NewGame_Teams)")] bool castle;
         public bool Castle => castle;
 
         [SerializeField, Tooltip("하차 최대 개수 (땅 단계마다)")] int[] unloadCaps = { 2, 4, 6 };
@@ -67,19 +67,14 @@ namespace APC.Data
         public float TrainSpeed => trainSpeed;
         public float StationWait => stationWait;
         public GameObject StationCrew => stationCrew;
-        /// <summary>알바가 한 번에 드는 수. 성 맵은 교육장 단계(trained)만큼 는다 — 단계는 `Site.CastleWorks`가 지닌다 (R15: 데이터 층이 게임 층을 읽지 않게, 원본 ZoneBuilding 정적 단계).</summary>
+        /// <summary>알바가 한 번에 드는 수. 성 맵은 교육 단계(trained)만큼 는다.</summary>
         public int StaffCarryAt(int trained) => castle ? Mathf.Min(staffCarry, untrainedCarry + trained) : staffCarry;
         public int[] CarPrices => carPrices;
 
-        [Header("휴식 공간 · 알바 교육장 · 설비 수리소 `임시`")]
-        [SerializeField, Tooltip("건물 강화 값 (단계마다)")] int[] zonePrices = { 400, 900, 1800 };
+        [Header("분류기 부품 · 알바 `임시`")]
+        [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("zonePrices"), Tooltip("분류기 부품 값 — 톱니바퀴(새 물류센터는 공짜) · 엔진 · 로켓")] int[] sorterPartPrices = { 400, 900, 1800 };
         [SerializeField, Min(1), Tooltip("교육 전 알바가 한 번에 드는 수 (교육 1단계마다 +1)")] int untrainedCarry = 2;
-        [SerializeField, Tooltip("휴식 1단계마다 알바 이동 속도")] float restSpeed = 0.15f;
-        [SerializeField, Tooltip("수리 1단계마다 분류 속도")] float workshopSpeed = 0.25f;
-        public int[] ZonePrices => zonePrices;
-        public int UntrainedCarry => untrainedCarry;
-        public float RestSpeed => restSpeed;
-        public float WorkshopSpeed => workshopSpeed;
+        public int[] SorterPartPrices => sorterPartPrices;
         [SerializeField, Tooltip("성 맵: 분류기 속도 배율 — 부품 0 · 1 · 2 · 3개 (`LandmarkSorter.perSecond`에 곱함)")] float[] sorterSteps = { 0.15f, 0.35f, 0.85f, 2f };
         [SerializeField, Tooltip("기차 부품 1개마다 속도 (m/s)")] float trainSpeedStep = 1f;
         public float[] SorterSteps => sorterSteps;

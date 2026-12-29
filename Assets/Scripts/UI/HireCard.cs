@@ -86,6 +86,11 @@ namespace APC.UI
                 costLabel.text = candidate.Free ? "고용금 0 <size=70%>(무료)</size>" : $"고용금 {rules.GetHireCost(stats.Total):N0}";
                 wageLabel.text = $"시급 {rules.GetWage(stats.Total):N0}";
             }
+            if (database.Center != null && wageLabel.gameObject.activeSelf) // 새 물류센터는 일급 없음 (GDD 10.1) — 고용금을 칸 가운데로
+            {
+                wageLabel.gameObject.SetActive(false);
+                costLabel.rectTransform.anchoredPosition = (costLabel.rectTransform.anchoredPosition + wageLabel.rectTransform.anchoredPosition) * 0.5f;
+            }
             costLabel.color = canAfford || candidate.Hired ? costColor : costShortColor;
             if (background == null && TryGetComponent(out background)) backgroundColor = background.color;
             if (background != null) background.color = canAfford || candidate.Hired ? backgroundColor : backgroundColor * shortTint;

@@ -87,16 +87,16 @@ namespace APC.Staff
             w.ReleaseAll();
             w.leaving = true;
             w.leaveStartedAt = Time.time;
-            if (w.Commutes) // 온 쪽에서 올라탄다 — 한 자리에 몰리지 않게
+            if (w.Commute.Temp) // 온 쪽에서 올라탄다 — 한 자리에 몰리지 않게
             {
                 var foot = w.cannonShow.Foot;
                 var side = w.transform.position - foot;
                 side.y = 0f;
                 w.mover.SetPath(ShowWalker.Ground(w.siteGrid, foot + side.normalized * CannonReach));
-                w.cannonShow.Talk(w, false);
             }
             else
             {
+                if (w.Fired && w.cannonShow != null && w.cannonShow.Running) w.cannonShow.SayGoodbye(w);
                 var spawn = StaffSpawnPoint.Current;
                 w.mover.SetPath(spawn != null ? spawn.transform.position : w.transform.position);
             }
@@ -106,9 +106,9 @@ namespace APC.Staff
         public override void Tick(StaffWorker w, float deltaTime, bool think)
         {
             // 출구까지 길이 없거나(벽에 갇힘) 너무 오래 걸리면 그 자리에서 사라진다 — 길 없음 → Hold → 다시 Leave를 끝없이 돌았다 (2026-12-02)
-            var giveUp = w.mover.PathFailed || !w.mover.OnNav || Time.time - w.leaveStartedAt > (w.Commutes ? CommuteGiveUp : GiveUp);
+            var giveUp = w.mover.PathFailed || !w.mover.OnNav || Time.time - w.leaveStartedAt > (w.Commute.Temp ? CommuteGiveUp : GiveUp);
             if (!giveUp && !w.Arrived()) return;
-            if (!giveUp && w.Commutes)
+            if (!giveUp && w.Commute.Temp)
             {
                 w.leaving = false;
                 w.Enter(Idle);

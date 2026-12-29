@@ -23,6 +23,8 @@ namespace APC.Logistics
         [Inject] PlayerUpgrades upgrades;
         [Inject] Site.FullMap fullMap; // 성 맵에만 (R15, 원본 FullMap.Instance.Config.Castle)
         [Inject] Site.CastleWorks works; // 성 맵에만 (R15) — 분류기 부품 단계만큼 빠르게
+        [Inject] Site.CenterShop shop; // 새 물류센터에만 — 열린 색 자리만 보인다
+        [Inject] GameDatabase database;
 
         /// <summary>몸체 한 변의 절반 (m).</summary>
         public const float HalfSize = 6f;
@@ -95,8 +97,26 @@ namespace APC.Logistics
             tick.Stop(this);
         }
 
+        /// <summary>새 물류센터: 열린 색 자리만 켜고(GDD 7.3), 놓인 뒤 첫 톱니바퀴를 내놓는다. 배치 화면(시간 멈춤)에서는 아직 안 놓은 것일 수 있어 기다린다.</summary>
+        void Settle()
+        {
+            if (shop == null || Time.deltaTime <= 0f || Time.time < nextSettle) return;
+            nextSettle = Time.time + 0.5f;
+            foreach (var line in Lines)
+            {
+                if (line.Kind != StorageKind.Sorted) continue;
+                var cell = line.transform.parent.gameObject;
+                var open = shop.ColorOpen(database.GetCompanyOf(line.Item));
+                if (cell.activeSelf != open) cell.SetActive(open);
+            }
+            works.DropFirstPart();
+        }
+
+        float nextSettle;
+
         public void OnUpdate()
         {
+            Settle();
             var interval = 1f / PerSecond;
             timer = Mathf.Min(timer + Time.deltaTime, interval * 2f); // 쉬는 동안 밀린 만큼 한꺼번에 나오지 않게
             if (timer < interval) return;

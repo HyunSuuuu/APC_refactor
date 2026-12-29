@@ -87,9 +87,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8065702630780990219, guid: 768fc74dbcb32bd4fb67a9918cdae78b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 58549577646775675}
-    - targetCorrespondingSourceObject: {fileID: 8065702630780990219, guid: 768fc74dbcb32bd4fb67a9918cdae78b, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 5580163794000312781}
   m_SourcePrefab: {fileID: 100100000, guid: 768fc74dbcb32bd4fb67a9918cdae78b, type: 3}
 --- !u!1 &570854511474079766 stripped
 GameObject:
@@ -109,23 +106,3 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.Site.PlacedObject
   id: LandmarkTraining
---- !u!114 &5580163794000312781
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 570854511474079766}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fad4873b85bacaa47abd615a6fe73647, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::APC.Site.ZoneBuilding
-  kind: 1
-  art: {fileID: 4222160005307571660}
-  padSpot: {x: 0, y: 0, z: -4.8}
---- !u!4 &4222160005307571660 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 5952374215956829905, guid: 768fc74dbcb32bd4fb67a9918cdae78b, type: 3}
-  m_PrefabInstance: {fileID: 7494892377479645981}
-  m_PrefabAsset: {fileID: 0}

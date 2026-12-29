@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using APC.Data;
 using APC.Interaction;
 using APC.Logistics;
+using APC.Site;
 using UnityEngine;
 
 namespace APC.Staff
@@ -48,7 +49,7 @@ namespace APC.Staff
                 job.PickBudget = PickBudget(w.stack, sortZone.Storage); // 출발할 때 선반에 갈 상자만 (GDD 7.3)
                 if (sortZone.Storage.Stored >= sortZone.Storage.Capacity * StaffWorker.OnFootFill) w.onFoot = true; // 많이 밀렸으면 기차를 기다리지 않고 직접 나른다 (원본 R15)
             }
-            if (!drop) job.Reservation.Reserve(target, w.stack, w.siteWarehouse, w.orderService);
+            if (!drop) job.Reservation.Reserve(target, w.interactor, w.stack, w.siteWarehouse, w.orderService);
             Depart(w);
         }
 
@@ -94,7 +95,7 @@ namespace APC.Staff
         /// <summary>보관 알바가 이번에 집을 최대 수: 지금 선반에 갈 스캔된 상자 (적재 수까지).</summary>
         static int PickBudget(CarryStack stack, SharedStorage storage)
         {
-            var room = stack.Capacity.CurrentValue - stack.Count.CurrentValue;
+            var room = stack.Room;
             var total = storage.PlanForShelves(room, ScratchPlan);
             return stack.Count.CurrentValue + Mathf.Min(room, total);
         }
@@ -139,6 +140,8 @@ namespace APC.Staff
             if (job.Repairing) // 수리: 존이 고친다. 고쳐졌거나 남이 고치거나 존에 못 들어가면 다음 일
             {
                 var repair = job.Zone != null ? job.Zone.Repair : null;
+                if (repair != null && repair.Repairer == w.interactor) job.Repaired = true;
+                else if (repair is { IsBroken: false } && job.Repaired) w.Stress.Add(w.fullMap.IsCenter() ? w.rules.StressPerTrip : 0f); // 수리 1번 (GDD 10.5)
                 var stuckAtRepair = late && w.interactor.CurrentZone != job.Zone;
                 if (repair == null || !repair.IsBroken || (repair.Repairer != null && repair.Repairer != w.interactor) || stuckAtRepair) Finish(w);
                 return;
@@ -147,12 +150,7 @@ namespace APC.Staff
             if (count != job.LastCount)
             {
                 if (!job.Dropping) job.Reservation.Consume(w.stack, job.LastCount, count, w.siteWarehouse, w.orderService);
-                else w.Commute.CountDropped(Mathf.Max(0, job.LastCount - count));
-                if (job.Dropping && count == 0 && !w.interactor.PutsBack) // 한 번 옮기기 = 다 내려놓음 (M50-7). 되돌려 놓기는 빼고
-                {
-                    w.Stress.Add(w.riding ? rules.StressPerForkliftTrip : rules.StressPerTrip);
-                    if (w.Commutes && w.Commute.TripDone()) w.SetOffDuty(true); // 체력이 다했다 → 대포로
-                }
+                if (job.Dropping && count < job.LastCount && !w.interactor.PutsBack) w.Stress.OnDropped(job.LastCount - count, count == 0); // 되돌려 놓기는 빼고
                 job.LastCount = count;
                 job.IdleTime = 0f;
             }
@@ -161,6 +159,11 @@ namespace APC.Staff
                 job.IdleTime += deltaTime;
             }
 
+            if (job.Zone == null) // 일하던 자리가 치워졌다 (정차 지점 · 선반을 보관함으로)
+            {
+                Finish(w);
+                return;
+            }
             if (job.Dropping && count > 0 && job.Zone is Rail.PlatformZone platform && w.interactor.CurrentZone == job.Zone) // 기차를 기다린다 (원본 R15)
             {
                 if (w.targeting.MustUnload(platform)) w.interactor.PutsBack = true;

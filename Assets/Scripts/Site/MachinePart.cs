@@ -65,9 +65,9 @@ namespace APC.Site
             var held = works.Held;
             if (held != this)
             {
-                if (target() is { } home && home.position != machineAt) // 성이 자라 기계가 옮겨졌다 — 건물에 묻히지 않게 새 자리 옆으로
+                if (target() is { } home && home.position != machineAt) // 처음 나올 때 · 기계가 옮겨졌을 때 — 건물에 묻히지 않게 기계 앞으로
                 {
-                    if (machineAt != Vector3.zero) transform.position = Staff.ShowWalker.Ground(grid, home.position + home.forward * -6f);
+                    transform.position = Staff.ShowWalker.Ground(grid, home.position + home.forward * -6f);
                     machineAt = home.position;
                 }
                 if (held == null && works.Parts[0] == this) works.Pointing = transform;

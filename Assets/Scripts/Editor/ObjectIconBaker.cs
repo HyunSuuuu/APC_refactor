@@ -16,15 +16,26 @@ namespace APC.EditorTools
         const int Size = 256;
 
         [MenuItem("APC/Objects/Bake Icons")]
-        public static void BakeAll()
+        public static void BakeAll() => Bake("Assets/Data/ObjectCatalog.asset", Folder, _ => true);
+
+        /// <summary>새 물류센터 (N1-5): 건물 표에 있는 것만 — 꾸미기 · 사무실 가구는 옛 목록과 같은 그림을 쓴다.</summary>
+        [MenuItem("APC/Objects/Bake Center Icons")]
+        public static void BakeCenter()
         {
-            var catalog = AssetDatabase.LoadAssetAtPath<ObjectCatalog>("Assets/Data/ObjectCatalog.asset");
+            var center = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset").Center;
+            Bake("Assets/Data/Castle/ObjectCatalog_Castle.asset", Folder + "/Center", d => center.Buildings.TryGet(d.id, out _));
+        }
+
+        static void Bake(string catalogPath, string folder, System.Predicate<ObjectDefinition> match)
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<ObjectCatalog>(catalogPath);
             if (catalog == null)
             {
-                Debug.LogError("[ObjectIconBaker] Assets/Data/ObjectCatalog.asset이 없습니다.");
+                Debug.LogError($"[ObjectIconBaker] {catalogPath}이 없습니다.");
                 return;
             }
-            Directory.CreateDirectory(Folder);
+            Directory.CreateDirectory(folder);
+            var baked = 0;
             var preview = new PreviewRenderUtility();
             try
             {
@@ -41,9 +52,9 @@ namespace APC.EditorTools
 
                 foreach (var definition in catalog.Objects)
                 {
-                    if (definition.prefab == null) continue;
-                    var path = $"{Folder}/{definition.id}.png";
-                    File.WriteAllBytes(path, Render(preview, definition.prefab).EncodeToPNG());
+                    if (definition.prefab == null || !match(definition)) continue;
+                    var path = $"{folder}/{definition.id}.png";
+                    File.WriteAllBytes(path, Render(preview, definition).EncodeToPNG());
                     AssetDatabase.ImportAsset(path);
                     var importer = (TextureImporter)AssetImporter.GetAtPath(path);
                     importer.textureType = TextureImporterType.Sprite;
@@ -51,6 +62,7 @@ namespace APC.EditorTools
                     importer.mipmapEnabled = false;
                     importer.SaveAndReimport();
                     definition.icon = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                    baked++;
                 }
             }
             finally
@@ -59,12 +71,14 @@ namespace APC.EditorTools
             }
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[ObjectIconBaker] 아이콘 {catalog.Objects.Count}개를 {Folder}에 구웠습니다.");
+            Debug.Log($"[ObjectIconBaker] 아이콘 {baked}개를 {folder}에 구웠습니다.");
         }
 
-        static Texture2D Render(PreviewRenderUtility preview, GameObject prefab)
+        static Texture2D Render(PreviewRenderUtility preview, ObjectDefinition definition)
         {
-            var go = preview.InstantiatePrefabInScene(prefab);
+            var go = preview.InstantiatePrefabInScene(definition.prefab);
+            if (definition.mount != WallMount.None)
+                foreach (var renderer in go.GetComponentsInChildren<MeshRenderer>()) renderer.enabled = true; // 게이트: 실행 중에만 보이는 하차 팔레트까지
             // 수량 글자는 빼고 모델만 (팔레트는 존 바닥 메시 `Box_Interaction`이 곧 모양이라 남김)
             foreach (var text in go.GetComponentsInChildren<TMPro.TMP_Text>(true)) text.gameObject.SetActive(false);
             var bounds = new Bounds(go.transform.position, Vector3.zero);
@@ -85,7 +99,27 @@ namespace APC.EditorTools
             preview.camera.Render();
             var texture = preview.EndStaticPreview();
             Object.DestroyImmediate(go);
+            if (definition.company != null && ByColor(definition.prefab)) Dot(texture, definition.company.Items[0].TapeColor);
             return texture;
+        }
+
+        /// <summary>색마다 하나씩인 것 = 선반 · 상차 게이트. 기차역 · 정차 지점도 `company`가 있지만 색과 상관없다.</summary>
+        static bool ByColor(GameObject prefab) => prefab.GetComponentInChildren<Logistics.Shelf>(true) != null || prefab.GetComponentInChildren<Logistics.OutboundBay>(true) != null;
+
+        /// <summary>색마다 하나씩인 것은 모형이 똑같다 — 오른쪽 아래에 받는 색 점.</summary>
+        static void Dot(Texture2D texture, Color color)
+        {
+            const int radius = 30, rim = 5, margin = 8;
+            var rimColor = new Color(0.33f, 0.22f, 0.11f);
+            var center = new Vector2(texture.width - margin - radius, margin + radius);
+            for (var y = 0; y < margin + radius * 2 + 1; y++)
+                for (var x = texture.width - margin - radius * 2 - 1; x < texture.width; x++)
+                {
+                    var far = Vector2.Distance(new Vector2(x, y), center);
+                    if (far > radius) continue;
+                    texture.SetPixel(x, y, far > radius - rim ? rimColor : color);
+                }
+            texture.Apply();
         }
     }
 }

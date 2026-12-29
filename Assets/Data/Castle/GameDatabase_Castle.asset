@@ -17,8 +17,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3c0e5a1b7d2f4e6a9b8c1d2e3f4a5b6c, type: 2}
   - {fileID: 11400000, guid: 4d1f6b2c8e3a4f7b0c9d2e3f4a5b6c7d, type: 2}
   - {fileID: 11400000, guid: da80bd5f1993a934b80589a33b5313d6, type: 2}
-  - {fileID: 11400000, guid: 76cf5c4838cc42e44b8a0e3323719bef, type: 2}
-  - {fileID: 11400000, guid: 09009017a9468e14bb45d2ee07e2cbc5, type: 2}
   levels: {fileID: 11400000, guid: a7064a13fa1c2774abbea80b44157843, type: 2}
   economy: {fileID: 11400000, guid: 3e7fcfcce35642b469dd77d5f236d335, type: 2}
   orders: {fileID: 11400000, guid: d468689ac6fa02344a74aeaaae8c4e8f, type: 2}
@@ -37,3 +35,4 @@ MonoBehaviour:
   navGrid: {fileID: 0}
   objects: {fileID: 11400000, guid: 9182853d1b0ae9bc16e96ce134df29d4, type: 2}
   placementCamera: {fileID: 11400000, guid: 845315a8b9724094ba629db92ad8248d, type: 2}
+  center: {fileID: 11400000, guid: 5be73b18e98b35e4e8a18e919164b905, type: 2}

@@ -227,6 +227,7 @@ namespace APC.Debugging
             PartService.AlwaysOpen = true; // 교대 · 정산 창이 뜨지 않게
             gm.SetGameSpeed(1f);
 
+            if (FindFirstObjectByType<UI.StartScreen>() is { } screen) screen.Enter(); // 새 물류센터의 시작 화면이 카메라를 잡고 있다
             menu.StartCoroutine(menu.FinalForm(gm));
             SetTrucks(gm, false); // 첫 트럭이 오기 전에 — 할 일 없는 장면부터 잰다
             yield return new WaitForSecondsRealtime(12f);

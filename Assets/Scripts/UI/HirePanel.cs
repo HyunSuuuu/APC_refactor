@@ -1,5 +1,6 @@
 using APC.Core;
 using APC.Economy;
+using APC.Site;
 using APC.Staff;
 using R3;
 using TMPro;
@@ -22,6 +23,7 @@ namespace APC.UI
         [Inject] APC.Rules.IAds adService; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] APC.Site.FullMap fullMap; // 새 물류센터 — 하루가 없어 공고 대신 [새 후보 보기]
         [SerializeField] HireCard[] cards;
         [SerializeField, Tooltip("알바 n/최대 · 보유 재화 (분리 패널이 없을 때)")] TMP_Text headerLabel;
         [SerializeField] TMP_Text staffCountLabel;
@@ -50,6 +52,14 @@ namespace APC.UI
             if (refreshButton != null)
             {
                 refreshLabel = refreshButton.GetComponentInChildren<TMP_Text>(true);
+                if (fullMap.IsCenter()) // 공고 횟수 줄이 없으니 칸 가운데로
+                {
+                    var rect = (RectTransform)refreshButton.transform;
+                    rect.anchorMin = new Vector2(0f, 0.5f);
+                    rect.anchorMax = new Vector2(1f, 0.5f);
+                    rect.pivot = new Vector2(0.5f, 0.5f);
+                    rect.anchoredPosition = Vector2.zero;
+                }
                 refreshButton.onClick.AddListener(() =>
                 {
                     var staff = staffService;
@@ -97,6 +107,7 @@ namespace APC.UI
         void Update()
         {
             if (timerLabel == null) return;
+            timerLabel.enabled = !fullMap.IsCenter();
             var staff = staffService;
             var posts = staff == null ? 0 : staff.PostsToday;
             if (posts == shownSeconds) return;
@@ -183,7 +194,7 @@ namespace APC.UI
                 refreshButton.interactable = !bankrupt && cash >= refreshCost;
             }
             if (refreshLabel != null) // 후보가 없으면 공고 올리기, 있으면 다시 공고 (M50-5)
-                refreshLabel.text = $"{(staff.Candidates.Count == 0 ? "공고 올리기" : "다시 공고")} · {(refreshCost == 0 ? "무료" : $"₩{refreshCost:N0}")}";
+                refreshLabel.text = fullMap.IsCenter() ? "새 후보 보기 · 무료" : $"{(staff.Candidates.Count == 0 ? "공고 올리기" : "다시 공고")} · {(refreshCost == 0 ? "무료" : $"₩{refreshCost:N0}")}";
 
             if (adReliefButton != null)
             {

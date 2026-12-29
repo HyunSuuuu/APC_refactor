@@ -32,16 +32,19 @@ namespace APC.UI
             Full = new(238, 74, 74, 255), Me = new(64, 188, 126, 255), White = new(255, 255, 255, 255), Ink = new(115, 84, 61, 255),
             Mint = new(205, 239, 219, 255), Paper = new(255, 247, 227, 255), Pin = new(238, 95, 92, 255);
 
-        /// <summary>건물 (`PlacedObject.Id`) → 그림 칸 · 그림 크기(m, 알아보기 쉽게 실제보다 크게 `임시`). 성은 단계마다 다음 칸.</summary>
-        public static readonly Dictionary<string, (int Cell, float Size)> Icons = new()
+        /// <summary>건물 (`PlacedObject.Id`) → 그림 칸 · 그림 크기(m, 알아보기 쉽게 실제보다 크게 `임시`) · 땅과 같이 작아지나(많이 놓는 것). 성은 단계마다 다음 칸.</summary>
+        public static readonly Dictionary<string, (int Cell, float Size, bool Small)> Icons = new()
         {
-            [CastleStages.Castle] = (1, 15f), [CastleStages.Sorter] = (4, 16f), [CastleStages.Cold] = (5, 13f), [CastleStages.Warm] = (6, 13f),
-            [CastleStages.Train] = (7, 13f), [CastleStages.Rest] = (8, 13f), [CastleStages.Training] = (9, 13f), [CastleStages.Workshop] = (10, 13f),
-            ["ShelfBrown"] = (11, 7.5f), ["ShelfGreen"] = (12, 7.5f), ["ShelfBlue"] = (13, 7.5f), ["ShelfPurple"] = (14, 7.5f),
-            ["ShelfCold"] = (13, 7.5f), ["ShelfWarm"] = (14, 7.5f), // 새 그림은 이글루 · 온실 단계에서
-            [Desk] = (15, 8f),
+            [CenterMap.Castle] = (1, 15f, false), [CenterMap.Sorter] = (4, 16f, false),
+            [CenterMap.Train] = (7, 13f, false), [CenterMap.Rest] = (8, 13f, false), [CenterMap.Training] = (9, 13f, false), [CenterMap.Workshop] = (10, 13f, false),
+            ["ShelfBrown"] = (11, 7.5f, true), ["ShelfGreen"] = (12, 7.5f, true), ["ShelfBlue"] = (13, 7.5f, true), ["ShelfPurple"] = (14, 7.5f, true),
+            [Desk] = (15, 8f, false),
+            [CenterMap.Storage] = (16, 14f, false), [CenterMap.Office] = (17, 13f, false), [CenterMap.Wrap] = (18, 13f, false),
+            [CenterMap.Cafe] = (19, 8f, true), [CenterMap.Playground] = (20, 8f, true), [CenterMap.Workbench] = (21, 6f, true), [CenterMap.Crane] = (22, 8f, true),
+            [CenterMap.WrapRack] = (23, 6f, true), [CenterMap.Gym] = (24, 8f, true), [CenterMap.Counsel] = (25, 8f, true),
         };
-        public const int Grid = 4; // 그림 한 장의 가로 · 세로 칸 수
+        public const int Grid = 6; // 그림 한 장의 가로 · 세로 칸 수
+        public const int CastleLooks = 3; // 센터 확장 건물 모습 수 (모델이 3단계뿐)
         const string Desk = "BossComputer";
 
         static readonly Vector2[] quad = new Vector2[4];
@@ -55,6 +58,7 @@ namespace APC.UI
         float zoom; // 지금 크기 / `Drawn` — 접고 펼치는 동안 선 · 점 굵기도 같이 바뀐다
         bool opened;
         Texture icons;
+        RectTransform card; // 레벨 칸 — 바로 아래에 왼쪽을 맞춘다
         TMP_Text label; // 접었을 때 '지도'
 
         bool Detail => rectTransform.rect.width > Opened * 0.4f; // 펼치면 지도, 접으면 버튼
@@ -90,7 +94,7 @@ namespace APC.UI
             rt.SetParent(after.parent, false);
             rt.SetSiblingIndex(after.GetSiblingIndex() + 1);
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(40f, -290f);
+            map.card = (RectTransform)after;
             rt.sizeDelta = new Vector2(Folded, Folded);
 
             var source = level.GetComponentInChildren<TMP_Text>(true);
@@ -124,6 +128,8 @@ namespace APC.UI
         {
             raycastTarget = Visible; // 안 보일 때 터치를 막지 않게
             label.enabled = raycastTarget && !Detail;
+            var under = card.anchoredPosition + Vector2.down * (card.sizeDelta.y + 15f); // 가로 · 세로 배치가 다르다 (OrientationRect)
+            if (rectTransform.anchoredPosition != under) rectTransform.anchoredPosition = under;
             if (Time.unscaledTime < next) return;
             next = Time.unscaledTime + Interval;
             SetVerticesDirty();
@@ -173,12 +179,12 @@ namespace APC.UI
             foreach (var sorter in sorters) Floor(vh, sorter.transform.position, half, half, 0f, SorterZone);
             if (warehouse != null)
             {
-                foreach (var shelf in warehouse.Shelves) Floor(vh, shelf.transform.position, 4f, 2f, 2f * zoom, ShelfEdge); // 적재함 한 자리 8 × 4m (`CastleStages`)
+                foreach (var shelf in warehouse.Shelves) Floor(vh, shelf.transform.position, 4f, 2f, 2f * zoom, ShelfEdge); // 선반 한 자리 (작업 자리까지)
                 foreach (var shelf in warehouse.Shelves) Floor(vh, shelf.transform.position, 4f, 2f, 0f, ShelfZone);
             }
             foreach (var entry in grid.Entries)
             {
-                if (entry.instance == null || entry.instance.Kind == SiteModule.ModuleKind.Empty) continue;
+                if (entry.instance == null || entry.instance.Kind == SiteModule.ModuleKind.Empty || grid.RoomCells.Contains(grid.WorldToCell(entry.instance.transform.position))) continue; // 떨어진 방은 지도 밖
                 Floor(vh, entry.instance.transform.position, half, half, 5f * zoom, LandEdge);
                 Floor(vh, entry.instance.transform.position, half, half, 0f, Room);
                 marks.Add((Point(entry.instance.transform.position), Desk));
@@ -313,13 +319,13 @@ namespace APC.UI
             Segment(vh, tip, tip - (dir - side) * size * 0.5f, size * 0.35f, White);
         }
 
-        /// <summary>건물 그림. 적재함은 다닥다닥 붙어 있어 땅과 같이 줄고, 나머지는 너무 작아지지 않게.</summary>
+        /// <summary>건물 그림. 적재함 · 하위 건물은 다닥다닥 붙어 있어 땅과 같이 줄고, 나머지는 너무 작아지지 않게.</summary>
         void Picture(VertexHelper vh, Vector2 at, string id)
         {
-            var (cell, metres) = Icons[id];
-            if (id == CastleStages.Castle && siteExpansion != null) cell += Mathf.Clamp(siteExpansion.Stage.CurrentValue, 1, CastleStages.Count) - 1;
+            var (cell, metres, small) = Icons[id];
+            if (id == CenterMap.Castle && siteExpansion != null) cell += Mathf.Clamp(siteExpansion.Stage.CurrentValue, 1, CastleLooks) - 1;
             var size = metres * scale;
-            if (!id.StartsWith("Shelf")) size = Mathf.Max(size, 36f * zoom);
+            if (!small) size = Mathf.Max(size, 36f * zoom);
             var from = at + new Vector2(-0.5f, -0.35f) * size; // 바닥이 제자리에 오게 조금 위로
             var uv = new Vector2(cell % Grid, cell / Grid) / Grid;
             var start = vh.currentVertCount;

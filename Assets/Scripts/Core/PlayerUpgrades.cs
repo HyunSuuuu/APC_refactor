@@ -31,8 +31,11 @@ namespace APC.Core
         readonly Registry<Logistics.InboundBay> inboundBays; // 하차장 수 = 하차 트럭 상한 (R3-1, 옛 정적 목록) — 없으면 0곳
         readonly Registry<Logistics.OutboundBay> outboundBays; // 상차 칸 수 = 상차 트럭 상한
 
-        public PlayerUpgrades(PlayerConfig config, LogisticsConfig logistics, Wallet wallet, LevelProgress level, Registry<Logistics.InboundBay> inboundBays = null, Registry<Logistics.OutboundBay> outboundBays = null)
+        readonly Func<int> centerLevel; // 새 물류센터의 센터 레벨 (GDD 7.5). 다른 씬은 null = 표의 해금 레벨
+
+        public PlayerUpgrades(PlayerConfig config, LogisticsConfig logistics, Wallet wallet, LevelProgress level, Registry<Logistics.InboundBay> inboundBays = null, Registry<Logistics.OutboundBay> outboundBays = null, Func<int> centerLevel = null)
         {
+            this.centerLevel = centerLevel;
             this.inboundBays = inboundBays;
             this.outboundBays = outboundBays;
             this.config = config;
@@ -85,6 +88,12 @@ namespace APC.Core
             return true;
         }
 
+        /// <summary>트럭 단계가 열리는 레벨: 새 물류센터는 N단계 = 센터 레벨 N, 다른 씬은 표(`truckSteps`)의 해금 레벨.</summary>
+        public int TruckStageLevel(int stage) => centerLevel != null ? stage : config.TruckSteps[stage - 1].unlockLevel;
+
+        /// <summary>그 트럭 단계가 아직 안 열렸나.</summary>
+        public bool TruckStageLocked(int stage) => (centerLevel?.Invoke() ?? level.Level.CurrentValue) < TruckStageLevel(stage);
+
         /// <summary>다음 단계. 최대면 false.</summary>
         public bool TryGetNextLoadStage(out PlayerUpgradeStep next)
         {
@@ -95,7 +104,7 @@ namespace APC.Core
 
         /// <summary>트럭이 1대 이상 · 다음 단계가 있고 · 레벨 · 보유 재화가 될 때.</summary>
         public bool CanUpgradeLoadTrucks
-            => LoadTrucks > 0 && TryGetNextLoadStage(out var next) && level.Level.CurrentValue >= next.unlockLevel && wallet.Cash.CurrentValue >= next.cost;
+            => LoadTrucks > 0 && TryGetNextLoadStage(out var next) && !TruckStageLocked(LoadStage + 1) && wallet.Cash.CurrentValue >= next.cost;
 
         public bool TryUpgradeLoadTrucks()
         {
@@ -142,7 +151,7 @@ namespace APC.Core
         }
 
         public bool CanUpgradeUnloadTrucks
-            => unloadTrucks > 0 && TryGetNextUnloadStage(out var next) && level.Level.CurrentValue >= next.unlockLevel && wallet.Cash.CurrentValue >= next.cost;
+            => unloadTrucks > 0 && TryGetNextUnloadStage(out var next) && !TruckStageLocked(UnloadStage + 1) && wallet.Cash.CurrentValue >= next.cost;
 
         public bool TryUpgradeUnloadTrucks()
         {

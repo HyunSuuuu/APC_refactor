@@ -35,6 +35,7 @@ namespace APC.Debugging
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 최종 형태가 따로
+        [Inject] APC.Site.CenterShop centerShop; // 새 물류센터에만
         const float ReferenceHeight = 1080f;
         const float PanelWidth = 460f;
         static readonly float[] Speeds = { 1f, 2f, 4f };
@@ -87,6 +88,11 @@ namespace APC.Debugging
             UiHitTest.AddArea(ContainsScreenPoint); // R5-2: Controls가 DebugMenu를 직접 부르지 않게
             tab = openOnStart ? Tab.Debug : Tab.None;
             expanded = openOnStart;
+        }
+
+        void Start()
+        {
+            if (fullMap.IsCenter() && CenterSkip.Resume(train => BuildFinal(gameManager, train)) is { } skip) StartCoroutine(skip);
         }
 
         /// <summary>톱니 그림 (그림 파일 없이 코드로 한 번 그린다).</summary>
@@ -197,7 +203,7 @@ namespace APC.Debugging
             var level = levelProgress;
             GUILayout.Label(tab == Tab.Cheat ? "CHEAT" : "DEBUG", headerStyle);
             GUILayout.Label($"State  {gm.State.CurrentValue}   timeScale {Time.timeScale:0.##}", labelStyle);
-            GUILayout.Label($"Lv.{level.Level.CurrentValue}   번 돈 {level.TotalXp:N0}/{level.NextLevelXp:N0}", labelStyle);
+            GUILayout.Label(fullMap.IsCenter() ? $"센터 Lv.{siteExpansion.Stage.CurrentValue}   알바 {staffService.Workers.Count}명" : $"Lv.{level.Level.CurrentValue}   번 돈 {level.TotalXp:N0}/{level.NextLevelXp:N0}", labelStyle);
             GUILayout.Label($"Cash  {wallet.Cash.CurrentValue:N0}   Piggy  {wallet.Piggy.CurrentValue:N0}", labelStyle);
         }
 
@@ -213,24 +219,54 @@ namespace APC.Debugging
             }
             GUILayout.EndHorizontal();
 
-            Header("Level");
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Level Up", buttonStyle)) level.LevelUpNow(siteExpansion);
-            if (GUILayout.Button("Earned +100", buttonStyle)) level.AddXp(100); // 누적 번 돈만 (지갑은 그대로)
-            if (GUILayout.Button("Lv.5", buttonStyle)) // Lv.5로 넓히기 (GDD 9.2)
+            var center = fullMap.IsCenter(); // 새 물류센터에는 레벨 · 파트 · 오프라인 · 모듈이 없다
+            if (center) DrawCenter();
+            else
             {
-                while (!level.IsMax) level.LevelUpNow(siteExpansion);
+                Header("Level");
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Level Up", buttonStyle)) level.LevelUpNow(siteExpansion);
+                if (GUILayout.Button("Earned +100", buttonStyle)) level.AddXp(100); // 누적 번 돈만 (지갑은 그대로)
+                if (GUILayout.Button("Lv.5", buttonStyle)) // Lv.5로 넓히기 (GDD 9.2)
+                {
+                    while (!level.IsMax) level.LevelUpNow(siteExpansion);
+                }
+                GUILayout.EndHorizontal();
             }
-            GUILayout.EndHorizontal();
             if (GUILayout.Button(APC.Logistics.InboundQueue.ForceGoldenNext ? "[Golden next]" : "Golden truck", buttonStyle)) APC.Logistics.InboundQueue.ForceGoldenNext = true; // 다음 도착 = 황금 트럭 (GDD 7.9)
 
             DrawOverflowCheats();
-            DrawPart();
-            DrawOfflineCheats();
+            if (!center)
+            {
+                DrawPart();
+                DrawOfflineCheats();
+            }
             DrawStaffCheats();
-            DrawUnlock(gm);
+            if (!center) DrawUnlock(gm);
             Header("Final");
             if (GUILayout.Button("Final form (all max)", buttonStyle)) StartCoroutine(FinalForm(gm));
+        }
+
+        /// <summary>새 물류센터 (N8-3): 한 단계 넓히기 · 잠긴 구역 열기 · 구간 건너뛰기(씬을 다시 연다).</summary>
+        void DrawCenter()
+        {
+            Header("Center");
+            GUILayout.BeginHorizontal();
+            GUI.enabled = !siteExpansion.IsMaxStage;
+            if (GUILayout.Button(siteExpansion.IsMaxStage ? "가장 넓음" : $"센터 Lv.{siteExpansion.Stage.CurrentValue + 1}로", buttonStyle)) siteExpansion.Expand();
+            GUI.enabled = !centerShop.AreaOpen;
+            if (GUILayout.Button("잠긴 구역 열기", buttonStyle)) centerShop.AreaOpen = true;
+            GUI.enabled = true;
+            GUILayout.EndHorizontal();
+
+            Header("구간 건너뛰기 (새로 시작)");
+            const int columns = 2;
+            for (var i = 0; i < CenterSkip.Segments.Length; i++)
+            {
+                if (i % columns == 0) GUILayout.BeginHorizontal();
+                if (GUILayout.Button($"{i + 1} {CenterSkip.Segments[i].Name}", buttonStyle, GUILayout.Width(PanelWidth / columns - 24f))) CenterSkip.Go(i + 1, gameObject.scene);
+                if (i % columns == columns - 1 || i == CenterSkip.Segments.Length - 1) GUILayout.EndHorizontal();
+            }
         }
 
         /// <summary>넘침 · 수리 (2026-12-10): 플레이어에게 가장 가까운 팔레트 · 선반을 채우거나(경고 → 5초 뒤) 바로 무너뜨림, 고장 전부 고침.</summary>
@@ -355,30 +391,31 @@ namespace APC.Debugging
             if (staff == null) return;
 
             Header($"Staff ({staff.Workers.Count})");
+            var roles = fullMap.IsCenter() ? CenterRoles : StressRoles;
             // 1명씩 생성 (패널 폭에 맞춰 한 줄 3개)
-            for (var r = 0; r < StressRoles.Length; r++)
+            for (var r = 0; r < roles.Length; r++)
             {
                 if (r % RowSize == 0) GUILayout.BeginHorizontal();
-                if (GUILayout.Button($"+{StressRoles[r]}", buttonStyle)) staff.Spawn(StressRoles[r]);
-                if (r % RowSize == RowSize - 1 || r == StressRoles.Length - 1) GUILayout.EndHorizontal();
+                if (GUILayout.Button($"+{roles[r]}", buttonStyle)) staff.Spawn(roles[r]);
+                if (r % RowSize == RowSize - 1 || r == roles.Length - 1) GUILayout.EndHorizontal();
             }
             // 스트레스 테스트: 고른 직무(여러 개)를 돌아가며 섞어 100명 한 번에 (고용금 · 최대 인원 무시, 2026-11-25)
             GUILayout.Label("Hire 100 mixed — roles:", labelStyle);
             var picked = 0;
-            for (var r = 0; r < StressRoles.Length; r++)
+            for (var r = 0; r < roles.Length; r++)
             {
                 if (r % RowSize == 0) GUILayout.BeginHorizontal();
-                if (GUILayout.Button(stressPick[r] ? $"[{StressRoles[r]}]" : StressRoles[r].ToString(), buttonStyle)) stressPick[r] = !stressPick[r];
+                if (GUILayout.Button(stressPick[r] ? $"[{roles[r]}]" : roles[r].ToString(), buttonStyle)) stressPick[r] = !stressPick[r];
                 if (stressPick[r]) picked++;
-                if (r % RowSize == RowSize - 1 || r == StressRoles.Length - 1) GUILayout.EndHorizontal();
+                if (r % RowSize == RowSize - 1 || r == roles.Length - 1) GUILayout.EndHorizontal();
             }
             GUI.enabled = picked > 0;
             if (GUILayout.Button($"Hire 100 mixed ({picked} roles)", buttonStyle))
             {
-                for (int i = 0, r = 0; i < 100; r = (r + 1) % StressRoles.Length)
+                for (int i = 0, r = 0; i < 100; r = (r + 1) % roles.Length)
                 {
                     if (!stressPick[r]) continue;
-                    staff.Spawn(StressRoles[r]);
+                    staff.Spawn(roles[r]);
                     i++;
                 }
             }
@@ -418,7 +455,8 @@ namespace APC.Debugging
 
         const int RowSize = 3;
         static readonly StaffRole[] StressRoles = { StaffRole.Unload, StaffRole.Scan, StaffRole.Sort, StaffRole.Pick };
-        readonly bool[] stressPick = { true, true, true, true }; // StressRoles와 같은 길이. 하차 · 분류 · 보관 · 상차 (지게차 직무 삭제 M50-1)
+        static readonly StaffRole[] CenterRoles = { StaffRole.Unload, StaffRole.Scan, StaffRole.Sort, StaffRole.Pick, StaffRole.Repair, StaffRole.Wrap }; // 새 물류센터
+        readonly bool[] stressPick = { true, true, true, true, true, true }; // 위 두 목록 중 긴 것과 같은 길이. 하차 · 분류 · 보관 · 상차 (지게차 직무 삭제 M50-1) · 수리 · 랩핑
 
         /// <summary>파트 테스트: 일차 · 남은 시간 · 밀린 공과금, 파트 즉시 종료 (새벽이면 영수증).</summary>
         void DrawPart()
@@ -488,7 +526,10 @@ namespace APC.Debugging
         /// [최종 형태] (치트, 2026-12-03 · 배치 2026-12-12): 튜토리얼 끝 · 최대 레벨 · 플레이어 업그레이드 최대 → 마지막 장까지 넓히고 구역을 모두 지어 정해진 자리(FinalLayout)로
         /// → 오브젝트를 정해진 수(FinalObjects)만큼 동선 검사하며 놓기(ObjectPlacer.DebugFill, 벽 오브젝트는 벽에) → 열림 안내 모두 끝낸 것으로 → 알바 파트마다 20명(HireFinalCrew) → 다음 프레임 선반 단계 최대. 돈은 그대로.
         /// </summary>
-        internal IEnumerator FinalForm(GameManager gm)
+        internal IEnumerator FinalForm(GameManager gm) => BuildFinal(gm, true);
+
+        /// <summary>train = 새 물류센터에 기차도 (끄면 구간 13의 시작).</summary>
+        IEnumerator BuildFinal(GameManager gm, bool train)
         {
             var tutorial = tutorialGuide;
             if (tutorial != null) tutorial.Stop(); // 아직 안 놓은 사장실도 여기서 생긴다
@@ -504,7 +545,7 @@ namespace APC.Debugging
             while (!expansion.IsMaxStage) expansion.Expand();
             if (fullMap != null)
             {
-                yield return FullMapFinalForm.Create().Build(); // 자리 · 알바 규칙이 달라 따로 (M59, 전체 맵 씬만)
+                yield return FullMapFinalForm.Create().Build(train); // 자리 · 알바 규칙이 달라 따로 (M59, 전체 맵 씬만)
                 RaiseShelves(gm);
                 yield break;
             }

@@ -6,6 +6,7 @@
         "APC.Data",
         "APC.Vfx",
         "APC.Navigation",
+        "CSVSystem",
         "VContainer",
         "R3.Unity",
         "Unity.TextMeshPro",

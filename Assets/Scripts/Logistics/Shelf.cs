@@ -1,4 +1,5 @@
 using APC.Data;
+using APC.Site;
 using DG.Tweening;
 using R3;
 using TMPro;
@@ -183,7 +184,7 @@ namespace APC.Logistics
                 if (model.IconRenderer != null) Visuals.TintedMaterials.Apply(model.IconRenderer, item.TapeColor);
 
             count.Subscribe(n => countLabel.SetText("{0}/{1}", n, capacity)).AddTo(this);
-            var full = fullMap != null; // 전체 맵: 글자 대신 게이지 (StorageOverflow)
+            var full = fullMap.IsPreview(); // 발표 시안: 글자 대신 게이지 (StorageOverflow)
             if (!full && cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 용량 글자 숨김 (2026-11-30)
             if (!countLabel.TryGetComponent<Visuals.Billboard>(out var billboard)) return;
             billboard.PullToCamera = LabelPull;

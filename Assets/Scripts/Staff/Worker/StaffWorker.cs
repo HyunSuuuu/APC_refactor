@@ -3,6 +3,7 @@ using APC.Core;
 using APC.Data;
 using APC.Interaction;
 using APC.Logistics;
+using APC.Site;
 using DG.Tweening;
 using R3;
 using UnityEngine;
@@ -35,6 +36,7 @@ namespace APC.Staff
         [Inject] void BindRegistry(Registry<StaffWorker> registry) => registration.Bind(registry, this);
         [Inject] internal Registry<RestSeat> restSeats; // R3-1
         [Inject] internal Registry<RestArea> restAreas; // R3-1
+        [Inject] internal Registry<PlacedObject> placedObjects; // 카페 · 놀이터가 있나 (GDD 10.5)
         [Inject] internal Registry<InteractionZone> interactionZones; // R3-1
         [Inject] internal Registry<SharedStorage> sharedStorages; // R3-1
         [Inject] internal GameManager gameManager; // R2-5
@@ -52,7 +54,6 @@ namespace APC.Staff
         [Inject] internal Rail.RailTrack railTrack; // 전체 맵에만 (R14) — 레일 위에 서지 않음
         [Inject] internal Registry<LandmarkSorter> sorters; // R14: 원본 LandmarkSorter.Of
         [Inject] internal Site.CannonShow cannonShow; // 성 맵에만 (R15) — 대포 출퇴근
-        [Inject] internal Site.CastleWorks works; // 성 맵에만 (R15) — 휴식 공간 · 교육장 강화
         [Inject] internal Rail.RailNetwork network; // 전체 맵에만 (R15) — 기차에 태울 승강장
         [Inject] internal Rail.TrainService trains; // 전체 맵에만 (R15)
         [Inject] internal StaffZones zones; // 성 맵에만 (R15) — 보관 알바 구역 담당
@@ -116,17 +117,23 @@ namespace APC.Staff
         /// <summary>파트별 직무 · 열쇠 · 일급 (R6-1, 옛 StaffWorker 필드).</summary>
         public StaffDuty Duty { get; } = new();
 
+        /// <summary>새 물류센터: 이 알바를 놓은 건물 (GDD 10.3). 자리만 차지한다 — 같은 직무 일은 어디서나. `StaffService`만 바꾼다.</summary>
+        public Site.PlacedObject Post { get; internal set; }
+
         /// <summary>스트레스 · 못 쉰 시간 (M50-7 · M50-10, R6-1 나눔).</summary>
         public StaffStress Stress { get; private set; }
 
-        /// <summary>대포 출퇴근 (성 맵, R15 나눔).</summary>
+        /// <summary>대포로 오기 (새 물류센터, R15 나눔).</summary>
         public StaffCommute Commute { get; private set; }
-
-        /// <summary>지금 대포로 출퇴근한다 (성 맵 연출 중).</summary>
-        internal bool Commutes => cannonShow != null && cannonShow.Running;
 
         /// <summary>성 맵 보관 알바의 담당 구역 (`StaffZones`). 다른 직무 · 다른 맵은 None.</summary>
         public Site.WorkZone WorkZone { get; internal set; }
+
+        /// <summary>새 물류센터: 고용했지만 아직 건물에 놓지 않았다.</summary>
+        internal bool Unplaced => Role == StaffRole.Idle && fullMap.IsCenter();
+
+        /// <summary>제 건물 옆에서 기다리는 직무 (일하는 존이 그 건물에 없다).</summary>
+        internal bool WaitsAtPost => Role is StaffRole.Repair or StaffRole.Wrap or StaffRole.Train && Post != null;
 
         internal bool Carrying => stack.Count.CurrentValue > 0;
 
@@ -328,8 +335,7 @@ namespace APC.Staff
             rules = database.Staff;
             Stats = stats;
             interactor.Accuracy = rules.GetAccuracy(stats.accuracy); // 스캔 오분류 (M25-1). 단계 1 ~ 5 → 80 ~ 100% (M46-9)
-            mover.Speed = WalkSpeed;
-            interactor.Configure(rules.PickInterval, rules.InteractionDelay);
+            ApplyPace();
             thinkTimer = Random.value * ThinkInterval; // 같은 프레임에 고용한 알바가 매번 같은 프레임에 판단하지 않게 (100명 = 90ms 끊김, 2026-11-25)
             for (var p = 1; p <= StaffDuty.Parts; p++) Duty.SetRoleForPart(p, role); // 대기(Idle)면 셋 다 비어 보관함 (M37)
             SetRole(role);
@@ -363,20 +369,32 @@ namespace APC.Staff
             Visuals.SkinnedCombine.Combine(Model, database.BoneSkins);
         }
 
-        /// <summary>지금과 다른 모습으로 (대포 출근마다, 원본 R15).</summary>
-        internal void WearAnother()
+        /// <summary>교육을 마쳐 능력치가 올랐다 (GDD 10.6).</summary>
+        internal void Train(StaffStats stats)
         {
-            if (models == null || models.Length < 2) return;
-            Wear((System.Array.FindIndex(models, m => m.activeSelf) + Random.Range(1, models.Length)) % models.Length);
+            Stats = stats;
+            ApplyPace();
+            ApplyRide();
         }
 
-        float WalkSpeed => rules.GetMoveSpeed(Stats.moveSpeed) * (works != null ? works.WalkScale : 1f) * Commute.SpeedScale;
+        /// <summary>스트레스가 가득인데 쉴 자리가 없어 느리게 일하는 중 (새 물류센터, GDD 10.5).</summary>
+        public bool Tired { get; private set; }
 
-        /// <summary>휴식 공간 · 교육장을 강화했다 (성 맵 `CastleWorks`): 이동 속도와 드는 수를 다시.</summary>
-        internal void ApplyZoneBoost()
+        void SetTired(bool on)
         {
-            mover.Speed = WalkSpeed;
-            ApplyRide();
+            if (Tired == on) return;
+            Tired = on;
+            ApplyPace();
+            if (on) toasts.Show(APC.Core.ToastKind.Tired, database.AlbaMessage("msg_tired", $"{Number}번"), transform.position, $"{Number}번");
+        }
+
+        /// <summary>걷기 · 일 속도. 지치면 `CenterConfig.TiredPace`배.</summary>
+        void ApplyPace()
+        {
+            var pace = Tired ? database.Center.TiredPace : 1f;
+            mover.Speed = rules.GetMoveSpeed(Stats.moveSpeed) * Commute.SpeedScale * pace;
+            interactor.Configure(rules.PickInterval / pace, rules.InteractionDelay / pace);
+            interactor.Pace = pace;
         }
 
         /// <summary>맵에서 사라진다: 해고면 지우고, 퇴근이면 다음 근무까지 꺼 둔다 (M26-2). 대포 퇴근이면 다음 교대 시각도.</summary>
@@ -384,7 +402,7 @@ namespace APC.Staff
         {
             leaving = false;
             Enter(StaffState.Idle);
-            Commute.Vanished(Commutes);
+            Commute.Vanished();
             if (Fired)
             {
                 Destroy(gameObject);
@@ -398,6 +416,7 @@ namespace APC.Staff
         {
             Role = role;
             SetColor(rules.GetRoleColor(role));
+            interactor.Wraps = role == StaffRole.Wrap;
             ApplyRide();
         }
 
@@ -416,7 +435,7 @@ namespace APC.Staff
         internal void ApplyRide()
         {
             var carry = rules.GetCarry(riding ? StaffRole.Forklift : StaffRole.Idle, Stats.carry); // 지게차 = 힘 적재량 × 4 (2026-12-09 `임시`) — 열쇠만 있고 안 탔으면 맨손
-            if (!riding && fullMap != null) carry = Mathf.Min(carry, works != null ? works.StaffCarry : fullMap.Config.StaffCarryAt(0)); // 전체 맵은 최대 5개 (2026-12-22 사용자), 성 맵은 교육장 단계만큼
+            if (!riding && fullMap.IsPreview()) carry = Mathf.Min(carry, fullMap.Config.StaffCarryAt(0)); // 발표 시안은 최대 5개 (2026-12-22 사용자). 새 물류센터는 힘 그대로 (GDD 10.2)
             if (!riding && Role is StaffRole.Unload or StaffRole.Scan && capsuleMap != null) carry = Mathf.Min(carry, capsuleMap.StaffCapsuleCarry); // 캡슐 맵: 구 모양 캡슐은 2개씩
             stack.SetCapacity(carry);
             interactor.Forklift = riding;
@@ -597,11 +616,20 @@ namespace APC.Staff
                 LeaveTripState.Begin(this);
                 return;
             }
-            if (!Stress.Full) Stress.ClearBlocked(); // 못 쉰 시간은 쉬어야 할 때만 (M50-10)
-            if (Stress.Full && carrying == 0) // 배달을 끝낸 뒤 휴게실로 (M27-2)
+            if (!Stress.Full) // 못 쉰 시간은 쉬어야 할 때만 (M50-10)
             {
-                RestTripState.Begin(this);
-                return;
+                Stress.ClearBlocked();
+                SetTired(false);
+            }
+            else if (carrying == 0) // 배달을 끝낸 뒤 휴게실로 (M27-2)
+            {
+                var tired = fullMap.IsCenter() && !RestTripState.HasSpot(this); // 쉴 자리가 없으면 도망 대신 느리게 계속 일한다 (GDD 10.5)
+                SetTired(tired);
+                if (!tired)
+                {
+                    RestTripState.Begin(this);
+                    return;
+                }
             }
             if (carrying == 0) onFoot = interactor.PutsBack = false;
             if (carrying > 0)
@@ -612,7 +640,7 @@ namespace APC.Staff
                     strandedSince = -1f;
                     WorkTripState.Go(this, dropZone, drop: true);
                 }
-                else if ((Fired || OffDuty) && !Commutes && Stranded()) // 성 맵은 상자를 버리지 않는다 — 자리가 날 때까지 기다린다
+                else if ((Fired || OffDuty) && !Commute.Temp && Stranded()) // 임시 알바는 상자를 버리지 않는다 — 자리가 날 때까지 기다린다
                 {
                     // 퇴근 · 해고인데 받아 줄 곳이 없으면 버리고 간다 — 기다리기만 해서 퇴근을 못 했다 (2026-12-02)
                     Cargo cargo;
@@ -627,8 +655,15 @@ namespace APC.Staff
                 return;
             }
 
-            if (WorkTripState.TryRepair(this)) return; // 고장 난 보관함은 아무 직무나 한 명이 고친다 (2026-12-10)
-            if (Role == StaffRole.Scan && WorkTripState.TryScan(this)) return; // 분류할 것이 있으면 분류부터, 없으면 아래에서 하차 팔레트 → 작업대로 나른다 (M58)
+            if (Unplaced) // 아직 배치 안 함 — 일을 찾지 않고 센터 확장 건물 옆에서 기다린다 (GDD 10.3)
+            {
+                if (state == StaffState.Parked || state == StaffState.ParkTrip) IdleBackoff();
+                else ParkTripState.Begin(this);
+                return;
+            }
+
+            if ((Role == StaffRole.Repair || !fullMap.IsCenter()) && WorkTripState.TryRepair(this)) return; // 고장 난 보관함은 아무 직무나 한 명이 고친다 (2026-12-10). 새 물류센터는 수리소 알바만 (GDD 7.6)
+            if (Role is StaffRole.Scan or StaffRole.Wrap && WorkTripState.TryScan(this)) return; // 분류할 것이 있으면 분류부터, 없으면 아래에서 하차 팔레트 → 작업대로 나른다 (M58)
 
             if (targeting.Find(drop: false, out var pickTarget))
             {

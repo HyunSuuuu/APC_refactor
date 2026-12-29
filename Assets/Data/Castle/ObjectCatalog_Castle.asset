@@ -18,11 +18,11 @@ MonoBehaviour:
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
-    walk: 0
-    zones: 8
+    walk: 1
+    zones: 128
     mount: 0
-    required: 1
-    price: 0
+    required: 0
+    price: 800
     priceRate: 1
     priceGroup: 
     unlockLevel: 1
@@ -33,98 +33,56 @@ MonoBehaviour:
     capacity: 0
     company: {fileID: 0}
     prefab: {fileID: 991097569170538817, guid: 22787bcc4f5bdae46ab661dd114f1501, type: 3}
-    icon: {fileID: 0}
-  - id: LandmarkGreen
-    displayName: "\uBCF4\uC628 \uCC3D\uACE0"
-    kind: 0
-    body: {x: 12, y: 12}
-    snap: 0.5
-    walk: 0
-    zones: 8
-    mount: 0
-    required: 1
-    price: 0
-    priceRate: 1
-    priceGroup: 
-    unlockLevel: 1
-    maxCount: 1
-    maxPerLevel: 
-    limitGroup: 
-    startCount: 0
-    capacity: 0
-    company: {fileID: 0}
-    prefab: {fileID: 6678376528771249379, guid: 69f7f364e87bc5349aeb47c6337973b8, type: 3}
-    icon: {fileID: 0}
-  - id: LandmarkCold
-    displayName: "\uB0C9\uB3D9 \uCC3D\uACE0"
-    kind: 0
-    body: {x: 12, y: 12}
-    snap: 0.5
-    walk: 0
-    zones: 8
-    mount: 0
-    required: 1
-    price: 0
-    priceRate: 1
-    priceGroup: 
-    unlockLevel: 1
-    maxCount: 1
-    maxPerLevel: 
-    limitGroup: 
-    startCount: 0
-    capacity: 0
-    company: {fileID: 0}
-    prefab: {fileID: 7471865334163923441, guid: 2d912f3c6f3a82649bade6debb070686, type: 3}
-    icon: {fileID: 0}
+    icon: {fileID: 3995324710472993856, guid: 575d78a302ae8be4a82064ed487e3d43, type: 3}
   - id: LandmarkTrain
     displayName: "\uAE30\uCC28\uC5ED"
     kind: 0
-    body: {x: 4, y: 4}
+    body: {x: 12, y: 12}
     snap: 0.5
-    walk: 0
-    zones: 8
+    walk: 1
+    zones: 128
     mount: 0
-    required: 1
-    price: 0
-    priceRate: 1.015
+    required: 0
+    price: 8000
+    priceRate: 1
     priceGroup: 
     unlockLevel: 1
     maxCount: 1
     maxPerLevel: 
-    limitGroup: Shelf
+    limitGroup: 
     startCount: 0
     capacity: 6
     company: {fileID: 11400000, guid: ae61e0246f9cd114ca74e2ad611dbd33, type: 2}
     prefab: {fileID: 4674230928544537857, guid: b031a0498aaa6194492bd937dafea4d5, type: 3}
-    icon: {fileID: 5026558574180510885, guid: 0409f12463135d94db3c7fe04dc6b918, type: 3}
+    icon: {fileID: -7245588812229263239, guid: 6df0a18790e526a4b9a698ab4f5003cd, type: 3}
   - id: RailStation
-    displayName: "\uC5ED (\uAE30\uCC28 \uC2B9\uAC15\uC7A5)"
+    displayName: "\uC815\uCC28 \uC9C0\uC810"
     kind: 0
-    body: {x: 4, y: 2}
+    body: {x: 4, y: 4}
     snap: 0.5
-    walk: 0
-    zones: 8
+    walk: 2
+    zones: 128
     mount: 0
     required: 0
-    price: 300
-    priceRate: 1.015
+    price: 800
+    priceRate: 1.2
     priceGroup: 
     unlockLevel: 1
-    maxCount: 12
+    maxCount: 6
     maxPerLevel: 
-    limitGroup: Shelf
+    limitGroup: 
     startCount: 0
     capacity: 6
     company: {fileID: 11400000, guid: ae61e0246f9cd114ca74e2ad611dbd33, type: 2}
     prefab: {fileID: 3729095920382864744, guid: da63867f8a1d3fe4ea4e332893086db8, type: 3}
-    icon: {fileID: 5026558574180510885, guid: 0409f12463135d94db3c7fe04dc6b918, type: 3}
+    icon: {fileID: 8891858985568277764, guid: a685ef2eb12ed0b4d84a1ebc7e1f8e95, type: 3}
   - id: ShelfBrown
-    displayName: "\uBE68\uAC15 \uC120\uBC18 (\uC77C\uBC18)"
+    displayName: "\uBE68\uAC15 \uC120\uBC18"
     kind: 0
     body: {x: 3, y: 2}
     snap: 0.5
     walk: 1
-    zones: 8
+    zones: 128
     mount: 0
     required: 0
     price: 40
@@ -138,14 +96,14 @@ MonoBehaviour:
     capacity: 6
     company: {fileID: 11400000, guid: ae61e0246f9cd114ca74e2ad611dbd33, type: 2}
     prefab: {fileID: 4203411576741836675, guid: d9de040771d6a7f4b935f4465ed67a2b, type: 3}
-    icon: {fileID: 5026558574180510885, guid: 0409f12463135d94db3c7fe04dc6b918, type: 3}
+    icon: {fileID: 5026558574180510885, guid: f9e47456353471747890b4f6353ccdb7, type: 3}
   - id: ShelfGreen
-    displayName: "\uCD08\uB85D \uC120\uBC18 (\uC74C\uC2DD)"
+    displayName: "\uCD08\uB85D \uC120\uBC18"
     kind: 0
     body: {x: 3, y: 2}
     snap: 0.5
     walk: 1
-    zones: 8
+    zones: 128
     mount: 0
     required: 0
     price: 70
@@ -159,14 +117,14 @@ MonoBehaviour:
     capacity: 6
     company: {fileID: 11400000, guid: da80bd5f1993a934b80589a33b5313d6, type: 2}
     prefab: {fileID: 6467166517705202347, guid: cb65dbcd6119d1c419e65d8c9b8211d5, type: 3}
-    icon: {fileID: -1842160080455701802, guid: c4f365c897fa4ec45936a76a07c4a9e8, type: 3}
+    icon: {fileID: -1842160080455701802, guid: 0b2c07b531fdeee4a907324509428cae, type: 3}
   - id: ShelfBlue
-    displayName: "\uD30C\uB791 \uC120\uBC18 (\uC804\uC790)"
+    displayName: "\uD30C\uB791 \uC120\uBC18"
     kind: 0
     body: {x: 3, y: 2}
     snap: 0.5
     walk: 1
-    zones: 8
+    zones: 128
     mount: 0
     required: 0
     price: 50
@@ -180,56 +138,14 @@ MonoBehaviour:
     capacity: 6
     company: {fileID: 11400000, guid: 3c0e5a1b7d2f4e6a9b8c1d2e3f4a5b6c, type: 2}
     prefab: {fileID: 4326884215705836121, guid: 1ec49889cf714c8478ae7399bb1f5bc4, type: 3}
-    icon: {fileID: 3511830736129060692, guid: 3913df6207dd4ed4baacd0e09fda38d6, type: 3}
-  - id: ShelfWarm
-    displayName: "\uC628\uC2E4 \uC120\uBC18"
-    kind: 0
-    body: {x: 3, y: 2}
-    snap: 0.5
-    walk: 1
-    zones: 8
-    mount: 0
-    required: 0
-    price: 50
-    priceRate: 1.015
-    priceGroup: 
-    unlockLevel: 1
-    maxCount: 100
-    maxPerLevel: 
-    limitGroup: Shelf
-    startCount: 0
-    capacity: 6
-    company: {fileID: 11400000, guid: 09009017a9468e14bb45d2ee07e2cbc5, type: 2}
-    prefab: {fileID: 6561013654764726011, guid: 1217886c3f2d4aa45abf5a36653078fd, type: 3}
-    icon: {fileID: 3511830736129060692, guid: 3913df6207dd4ed4baacd0e09fda38d6, type: 3}
-  - id: ShelfCold
-    displayName: "\uB0C9\uB3D9 \uC120\uBC18"
-    kind: 0
-    body: {x: 3, y: 2}
-    snap: 0.5
-    walk: 1
-    zones: 8
-    mount: 0
-    required: 0
-    price: 50
-    priceRate: 1.015
-    priceGroup: 
-    unlockLevel: 1
-    maxCount: 100
-    maxPerLevel: 
-    limitGroup: Shelf
-    startCount: 0
-    capacity: 6
-    company: {fileID: 11400000, guid: 76cf5c4838cc42e44b8a0e3323719bef, type: 2}
-    prefab: {fileID: 5932844148840813521, guid: ec9ff971f0c2e2046b2f68424e98f44e, type: 3}
-    icon: {fileID: 3511830736129060692, guid: 3913df6207dd4ed4baacd0e09fda38d6, type: 3}
+    icon: {fileID: 3511830736129060692, guid: 93a8658137a54ae4dbec81ccc94365b6, type: 3}
   - id: ShelfPurple
-    displayName: "\uB178\uB791 \uC120\uBC18 (\uAC00\uAD6C)"
+    displayName: "\uB178\uB791 \uC120\uBC18"
     kind: 0
     body: {x: 3, y: 2}
     snap: 0.5
     walk: 1
-    zones: 8
+    zones: 128
     mount: 0
     required: 0
     price: 60
@@ -243,7 +159,7 @@ MonoBehaviour:
     capacity: 4
     company: {fileID: 11400000, guid: 4d1f6b2c8e3a4f7b0c9d2e3f4a5b6c7d, type: 2}
     prefab: {fileID: 6295669666989883580, guid: 2e4b7a4a10378fd4fa2777e4f47ed1fd, type: 3}
-    icon: {fileID: -2712967502130293957, guid: fa4080f412e24d14295b4944ee4f2a2d, type: 3}
+    icon: {fileID: -2712967502130293957, guid: 663308896d689624eb7a1cf6d0f42e3f, type: 3}
   - id: BossComputer
     displayName: "\uCEF4\uD4E8\uD130"
     kind: 0
@@ -665,10 +581,10 @@ MonoBehaviour:
     prefab: {fileID: 815617626228500060, guid: d3b8da0f3a473d94485e6e71efb98f8a, type: 3}
     icon: {fileID: -5627578585068828942, guid: a9c9ca1ac718e9546a3a0ba403695b87, type: 3}
   - id: Unload
-    displayName: "\uD558\uCC28"
+    displayName: "\uD558\uCC28 \uAC8C\uC774\uD2B8"
     kind: 0
-    body: {x: 6, y: 6}
-    snap: 0.5
+    body: {x: 12, y: 6}
+    snap: 1
     walk: 2
     zones: 128
     mount: 1
@@ -683,10 +599,10 @@ MonoBehaviour:
     startCount: 0
     capacity: 0
     company: {fileID: 0}
-    prefab: {fileID: 1963938317311181367, guid: d7aed92975c378d46af8fed3a745a156, type: 3}
-    icon: {fileID: 0}
+    prefab: {fileID: 7447776141266342780, guid: c707149a5e4364649b95ec35cceab458, type: 3}
+    icon: {fileID: 968919895713699136, guid: 4f801463c8ea36041bebb434a20c69de, type: 3}
   - id: LoadBrown
-    displayName: "\uC0C1\uCC28 \uBE68\uAC15"
+    displayName: "\uBE68\uAC15 \uC0C1\uCC28 \uAC8C\uC774\uD2B8"
     kind: 0
     body: {x: 4, y: 6}
     snap: 0.5
@@ -704,10 +620,10 @@ MonoBehaviour:
     startCount: 0
     capacity: 0
     company: {fileID: 11400000, guid: ae61e0246f9cd114ca74e2ad611dbd33, type: 2}
-    prefab: {fileID: 4966437528591180552, guid: d5feead7e1065d4479dc63ac3bb0937c, type: 3}
-    icon: {fileID: 0}
+    prefab: {fileID: 5179925849384133309, guid: 23cb1b5d2c3c663409629f5112c24c63, type: 3}
+    icon: {fileID: -87577468270965852, guid: e0fac9169539140449181f60573469ef, type: 3}
   - id: LoadGreen
-    displayName: "\uC0C1\uCC28 \uCD08\uB85D"
+    displayName: "\uCD08\uB85D \uC0C1\uCC28 \uAC8C\uC774\uD2B8"
     kind: 0
     body: {x: 4, y: 6}
     snap: 0.5
@@ -725,10 +641,10 @@ MonoBehaviour:
     startCount: 0
     capacity: 0
     company: {fileID: 11400000, guid: da80bd5f1993a934b80589a33b5313d6, type: 2}
-    prefab: {fileID: 3472041676931715614, guid: ad445e4290e2f414e8e093d17e903f38, type: 3}
-    icon: {fileID: 0}
+    prefab: {fileID: 480160217125450998, guid: 107b0a68edfa43b4eb922bec58836188, type: 3}
+    icon: {fileID: 3804544082698651666, guid: dc069119852e64443996839c6ee2ec5d, type: 3}
   - id: LoadBlue
-    displayName: "\uC0C1\uCC28 \uD30C\uB791"
+    displayName: "\uD30C\uB791 \uC0C1\uCC28 \uAC8C\uC774\uD2B8"
     kind: 0
     body: {x: 4, y: 6}
     snap: 0.5
@@ -746,52 +662,10 @@ MonoBehaviour:
     startCount: 0
     capacity: 0
     company: {fileID: 11400000, guid: 3c0e5a1b7d2f4e6a9b8c1d2e3f4a5b6c, type: 2}
-    prefab: {fileID: 2427868892604878643, guid: a62c2ad731deb9c47b3b397c7cc5a8d2, type: 3}
-    icon: {fileID: 0}
-  - id: LoadWarm
-    displayName: "\uC0C1\uCC28 \uC628\uC2E4"
-    kind: 0
-    body: {x: 4, y: 6}
-    snap: 0.5
-    walk: 2
-    zones: 128
-    mount: 2
-    required: 0
-    price: 300
-    priceRate: 1.35
-    priceGroup: Load
-    unlockLevel: 1
-    maxCount: 100
-    maxPerLevel: 
-    limitGroup: Load
-    startCount: 0
-    capacity: 0
-    company: {fileID: 11400000, guid: 09009017a9468e14bb45d2ee07e2cbc5, type: 2}
-    prefab: {fileID: 3240971149770262873, guid: 10b4b4c9fb6023540873a27e2aae7c2d, type: 3}
-    icon: {fileID: 0}
-  - id: LoadCold
-    displayName: "\uC0C1\uCC28 \uB0C9\uB3D9"
-    kind: 0
-    body: {x: 4, y: 6}
-    snap: 0.5
-    walk: 2
-    zones: 128
-    mount: 2
-    required: 0
-    price: 300
-    priceRate: 1.35
-    priceGroup: Load
-    unlockLevel: 1
-    maxCount: 100
-    maxPerLevel: 
-    limitGroup: Load
-    startCount: 0
-    capacity: 0
-    company: {fileID: 11400000, guid: 76cf5c4838cc42e44b8a0e3323719bef, type: 2}
-    prefab: {fileID: 4443902657726948507, guid: 1fa5b963a3165e14c86053436d67ecc4, type: 3}
-    icon: {fileID: 0}
+    prefab: {fileID: 4233379494958134642, guid: 3ad8dbc0a71a71b4eb13f6631780b6a7, type: 3}
+    icon: {fileID: -4745886102970621427, guid: 32b8427a743996747bba2de9ee890078, type: 3}
   - id: LoadPurple
-    displayName: "\uC0C1\uCC28 \uB178\uB791"
+    displayName: "\uB178\uB791 \uC0C1\uCC28 \uAC8C\uC774\uD2B8"
     kind: 0
     body: {x: 4, y: 6}
     snap: 0.5
@@ -809,15 +683,15 @@ MonoBehaviour:
     startCount: 0
     capacity: 0
     company: {fileID: 11400000, guid: 4d1f6b2c8e3a4f7b0c9d2e3f4a5b6c7d, type: 2}
-    prefab: {fileID: 8046692026936605638, guid: a781bb1f0604715459eac51ecc6fedef, type: 3}
-    icon: {fileID: 0}
+    prefab: {fileID: 6124751806124159956, guid: 7f91f2b8cd22a2b4e80475b67af5b051, type: 3}
+    icon: {fileID: 4466160783311079697, guid: 5c91f1fa575c96445a74ef730c8d7c3a, type: 3}
   - id: LandmarkCastle
-    displayName: "\uC131"
+    displayName: "\uC13C\uD130 \uD655\uC7A5 \uAC74\uBB3C"
     kind: 0
-    body: {x: 14, y: 14}
+    body: {x: 8, y: 8}
     snap: 0.5
-    walk: 0
-    zones: 8
+    walk: 1
+    zones: 128
     mount: 0
     required: 1
     price: 0
@@ -831,17 +705,17 @@ MonoBehaviour:
     capacity: 0
     company: {fileID: 0}
     prefab: {fileID: 3152649704800118221, guid: 14f9a16746d54054b883d8c98c178064, type: 3}
-    icon: {fileID: 0}
+    icon: {fileID: -2362427160750515476, guid: a98b1a1cc2428e24bb5003018db990d7, type: 3}
   - id: LandmarkRest
-    displayName: "\uD734\uC2DD \uACF5\uAC04"
+    displayName: "\uD734\uAC8C\uC2E4"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
-    walk: 0
-    zones: 8
+    walk: 1
+    zones: 128
     mount: 0
-    required: 1
-    price: 0
+    required: 0
+    price: 600
     priceRate: 1
     priceGroup: 
     unlockLevel: 1
@@ -852,17 +726,17 @@ MonoBehaviour:
     capacity: 0
     company: {fileID: 0}
     prefab: {fileID: 8405947104922676398, guid: 4a2c21c8c4c9cd347b98bc20d1db0fba, type: 3}
-    icon: {fileID: 0}
+    icon: {fileID: -4810843675746605793, guid: f1d9ce41be53e8b4fb40a0ee520d3791, type: 3}
   - id: LandmarkTraining
     displayName: "\uC54C\uBC14 \uAD50\uC721\uC7A5"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
-    walk: 0
-    zones: 8
+    walk: 1
+    zones: 128
     mount: 0
-    required: 1
-    price: 0
+    required: 0
+    price: 4000
     priceRate: 1
     priceGroup: 
     unlockLevel: 1
@@ -873,14 +747,35 @@ MonoBehaviour:
     capacity: 0
     company: {fileID: 0}
     prefab: {fileID: 570854511474079766, guid: 29f8e3dcd978c3941b107b510e58d236, type: 3}
-    icon: {fileID: 0}
+    icon: {fileID: 936081245503267295, guid: 45df528bfb3b617449a99cab2b5f377c, type: 3}
   - id: LandmarkWorkshop
-    displayName: "\uC124\uBE44 \uC218\uB9AC\uC18C"
+    displayName: "\uC218\uB9AC\uC18C"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
-    walk: 0
-    zones: 8
+    walk: 1
+    zones: 128
+    mount: 0
+    required: 0
+    price: 1500
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 1
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 8929050171609872233, guid: eed3bce0464cbf64b9d6e53bf9a9cf69, type: 3}
+    icon: {fileID: 4241665619972291330, guid: 37a213208905bfb439880a0f6fcb6891, type: 3}
+  - id: Office
+    displayName: "\uC0AC\uC7A5\uC2E4 \uC785\uAD6C"
+    kind: 0
+    body: {x: 12, y: 12}
+    snap: 0.5
+    walk: 1
+    zones: 128
     mount: 0
     required: 1
     price: 0
@@ -893,5 +788,236 @@ MonoBehaviour:
     startCount: 0
     capacity: 0
     company: {fileID: 0}
-    prefab: {fileID: 8929050171609872233, guid: eed3bce0464cbf64b9d6e53bf9a9cf69, type: 3}
-    icon: {fileID: 0}
+    prefab: {fileID: 363856767035497961, guid: 4e589411c8f582749831003004ecce40, type: 3}
+    icon: {fileID: -1272677867225930765, guid: c4d08b4fa5c4dae47aa953d4154c33ca, type: 3}
+  - id: Storage
+    displayName: "\uACF0\uB3CC\uC774 \uC820\uAC00"
+    kind: 0
+    body: {x: 12, y: 12}
+    snap: 0.5
+    walk: 1
+    zones: 128
+    mount: 0
+    required: 0
+    price: 200
+    priceRate: 3
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 6448417205452360322, guid: b60cb12bf183daf45b123967dcb7d081, type: 3}
+    icon: {fileID: -6433847079836243096, guid: f1783075800c81b4eafb5d5ade3145ff, type: 3}
+  - id: LandmarkWrap
+    displayName: "\uB7A9\uD551 \uAC74\uBB3C"
+    kind: 0
+    body: {x: 12, y: 12}
+    snap: 0.5
+    walk: 1
+    zones: 128
+    mount: 0
+    required: 0
+    price: 4000
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 1
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 1373105287169969800, guid: c7d49d1a22b54724cb75e4295bb9b6fa, type: 3}
+    icon: {fileID: 8857696560341363374, guid: 7659a4213ce922b4d9d07be8a2e5d6e9, type: 3}
+  - id: Cafe
+    displayName: "\uCE74\uD398"
+    kind: 0
+    body: {x: 6, y: 6}
+    snap: 0.5
+    walk: 0
+    zones: 128
+    mount: 0
+    required: 0
+    price: 400
+    priceRate: 1.5
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 8803349679974400505, guid: a8029db496b79c9438d6e50eea147245, type: 3}
+    icon: {fileID: 244484688046937412, guid: d541480afd0965e489ab84e91098081b, type: 3}
+  - id: Playground
+    displayName: "\uB180\uC774\uD130"
+    kind: 0
+    body: {x: 6, y: 6}
+    snap: 0.5
+    walk: 0
+    zones: 128
+    mount: 0
+    required: 0
+    price: 400
+    priceRate: 1.5
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 2797766532241357767, guid: e59975b3a07efaa44b53bd4dd62e08bb, type: 3}
+    icon: {fileID: 2810824618461183013, guid: cd94e0acd05f7a34fa955a60dcc20339, type: 3}
+  - id: Workbench
+    displayName: "\uC791\uC5C5\uB300"
+    kind: 0
+    body: {x: 4, y: 3}
+    snap: 0.5
+    walk: 0
+    zones: 128
+    mount: 0
+    required: 0
+    price: 600
+    priceRate: 1.5
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 3058589244301735959, guid: 2d7d52ef189702e48a251dc9c35c243d, type: 3}
+    icon: {fileID: 2008836717833708222, guid: 4927964507c7bc144b5dc29072c54e36, type: 3}
+  - id: Crane
+    displayName: "\uD06C\uB808\uC778"
+    kind: 0
+    body: {x: 5, y: 5}
+    snap: 0.5
+    walk: 0
+    zones: 128
+    mount: 0
+    required: 0
+    price: 1200
+    priceRate: 1.5
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 969155572329103509, guid: b5dc673e773b8254b9c1880d11b2395d, type: 3}
+    icon: {fileID: -172748361037858554, guid: 5fdba25c3b073154db40e2baa976aba5, type: 3}
+  - id: WrapRack
+    displayName: "\uB7A9\uD551\uC7AC \uBCF4\uAD00\uB300"
+    kind: 0
+    body: {x: 4, y: 3}
+    snap: 0.5
+    walk: 0
+    zones: 128
+    mount: 0
+    required: 0
+    price: 1000
+    priceRate: 1.5
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 1469203434437929130, guid: befea614824a13f43965a330e0b138fa, type: 3}
+    icon: {fileID: 3762265388304446720, guid: 370586b18dc277745bfc21cd8eb840a2, type: 3}
+  - id: Gym
+    displayName: "\uD5EC\uC2A4\uC7A5"
+    kind: 0
+    body: {x: 6, y: 6}
+    snap: 0.5
+    walk: 0
+    zones: 128
+    mount: 0
+    required: 0
+    price: 2000
+    priceRate: 1.5
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 2809873057185823937, guid: 5db091334fac3f54f8522d4adc83160f, type: 3}
+    icon: {fileID: 2619591857597635248, guid: 6551f46496777e14a98f3f83ee32116d, type: 3}
+  - id: Counsel
+    displayName: "\uC0C1\uB2F4\uC18C"
+    kind: 0
+    body: {x: 6, y: 6}
+    snap: 0.5
+    walk: 0
+    zones: 128
+    mount: 0
+    required: 0
+    price: 2000
+    priceRate: 1.5
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 2355374967511776126, guid: 96ae75ba1cc1b8a418a76bb11e7ecd85, type: 3}
+    icon: {fileID: 1879606523021489102, guid: cba4d0ad5d7c1e541b4cb4dec4b21c82, type: 3}
+  - id: Rail
+    displayName: "\uAE30\uCC3B\uAE38"
+    kind: 0
+    body: {x: 1, y: 1}
+    snap: 0.5
+    walk: 2
+    zones: 128
+    mount: 0
+    required: 0
+    price: 20
+    priceRate: 1
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 100
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 0}
+    icon: {fileID: -4134039546230103813, guid: e7bea96d3ee1a0e499ed2b1939ad84b4, type: 3}
+  - id: Train
+    displayName: "\uAE30\uCC28"
+    kind: 0
+    body: {x: 3, y: 3}
+    snap: 0.5
+    walk: 2
+    zones: 128
+    mount: 0
+    required: 0
+    price: 3000
+    priceRate: 1.5
+    priceGroup: 
+    unlockLevel: 1
+    maxCount: 2
+    maxPerLevel: 
+    limitGroup: 
+    startCount: 0
+    capacity: 0
+    company: {fileID: 0}
+    prefab: {fileID: 0}
+    icon: {fileID: -4368322862165430076, guid: b0b28d9f2bf41ac4a9a3f0c72bec8c9c, type: 3}

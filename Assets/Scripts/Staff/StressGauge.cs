@@ -21,6 +21,8 @@ namespace APC.Staff
         const float Height = 0.1f;
         const float Lift = 2.3f; // 머리 위 높이 `임시`
 
+        const int TiredKey = 5000; // `shownSeconds` — 지침
+
         static Sprite sprite;
 
         StaffWorker worker;
@@ -69,7 +71,7 @@ namespace APC.Staff
         {
             var ratio = worker.Stress.Max > 0f ? worker.Stress.Value / worker.Stress.Max : 0f;
             // 보임 · 색은 바뀔 때만 건드린다 (최적화 2차 4.6 — foreach (Transform)이 알바마다 매 프레임 GC를 냈다)
-            var show = ratio > 0f && RestArea.AnyOpen(restAreas, restSeats);
+            var show = ratio > 0f && (database.Center != null || RestArea.AnyOpen(restAreas, restSeats)); // 새 물류센터는 처음부터 쌓인다 (GDD 10.5)
             if (show != visible)
             {
                 visible = show;
@@ -92,7 +94,7 @@ namespace APC.Staff
         void UpdateAngry()
         {
             var remaining = worker.Stress.RunawayRemaining;
-            var seconds = remaining >= 0f ? Mathf.CeilToInt(remaining) : worker.Duty.UnpaidDays > 0 ? 1000 + worker.Duty.UnpaidDays : -1;
+            var seconds = worker.Tired ? TiredKey : remaining >= 0f ? Mathf.CeilToInt(remaining) : worker.Duty.UnpaidDays > 0 ? 1000 + worker.Duty.UnpaidDays : -1;
             if (seconds == shownSeconds) return;
             shownSeconds = seconds;
             if (angry == null)
@@ -113,8 +115,8 @@ namespace APC.Staff
             angry.gameObject.SetActive(seconds >= 0);
             if (seconds < 0) return;
             var unpaid = seconds >= 1000;
-            angry.color = unpaid ? new Color(1f, 0.6f, 0.1f) : new Color(0.95f, 0.2f, 0.15f);
-            angry.text = unpaid ? $"₩ {seconds - 1000}일" : $"화남 {seconds}초";
+            angry.color = unpaid || worker.Tired ? new Color(1f, 0.6f, 0.1f) : new Color(0.95f, 0.2f, 0.15f);
+            angry.text = worker.Tired ? "지침" : unpaid ? $"₩ {seconds - 1000}일" : $"화남 {seconds}초";
         }
     }
 }

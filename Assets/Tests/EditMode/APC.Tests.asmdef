@@ -7,6 +7,9 @@
         "APC.Navigation",
         "APC.Game",
         "APC.Editor",
+        "APC.UI",
+        "APC.Debug",
+        "CSVSystem",
         "VContainer",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

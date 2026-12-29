@@ -25,7 +25,7 @@ namespace APC.Interaction
 
         readonly List<Interactor> occupants = new();
         MaterialPropertyBlock block;
-        WorkSlot[] slots;
+        [System.NonSerialized] WorkSlot[] slots; // 에디터가 코드를 다시 읽을 때 null이 빈 배열로 되살아나지 않게
 
         public Vector2 Size => size;
 

@@ -44,13 +44,15 @@ namespace MyCSVSystem.Editor
         {
             bool ok = true;
             foreach (CsvImportedAsset asset in assets)
+            {
                 ok &= ImportOne(asset);
-            AssetDatabase.SaveAssets();
+                if (asset != null) AssetDatabase.SaveAssetIfDirty(asset); // 전체 저장(SaveAssets)은 상관없는 프리팹까지 덮어쓴다
+            }
             return ok;
         }
 
         /// <summary>
-        /// 에셋 하나를 임포트하고 결과를 콘솔에 남깁니다. 저장(SaveAssets)은 호출하는 쪽이 합니다.
+        /// 에셋 하나를 임포트하고 결과를 콘솔에 남깁니다. 저장은 호출하는 쪽이 합니다.
         /// - 오류가 있으면 데이터는 임포트 전 상태로 되돌리고 오류만 기록합니다 (반쯤 깨진 데이터가 저장되지 않게).
         /// - 결과가 이전과 같으면 에셋을 건드리지 않습니다 (VCS 변경이 생기지 않게).
         /// </summary>

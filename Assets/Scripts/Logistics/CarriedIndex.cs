@@ -16,6 +16,7 @@ namespace APC.Logistics
         readonly APC.Core.Registry<Interactor> all;
         readonly Dictionary<(ItemDefinition, int origin), int> ByItem = new(); // 출처는 int로 — 튜플 안 enum은 해시할 때마다 박싱된다
         readonly Dictionary<SharedStorage, int> TruckCargoByHome = new();
+        readonly Dictionary<ItemDefinition, int> WrappedByItem = new(); // 래핑 박스 (N5) — 선반 출처 상자와 따로 센다
         int unsorted;
         int builtVersion = -1;
         int builtFrame = -1;
@@ -26,6 +27,22 @@ namespace APC.Logistics
         {
             Refresh();
             return ByItem.TryGetValue((item, (int)origin), out var n) ? n : 0;
+        }
+
+        /// <summary>알바가 든 그 색 래핑 박스 수.</summary>
+        public int Wrapped(ItemDefinition item)
+        {
+            Refresh();
+            return WrappedByItem.TryGetValue(item, out var n) ? n : 0;
+        }
+
+        /// <summary>플레이어가 든 그 색 래핑 박스 수 (알바는 0 — `Wrapped`에 들어 있다).</summary>
+        public static int WrappedByPlayer(Interactor who, ItemDefinition item)
+        {
+            if (who == null || who.RestrictToTarget || who.Stack == null) return 0;
+            var n = 0;
+            foreach (var cargo in who.Stack.Items) if (cargo.State == CargoState.Wrapped && cargo.Item == item) n++;
+            return n;
         }
 
         /// <summary>그 출처 전부 (품목 상관없이) — 냉동 · 온실 창고로 가는 상자.</summary>
@@ -51,7 +68,7 @@ namespace APC.Logistics
             {
                 var cargo = items[i];
                 if (cargo == null) continue;
-                if (unsortedOnly ? cargo.Unsorted && cargo.Origin is not (CargoOrigin.Cold or CargoOrigin.Green) : (item == null || cargo.Item == item) && cargo.Origin == origin) n++;
+                if (unsortedOnly ? cargo.Unsorted && cargo.Origin is not (CargoOrigin.Cold or CargoOrigin.Green) : (item == null || cargo.Item == item) && cargo.Origin == origin) n += cargo.Boxes;
             }
             return n;
         }
@@ -81,6 +98,7 @@ namespace APC.Logistics
             builtFrame = frame;
             ByItem.Clear();
             TruckCargoByHome.Clear();
+            WrappedByItem.Clear();
             unsorted = 0;
 
             for (var i = 0; i < all.Count; i++)
@@ -95,6 +113,11 @@ namespace APC.Logistics
                 {
                     var cargo = items[j];
                     if (cargo == null) continue;
+                    if (cargo.State == CargoState.Wrapped)
+                    {
+                        WrappedByItem[cargo.Item] = WrappedByItem.TryGetValue(cargo.Item, out var w) ? w + 1 : 1;
+                        continue;
+                    }
                     var key = (cargo.Item, (int)cargo.Origin);
                     ByItem[key] = ByItem.TryGetValue(key, out var n) ? n + 1 : 1;
                     if (cargo.Unsorted && cargo.Origin == CargoOrigin.Unscanned) unsorted++; // 트럭 → 하차 팔레트로 가는 상자는 분류 자리를 안 차지 (M58)

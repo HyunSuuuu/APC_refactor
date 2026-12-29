@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d671e25fe6fe914aa588793459fa5b2, type: 3}
+  m_Name: CenterLevelTable
+  m_EditorClassIdentifier: APC.Data::APC.Data.CenterLevelTable
+  importErrors: []
+  importedAt: 2026-12-29 12:24:49
+  sourceHash: 6644bc25fbf48fd6cd3a1c42c43c3fec
+  source: {fileID: 4900000, guid: ddedd4e18be2a9e42bf28c074fcca78a, type: 3}
+  rows:
+  - level: 1
+    cells: 3
+    price: 0
+  - level: 2
+    cells: 5
+    price: 3000
+  - level: 3
+    cells: 7
+    price: 10000
+  - level: 4
+    cells: 10
+    price: 30000

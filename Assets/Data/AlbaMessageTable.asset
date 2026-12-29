@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: AlbaMessageTable
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.AlbaMessageTable
   importErrors: []
-  importedAt: 2026-12-15 09:56:24
-  sourceHash: 39d0ad2b4560acc923110c4063f0765f
+  importedAt: 2026-12-28 23:42:05
+  sourceHash: 1e93cb72d68c4a53fafa3a3eef5320be
   source: {fileID: 4900000, guid: 445d6c0db023644429c9bc21c7a716db, type: 3}
   rows:
   - key: msg_alba_hired
@@ -57,4 +57,18 @@ MonoBehaviour:
     showType: Toast
   - key: msg_runaway_no_rest
     text: "\uBABB \uC27C"
+    showType: Toast
+  - key: msg_tired
+    text: "{0} \uC54C\uBC14\uAC00 \uC9C0\uCCE4\uC5B4\uC694. \uC274 \uC790\uB9AC\uAC00
+      \uC5C6\uC5B4\uC694"
+    showType: Toast
+  - key: msg_shelf_broken
+    text: "{0}\uC774 \uACE0\uC7A5 \uB0AC\uC5B4\uC694"
+    showType: Toast
+  - key: msg_shelf_broken_no_shop
+    text: "{0}\uC774 \uACE0\uC7A5 \uB0AC\uC5B4\uC694. \uD314\uAC70\uB098 \uC218\uB9AC\uC18C\uB97C
+      \uC9C0\uC73C\uC138\uC694"
+    showType: Toast
+  - key: msg_trained
+    text: "{0} \uC54C\uBC14\uC758 {1} \uAD50\uC721\uC774 \uB05D\uB0AC\uC5B4\uC694"
     showType: Toast

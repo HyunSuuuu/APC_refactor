@@ -60,7 +60,7 @@
 | 레벨 조건 · 확장 비용 · 부지 크기 | `Balance/Level.csv` | `earnedRequired` · `cost` · `width` · `height` |
 | 상자 단가 · 색이 열리는 레벨 | `Balance/Price.csv` | `BoxA ~ BoxD`의 `price` · `unlockLevel` |
 | 오브젝트 값 · 열리는 레벨 · 살수록 오르는 비율 | `Balance/Price.csv` | 그 ID의 `price` · `unlockLevel` · `priceRate` |
-| **분류 작업대를 Game에 내기** | `Balance/Price.csv` | `SortStation`의 `unlockLevel` (지금 99 = 숨김, GDD 17 #1) |
+| **분류 작업대를 Game에 내기** | `Balance/Price.csv` | `SortStation`의 `unlockLevel` (지금 99 = 숨김, 옛 본 게임 — GDD v0.4 17장 #1) |
 | 사장 힘 · 속도 강화 | `Balance/Upgrade.csv` | `carry1 ~ 4` · `speed1 ~ 4` (값 · 비용) |
 | 트럭 단계 강화 레벨 · 비용 | `Balance/Upgrade.csv` | `truckStage1 ~ 4` |
 | 상차 트럭 싣는 수 (색 · 단계별) | `Balance/Upgrade.csv` | `truckLoadA1 ~ D4` |
@@ -88,6 +88,10 @@
 | 튜토리얼 단계 · 순서 · 문구 | `Tables/TutorialStep.csv` | 줄 순서 = 단계 순서 |
 | 열림 안내 조건 | `Tables/TutorialGuide.csv` | 열림 · 가짐 조건 칸 |
 | 알바 말풍선 · 알림 문구 | `Tables/AlbaMessage.csv` | — |
+| **새 물류센터** 건물 크기 · 범위 · 자리 수 · 값 · 열리는 레벨 | `Tables/CenterBuilding.csv` | 한 줄 = 건물 하나 (옛 Game은 `Balance/Price.csv`) |
+| **새 물류센터** 땅 크기 · 넓히는 값 | `Tables/CenterLevel.csv` | `cells` · `price`. 고친 뒤 `NewGame`을 열고 `APC/Setup/Bake Center Site` → 씬 저장 |
+| **새 물류센터** 가득 찬 배치([최종 형태]) | `Tables/CenterLayout.csv` | 한 줄 = 하나. x · y = 가운데(m, 땅 왼쪽 위가 0, 0). 고친 뒤 EditMode `CenterLayoutTests`로 겹침 확인 |
+| **새 물류센터** 시작 화면 켜고 끄기 · 시작 돈 · 잠긴 구역 · 판매 비율 · 알바 한도 · 지침 속도 · 카페 · 놀이터 효과 · 작업대 · 크레인 수리 속도 · 교육 · 랩핑 · 잔디 끝 바깥 색 | `Data/Castle/CenterConfig.asset` | 인스펙터 |
 
 ## 3. 파일 목록
 
@@ -122,7 +126,7 @@
 
 ## 5. 바꾼 값 확인하는 법
 
-- **DEBUG 메뉴**: Play 중 `F1` 또는 왼쪽 아래 버튼. 돈 · 레벨업 · 배속 · 알바 생성 · 파트 즉시 끝 · 튜토리얼 다음 단계.
+- **DEBUG 메뉴**: Play 중 `F1` 또는 왼쪽 아래 버튼. 돈 · 레벨업 · 배속 · 알바 생성 · 파트 즉시 끝 · 튜토리얼 다음 단계. 새 물류센터는 CHEAT의 `구간 건너뛰기`로 원하는 때의 값을 바로 볼 수 있다(놓는 자리 · 주는 돈은 `CenterSkip.cs`의 표).
 - 트럭 간격 · 파트 길이처럼 오래 걸리는 값은 배속으로 빨리 본다.
 - 되돌리기: 저장 전이면 `Ctrl + Z`, 저장 뒤면 Git에서 그 파일 변경을 되돌린다 (GitHub Desktop: 파일 우클릭 → Discard changes).
 

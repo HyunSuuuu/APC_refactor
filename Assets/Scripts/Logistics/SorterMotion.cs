@@ -10,7 +10,7 @@ namespace APC.Logistics
     /// <summary>
     /// 분류기 움직임 (성 맵, 2026-12-24 사용자): 상자가 들어 있는 동안 덜컹거리며 나선이 돌고, 내보낼 색 자리가 꽉 차면 나선이 멈추고 부르르 떤다.
     /// 부품 단계(`CastleWorks.SorterLevel`)만큼 빨라지고, 끼운 부품이 몸통에 붙어 있다 (`MachinePart.Build`). `LandmarkSorter`가 붙이고 주입한다.
-    /// R15: 원본 정적 ZoneBuilding · CannonShow.Smoke → 주입. Update는 Ticker로.
+    /// R15: 원본 정적 단계 · CannonShow.Smoke → 주입. Update는 Ticker로.
     /// </summary>
     public sealed class SorterMotion : MonoBehaviour, IUpdate
     {

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using APC.Core;
 using APC.Data;
+using APC.Site;
 using DG.Tweening;
 using R3;
 using TMPro;
@@ -124,8 +125,8 @@ namespace APC.Logistics
         };
         public bool HasSpace => pile.Count < Limit;
 
-        /// <summary>넣을 수 있는 최대 — 하차 팔레트(Pallet)는 정량 × `ShelfOverfillRatio`(1.5, 선반과 같음 · 2026-12-12 사용자), 그 밖은 정량. 고장(용량 0)이면 0.</summary>
-        public int Limit => kind == StorageKind.Pallet ? Mathf.FloorToInt(capacity * database.Logistics.ShelfOverfillRatio) : capacity;
+        /// <summary>넣을 수 있는 최대 — 하차 팔레트(Pallet)는 정량 × `ShelfOverfillRatio`(1.5, 선반과 같음 · 2026-12-12 사용자), 그 밖은 정량. 새 물류센터의 하차 팔레트도 정량까지만 (GDD 7.2 — 안 터진다). 고장(용량 0)이면 0.</summary>
+        public int Limit => kind == StorageKind.Pallet && !fullMap.IsCenter() ? Mathf.FloorToInt(capacity * database.Logistics.ShelfOverfillRatio) : capacity;
 
 
         // 노랑(D)도 일반 상자와 같은 격자 (2026-12-09 큰 상자 삭제 — 옛 M38-2 절반 크기 · 한 줄 쌓기 없앰)
@@ -300,7 +301,7 @@ namespace APC.Logistics
         /// <summary>넘쳐서 고장 났을 때 수리 (2026-12-10).</summary>
         public StorageRepair Repair { get; private set; }
 
-        public int Stored => pile?.Count ?? 0; // 창고를 열기 전의 창고행 자리는 꺼져 있어 더미가 아직 없다
+        public int Stored => pile?.Count ?? 0; // 한 번도 안 켜진 자리(새 센터의 냉온 나오는 자리)는 더미가 없다
 
         /// <summary>넘침으로 쌓인 상자를 모두 뺀다 (StorageOverflow가 흩뿌린 뒤 Release).</summary>
         public void DumpAll(List<Cargo> into)
@@ -684,6 +685,13 @@ namespace APC.Logistics
         /// </summary>
         public static ItemDefinition PickInboundItem(Core.Registry<SharedStorage> storages, Core.Registry<OutboundBay> bays, Warehouse warehouse, GameDatabase database, int level) // R2-5: 창고 · 설정 · 레벨을 인자로, R3-1: 목록도
         {
+            if (database.Center != null) // 새 물류센터: 상차 게이트가 놓인 색만, 선반 · 분류기는 안 본다 (GDD 6.2)
+            {
+                ScanColors.Clear();
+                foreach (var company in database.Companies)
+                    if (company.Weight > 0 && OutboundBay.HasBayFor(bays, company)) ScanColors.Add(company);
+                return (ScanColors.Count > 0 ? PickColor(ScanColors, null) : database.Companies[0]).Items[0];
+            }
             CollectScanColors(ScanColors, warehouse, database);
             var sorting = HasSortTable(storages);
             ScanColors.RemoveAll(c => c.UnlockLevel > level || (!sorting && c.UnlockLevel > 1) || !OutboundBay.HasBayFor(bays, c)); // 그 색 상차 칸도 있어야 (2026-12-11)
@@ -909,12 +917,18 @@ namespace APC.Logistics
             // 플레이어는 분류를 건너뛰고 선반으로 가져갈 수도 있다 — 그 색 선반에 자리가 있으면 (M45-2). 분류 테이블이 없으면 알바도 (M45-3, 운반 알바)
             StorageKind.Pallet => candidate.Unsorted
                                   && (ScanAllowance() - CarriedIndex.HeldByPlayer(who, null, default, unsortedOnly: true) > 0
+                                      || LoadsDirect(who, candidate.Item)
                                       || (who != null && (!who.RestrictToTarget || !HasSortTable(Storages)) && Warehouse.CanHandle(who, candidate.Item) && ShelfAllowanceFor(who, candidate.Item) - CarriedIndex.HeldByPlayer(who, candidate.Item, CargoOrigin.Unscanned) > 0)),
             StorageKind.Transfer => AnnexRoom(IntakeOrigin) - CarriedIndex.HeldByPlayer(who, null, IntakeOrigin) > 0,
             _ => !candidate.Unsorted && candidate.State == CargoState.Normal
                  && ShelfAllowanceFor(who, candidate.Item) + (who != null ? who.Reserved(at, candidate.Item) : 0)
                     - CarriedIndex.HeldByPlayer(who, candidate.Item, CargoOrigin.Storage) - CarriedIndex.HeldByPlayer(who, candidate.Item, CargoOrigin.Shelf) > 0,
         };
+
+        /// <summary>새 물류센터의 플레이어: 정차한 상차 트럭에 바로 실을 상자인가 (선반 없이, GDD 12.1 구간 3). 트럭에 남은 수만큼만.</summary>
+        bool LoadsDirect(APC.Interaction.Interactor who, ItemDefinition item)
+            => who != null && !who.RestrictToTarget && fullMap.IsCenter()
+               && orderService.GetDemand(item) - CarriedIndex.HeldByPlayer(who, item, CargoOrigin.Unscanned) - CarriedIndex.HeldByPlayer(who, item, CargoOrigin.Shelf) > 0;
 
         /// <summary>스캔 팔레트에 더 보낼 수 있는 미분류 상자 수 = 스캔 팔레트 빈자리 합 − 들고 가는 · 벨트 위 미분류.</summary>
         public int ScanAllowance() // R3-1: 인스턴스로 (벨트 목록 주입)

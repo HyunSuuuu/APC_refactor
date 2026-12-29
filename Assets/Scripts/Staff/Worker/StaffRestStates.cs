@@ -1,3 +1,4 @@
+using APC.Site;
 using UnityEngine;
 
 namespace APC.Staff
@@ -16,6 +17,9 @@ namespace APC.Staff
         {
             if (w.Arrived()) RestState.Start(w);
         }
+
+        /// <summary>지금 가서 쉴 자리가 있다 (새 물류센터는 없으면 줄 서지 않고 느리게 일한다, GDD 10.5).</summary>
+        internal static bool HasSpot(StaffWorker w) => RestArea.Nearest(w.restAreas, w.restSeats, w.transform.position) is { } area && area.HasRoom(w);
 
         internal static void Begin(StaffWorker w)
         {
@@ -121,10 +125,12 @@ namespace APC.Staff
                 return;
             }
             // 소파 단계 배율(M50-8) × 그 소파 쓰레기 배율(M53-6) — 앉기 전에는 기본
-            w.Stress.Recover(rest.Area.RecoverRate(rest.Seated ? rest.Sofa : null) * deltaTime);
+            var center = w.fullMap.IsCenter();
+            var cafe = center && w.placedObjects.CountPlaced(CenterMap.Cafe) > 0 ? 1f + w.database.Center.CafeRecover : 1f; // 카페 (GDD 10.5)
+            w.Stress.Recover(rest.Area.RecoverRate(rest.Seated ? rest.Sofa : null) * cafe * deltaTime);
             if (w.Stress.Value <= 0f)
             {
-                if (rest.Sofa != null) rest.Area.DropTrash(rest.Sofa, rest.Seat); // 소파 1번 사용 = 그 소파 앞 쓰레기 1개 (M53-6)
+                if (rest.Sofa != null && !center) rest.Area.DropTrash(rest.Sofa, rest.Seat); // 소파 1번 사용 = 그 소파 앞 쓰레기 1개 (M53-6)
                 w.Abort();
                 return;
             }

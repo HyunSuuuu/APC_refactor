@@ -11,6 +11,7 @@ namespace APC.Logistics
     public sealed class StorageZone : CargoZone, IScanStation
     {
         [SerializeField] SharedStorage storage;
+        [Inject] APC.Core.Registry<SharedStorage> storages;
 
         public SharedStorage Storage => storage;
 
@@ -43,7 +44,7 @@ namespace APC.Logistics
             if (cargo == null && storage.Count.CurrentValue > 0)
             {
                 if (storage.Kind == StorageKind.Sorted) Notice(who, storage.CountLabel, LabelPosition, "선반 가득"); // 색 라인 (M24-2)
-                else if (storage.Kind == StorageKind.Pallet) Notice(who, storage.CountLabel, LabelPosition, "분류 대기 칸 가득");
+                else if (storage.Kind == StorageKind.Pallet) Notice(who, storage.CountLabel, LabelPosition, fullMap == null ? "분류 대기 칸 가득" : SharedStorage.HasSortTable(storages) ? "분류기 가득" : "놓을 곳 없음");
                 else if (storage.Kind == StorageKind.Transfer) Notice(who, storage.CountLabel, LabelPosition, "창고 입구 가득");
             }
             return cargo != null;

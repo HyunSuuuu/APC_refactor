@@ -77,7 +77,13 @@ namespace APC.Interaction
         public bool Forklift { get; set; }
         public bool AllowPick { get; set; } = true;
 
+        /// <summary>랩핑 알바 — 선반에서 트럭이 아니라 랩핑 건물로 갈 상자를 꺼낸다 (N5).</summary>
+        internal bool Wraps { get; set; }
+
         bool IsBlockedHere => RestrictToTarget && zone != Target;
+
+        /// <summary>수리 · 랩핑 속도 배율 (지친 알바는 느리다, GDD 10.5).</summary>
+        internal float Pace { get; set; } = 1f;
 
         /// <summary>집기/내려놓기 간격 (초). 플레이어 = PlayerConfig, 알바 = StaffRules.</summary>
         public float TransferInterval => transferInterval;
