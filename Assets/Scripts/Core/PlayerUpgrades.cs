@@ -85,7 +85,7 @@ namespace APC.Core
 
         public bool TryBuyLoadTruck()
         {
-            if (!CanBuyLoadTruck || !wallet.TrySpend(LoadTruckCost)) return false;
+            if (!CanBuyLoadTruck || !wallet.TrySpend(LoadTruckCost, what: "상차 트럭")) return false;
             truckStep.Value++;
             trucksVersion.Value++;
             return true;
@@ -113,7 +113,7 @@ namespace APC.Core
         {
             if (!CanUpgradeLoadTrucks) return false;
             TryGetNextLoadStage(out var next);
-            if (!wallet.TrySpend(next.cost)) return false;
+            if (!wallet.TrySpend(next.cost, what: "상차 트럭 강화")) return false;
             loadStage = LoadStage + 1;
             trucksVersion.Value++;
             return true;
@@ -142,7 +142,7 @@ namespace APC.Core
 
         public bool TryBuyUnloadTruck()
         {
-            if (!CanBuyUnloadTruck || !wallet.TrySpend(UnloadTruckCost)) return false;
+            if (!CanBuyUnloadTruck || !wallet.TrySpend(UnloadTruckCost, what: "하차 트럭")) return false;
             unloadTrucks++;
             trucksVersion.Value++;
             return true;
@@ -163,7 +163,7 @@ namespace APC.Core
         {
             if (!CanUpgradeUnloadTrucks) return false;
             TryGetNextUnloadStage(out var next);
-            if (!wallet.TrySpend(next.cost)) return false;
+            if (!wallet.TrySpend(next.cost, what: "하차 트럭 강화")) return false;
             unloadStage = UnloadStage + 1;
             trucksVersion.Value++;
             return true;
@@ -214,7 +214,7 @@ namespace APC.Core
         {
             if (!CanBuy(kind)) return false;
             TryGetNext(kind, out var next);
-            if (!wallet.TrySpend(next.cost)) return false;
+            if (!wallet.TrySpend(next.cost, what: kind == PlayerUpgradeKind.Carry ? "힘 업그레이드" : "이동 속도 업그레이드")) return false;
             Step(kind).Value++;
             return true;
         }

@@ -55,7 +55,7 @@ namespace APC.UI
             return null;
         }
 
-        /// <summary>화면이 떠 있는 동안 파트 교대 배너 · 정산 창은 뜨지 않는다.</summary>
+        /// <summary>화면이 떠 있는 동안 파트 교대 배너 · 정산 창은 뜨지 않고, 쓴 돈은 빠른 영수증에 모인다.</summary>
         public bool IsOpen => body.activeSelf;
 
         int viewMask;
@@ -96,6 +96,9 @@ namespace APC.UI
             view.cullingMask = 0; // 다 가려진 센터를 그리지 않게
         }
 
+        /// <summary>문 앞으로 나왔다 (배치 화면으로 잠깐 바뀐 것은 아님).</summary>
+        public event System.Action Left;
+
         /// <summary>[센터로]: 문 앞으로 나온다. 닫혀 있으면 아무 일 없다.</summary>
         public void Leave()
         {
@@ -106,6 +109,7 @@ namespace APC.UI
                 player.Teleport(new Vector3(step.x, player.transform.position.y, step.z), Quaternion.LookRotation(here.Root.TransformDirection(DoorStep)));
             }
             Close();
+            Left?.Invoke();
         }
 
         void Close()

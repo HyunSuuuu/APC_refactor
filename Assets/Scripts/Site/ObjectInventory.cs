@@ -137,7 +137,7 @@ namespace APC.Site
         /// <summary>산다 → 보관함 +1 (1단계). 막히면 false.</summary>
         public bool Buy(string id)
         {
-            if (CanBuy(id) != BuyBlock.None || !wallet.TrySpend(PriceOf(id))) return false;
+            if (CanBuy(id) != BuyBlock.None || !wallet.TrySpend(PriceOf(id), what: catalog.Get(id).displayName)) return false;
             Add(id);
             return true;
         }

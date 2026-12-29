@@ -17,7 +17,7 @@ namespace APC.Core
         readonly ReactiveProperty<int> cash;
         readonly ReactiveProperty<int> piggy = new(0);
         readonly Subject<int> earned = new();
-        readonly Subject<(SpendKind kind, int amount)> spent = new();
+        readonly Subject<(SpendKind kind, int amount, string what)> spent = new();
 
         public Wallet(int startingCash)
         {
@@ -33,14 +33,14 @@ namespace APC.Core
         /// <summary>번 돈 (주운 현금 = 상차 보상 · 금 · 보너스). 누적이 레벨 진행이 된다 (M23-4, XP 대신). 환불 · 디버그 · 정산 이동은 아님.</summary>
         public Observable<int> Earned => earned;
 
-        /// <summary>쓴 돈 (환불이면 음수). 정산 · 디버그는 아님.</summary>
-        public Observable<(SpendKind kind, int amount)> Spent => spent;
+        /// <summary>쓴 돈 (환불이면 음수). `what` = 산 것의 이름 (빠른 영수증, 없으면 null). 정산 · 디버그는 아님.</summary>
+        public Observable<(SpendKind kind, int amount, string what)> Spent => spent;
 
         /// <summary>쓴 돈을 돌려준다 — 그날 지출에서도 뺀다.</summary>
         public void Refund(int amount, SpendKind kind)
         {
             Add(amount);
-            spent.OnNext((kind, -amount));
+            spent.OnNext((kind, -amount, null));
         }
 
         /// <summary>보유 재화에 바로 더한다 (정산 · 디버그).</summary>
@@ -73,12 +73,12 @@ namespace APC.Core
         }
 
         /// <summary>전액을 낼 수 있을 때만 보유 재화에서 차감한다 (고용금, 시급).</summary>
-        public bool TrySpend(int amount, SpendKind kind = SpendKind.Facility)
+        public bool TrySpend(int amount, SpendKind kind = SpendKind.Facility, string what = null)
         {
             if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
             if (cash.Value < amount) return false;
             cash.Value -= amount;
-            if (amount > 0) spent.OnNext((kind, amount));
+            if (amount > 0) spent.OnNext((kind, amount, what));
             return true;
         }
 
@@ -87,7 +87,7 @@ namespace APC.Core
         {
             var paid = Mathf.Clamp(amount, 0, Mathf.Max(0, cash.Value)); // 파산 중엔 음수
             cash.Value -= paid;
-            if (paid > 0) spent.OnNext((SpendKind.Facility, paid));
+            if (paid > 0) spent.OnNext((SpendKind.Facility, paid, null));
             return paid;
         }
 

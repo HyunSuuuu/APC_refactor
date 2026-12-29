@@ -27,6 +27,9 @@ namespace APC.Economy
         /// <summary>낸 알바비 (그날 근무한 파트 수 × 파트 시급).</summary>
         public int Wages { get; internal set; }
 
+        /// <summary>오늘 쓴 돈 중 알바비가 아닌 것 (새 물류센터만).</summary>
+        public int Other { get; internal set; }
+
         /// <summary>
         /// 일급을 못 받은 알바와 못 준 금액(`밀린 + 오늘`) (M50-11): 고용 순서로 전부 낼 수 있는 알바만 받고(부분 없음, 뒤 알바는 받을 수 있음),
         /// 못 받으면 [확인] 때 밀린 일급 · 날 수 +1 → 출근 때 도망 확률. 옛 스트레스 급등(M44-2) · 벌금 · 고용청 딱지(M26-5)는 삭제.
@@ -133,7 +136,7 @@ namespace APC.Economy
 
         public bool IsRunning => part.Value > 0 && pending == null;
 
-        /// <summary>새 물류센터는 파트가 없다 (GDD 8.2): 하루가 1파트로 쭉 흐르고, 끝나면 일급만 나가고 바로 다음 날. 교대 · 영수증 · 공과금 · 파산은 없다. 조명도 늘 낮.</summary>
+        /// <summary>새 물류센터는 파트가 없다 (GDD 8.2): 하루가 1파트로 쭉 흐르고, 끝나면 일급만 나가고 바로 다음 날. 교대 · 공과금 · 파산은 없다. 조명도 늘 낮.</summary>
         public bool Partless => fullMap.IsCenter();
 
         /// <summary>파트 없는 하루가 끝나 다음 날이 됐다.</summary>
@@ -302,17 +305,24 @@ namespace APC.Economy
             settlementReady.OnNext(pending);
         }
 
-        /// <summary>파트 없는 하루의 끝 (GDD 8.2): 일급을 주고 바로 다음 날. 정산 화면은 아직 없어 알림으로만 알린다.</summary>
+        /// <summary>파트 없는 하루의 끝 (GDD 8.2): 일급을 주고 바로 다음 날로 넘긴 뒤, 끝난 하루의 정산을 보여 준다 (보기만 — `Confirm`할 것이 없다).</summary>
         void EndDay()
         {
-            var unpaid = staffService != null ? staffService.PayWages() : 0;
+            var unpaid = staffService != null ? staffService.PayWages() : new List<(StaffWorker, int)>();
+            if (unpaid.Count > 0) toasts.Show(APC.Core.ToastKind.Unpaid, database.AlbaMessage("msg_unpaid", unpaid.Count));
             var wages = Spends.Of(Day, Core.SpendKind.Wage);
-            if (unpaid > 0) toasts.Show(APC.Core.ToastKind.Unpaid, database.AlbaMessage("msg_unpaid", unpaid));
-            else if (wages > 0) toasts.Show(APC.Core.ToastKind.Info, $"하루가 끝났어요 — 일급 ₩{wages:N0}");
+            var spent = Spends.Total(Day);
+            var result = new SettlementResult
+            {
+                Day = Day, Income = dayIncome, Trucks = dayTrucks, Boxes = dayBoxes,
+                Wages = wages, Other = spent - wages, Total = dayIncome - spent, CashAfter = playerWallet.Cash.CurrentValue,
+            };
+            result.Unpaid.AddRange(unpaid);
             settled++;
             dayTrucks = dayBoxes = dayIncome = 0;
             BeginPart(1);
             newDay.OnNext(Unit.Default);
+            settlementReady.OnNext(result);
         }
 
         /// <summary>

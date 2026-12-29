@@ -749,8 +749,8 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **파산**: `Misses`가 `bankruptMisses`(3)이면 밀린 금액만큼 재화 음수 · 알바 모두 `Quit` · 불 꺼짐은 `DayLighting`이 `Bankrupt`를 보고 실내만 한 번에 (`SetBankrupt`는 상태만, 디버그 public). 파산 중엔 공과금 청구 없음. `Wallet.Cash` ≥ 0이 되면(구독) 불 복구. `Bankrupt` · `Arrears`.
 - **튜토리얼 파트**: `BeginTutorialPart`(파트 0 → 1, `Tutorial`, 시계 안 흐름) · `ShiftTutorial`(1 → 2 + `OnShift`). 1파트 `EndPart` = 교대만, 2파트 `EndPart` = 튜토리얼 영수증(`Day` · 공과금에 안 셈) → [확인] → 1일 오전. `TutorialBoxes` 5(`임시`) → **8**(M46-11 — 튜토리얼 하차 트럭 상자 = 첫 상차 트럭 수), 정적 `TutorialPhase`. M46-11부터 튜토리얼 파트는 안 불림(튜토리얼은 파트 0으로 진행).
 - **연결**: `Part` · `Remaining`(HUD 시계), `OnShift`, `CountShipment`(OutboundBay, 영수증 출고 줄), `LastSettlement` · `PiggyFullAmount`, `CurrentPartLength`(고용한 파트 시급 비율). 수치는 `EconomyConfig` '하루 · 고정지출 · 파산'.
-- **새 물류센터** (GDD 8.2): `Partless`(= `FullMap.IsCenter()`)면 하루가 1파트로 쭉 흐른다(파트 길이 × 3). 끝나면 `EndDay` → `StaffService.PayWages` → 바로 다음 날(`OnNewDay`) — 교대 · 영수증 · 공과금 · 파산 없음. `ClockMinute` = HUD 시각(24시간), `ClockPhase` = 오전 · 오후 · 새벽 그림.
-- **지출 기록**: `Wallet.Spent`를 받아 `Spends`(`SpendLedger`)에 날 · 종류마다 더한다.
+- **새 물류센터** (GDD 8.2): `Partless`(= `FullMap.IsCenter()`)면 하루가 1파트로 쭉 흐른다(파트 길이 × 3). 끝나면 `EndDay` → `StaffService.PayWages` → 바로 다음 날(`OnNewDay`) → 끝난 날의 `SettlementResult`를 `OnSettlementReady`로(보기만, `Confirm`할 것 없음) — 교대 · 공과금 · 파산 없음. `ClockMinute` = HUD 시각(24시간), `ClockPhase` = 오전 · 오후 · 새벽 그림.
+- **지출 기록**: `Wallet.Spent`를 받아 `Spends`(`SpendLedger`)에 날 · 종류마다 더한다. `Spent`의 `what`(산 것의 이름)은 `TrySpend`를 부르는 쪽이 넘기고 `QuickReceipt`가 쓴다.
 - **주의**: 영수증 대기 중(`IsRunning = false`)엔 시간이 흐르지 않는다. 영수증은 `EndPart`에서 계산하고 [확인] 때 그대로 적용한다. 옛 남은 시간 보너스 · 파트 정산 · 미지급(밀린 시급) 규칙은 M26에서 삭제.
 
 #### PiggyBankView
@@ -2388,16 +2388,27 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/SettlementButton.cs](../Scripts/UI/SettlementButton.cs)
 
 - **역할**: 사장실 화면 동안 지나간 정산을 다시 보는 버튼 (GDD 13.1). 씬 `HudTop/SettlementButton`(꺼진 채, `BossRoom`보다 앞 순서라 사장실에 가려진다).
-- **동작**: `SettlementPopup.OnReady`가 사장실이 열려 있으면(`BossRoomView.IsOpen`) `PartService.Confirm`을 바로 부르고 `Show(result)`. 5초는 사장실을 닫은 때부터 세고, 크기 = 1 + 0.3 × sin. 누르면 `SettlementPopup.Review` — 보기만 하고 정산은 다시 안 한다. 여러 번 지나갔으면 마지막 것만.
+- **동작**: `SettlementPopup.OnReady`가 사장실이 열려 있으면(`BossRoomView.IsOpen`) `PartService.Confirm`을 바로 부르고 `Show(result)`. 5초는 사장실을 닫고 빠른 영수증까지 자른 때부터 세고, 크기 = 1 + 0.3 × sin. 누르면 `SettlementPopup.Review` — 보기만 하고 정산은 다시 안 한다. 여러 번 지나갔으면 마지막 것만.
+
+#### QuickReceipt
+[UI/QuickReceipt.cs](../Scripts/UI/QuickReceipt.cs)
+
+- **역할**: 사장실에서 쓴 내역을 나올 때 한 장으로 보여 주는 빠른 영수증 (GDD 11.4). 씬 `HudTop/QuickReceipt`(항상 켜 둠, `Body`만 켜고 끔, 사장실 페이지들보다 뒤 순서라 위에 그려짐).
+- **동작**: `Wallet.Spent`를 받아 `BossRoomView.IsOpen`이고 일급이 아니면 `bought`에 모은다(같은 종류 · 이름은 한 줄). `BossRoomView.Left`(배치 화면으로 바뀔 때는 안 부름) 뒤 `GameState.Playing`이면 `LateUpdate`에서 `Print` — 기찻길 그리기 · 정산이 떠 있으면 끝난 뒤. 종이 길이는 줄 수(`rows` 6개)에 맞춘다. 올라오기 0.2초 → 뽑기 0.42초 → 기다리기 `waitSeconds` → `Cut`(손잡이가 좌우 번갈아 0.165초) → 날아감. 뽑는 중 누르면 끝으로 건너뛴다. 자르기 시작하면 `Dim`의 터치를 꺼서 바로 움직일 수 있다. `IsBusy`인 동안 `SettlementButton`은 5초를 세지 않는다.
+- **연결**: 종이 = `ReceiptPaperGraphic` + `ReceiptCurl`. `icons`는 `SpendKind` 순서.
+- **주의**: `Gap` · `Streak`은 피벗을 좌우로 바꾸므로 가로 stretch 앵커여야 자리가 안 밀린다.
 
 #### SettlementPopup
 [UI/SettlementPopup.cs](../Scripts/UI/SettlementPopup.cs)
 
+- **새 물류센터 모양** (2026-12-29): `NewGame`은 그림이 `Art/Temp/HUD/Toy_*`(주황 계산대)이고 `keys`(줄마다 눌리는 단추) · `flag`(`OK!`) · `otherValue`(그 밖의 지출) · `calendar`(날짜)를 쓴다. 공과금 카드는 꺼 두고 연결을 비웠다. `lip` = 구멍 그림 `Slot`. 아래 그림 설명은 옛 씬 기준.
+- **올라오기** (2026-12-29): 줄마다 종이가 그 줄 아래(`BottomOf`)까지 `feedDuration`(0.34초, OutQuint) 동안 올라와 멈추고, `rowInterval`(0.58초)마다 다음 줄로 간다. 글씨는 처음부터 찍혀 있고, 멈추는 순간 값이 튀고 단추가 눌리고 도장이 찍힌다. 나오는 중에 누르면 `SkipPrinting`이 연출을 끄고 남은 길이를 `hurrySeconds`(전체 기준 0.4초) 속도로 뽑는다.
+- **`OK!` 표지판**: `Body/Printer/Flag`. 출력기 자식이지만 자기 `Canvas`(Override Sorting, order 1)로 영수증 앞에 그린다. 다 나오면 오른쪽에 누워 있던 것이(-95도) 반시계로 돌아 선다(0.42초 OutBack, 아래 끝이 축). 자리 = `Flag`의 Pos X · Y(아래 끝 기준), 기둥 = `Stem`, 판 = `Head`.
 - **역할**: 일일 정산 = 영수증 출력기 (2파트 끝, 게임 멈춤, UI 샘플 `BillScene` 방식). 스프라이트 = `Resources/Receipt`(배출구 `_1`(9-slice 왼 110 · 오른 40, 몸체와 같은 열) · 몸체 `_2`(9-slice 왼 110, 아래 60, 오른 40, 위 130 — 늘려도 그려진 LED 구간, 모서리는 그대로) · LED `_4` · 도장 `_6` · 아이콘 `_7` `_8` `_9` `_10` `_13`) + LED 번짐 `Resources/LedGlow`(원형 흰 그라디언트 128px, `_5`는 사각으로 번져 안 씀). 출력기 = 배출구 · 몸체(덮개 `_0`은 사용자가 뺌, 위치 · 크기는 사용자가 씬에서 조정), 영수증 마스크 아래 끝 = 배출구 틈. [확인]은 출력기 자식 맨 뒤(맨 위에 그려짐).
 - **말림** (UI 샘플과 같음): 종이 = `ReceiptPaperGraphic`(톱니 · 도트 질감 메시, 루트 = 말린 부분 `Part.Curl`, 첫 자식 `PaperFlat` = 평평한 부분) + `ReceiptCurl`(위 90 구간, 반지름 28, 원근 588, `towardViewer` 끔 = 화면 안쪽으로 넘어감). 글씨 · 아이콘엔 `ReceiptCurlVertex`가 실행 때 붙는다. 각도 = `curlMaxDegrees`(190) × smoothstep(나온 길이 / `curlRampDistance` 560) + 줄마다 펄럭임(`feedFlutterDegrees` 18, 0.6초 감쇠 사인) + 뜯을 때 `tearCurlDegrees` 20. 위 84는 빈 여백(글씨가 접히지 않게).
-- **동작**: `Open` → 배경 `dim` 검정 0.7 페이드 + 출력기(`printer`)가 아래에서 OutBack으로 올라옴 → 출력 중(떨림 루프 + LED 주황, 번짐 `ledGlow`(40px)가 1 → 2.2배로 퍼지며 0.85 → 0으로 사라짐 0.7초 반복 = UI 샘플 ping, 글자 `PRINTING`) → `rows`(머리 `APC 물류센터 공식 정산표` · `[일일 물류 정산서]` · `DAY N` → 상차 수익 · 알바 시급 · 출고(트럭 · 상자) · 반품 처리 → 순수익 `NET PROFIT`(도장 칸 포함) → 알바 안내 → 뜯기 안내, 익일 예보 없음) 차례로: 종이(`paper`, 위 끝 기준)가 그 줄 아래 + 18까지 밀려 나옴(0.34초 OutQuint) → 줄 페이드 + 값 0.75 → 1.45 → 1 튐 → 순수익 줄이면 `정산 완료` 쾅(2.4 → 0.92 → 1.06 → 1). 끝나면 LED 초록 + 번짐 1.6배 · 알파 0.35 고정 · `DONE` · [확인] 튀어나옴. 출력 중 배경을 누르면 `sequence.Complete` = 끝까지 건너뛰기. 마지막 줄 뒤 `stubMargin`(40)만큼 더 밀어낸 뒤 `FinishPrinting`에서 `ReceiptTear.ShowPerforation(SlotY)`로 절취선 표시. [확인] → `ReceiptTear.CreateSequence`(절취선 뜯기, 단계마다 `ShakeScreen(stepShake 5)`, 끊길 때 `snapShake` 16 + 출력기 아래로 툭) → 출력기 내려감 · 배경 밝아짐 → `ClosePopup` → `PartService.Confirm`. 알바 안내 줄(미지급 · 퇴사)은 내용이 있을 때만.
+- **동작**: `Open` → 배경 `dim` 검정 0.7 페이드 + 출력기(`printer`)가 아래에서 OutBack으로 올라옴 → 출력 중(떨림 루프 + LED 주황, 번짐 `ledGlow`(40px)가 1 → 2.2배로 퍼지며 0.85 → 0으로 사라짐 0.7초 반복 = UI 샘플 ping, 글자 `PRINTING`) → `rows`(머리 `APC 물류센터 공식 정산표` · `[일일 물류 정산서]` · `DAY N` → 상차 수익 · 알바 시급 · 출고(트럭 · 상자) · 반품 처리 → 순수익 `NET PROFIT`(도장 칸 포함) → 알바 안내 → 뜯기 안내, 익일 예보 없음) → 종이(`paper`, 위 끝 기준)가 줄마다 올라와 멈춤, 값 1 → 1.3 → 1 튐 → 순수익 줄이면 `정산 완료` 쾅(2.4 → 0.92 → 1.06 → 1). 끝나면 LED 초록 + 번짐 1.6배 · 알파 0.35 고정 · `DONE` · [확인] 튀어나옴. 마지막 줄 뒤 `stubMargin`(40)만큼 더 밀어낸 뒤 `FinishPrinting`에서 `ReceiptTear.ShowPerforation(SlotY)`로 절취선 표시. [확인] → `ReceiptTear.CreateSequence`(절취선 뜯기, 단계마다 `ShakeScreen(stepShake 5)`, 끊길 때 `snapShake` 16 + 출력기 아래로 툭) → 출력기 내려감 · 배경 밝아짐 → `ClosePopup` → `PartService.Confirm`. 알바 안내 줄(미지급 · 퇴사)은 내용이 있을 때만.
 - **시간 보너스 줄**: 씬 영수증 `Paper/Bonus`(반품 처리 줄 복제, 아이콘 `Receipt_13`, 줄 간격 62 — 아래 줄 · 종이 높이 844 → 906), `rows` 6번째 · `bonusValue` = `+N`(그날 `SettlementResult.TimeBonus`, 0이어도 표시).
-- **[확인] 버튼**: 열 때부터 보임. 출력 중 [확인] · 배경 탭 = `SkipPrinting`(시퀀스 `Complete` → 바로 다 나온 상태, 넘어가지 않음). 출력이 끝나면 `shakeInterval`(1초)마다 `DOPunchRotation`(`shakeDegrees` 12) 반복 + 글자 `확인 (N)`, `autoConfirmSeconds`(5, `임시`, 비시간 `unscaledDeltaTime`) 뒤 자동 `Confirm`. 닫을 때 `ResetConfirmButton`으로 글자 · 회전 복원.
+- **[확인] 버튼**: 열 때부터 보임. 출력 중 [확인] · 배경 탭 = `SkipPrinting`(빠르게 끝까지 뽑기, 넘어가지 않음). 출력이 끝나면 `shakeInterval`(1초)마다 `DOPunchRotation`(`shakeDegrees` 12) 반복 + 글자 `확인 (N)`, `autoConfirmSeconds`(5, `임시`, 비시간 `unscaledDeltaTime`) 뒤 자동 `Confirm`. 닫을 때 `ResetConfirmButton`으로 글자 · 회전 복원.
 - **어디를 눌러도 [확인]**: `dim.onClick` · 종이 `ReceiptPaperGraphic.Clicked` · `IPointerClickHandler`(처리기 없는 출력기 이미지 · 글씨 클릭이 올라옴) 모두 `Confirm`. 출력 중이면 건너뛰기만.
 - **주의**: 루트는 항상 켜 두고 `body`만 켜고 끈다 (계약 팝업과 같은 구조). `Awake`가 실행 때 바꾸는 것: `ReceiptTear`가 없으면 종이에 붙임, 마스크 `PaperViewport` 폭 600 → `viewportMinWidth` 1600(기운 종이가 옆으로 잘리지 않게), Dim을 사방 `shakePadding` 80 넓힘(화면 흔들림 때 가장자리가 안 보이게).
 - **영수증 폭** (`FitPaperToSlot`, Awake): 배출구 `Lip` 스프라이트의 검은 틈(`slotSpriteRange` px 89 ~ 447)을 9-slice(왼 110 · 오른 40 고정)로 화면 폭에 옮겨, 영수증 폭 = 틈 폭 − 양쪽 `paperSlotGap` 14, 가운데 = 틈 가운데(배출구 가운데보다 약간 왼쪽). 영수증 안 줄은 좌우 stretch라 같이 늘어남. 가로 · 세로 공통.
@@ -2792,7 +2803,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: 치트 메뉴 (IMGUI). 에디터 · Development 빌드에서 동작하고, `releaseBuild`(기본 켬)면 일반 빌드에서도 동작한다 — 출시 전에 끈다. **왼쪽 아래** `DEBUG` 버튼 또는 F1.
 - **여는 버튼** (큰 버튼 둘이 보관함을 가림): 왼쪽 아래 구석에 작은 톱니 그림 버튼(52px, `GearIcon` — 그림 파일 없이 코드로 그림) 하나. 누르면 오른쪽에 `[DEBUG]` `[CHEAT]`가 펼쳐지고, 다시 누르면 패널까지 닫힌다. F1은 펼치고 DEBUG를 연다.
-- **탭 둘**: `[CHEAT]` = 진행을 바꾸는 것 — 현금 · 현금 존 · 레벨 · 황금 트럭 · 파트 종료 · 오프라인 지급(+N분 · Claim) · 무료 알바(`+직무` 한 줄 3개, 100명 섞어 생성) · 해금(`Unlock`). `[DEBUG]`(F1) = 진행은 그대로인 도구 — 배속 · 일시정지 · 튜토리얼 넘기기 · 끄기 · 오프라인 모드 · 비교 · 서버 시간 · 종료 저장 · 코스튬 100% · Think x4 · 알바 목록 · 시작 건너뛰기 · 제자리 복귀. 한 번에 한 탭만 (`Tab`). 아래 항목 목록은 탭 나누기 전 순서.
+- **탭 둘**: `[CHEAT]` = 진행을 바꾸는 것 — 현금 · 현금 존 · 레벨 · 황금 트럭 · 오프라인 지급(+N분 · Claim) · 무료 알바(`+직무` 한 줄 3개, 100명 섞어 생성) · 해금(`Unlock`). `[DEBUG]`(F1) = 진행은 그대로인 도구 — 배속 · 일시정지 · 파트 종료(새 물류센터는 `하루 넘기기` — 눌러 두면 메뉴를 닫을 때 넘어간다, `dayPending`) · 튜토리얼 넘기기 · 끄기 · 오프라인 모드 · 비교 · 서버 시간 · 종료 저장 · 코스튬 100% · Think x4 · 알바 목록 · 시작 건너뛰기 · 제자리 복귀. 한 번에 한 탭만 (`Tab`). 아래 항목 목록은 탭 나누기 전 순서.
 - **Overflow** (`[CHEAT]` 황금 트럭 아래, `DrawOverflowCheats`): 플레이어에게 가장 가까운 고장 안 난 팔레트 · 선반(`StorageOverflow.DebugNearest`)을 — `Pallet fill` · `Shelf fill` = 가득 채움(경고 → 5초 뒤 무너짐 / 터짐, 그사이 알바가 빼 가면 처음부터), `Pallet topple` · `Shelf burst` = 채우고 바로(`DebugOverfill(true)`). 채우는 상자 = 그 보관함에 원래 오는 것: 하차 · 분류 작업대 = 미분류(`MarkUnsorted`, 트럭처럼), 색 라인 = 제 색, 선반 = 제 품목, 상차 = 있는 상자 색(없으면 첫 품목) — 예전엔 더미 첫 상자 색을 베껴 미분류 더미에 색 없는 '분류된' 상자가 생겨 `PlanForShelves` null 키 에러(고침). `Fix all broken` = 고장 전부 바로 고침(돈 안 씀, `StorageRepair.DebugFixAll`). 머리에 고장 수.
 - **Footprints** (`[DEBUG]` Pause 아래): 발자국 켜고 끄기(`Footprints.enabled`). `Footprints`가 있는 Game 씬에서만 보임, 저장 안 함(시작하면 켜짐).
 - **Rest trash** (`[DEBUG]` Staff 아래, `DrawRestTrash`): 휴게실이 있을 때만. `Fill 30` · `Fill 50` = 모든 휴게실 바닥 쓰레기를 그 수까지 채움(확률 무시, `RestArea.DebugFillTrash`, 이미 많으면 그대로). 머리에 첫 휴게실 `n/50`.

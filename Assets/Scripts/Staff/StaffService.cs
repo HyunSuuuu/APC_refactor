@@ -88,7 +88,7 @@ namespace APC.Staff
         /// <summary>[공고 올리기] · [다시 공고]: 가격을 내고 후보 3명을 새로 뽑는다. 돈이 모자라면 false.</summary>
         public bool TryPost()
         {
-            if (!wallet.TrySpend(PostCost, SpendKind.Hire)) return false;
+            if (!wallet.TrySpend(PostCost, SpendKind.Hire, "알바 공고")) return false;
             postsToday++;
             RefreshCandidates();
             return true;
@@ -452,7 +452,7 @@ namespace APC.Staff
             ApplyPart(worker, CurrentPart);
 
             var cost = GetHireCost(candidate);
-            wallet.TrySpend(cost, SpendKind.Hire);
+            wallet.TrySpend(cost, SpendKind.Hire, $"{worker.Number}번 알바 고용");
             candidate.Hired = true;
             toasts.Show(APC.Core.ToastKind.Info, Msg("msg_alba_hired", $"{worker.Number}번")); // M50-15
             metrics.Log(APC.Rules.MetricEvents.Hire, ("role", candidate.Role.ToString()), ("cost", cost));
@@ -737,18 +737,18 @@ namespace APC.Staff
             }
         }
 
-        /// <summary>새 물류센터의 하루 끝 (GDD 8.2): 일한 알바에게 일급(+ 밀린 일급)을 고용 순서로 준다. 다 못 주면 전액 밀림. 못 받은 알바 수를 돌려준다.</summary>
-        public int PayWages()
+        /// <summary>새 물류센터의 하루 끝 (GDD 8.2): 일한 알바에게 일급(+ 밀린 일급)을 고용 순서로 준다. 다 못 주면 전액 밀림. 못 받은 알바와 밀린 금액을 돌려준다.</summary>
+        public List<(StaffWorker worker, int owed)> PayWages()
         {
             CountPartWorked();
-            var unpaid = 0;
+            var unpaid = new List<(StaffWorker, int)>();
             foreach (var worker in workers)
             {
                 var owed = worker.Duty.UnpaidWage + GetDayWage(worker);
                 var paid = wallet.TrySpend(owed, SpendKind.Wage);
                 worker.Duty.UnpaidWage = paid ? 0 : owed;
                 worker.Duty.UnpaidDays = paid ? 0 : worker.Duty.UnpaidDays + 1;
-                if (!paid) unpaid++;
+                if (!paid) unpaid.Add((worker, owed));
             }
             ResetDay();
             return unpaid;

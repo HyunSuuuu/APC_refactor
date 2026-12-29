@@ -16,6 +16,7 @@ namespace APC.UI
         const float PulseSpeed = 5f; // 라디안/초 `임시` — 약 1.3초에 한 번
 
         [SerializeField] Button button;
+        [SerializeField, Tooltip("이 영수증이 떠 있는 동안은 5초를 세지 않는다")] QuickReceipt quickReceipt;
 
         [Inject] BossRoomView bossRoom;
         [Inject] SettlementPopup popup;
@@ -39,7 +40,7 @@ namespace APC.UI
 
         void Update()
         {
-            shown = bossRoom.IsOpen ? 0f : shown + Time.unscaledDeltaTime; // 5초는 사장실을 닫은 때부터
+            shown = bossRoom.IsOpen || quickReceipt.IsBusy ? 0f : shown + Time.unscaledDeltaTime; // 5초는 사장실을 닫고 빠른 영수증까지 자른 때부터
             transform.localScale = Vector3.one * (1f + PulseSize * Mathf.Sin(shown * PulseSpeed));
             if (shown >= Seconds) gameObject.SetActive(false);
         }

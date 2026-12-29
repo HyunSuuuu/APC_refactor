@@ -14,14 +14,15 @@ namespace APC.UI
 {
     /// <summary>
     /// 하루 끝 영수증 출력기 (GDD 8.3, 12.3, UI 샘플 BillScene 방식 2026-11-20, M26 · UtilityCard). 새벽 파트가 끝나면 열리고 게임이 멈춘다.
-    /// 배경이 어두워지고 출력기가 아래에서 올라온 뒤, 영수증이 줄마다 한 칸씩 밀려 올라오며(출력기 떨림 · LED 깜빡임)
+    /// 배경이 어두워지고 출력기가 아래에서 올라온 뒤, 영수증이 끊기지 않고 한 번에 이어서 올라오며(2026-12-29, 옛: 줄마다 한 칸씩. 출력기 떨림 · LED 깜빡임)
     /// 머리(`[일일 물류 정산서]` · DAY N) → 오늘 수입 · 알바비 · 출고(트럭 · 상자) → 순수익 + `정산 완료` 도장 쾅 → 공과금 카드(UtilityCard) → 안내 · 뜯기 안내.
     /// 출력 중 화면을 누르면 끝까지 건너뛴다.
     /// 출력기 = 배출구 · 몸체를 틈 없이 쌓고, 영수증은 그 위 마스크 안에서 배출구 틈부터 올라온다 (2026-11-20).
-    /// 영수증 윗부분은 나온 길이만큼 화면 안쪽(뒤)으로 말려 넘어간다 (ReceiptCurl, UI 샘플과 같음). 줄이 나올 때마다 살짝 펄럭이고, 뜯을 때 더 말린다.
+    /// 영수증 윗부분은 나온 길이만큼 화면 안쪽(뒤)으로 말려 넘어간다 (ReceiptCurl, UI 샘플과 같음). 올라오는 동안 살짝 일렁이고, 뜯을 때 더 말린다.
     /// 출력이 끝나면 조금 더 밀려 나오고 배출구 바로 위에 절취선이 나타난다 (ReceiptTear, 2026-11-23).
     /// [확인] = 화면 어디를 눌러도 (배경 · 종이 · 출력기) → 절취선을 따라 왼쪽부터 '드-드-드-득' 뜯기며(단계마다 화면 흔들림, 끊길 때 크게)
     /// 위로 날아가고, 남은 조각은 배출구로 들어가고, 출력기가 내려간 뒤 PartService.Confirm (다음 1파트).
+    /// 새 물류센터(NewGame): 주황 장난감 계산대 모양. 일급은 이미 나간 뒤라 끝난 하루를 보여 주기만 하고, 공과금 카드가 없다 (GDD 8.2).
     /// 이 오브젝트는 항상 켜 두고 자식 body만 켜고 끈다.
     /// </summary>
     public sealed class SettlementPopup : MonoBehaviour, IPointerClickHandler
@@ -52,6 +53,8 @@ namespace APC.UI
         [SerializeField, Tooltip("출력 순서대로 (머리 · 수익 · 시급 · 출고 · 순수익(도장) · 공과금 카드 · 알바 안내 · 뜯기 안내). 줄마다 CanvasGroup")] CanvasGroup[] rows;
         [SerializeField, Tooltip("오늘 수입")] TMP_Text outboundValue;
         [SerializeField, Tooltip("알바비")] TMP_Text wageValue;
+        [SerializeField, Tooltip("그 밖의 지출 (NewGame만)")] TMP_Text otherValue;
+        [SerializeField, Tooltip("머리의 달력 날짜를 물어볼 HUD (NewGame만)")] PartDialHud calendar;
         [SerializeField, Tooltip("출고 트럭 · 상자")] TMP_Text shippedValue;
 
         [Header("공과금 카드 (UtilityCard)")]
@@ -74,19 +77,24 @@ namespace APC.UI
         [SerializeField] Button adReliefButton;
         [SerializeField] Color incomeColor = new(0.02f, 0.59f, 0.41f);
         [SerializeField] Color expenseColor = new(0.88f, 0.11f, 0.28f);
-        [SerializeField, Min(0.05f)] float feedDuration = 0.34f;
-        [SerializeField, Min(0.1f)] float rowInterval = 0.58f;
+        [SerializeField, Min(0.05f), Tooltip("한 항목만큼 올라오는 시간 (초)")] float feedDuration = 0.34f;
+        [SerializeField, Min(0.1f), Tooltip("항목과 항목 사이 (초) — 올라오고 남는 시간만큼 멈춘다")] float rowInterval = 0.58f;
+        [SerializeField, Min(0.1f), Tooltip("나오는 중에 눌렀을 때: 영수증 전체를 뽑는 데 걸리는 시간 (초), 남은 길이만큼만 쓴다 `임시`")] float hurrySeconds = 0.4f;
 
         [Header("[확인] 버튼 (M17-2)")]
         [SerializeField, Min(1f), Tooltip("출력이 끝난 뒤 이 시간(초) 안에 누르지 않으면 자동으로 넘어감 `임시`")] float autoConfirmSeconds = 5f;
         [SerializeField, Tooltip("흔들림 간격 (초)")] float shakeInterval = 1f;
         [SerializeField, Tooltip("흔들림 각도 (도)")] float shakeDegrees = 12f;
 
+        [Header("장난감 계산대 (NewGame만)")]
+        [SerializeField, Tooltip("줄이 나올 때마다 하나씩 눌리는 숫자 단추")] RectTransform[] keys;
+        [SerializeField, Tooltip("출력이 끝나면 오른쪽에 누워 있다가 반시계로 돌아 서는 `OK!` 표지판 (아래 끝이 축)")] CanvasGroup flag;
+
         [Header("말림")]
         [SerializeField, Tooltip("영수증 루트의 말림 변형기")] ReceiptCurl curl;
         [SerializeField, Range(0f, 260f)] float curlMaxDegrees = 190f;
         [SerializeField, Tooltip("이만큼 나오면 최대 각도 (UI 유닛)")] float curlRampDistance = 560f;
-        [SerializeField, Tooltip("줄이 나올 때 펄럭임 (도)")] float feedFlutterDegrees = 18f;
+        [SerializeField, Tooltip("한 항목이 올라올 때 펄럭임 (도)")] float feedFlutterDegrees = 18f;
         [SerializeField, Tooltip("뜯을 때 더 말리는 각도")] float tearCurlDegrees = 20f;
 
         [Header("절취선 뜯기 (2026-11-23)")]
@@ -114,14 +122,16 @@ namespace APC.UI
         RectTransform bodyRect;
         Tween ledLoop;
         Tween shakeLoop;
-        Tween flutterTween;
         Tween buttonShake;
         TMP_Text confirmLabel;
         TMP_Text adReliefLabel;
         string confirmText;
         float autoRemaining = -1f; // 0 이상이면 자동 넘김 카운트다운 중
+        float paperLength; // 다 나왔을 때 배출구 위 길이
+        bool hurrying; // 나오는 중에 눌러 빠르게 뽑는 중
         float paperOut; // 배출구 위로 나온 길이
         float flutter;
+        Tween flutterTween;
         float tearCurl;
         Vector2 printerHome;
         Vector2 paperHome;
@@ -184,9 +194,9 @@ namespace APC.UI
             stampTween?.Kill();
             utilityPaidStampTween?.Kill();
             screenShake?.Kill();
+            flutterTween?.Kill();
             ledLoop?.Kill();
             shakeLoop?.Kill();
-            flutterTween?.Kill();
             buttonShake?.Kill();
         }
 
@@ -314,19 +324,25 @@ namespace APC.UI
             if (open) return;
             open = true;
             printing = true;
+            hurrying = false;
             adShowing = false;
             pendingAdRelief = 0;
             currentResult = result;
             gameManager.OpenPopup();
             body.SetActive(true);
 
-            titleLabel.text = result.Tutorial ? "튜토리얼" : $"DAY {result.Day}";
+            titleLabel.text = result.Tutorial ? "튜토리얼" : calendar != null ? $"{calendar.DateOf(result.Day):M월 d일} · {result.Day}일차" : $"DAY {result.Day}";
             shippedValue.text = $"{result.Trucks}대 · {result.Boxes}개";
             outboundValue.text = $"+{result.Income:N0}";
             outboundValue.color = incomeColor;
-            wageValue.text = $"−{result.Wages:N0}";
+            wageValue.text = $"-{result.Wages:N0}";
             wageValue.color = expenseColor;
-            totalValue.text = $"{(result.Total >= 0 ? "+" : "−")}{Mathf.Abs(result.Total):N0}";
+            if (otherValue != null)
+            {
+                otherValue.text = $"-{result.Other:N0}";
+                otherValue.color = expenseColor;
+            }
+            totalValue.text = $"{(result.Total >= 0 ? "+" : "-")}{Mathf.Abs(result.Total):N0}";
             totalValue.color = result.Total >= 0 ? incomeColor : expenseColor;
 
             var staffText = StaffText(result);
@@ -343,7 +359,7 @@ namespace APC.UI
             tearCurl = 0f;
             foreach (var row in rows)
             {
-                if (row != null) row.alpha = 0f;
+                if (row != null) row.alpha = IsSkippedRow(row) ? 0f : 1f; // 이미 찍힌 채로 배출구에서 나온다
             }
             Fade(dim.image, 0f);
             paperGroup.alpha = 1f;
@@ -362,7 +378,7 @@ namespace APC.UI
                 utilityPaidStamp.localEulerAngles = new Vector3(0f, 0f, -6f);
             }
             ResetConfirmButton();
-            confirmButton.gameObject.SetActive(true); // 처음부터 보임 — 출력 중 누르면 바로 완료 (M17-2)
+            confirmButton.gameObject.SetActive(true); // 처음부터 보임 — 출력 중 누르면 빠르게 뽑기
 
             var reliefDay = partService != null ? partService.Day : result.Day;
             var showAdRelief = !review && !result.Tutorial
@@ -385,37 +401,53 @@ namespace APC.UI
                 .Join(printer.DOAnchorPos(printerHome, 0.45f).SetEase(Ease.OutBack, 1.2f))
                 .InsertCallback(0.5f, () => SetPrinting(true));
 
-            // 줄마다: 종이가 그 줄 아래 끝까지 밀려 나오고 → 줄이 나타남 (값은 튀어나옴)
-            var start = 0.55f;
+            if (flag != null)
+            {
+                flag.transform.DOKill();
+                flag.DOKill();
+                flag.alpha = 0f;
+                flag.transform.localEulerAngles = new Vector3(0f, 0f, -95f);
+            }
+
+            // 항목마다: 종이가 그 줄 아래 끝까지 빠르게 올라와 탁 멈추고 → 값이 튀고, 숫자 단추가 눌리고, 순수익이면 도장 (나오는 중에 누르면 SkipPrinting)
+            const float start = 0.55f;
             var emerged = 0f;
             var step = 0;
             var paidToday = !result.Tutorial && result.Charge > 0 && result.ChargePaid;
-            for (var i = 0; i < rows.Length; i++)
+            if (keys != null) foreach (var key in keys) key.localScale = Vector3.one;
+            foreach (var row in rows)
             {
-                var row = rows[i];
                 if (IsSkippedRow(row)) continue;
-                var rect = (RectTransform)row.transform;
                 var from = emerged;
-                emerged = -rect.anchoredPosition.y + rect.rect.height * rect.pivot.y + 18f;
-                var t = start + rowInterval * step++;
+                emerged = BottomOf(row);
+                var t = start + rowInterval * step;
                 sequence.InsertCallback(t, Flutter);
                 sequence.Insert(t, DOVirtual.Float(from, emerged, feedDuration, SetEmerged).SetEase(Ease.OutQuint));
-                sequence.Insert(t + feedDuration, row.DOFade(1f, 0.18f));
+                t += feedDuration;
+                if (keys != null && keys.Length > 0)
+                    sequence.Insert(t, keys[step * 2 % keys.Length].DOScale(0.86f, 0.07f).From(1f).SetLoops(2, LoopType.Yoyo));
+                step++;
                 var value = ValueIn(row);
                 if (value != null)
                 {
-                    value.localScale = Vector3.one * 0.75f;
-                    sequence.Insert(t + feedDuration, value.DOScale(1.45f, 0.22f).SetEase(Ease.OutBack));
-                    sequence.Insert(t + feedDuration + 0.22f, value.DOScale(1f, 0.3f).SetEase(Ease.OutBack, 2f));
+                    value.localScale = Vector3.one;
+                    sequence.Insert(t, value.DOScale(1.3f, 0.16f).SetEase(Ease.OutQuad));
+                    sequence.Insert(t + 0.16f, value.DOScale(1f, 0.3f).SetEase(Ease.OutBack, 2f));
                 }
-                if (stamp != null && row.transform == stamp.parent) sequence.InsertCallback(t + feedDuration, SlamStamp);
-                if (utilityCard != null && row == utilityCard && paidToday)
-                    sequence.InsertCallback(t + feedDuration, PlayUtilityPaidStamp);
+                if (stamp != null && row.transform == stamp.parent) sequence.InsertCallback(t, SlamStamp);
+                if (utilityCard != null && row == utilityCard && paidToday) sequence.InsertCallback(t, PlayUtilityPaidStamp);
             }
-            // 마지막 줄 뒤 여백을 조금 더 밀어내 절취선이 글씨 아래에 오게 (건너뛰기 = Complete로 끝 값까지)
-            sequence.Append(DOVirtual.Float(emerged, emerged + stubMargin, 0.22f, SetEmerged).SetEase(Ease.OutQuad))
-                .AppendInterval(0.2f)
-                .OnComplete(FinishPrinting);
+            // 마지막 줄 뒤 여백을 조금 더 밀어내 절취선이 글씨 아래에 오게
+            paperLength = emerged + stubMargin;
+            sequence.Append(DOVirtual.Float(emerged, paperLength, 0.22f, SetEmerged).SetEase(Ease.OutQuad));
+            sequence.AppendInterval(0.2f).OnComplete(FinishPrinting);
+        }
+
+        /// <summary>종이 위 끝에서 그 줄 아래 끝까지 (+ 여백).</summary>
+        static float BottomOf(CanvasGroup row)
+        {
+            var rect = (RectTransform)row.transform;
+            return -rect.anchoredPosition.y + rect.rect.height * rect.pivot.y + 10f; // 더 크면 멈출 때 다음 줄 아이콘이 보인다
         }
 
         bool IsSkippedRow(CanvasGroup row)
@@ -426,6 +458,7 @@ namespace APC.UI
         {
             var parent = row.transform;
             if (outboundValue != null && outboundValue.transform.IsChildOf(parent)) return outboundValue.rectTransform;
+            if (otherValue != null && otherValue.transform.IsChildOf(parent)) return otherValue.rectTransform;
             if (wageValue != null && wageValue.transform.IsChildOf(parent)) return wageValue.rectTransform;
             if (shippedValue != null && shippedValue.transform.IsChildOf(parent)) return shippedValue.rectTransform;
             if (utilityValue != null && utilityValue.transform.IsChildOf(parent)) return utilityValue.rectTransform;
@@ -512,7 +545,7 @@ namespace APC.UI
                 utilityValue.fontStyle = FontStyles.Normal;
                 if (result.Charge > 0)
                 {
-                    utilityValue.text = result.ChargePaid ? $"−{result.Charge:N0}" : $"₩{result.Charge:N0}";
+                    utilityValue.text = result.ChargePaid ? $"-{result.Charge:N0}" : $"₩{result.Charge:N0}";
                     utilityValue.color = expenseColor;
                 }
                 else
@@ -573,7 +606,6 @@ namespace APC.UI
             paper.anchoredPosition = paperHome + Vector2.up * height;
         }
 
-        /// <summary>종이가 밀려 나올 때 말린 끝이 살짝 펄럭임 (사인 × 감쇠).</summary>
         void Flutter()
         {
             flutterTween?.Kill();
@@ -606,6 +638,11 @@ namespace APC.UI
         {
             printing = false;
             SetPrinting(false);
+            if (flag != null)
+            {
+                flag.DOFade(1f, 0.16f).SetUpdate(true).SetLink(gameObject);
+                flag.transform.DOLocalRotate(Vector3.zero, 0.42f).SetEase(Ease.OutBack).SetUpdate(true).SetLink(gameObject);
+            }
             tear.ShowPerforation(SlotY());
             foreach (var row in rows)
             {
@@ -623,14 +660,23 @@ namespace APC.UI
             UpdateCountdown();
         }
 
-        /// <summary>출력 중이면 영수증을 바로 다 나온 상태로 (배경 · [확인] 탭, 넘어가지는 않음).</summary>
+        /// <summary>출력 중이면 남은 영수증을 연출(값 튐 · 단추 · 도장 쾅 · 떨림) 없이 빠르게 끝까지 뽑는다 (넘어가지는 않음).</summary>
         void SkipPrinting()
         {
-            if (!printing) return;
-            sequence?.Complete(true);
-            stampTween?.Complete(true);
-            utilityPaidStampTween?.Complete(true);
+            if (!printing || hurrying) return;
+            hurrying = true;
+            sequence?.Kill();
+            stampTween?.Kill();
+            utilityPaidStampTween?.Kill();
+            shakeLoop?.Kill();
             ApplyFinalRowAndStampStates();
+            if (keys != null) foreach (var key in keys) key.localScale = Vector3.one;
+            flutterTween?.Kill();
+            sequence = DOTween.Sequence().SetUpdate(true).SetLink(gameObject)
+                .Append(printer.DOAnchorPos(printerHome, paperOut > 0f ? 0f : 0.12f)) // 출력기가 올라오는 중이었으면 마저 올린다
+                .Join(dim.image.DOFade(dimAlpha, 0.12f))
+                .Append(DOVirtual.Float(paperOut, paperLength, hurrySeconds * (1f - paperOut / paperLength), SetEmerged).SetEase(Ease.Linear))
+                .OnComplete(FinishPrinting);
         }
 
         void ApplyFinalRowAndStampStates()
@@ -722,7 +768,13 @@ namespace APC.UI
         static string StaffText(SettlementResult result)
         {
             var lines = new List<string>();
-            if (result.Unpaid.Count > 0)
+            if (result.Unpaid.Count > 3) // 한 명씩 적으면 영수증이 너무 길어진다
+            {
+                var owed = 0;
+                foreach (var (_, amount) in result.Unpaid) owed += amount;
+                lines.Add($"<color=#D9262B>알바 {result.Unpaid.Count}명 일급 {owed:N0}원 → 다음 날</color>");
+            }
+            else if (result.Unpaid.Count > 0)
             {
                 foreach (var (worker, owed) in result.Unpaid) // 못 준 줄 = 빨강 `이름 N원 → 다음 날` (M50-11)
                 {
@@ -848,17 +900,16 @@ namespace APC.UI
             if (!open || adShowing) return;
             if (printing)
             {
-                SkipPrinting(); // 출력 중 [확인] = 바로 완료 (M17-2)
+                SkipPrinting(); // 출력 중 [확인] = 빠르게 끝까지 뽑기
                 return;
             }
             open = false;
             ResetConfirmButton();
-            confirmButton.gameObject.SetActive(false);
             if (adReliefButton != null) adReliefButton.gameObject.SetActive(false);
             ledLoop?.Kill();
             shakeLoop?.Kill();
-
             flutterTween?.Kill();
+
             stampTween?.Kill();
             utilityPaidStampTween?.Kill();
             sequence?.Kill();
