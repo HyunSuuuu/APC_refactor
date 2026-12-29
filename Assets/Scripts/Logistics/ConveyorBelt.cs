@@ -640,7 +640,7 @@ namespace APC.Logistics
 
         /// <summary>
         /// shortcut: 구간마다 회색 판 하나 (화살표 · 움직이는 무늬 없음) — 벨트 모델이 오면 교체 (GDD 7.7).
-        /// 구간마다 막는 상자(충돌체 + 네비메시 장애물 carving) — 사람 · 알바가 못 지나감 (M20-4). 충돌체가 바닥으로 구워지지 않게 굽기에서 뺀다 (선반과 같음).
+        /// 구간마다 막는 상자(충돌체, 알바 격자도 이것을 읽음) — 사람 · 알바가 못 지나감 (M20-4). 충돌체가 바닥으로 구워지지 않게 굽기에서 뺀다 (선반과 같음).
         /// </summary>
         void BuildVisual()
         {
@@ -659,11 +659,6 @@ namespace APC.Logistics
                 var box = block.AddComponent<BoxCollider>();
                 box.center = center;
                 box.size = size;
-                var obstacle = block.AddComponent<UnityEngine.AI.NavMeshObstacle>();
-                obstacle.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
-                obstacle.center = center;
-                obstacle.size = size;
-                obstacle.carving = true;
             }
             if (config.BeltLine.model == null)
             {

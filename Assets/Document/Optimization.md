@@ -55,6 +55,7 @@
 | 알바 길찾기 = 격자 A* | `StaffNav` · `RoomPathfinder` · `SiteNavGrid` | NavMesh 삭제, 길찾기 0.36 → 0.07ms/프레임 |
 | Flow 길 지도 | **안 씀** — 지금 A*보다 느림 (2.4, 비교용 토글 `StaffNav.Mode`) | |
 | 안 입은 코스튬은 알바 밖에 · 걷기 먼지는 공용 하나 | `StaffWorker.Wear`(옷장) · `Footprints` | 100명 걷기 약 −0.2 ~ −0.4ms (PC 에디터, 2.2) — 정리 수준 |
+| 옛 `NavMeshObstacle` 뺌 | `Shelf` · `PalletRack` · `ConveyorBelt` | 휴대폰 약 0.8ms 기대, After 아직 (2.3) |
 | 알바 판단 흩기 · 상한 | `StaffWorker`, `StaffRules.maxThinksPerFrame` 15 · `idleThinkMultiplier` 4 | 판단이 한 프레임에 몰리는 스파이크 · 악순환 차단 (200명 줌아웃 407 → 195ms) |
 | 든 화물 집계 캐시 | `CarriedIndex` | 전원 스택을 매번 돌던 것 → 프레임에 한 번 |
 | 숫자 글자는 바뀔 때만 | `Core.NumberText` + TMP `SetText("{0}", n)` | 문자열 할당 없음 (R10-1) |
@@ -177,6 +178,8 @@ NAV X1 · 개발 빌드(2.2를 고치기 **전**) · 최종 형태 · 100명 · 
 | 프로파일러 자신 (`ProfilerEndFrame`) | 3.1 | 3.2 | 3.2 |
 
 - **큰 원인 하나가 아니라 알바가 서 있어도 나가는 고정비의 합**이다. 이동(파티클 + `Nav.Move`)은 걷기에서도 약 1.8ms.
+- `NavMeshObstacle` **뺌** (2026-12-28): `Shelf` · `PalletRack` 프리팹과 `ConveyorBelt`에 남은 옛 부품. 씬에 구운 NavMesh가 없는데 최종 형태에서 265개가 돌았다. 에디터 `NavMeshManager` 0.047 → 0.006ms(같은 Play A/B, 전체 시간 차이는 안 보임), 휴대폰은 약 0.8ms 기대(After 아직). 알바 격자 57,600칸은 고치기 전후가 같고, 벨트 설치 · 철거로 막힘 · 풀림도 그대로. 옛 `Nav Benchmark`의 NavMesh 쪽은 이제 선반을 피하지 않는다.
+- 매 프레임 재질 · 메시를 바꾸는 쪽은 아직 못 찾았다. `DecalBatch`(판 메시를 매 프레임 다시 씀)가 의심되지만 확인 전.
 
 ### 2.4 이동 방식 비교: 지금 A* · Flow (2026-12-29)
 
@@ -284,6 +287,8 @@ PC 에디터 · Game 최종 형태(격자 240 × 240칸, 0.5m) · 알바 100명.
 - A/B는 같은 세션에서 코드만 되돌려 잰다(다른 날 수치는 비교하지 않음). 토글은 한 번에 하나씩.
 
 ## 5. 다음 후보 (효과 큰 순)
+
+**휴대폰 고정비 (2.3)** — 모습 변화 없이 줄일 수 있는 것부터: ~~`NavMeshObstacle` 떼기~~(끝) → `WallCutout`(1.8ms, 매 프레임 한 덩어리씩 다시 모음 · 0.1초마다 전부 검사) → `Interactor`(1.5ms, 100명이 매 프레임 모든 존을 훑음) → GPU Resident Drawer 다시 등록(1.9ms, 누가 바꾸는지부터).
 
 1. **기기 재측정 (G7)** — 리팩터 뒤 실기기 FPS · 1% low · GC · 드로 · 발열 30분. 기준: 200명 줌아웃 CPU 195ms(원본).
 2. **카메라 최대 줌아웃** — 가장 싸고 확실(줌아웃 CPU 38 → 146ms). 지금 60m, 기획 결정 필요(GDD 17 #11).

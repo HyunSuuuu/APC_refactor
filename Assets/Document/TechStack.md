@@ -258,7 +258,7 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 - 회전해서 붙는 모듈의 바닥 글자는 `FlatLabelAligner`가 카메라 쪽으로 돌려 놓는다.
 - 이동 제한은 물리 벽이 아니라 **칸 판정**(`SiteGrid.IsAreaWalkable`)으로 한다. 플레이어는 `PlayerMover`가 이동 전에 확인하고, 알바는 A* 격자가 닫힌 방 칸을 막아 같은 효과를 낸다 (`StaffNav`, 2026-11-26 네비메시 대신).
 - 모듈 바닥(`Floor`)만 충돌체를 가진다. 네비메시가 바닥 충돌체로 구워지므로, 걸을 수 있는 면을 새로 만들면 충돌체를 남기고(`BuildKit.Cube(..., keepCollider: true)`), 장식에는 충돌체를 두지 않는다.
-- 선반 등 시설은 `BoxCollider` + `NavMeshObstacle`(carve)로 알바 경로에서 피한다. 바닥에 구워지지 않게 `NavMeshModifier`(ignoreFromBuild)를 붙인다. 플레이어도 선반 충돌체에 막힌다. 트럭은 장애물로 두지 않는다 (주차 칸이 부지 밖).
+- 선반 등 시설은 `BoxCollider`만으로 알바 경로에서 피한다(A* 격자가 충돌체를 읽음). `NavMeshObstacle`은 붙이지 않는다 — 쓰는 곳 없이 매 프레임 비용만 든다(2026-12-28 뺌). 바닥에 구워지지 않게 `NavMeshModifier`(ignoreFromBuild)를 붙인다. 플레이어도 선반 충돌체에 막힌다. 트럭은 장애물로 두지 않는다 (주차 칸이 부지 밖).
 - 알바 프리팹(`StaffWorker`)은 충돌체 · NavMeshAgent가 없다. A* 이동(`NavCrowd`)은 회피가 없다 (플레이어 · 알바끼리 겹쳐 지나감).
 
 ### 5.7b 셰이더 · 렌더링

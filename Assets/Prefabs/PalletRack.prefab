@@ -523,7 +523,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1096333832874146512}
   - component: {fileID: 1111265790895348574}
-  - component: {fileID: 52402068512499987}
   - component: {fileID: 4053054283225398679}
   - component: {fileID: 1475477176253528777}
   m_Layer: 0
@@ -576,22 +575,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.6, y: 1.2, z: 1.6}
   m_Center: {x: 0, y: 0.6, z: 0}
---- !u!208 &52402068512499987
-NavMeshObstacle:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8811241327101610741}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Shape: 1
-  m_Extents: {x: 0.8, y: 0.6, z: 0.8}
-  m_MoveThreshold: 0.1
-  m_Carve: 1
-  m_CarveOnlyStationary: 1
-  m_Center: {x: 0, y: 0.6, z: 0}
-  m_TimeToStationary: 0.5
 --- !u!114 &4053054283225398679
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -632,6 +615,7 @@ MonoBehaviour:
   firstLevelHeight: 0.224
   levelHeight: 1.45
   levels: 4
+  levelHeights: []
 --- !u!1001 &5423209706323387664
 PrefabInstance:
   m_ObjectHideFlags: 0

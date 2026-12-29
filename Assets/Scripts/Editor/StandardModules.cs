@@ -9,7 +9,6 @@ using APC.Staff;
 using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.AI;
 
 namespace APC.EditorTools
 {
@@ -355,16 +354,11 @@ namespace APC.EditorTools
             BuildKit.SetRef(shelf, "boxRoot", boxRoot);
             BuildKit.SetRef(shelf, "iconRenderer", icon.GetComponent<Renderer>());
 
-            // 장애물 (M6): 플레이어는 충돌체에 막히고, 알바는 네비메시 구멍(carve)을 돌아간다.
+            // 장애물 (M6): 플레이어는 충돌체에 막히고, 알바 격자(`SiteNavGrid`)도 이 충돌체를 읽는다.
             // 충돌체가 바닥처럼 구워지지 않게 네비메시 굽기에서는 뺀다.
             var body = root.AddComponent<BoxCollider>();
             body.center = new Vector3(0f, 0.9f, 0f);
             body.size = new Vector3(1.6f, 1.8f, 1.6f);
-            var obstacle = root.AddComponent<NavMeshObstacle>();
-            obstacle.shape = NavMeshObstacleShape.Box;
-            obstacle.center = body.center;
-            obstacle.size = body.size;
-            obstacle.carving = true;
             root.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
 
             PrefabUtility.SaveAsPrefabAsset(root, path);
@@ -402,11 +396,6 @@ namespace APC.EditorTools
             var body = root.AddComponent<BoxCollider>();
             body.center = new Vector3(0f, 0.6f, 0f);
             body.size = new Vector3(1.6f, 1.2f, 1.6f);
-            var obstacle = root.AddComponent<NavMeshObstacle>();
-            obstacle.shape = NavMeshObstacleShape.Box;
-            obstacle.center = body.center;
-            obstacle.size = body.size;
-            obstacle.carving = true;
             root.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
 
             PrefabUtility.SaveAsPrefabAsset(root, path);
