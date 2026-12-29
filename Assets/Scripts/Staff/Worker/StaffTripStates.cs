@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace APC.Staff
@@ -23,13 +24,14 @@ namespace APC.Staff
             }
             w.ReleaseAll();
             // 막 생성된 프레임 등 아직 격자에 없으면 길을 못 잡는다 → 그 자리에서 기다렸다가 다음 판단 때 다시
-            if (!w.mover.OnNav || !wait.TryChoose(out var point) || !w.mover.SetPath(point))
+            if (!w.mover.OnNav || !wait.TryChoose(out var point) || !w.mover.SetPath(point, StaffNav.Mode == StaffNav.MoveMode.AStar ? null : wait.Zone))
             {
                 wait.Unreachable = w.mover.PathFailed ? wait.Zone : null;
                 w.Hold();
                 wait.RetryAt = Time.time + RetryDelay;
                 return;
             }
+            StaffMover.CountPark();
             wait.Unreachable = null;
             wait.Point = point;
             wait.Has = true;
@@ -52,6 +54,22 @@ namespace APC.Staff
             }
             if (fellShort) w.wait.Point = w.transform.position;
             w.Enter(Parked);
+        }
+    }
+
+    /// <summary>측정 전용 (`StaffMoveBench` walk 장면): 일하지 않고 목적지를 바꿔 가며 쉬지 않고 걷는다.</summary>
+    sealed class RoamState : StaffState
+    {
+        internal static List<Vector3> Targets;
+        internal static List<Component> Zones; // 없으면 늘 A*
+
+        public override StaffWorker.Phase Phase => StaffWorker.Phase.Moving;
+
+        public override void Tick(StaffWorker w, float deltaTime, bool think)
+        {
+            if (!w.mover.OnNav || !w.mover.PathFailed && !w.mover.Reached(StaffWorker.ArriveDistance)) return;
+            var i = Random.Range(0, Targets.Count);
+            w.mover.SetPath(Targets[i], Zones != null && StaffNav.Mode == StaffNav.MoveMode.ManagerFlow ? Zones[i] : null);
         }
     }
 

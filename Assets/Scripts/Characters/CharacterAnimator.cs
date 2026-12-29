@@ -6,7 +6,7 @@ namespace APC.Characters
     /// <summary>
     /// 캐릭터 모델 애니 (플레이어 · 알바 공용). 실제 이동 속도와 운반 스택으로 상태를 고른다:
     /// 빈손 = idle / walk, 맨손으로 들기 = carry_idle / carry_move, 구루마 = push_wagon_idle / push_wagon, 롤테이너 = push_rolltainer_idle / push_rolltainer (GDD 5.4, 2026-11-18), 지게차 = riding, 잡혀 끌리는 알바 = handling.
-    /// Animator는 자식 중 켜진 모델의 것을 쓴다 (알바는 모델 여러 개 중 하나만 켜짐). 상태 이름은 컨트롤러의 상태 이름과 같다.
+    /// 켜진 모델의 구운 애니(`BoneSkin` — 알바 · 역원 · 조 대원)를 쓰고, 없으면(플레이어) 그 모델의 Animator를 쓴다. 상태 이름은 컨트롤러의 상태 이름과 같다.
     /// </summary>
     public sealed class CharacterAnimator : MonoBehaviour, APC.Core.ILateUpdate
     {
@@ -29,6 +29,7 @@ namespace APC.Characters
         [SerializeField, Min(0f)] float crossFade = 0.12f;
 
         Animator animator;
+        Visuals.BoneSkin baked;
         Interaction.Interactor interactor;
         Vector3 lastPosition;
         int current;
@@ -51,6 +52,9 @@ namespace APC.Characters
         /// <summary>보관함을 직접 수리하는 동안 (StorageRepair, 2026-12-12 사용자): packing 반복. 끌려가기(handling) 다음 순서.</summary>
         public bool UsePacking { get; set; }
 
+        /// <summary>클립을 몇 초 지점부터 틀지 — 알바마다 달라 여럿이 같이 걸어도 발이 맞지 않는다 (2026-12-29). 플레이어는 0.</summary>
+        public float Stride { get; set; }
+
         void OnDisable() => tick.Stop(this);
 
         void OnEnable()
@@ -64,7 +68,7 @@ namespace APC.Characters
         const float RoofClipHeight = 1.66f; // 지게차 지붕 안쪽 높이 (발에서, m) `임시` — 지붕 모델 꼭대기 1.77
 
         MaterialPropertyBlock clipBlock;
-        SkinnedMeshRenderer[] clipRenderers;
+        Renderer[] clipRenderers;
         float clipShown = float.NaN;
 
         /// <summary>
@@ -80,7 +84,7 @@ namespace APC.Characters
                 clipShown = clip;
                 return;
             }
-            if (clipRenderers == null || UseRiding && clipShown >= 100000f) clipRenderers = GetComponentsInChildren<SkinnedMeshRenderer>(true); // 탈 때마다 (합친 스킨 · 코스튬)
+            if (clipRenderers == null || UseRiding && clipShown >= 100000f) clipRenderers = System.Array.FindAll(GetComponentsInChildren<Renderer>(true), r => r is SkinnedMeshRenderer || r.name == Visuals.BoneSkin.ChildName); // 탈 때마다 (합친 스킨 · 코스튬)
             clipShown = clip;
             clipBlock ??= new MaterialPropertyBlock();
             foreach (var r in clipRenderers)
@@ -95,11 +99,12 @@ namespace APC.Characters
         void APC.Core.ILateUpdate.OnLateUpdate()
         {
             UpdateRoofClip();
-            if (animator == null || !animator.isActiveAndEnabled)
+            if (baked != null ? !baked.isActiveAndEnabled : animator == null || !animator.isActiveAndEnabled) // 모델을 갈아입었다
             {
-                animator = GetComponentInChildren<Animator>();
+                baked = GetComponentInChildren<Visuals.BoneSkin>();
+                animator = baked == null ? GetComponentInChildren<Animator>() : null;
                 current = 0;
-                if (animator == null) return;
+                if (baked == null && animator == null) return;
             }
 
             var deltaTime = Time.deltaTime;
@@ -118,9 +123,13 @@ namespace APC.Characters
                 : PushTool >= 2 ? (moving ? Rolltainer : RolltainerIdle)
                 : holding ? (moving ? CarryMove : CarryIdle)
                 : moving ? Walk : Idle;
-            if (state == current) return;
-            current = state;
-            animator.CrossFadeInFixedTime(state, crossFade);
+            if (state != current)
+            {
+                current = state;
+                if (baked != null) baked.Play(state, Stride);
+                else animator.CrossFadeInFixedTime(state, crossFade, 0, Stride);
+            }
+            if (baked != null) baked.MoveHead();
         }
     }
 }

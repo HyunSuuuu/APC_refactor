@@ -17,6 +17,7 @@ namespace APC.Data
         [SerializeField, Tooltip("알바 메시지 표 (M50-16)")] AlbaMessageTable albaMessages;
         [SerializeField, Tooltip("튜토리얼 · 열림 안내 단계 표 (R7)")] TutorialStepTable tutorialSteps;
         [SerializeField, Tooltip("열림 안내 목록 (R7-3)")] TutorialGuideTable tutorialGuides;
+        [SerializeField, Tooltip("미리 구운 알바 애니 (메뉴 APC > Art > Bake Worker Animations가 채움)")] BoneSkinSet boneSkins;
         [SerializeField] PlayerConfig player;
         [SerializeField] ControlsConfig controls;
         [SerializeField] CarryConfig carry;
@@ -72,6 +73,7 @@ namespace APC.Data
         public OrderRules Orders => orders;
         public SiteLayout Site => site;
         public StaffRules Staff => staff;
+        public BoneSkinSet BoneSkins => boneSkins;
 
         /// <summary>알바 메시지 글 (M50-16). 표가 없으면 키 그대로.</summary>
         public string AlbaMessage(string key, params object[] args) => albaMessages != null ? albaMessages.Get(key, args) : key;

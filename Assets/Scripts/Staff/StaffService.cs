@@ -681,7 +681,8 @@ namespace APC.Staff
             worker.name = "Staff_Temp";
             worker.Commute.Temp = true;
             worker.Setup(role, BulkStats, false);
-            var head = System.Array.Find(worker.Model.GetComponentsInChildren<Transform>(), t => t.name == "Bip001 Head");
+            var baked = worker.Model.GetComponentInChildren<Visuals.BoneSkin>();
+            var head = baked != null ? baked.FollowHead() : System.Array.Find(worker.Model.GetComponentsInChildren<Transform>(), t => t.name == Visuals.BoneSkin.HeadBone);
             if (head != null) MachinePart.Shape(PrimitiveType.Cylinder, head, new Vector3(-0.38f, 0.03f, 0f), new Vector3(0.78f, 0.05f, 0.78f), new Vector3(0f, 0f, 90f), new Color(0.93f, 0.2f, 0.2f), cannonShow.Paint); // 머리뼈는 −x가 위
             worker.HideInReserve();
             return worker;

@@ -19,7 +19,9 @@ namespace APC.UI
             {
                 copy.SetActive(true);
                 foreach (var skin in copy.GetComponentsInChildren<SkinnedMeshRenderer>()) skin.updateWhenOffscreen = true;
-                if (copy.TryGetComponent<Animator>(out var animator))
+                var baked = copy.GetComponentInChildren<Visuals.BoneSkin>();
+                if (baked != null) baked.Play(Animator.StringToHash("idle"));
+                else if (copy.TryGetComponent<Animator>(out var animator))
                 {
                     animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                     animator.Rebind();

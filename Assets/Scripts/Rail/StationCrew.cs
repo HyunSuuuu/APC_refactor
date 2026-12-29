@@ -11,6 +11,7 @@ namespace APC.Rail
         TickSlot tick;
         [Inject] void BindTicker(Ticker ticker) => tick.Bind(ticker, this);
         [Inject] TrainService trains;
+        [Inject] GameManager gameManager;
 
         [SerializeField, Tooltip("켤 모델 하나를 무작위로")] GameObject[] models;
         [SerializeField, Tooltip("깃발 — 기차가 오면 세운다")] Transform flag;
@@ -22,7 +23,7 @@ namespace APC.Rail
         {
             station = owner;
             for (var i = 0; i < models.Length; i++) models[i].SetActive(i == 0);
-            Visuals.SkinnedCombine.Combine(models[0]);
+            Visuals.SkinnedCombine.Combine(models[0], gameManager.Database.BoneSkins);
             Visuals.BlobShadow.Attach(gameObject, 1.1f);
             ToStation();
         }

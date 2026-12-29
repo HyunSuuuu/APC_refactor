@@ -12,10 +12,14 @@ namespace APC.Staff
         public static int PathRequests { get; private set; }
         public static int NoPathCount { get; private set; }
 
+        /// <summary>그중 대기 위치로 가는(목적 없는) 길 요청 수 (`StaffMoveBench`).</summary>
+        public static int ParkRequests { get; private set; }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => PathRequests = NoPathCount = 0;
+        static void ResetStatics() => PathRequests = NoPathCount = ParkRequests = 0;
 
         internal static void CountNoPath() => NoPathCount++;
+        internal static void CountPark() => ParkRequests++;
 
         readonly StaffWorker owner;
         int crowdId = -1; // A* 이동 번호 (StaffNav). −1 = 아직 격자 없음
@@ -48,14 +52,20 @@ namespace APC.Staff
             crowdId = -1;
         }
 
-        internal bool SetPath(Vector3 point)
+        Component flowZone; // 이 목적지로 갈 때 따라갈 Flow의 구역 (없으면 A*)
+
+        /// <summary>격자 · 자리가 바뀐 뒤 같은 목적지로 다시 길을 잡는다.</summary>
+        internal bool Repath() => SetPath(Destination, flowZone);
+
+        internal bool SetPath(Vector3 point, Component zone = null)
         {
+            flowZone = zone;
             PathRequests++;
             around.Clear();
             Destination = point;
             if (!OnNav && StaffNav.Ensure(owner.siteGrid) is { } nav) crowdId = nav.Register(owner.transform, Speed); // 켜질 때 격자가 아직 없었으면 (열린 칸 없음) 지금 등록
             if (!OnNav) return PathFailed = false; // 격자가 아직 없음 — 다음 판단 때 다시
-            PathFailed = !StaffNav.Shared.SetPath(crowdId, point, Speed);
+            PathFailed = !StaffNav.Shared.SetPath(crowdId, point, Speed, zone);
             return !PathFailed;
         }
 
@@ -77,7 +87,7 @@ namespace APC.Staff
         {
             if (!OnNav || !StaffNav.Shared.SetPath(crowdId, near, Speed))
             {
-                SetPath(Destination);
+                Repath();
                 return;
             }
             around.Enqueue(near);
@@ -90,7 +100,7 @@ namespace APC.Staff
             if (Remaining > distance) return false;
             if (around.Count == 0) return true;
             around.Dequeue();
-            if (around.Count == 0 || !StaffNav.Shared.SetPath(crowdId, around.Peek(), Speed)) SetPath(Destination);
+            if (around.Count == 0 || !StaffNav.Shared.SetPath(crowdId, around.Peek(), Speed)) Repath();
             return false;
         }
 

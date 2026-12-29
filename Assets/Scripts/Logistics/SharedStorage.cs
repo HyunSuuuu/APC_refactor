@@ -272,6 +272,8 @@ namespace APC.Logistics
             var parent = pileRoot.parent;
             var center = pileRoot.localPosition;
             var bottom = pitLift - pitDepth;
+            var walls = new GameObject("Pit").transform;
+            walls.SetParent(parent, false);
             Part(new Vector3(0f, bottom - wall * 0.5f, 0f), new Vector3(hx * 2f + wall * 2f, wall, hz * 2f + wall * 2f), pitMaterial);
             var side = pitWallMaterial != null ? pitWallMaterial : pitMaterial;
             Part(new Vector3(-hx - wall * 0.5f, bottom + pitDepth * 0.5f, 0f), new Vector3(wall, pitDepth, hz * 2f + wall * 2f), side);
@@ -279,6 +281,7 @@ namespace APC.Logistics
             Part(new Vector3(0f, bottom + pitDepth * 0.5f, -hz - wall * 0.5f), new Vector3(hx * 2f, pitDepth, wall), side);
             Part(new Vector3(0f, bottom + pitDepth * 0.5f, hz + wall * 0.5f), new Vector3(hx * 2f, pitDepth, wall), side);
             pileRoot.localPosition = new Vector3(center.x, bottom, center.z);
+            Visuals.SizedModel.Attach(gameObject, database, sizes => sizes.UnloadGate, walls);
 
             void Part(Vector3 localCenter, Vector3 scale, Material material)
             {
@@ -288,7 +291,7 @@ namespace APC.Logistics
                 var renderer = go.GetComponent<Renderer>();
                 if (material != null) renderer.sharedMaterial = material;
                 if (material != pitMaterial) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // 유리벽 그림자 없음
-                go.transform.SetParent(parent, false);
+                go.transform.SetParent(walls, false);
                 go.transform.localPosition = new Vector3(center.x, 0f, center.z) + localCenter;
                 go.transform.localScale = scale;
             }

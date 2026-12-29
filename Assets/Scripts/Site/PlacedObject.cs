@@ -12,8 +12,8 @@ namespace APC.Site
     {
         APC.Core.Registration<PlacedObject> registration; // 켜진 동안 Registry<PlacedObject>에 (R3-1, 옛 정적 목록)
         [Inject] void BindRegistry(APC.Core.Registry<PlacedObject> registry) => registration.Bind(registry, this);
+        [Inject] Data.GameDatabase database;
         [SerializeField, Tooltip("ObjectCatalog id")] string id;
-
 
 
         public string Id => id;
@@ -40,6 +40,13 @@ namespace APC.Site
                 var b = m.MultiplyPoint3x4(new Vector3(half.x, 0f, half.y));
                 result.Add(Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.x, b.x), Mathf.Max(a.z, b.z)));
             }
+        }
+
+        /// <summary>겉모습 크기 (`CenterSizeConfig`). 선반은 상자 자리도 판을 따라간다.</summary>
+        void Start()
+        {
+            var shelf = GetComponent<Logistics.Shelf>();
+            Visuals.SizedModel.Attach(gameObject, database, sizes => sizes.Of(id), Visuals.SizedModel.ModelOf(transform), _ => { if (shelf != null) shelf.Relayout(); }, transform.Find("NameLabel"));
         }
 
         void OnEnable() => registration.Enable(this);

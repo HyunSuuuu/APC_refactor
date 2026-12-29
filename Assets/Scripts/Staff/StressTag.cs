@@ -29,6 +29,7 @@ namespace APC.Staff
         const float Pull = 8f; // 든 상자에 가리지 않게 카메라 쪽으로 (정사영이라 크기 그대로, `임시`)
 
         [Inject] Visuals.Billboards billboards;
+        [Inject] Data.GameDatabase database;
         [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         APC.Core.TickSlot tick;
 
@@ -49,7 +50,8 @@ namespace APC.Staff
             if (body.activeSelf != show) body.SetActive(show);
             if (!show) return;
             var owner = worker.transform;
-            billboards.PlaceTag(transform, owner.position + Vector3.up * (lift * owner.lossyScale.y), Pull, fullSizeUntil, smallest);
+            var size = database.Center.Sizes is { } sizes ? sizes.Staff : 1f; // 겉모습 크기는 모델에만 걸려 owner 크기에 안 들어 있다
+            billboards.PlaceTag(transform, owner.position + Vector3.up * (lift * owner.lossyScale.y * size), Pull, fullSizeUntil, smallest);
             var stress = worker.Stress;
             ShowRatio(stress.Max > 0f ? Mathf.Clamp01(stress.Value / stress.Max) : 0f);
             ShowNote(worker.Tired ? -1 : worker.Duty.UnpaidDays);

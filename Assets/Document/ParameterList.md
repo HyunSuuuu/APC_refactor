@@ -12,6 +12,7 @@
 
 - 밸런스 CSV 4개(`Balance/*.csv`)는 파일 안에 설명 칸이 있어 값을 여기 다시 적지 않는다. 1장은 무엇이 들었는지만, 2장은 CSV 밖 값을 적는다.
 - 새 물류센터(`NewGame`) 값은 `Tables/CenterBuilding.csv` · `Tables/CenterLevel.csv` · `Tables/CenterLayout.csv` · `Data/Castle/CenterConfig.asset`에 있다 (GDD 4.3 · 4.7 · 9 · 10.6 · 7.7). 이 문서의 나머지는 옛 Game 값이다.
+- 새 물류센터의 겉모습 크기 배율 26개는 `Data/Castle/CenterSizeConfig.asset`에 있다 (1 = 프리팹 그대로, 사장실은 맵 위의 방이라 없음).
 - `임시` · `확정`은 GDD 표시를 따른다. 거의 다 `임시`다.
 
 ---

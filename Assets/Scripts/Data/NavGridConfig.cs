@@ -14,6 +14,8 @@ namespace APC.Data
         [SerializeField, Tooltip("이 높이 띠(m)에 걸친 충돌체만 장애물 (바닥은 빠짐)")] float obstacleMinY = 0.3f;
         [SerializeField, Tooltip("장애물 높이 띠 위끝 (m) — 이보다 위만 있는 충돌체는 빠짐")] float obstacleMaxY = 2f;
         [SerializeField, Min(0f), Tooltip("출발 · 도착이 막힌 칸이면 이 반경(m) 안 가장 가까운 칸에 붙인다")] float snapRadius = 2f;
+        [SerializeField, Min(0f), Tooltip("같은 길을 가는 알바끼리 옆으로 벌어지는 최대 거리 (m, 좌우 각각). 0 = 모두 한 줄 (임시)")] float laneOffset = 1f;
+        [SerializeField, Range(0f, 0.3f), Tooltip("알바마다 걷는 속도를 스탯 속도에서 ± 이 비율만큼 다르게 (평균은 그대로). 0 = 모두 같음 (임시)")] float paceSpread = 0.08f;
         [SerializeField, Min(1), Tooltip("프레임당 길찾기 최대 수 (넘으면 다음 프레임으로 줄 세움, 임시)")] int maxPathsPerFrame = 20;
 
         public float CellSize => cellSize;
@@ -22,6 +24,8 @@ namespace APC.Data
         public float ObstacleMinY => obstacleMinY;
         public float ObstacleMaxY => obstacleMaxY;
         public float SnapRadius => snapRadius;
+        public float LaneOffset => laneOffset;
+        public float PaceSpread => paceSpread;
         public int MaxPathsPerFrame => maxPathsPerFrame;
         public int SnapCells => Mathf.RoundToInt(snapRadius / cellSize);
 

@@ -22,6 +22,10 @@ MonoBehaviour:
   orders: {fileID: 11400000, guid: d468689ac6fa02344a74aeaaae8c4e8f, type: 2}
   site: {fileID: 11400000, guid: 62d64bc3f0b96a84a91dc0ed9377a6ae, type: 2}
   staff: {fileID: 11400000, guid: d18fd03cfc0131e4c85f68e984701c73, type: 2}
+  albaMessages: {fileID: 0}
+  tutorialSteps: {fileID: 0}
+  tutorialGuides: {fileID: 0}
+  boneSkins: {fileID: 11400000, guid: ac51172de567e144989306d010e7160f, type: 2}
   player: {fileID: 11400000, guid: 29bac84885b04c74fbf8a2988186dd97, type: 2}
   controls: {fileID: 11400000, guid: 44ee9345b9cba0e439d4d6cd26e3c29e, type: 2}
   carry: {fileID: 11400000, guid: 5d8fe38d6b0479740b99acd42612a597, type: 2}
@@ -29,3 +33,5 @@ MonoBehaviour:
   goldenTruck: {fileID: 11400000, guid: af3afc2dbd2e0b14ab09edd210d21af0, type: 2}
   wallFade: {fileID: 11400000, guid: e2a81dc5f7d50494d87b240e845eba4b, type: 2}
   navGrid: {fileID: 0}
+  objects: {fileID: 0}
+  placementCamera: {fileID: 0}

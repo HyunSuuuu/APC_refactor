@@ -64,7 +64,7 @@ namespace APC.Staff
             var looks = crew.model.GetComponentsInChildren<Animator>(true);
             var pick = Random.Range(0, looks.Length);
             for (var i = 0; i < looks.Length; i++) looks[i].gameObject.SetActive(i == pick);
-            Visuals.SkinnedCombine.Combine(looks[pick].gameObject);
+            Visuals.SkinnedCombine.Combine(looks[pick].gameObject, crew.gameManager.Database.BoneSkins);
             Visuals.BlobShadow.Attach(go, 1.1f);
             crew.flag.transform.localScale = Vector3.one * 1.7f; // 멀리서도 조가 보이게
             crew.disc = new GameObject("Disc", typeof(MeshRenderer)).AddComponent<MeshFilter>();

@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.ControlsConfig
   joystickRadius: 80
   viewSource: {fileID: 0}
-  pitch: 39.2
+  pitch: 35
   yaw: -45
-  focusHeight: 3.58
-  followDamping: 0.43
+  focusHeight: 3.87
+  followDamping: 0.1
   orthographic: 1
-  fieldOfView: 60
-  defaultDistance: 16
+  fieldOfView: 38
+  defaultDistance: 30
   minDistance: 5
   maxDistance: 60
   scrollZoomStep: 2

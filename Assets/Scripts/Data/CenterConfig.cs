@@ -14,6 +14,9 @@ namespace APC.Data
         [SerializeField] CenterLevelTable levels;
         [SerializeField, Tooltip("가득 찬 센터 배치 ([최종 형태])")] CenterLayoutTable layout;
 
+        [Header("크기")]
+        [SerializeField, Tooltip("건물 · 대포 · 캐릭터 · 차량의 겉모습 크기. 이 에셋을 더블클릭해서 고친다")] CenterSizeConfig sizes;
+
         [Header("시작 화면 (GDD 12.1 · 15.2)")]
         [SerializeField, Tooltip("켤 때 시작 화면(로그인 · 다운로드 모양)을 보인다. 끄면 바로 게임")] bool startScreen = true;
         [SerializeField, Min(1), Tooltip("다운로드 확인창에 적는 크기 (MB, 진짜로 받지는 않는다) `임시`")] int downloadMegabytes = 120;
@@ -57,6 +60,7 @@ namespace APC.Data
         public CenterBuildingTable Buildings => buildings;
         public CenterLevelTable Levels => levels;
         public CenterLayoutTable Layout => layout;
+        public CenterSizeConfig Sizes => sizes;
         public bool StartScreen => startScreen;
         public int DownloadMegabytes => downloadMegabytes;
         public bool AskDownload => askDownload;

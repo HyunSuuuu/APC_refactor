@@ -1,0 +1,9 @@
+<linker>
+  <!-- GameObject.CreatePrimitive가 실행 중에 붙이는 충돌체. 씬 · 프리팹에 없으면 빌드에서 빠져 도형 만들기가 실패한다 (MachinePart, 2026-12-29) -->
+  <assembly fullname="UnityEngine.PhysicsModule">
+    <type fullname="UnityEngine.BoxCollider" preserve="all" />
+    <type fullname="UnityEngine.CapsuleCollider" preserve="all" />
+    <type fullname="UnityEngine.MeshCollider" preserve="all" />
+    <type fullname="UnityEngine.SphereCollider" preserve="all" />
+  </assembly>
+</linker>

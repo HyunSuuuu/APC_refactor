@@ -438,6 +438,13 @@ namespace APC.Debugging
             var thinkBudget = APC.Core.DebugServices.Get<APC.Staff.StaffThinkBudget>(); // R9-4: 옛 정적
             var slowThink = thinkBudget != null && thinkBudget.ThinkScale > 1f;
             if (GUILayout.Button(slowThink ? "[Think x4]" : "Think x4", buttonStyle) && thinkBudget != null) thinkBudget.ThinkScale = slowThink ? 1f : 4f;
+            if (GUILayout.Button($"Move: {APC.Staff.StaffNav.Mode}", buttonStyle)) APC.Staff.StaffNav.Mode = (APC.Staff.StaffNav.MoveMode)(((int)APC.Staff.StaffNav.Mode + 1) % 3); // 이동 방식 비교 (다음 길 요청부터)
+            if (GUILayout.Button(APC.Visuals.BoneSkin.Enabled ? "[Anim: baked]" : "Anim: Animator", buttonStyle)) // 본 베이킹 비교 (지금 모습만 — 역원 · 조 대원은 그대로)
+            {
+                APC.Visuals.BoneSkin.Enabled = !APC.Visuals.BoneSkin.Enabled;
+                foreach (var worker in staff.Workers) worker.DebugRewear();
+            }
+            if (GUILayout.Button("Bench 100 workers (30min)", buttonStyle)) StaffMoveBench.Run(); // 최종 형태로 바꾸고 재며, 이번 실행은 저장 안 함
             // 100명이면 줄마다 문자열 → OnGUI GC가 측정을 흐린다: 앞 12명만
             const int ListMax = 12;
             for (var i = 0; i < staff.Workers.Count && i < ListMax; i++)
@@ -526,7 +533,7 @@ namespace APC.Debugging
         /// [최종 형태] (치트, 2026-12-03 · 배치 2026-12-12): 튜토리얼 끝 · 최대 레벨 · 플레이어 업그레이드 최대 → 마지막 장까지 넓히고 구역을 모두 지어 정해진 자리(FinalLayout)로
         /// → 오브젝트를 정해진 수(FinalObjects)만큼 동선 검사하며 놓기(ObjectPlacer.DebugFill, 벽 오브젝트는 벽에) → 열림 안내 모두 끝낸 것으로 → 알바 파트마다 20명(HireFinalCrew) → 다음 프레임 선반 단계 최대. 돈은 그대로.
         /// </summary>
-        IEnumerator FinalForm(GameManager gm) => BuildFinal(gm, true);
+        internal IEnumerator FinalForm(GameManager gm) => BuildFinal(gm, true);
 
         /// <summary>train = 새 물류센터에 기차도 (끄면 구간 13의 시작).</summary>
         IEnumerator BuildFinal(GameManager gm, bool train)

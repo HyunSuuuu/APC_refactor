@@ -15,6 +15,7 @@ MonoBehaviour:
   buildings: {fileID: 11400000, guid: b382c1f7a91c0034f8e69d9ad5ecf585, type: 2}
   levels: {fileID: 11400000, guid: 5f51978dffbbf8f40b5c52c91517fa74, type: 2}
   layout: {fileID: 11400000, guid: 450e8aafeee56294fa9844cd99e433f7, type: 2}
+  sizes: {fileID: 11400000, guid: bfb4e18881c195944a613b538f5c9fbd, type: 2}
   startScreen: 1
   downloadMegabytes: 120
   startingCash: 1200
