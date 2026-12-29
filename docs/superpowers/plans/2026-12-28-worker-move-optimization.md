@@ -31,7 +31,7 @@
 - 본 베이킹은 기본 꺼짐. DEBUG `Anim:` 버튼으로 켠다. Flow는 `Move:` 버튼.
 - `FinalFormTests`(Game)는 세이브의 파트가 테스트 중에 바뀌면 "알바 16 → 0"으로 실패한다 (오전 알바 퇴근). 다시 돌려 확인한다.
 - `NewGame`에서 레벨을 올리는 디버그 치트(`while (!level.IsMax) level.LevelUpNow(…)`)를 시작 직후 부르면 에디터가 멈춘다. 이 브랜치의 변경이 아니며 아직 안 고쳤다.
-- `NavMeshObstacle` 제거는 이 브랜치와 별개라 넣지 않았다. 12-28 ~ 29에 쓴 PC의 git stash에만 있다.
+- `NavMeshObstacle` 제거는 이 브랜치와 별개라 넣지 않았다. 브랜치 `perf/remove-navmesh-obstacle`에 있다 (이 브랜치 위에 커밋 하나).
 
 **요구 사항 (사용자, 2026-12-28)**
 1. 본 베이킹(텍스처), Animator 없이 본 회전만
