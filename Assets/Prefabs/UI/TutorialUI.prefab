@@ -264,15 +264,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\uC9C0\uC2DC \uBB38\uAD6C"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 3424636d70da88e499df43646bf3ac75, type: 2}
-  m_sharedMaterial: {fileID: -1601317244322480575, guid: 3424636d70da88e499df43646bf3ac75, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fa5397d9e8f77244b49ecb08525f69c, type: 2}
+  m_sharedMaterial: {fileID: 7043229983339971009, guid: 8fa5397d9e8f77244b49ecb08525f69c, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.2, g: 0.16078432, b: 0.2901961, a: 1}
+  m_fontColor: {r: 0.15294118, g: 0, b: 0.0627451, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -475,7 +475,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 829e7f2e1fa9f8b4ca69f2da57bf1034, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 1561c73ee6c5a424b88f7d5d5e906e17, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1

@@ -14,7 +14,7 @@ namespace APC.UI
         [SerializeField] TMP_Text count;
         [SerializeField, Tooltip("상자 수가 바뀌면 튀는 부분")] RectTransform body;
 
-        static readonly Color Ink = new Color32(0x33, 0x29, 0x4A, 0xFF), Full = new Color32(0xD9, 0x3A, 0x2E, 0xFF);
+        static readonly Color Ink = new Color32(0x27, 0x00, 0x10, 0xFF), Full = new Color32(0xD9, 0x3A, 0x2E, 0xFF);
 
         Component target;
         int loaded, max;

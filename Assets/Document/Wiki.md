@@ -1508,7 +1508,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 알바 머리 위 표정 + 스트레스 게이지 (UI 문서 15, GDD 10.5). 새 물류센터에서만 — 다른 씬에서는 스스로 꺼진다.
 - **동작**: `Ticker` Late마다 머리 위에 놓고 카메라를 본다. 크기 1 = 문서 100px인 월드 스프라이트를 카메라 넓이에 맞춰 키운다. 게이지 색 = `colors`(그라데이션), 표정 경계 = `sosoFrom` · `badFrom`, 글 = `Tired` · `Duty.UnpaidDays`. 값이 바뀔 때만 그림을 고친다.
 - **연결**: `Commute.Flying`이면 `Body`를 끈다. 배치 화면에서는 `UI.PlacementLabels`가 통째로 끈다(`StaffWorker.StressTag`).
-- **프리팹**: `Prefabs/StaffWorker` → `StressTag/Body`. 그림은 `Art/Temp/HUD/Hud_Face*` · `Hud_Stress*`.
+- **프리팹**: `Prefabs/StaffWorker` → `StressTag/Body`. 그림은 `Art/UI/Face_*` · `Bar_S_*`(막대는 흰 그림에 색을 곱한다).
 
 #### StaffSeat
 [Staff/StaffSeat.cs](../Scripts/Staff/StaffSeat.cs)
@@ -2676,7 +2676,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **역할**: 잠긴 구역 개방 말풍선 (UI 문서 12, GDD 13.1).
 - **동작**: UI 밖 짧은 탭(0.35초 · 20px) → `Registry<InteractionZone>`에서 `ExpansionPad.OpensSpace`인 것을 `IsHit`(발판 바닥 또는 잠긴 건물 경계)으로 찾아 연다. 매 `LateUpdate`에 발판 위로 옮기고, 화면 끝에서 밀리면 꼬리만 구역 쪽으로. 빈 곳 · 같은 구역 탭 · 다른 창 · 뒤로가기(`SettingsPopup.lockedArea`)에 닫힌다.
 - **연결**: [돈 넣기] = `PurchasePad.PayAll`. 알림창은 `SpaceOpenings.Opened`를 듣고 상태가 `Playing`이 되면 `DialogUI.Alert`(땅 보여 주기 연출 뒤).
-- **씬**: `HudTop/LockedArea`(늘 켜 둠) → `Bubble`(꺼진 채, 자체 캔버스 정렬 1). 그림 `Art/Temp/HUD/Hud_IconLock` · `Hud_Tail`은 임시.
+- **씬**: `HudTop/LockedArea`(늘 켜 둠) → `Bubble`(꺼진 채, 자체 캔버스 정렬 1). 그림 `Art/UI/Bubble_Body` · `Bubble_Tail`(꼬리가 따로 움직여 나눔) · `Icon_Lock`.
 
 #### EarningsPopup
 [UI/EarningsPopup.cs](../Scripts/UI/EarningsPopup.cs)
@@ -2699,7 +2699,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **역할**: HUD 메뉴 (UI 문서 20, GDD 11.1). `MenuButton`을 누르면 X로 바뀌고 둥근 버튼 6개가 펼쳐진다.
 - **동작**: `Items`를 `SetActive`로 켜고 끈다. 펼친 동안 날짜 칸(`covered`)을 숨긴다. `GameState.Playing`이 아니게 되면(설정 · 사장실 · 정산) 스스로 접는다. 가로 화면은 높이에 맞춰 줄 전체를 줄인다(`Fit`).
 - **연결**: [설정] = `SettingsPopup.openButton`이 이 버튼(직접 듣는다), [게임 종료] = `SettingsPopup.AskQuit`, 나머지는 `soon`의 준비 중 안내(`Toasts`). 창을 만들면 `soon`에서 빼고 잇는다. 뒤로가기는 `SettingsPopup.menu`가 먼저 접는다.
-- **씬**: `HudTop/Menu`(늘 켜 둠) → `Items`(꺼진 채, 자체 캔버스 정렬 1 — 안내 화살표 0보다 앞). 아이콘 `Art/Temp/HUD/Hud_IconMission` · `Book` · `News` · `Gear` · `Bug` · `Power`는 임시 그림.
+- **씬**: `HudTop/Menu`(늘 켜 둠) → `Items`(꺼진 채, 자체 캔버스 정렬 1 — 안내 화살표 0보다 앞). 아이콘 `Art/Temp/HUD/Hud_IconMission` · `Book` · `News` · `Bug` · `Power`는 임시 그림, 설정은 `Art/UI/Icon_Gear`.
 
 #### MiniMapView
 [UI/MiniMapView.cs](../Scripts/UI/MiniMapView.cs)

@@ -67,15 +67,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: 12 / 20
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 3424636d70da88e499df43646bf3ac75, type: 2}
-  m_sharedMaterial: {fileID: -1601317244322480575, guid: 3424636d70da88e499df43646bf3ac75, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8fa5397d9e8f77244b49ecb08525f69c, type: 2}
+  m_sharedMaterial: {fileID: 7043229983339971009, guid: 8fa5397d9e8f77244b49ecb08525f69c, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.2, g: 0.16078432, b: 0.2901961, a: 1}
+  m_fontColor: {r: 0.15294118, g: 0, b: 0.0627451, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -280,7 +280,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: f0a89ceb506171344b87be4b42c9e72b, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 58eea30fdb4421e4eaf877310da455f3, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -289,7 +289,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1.7
+  m_PixelsPerUnitMultiplier: 1.35
 --- !u!1 &1809140820724502460
 GameObject:
   m_ObjectHideFlags: 0
@@ -454,8 +454,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 0, y: 6}
-  m_SizeDelta: {x: 54, y: 34}
+  m_AnchoredPosition: {x: 0, y: 4.444444}
+  m_SizeDelta: {x: 54.814816, y: 42.22222}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!222 &5794926818842507193
 CanvasRenderer:
@@ -485,7 +485,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: e98be51981723f74592289083570d790, type: 3}
+  m_Sprite: {fileID: 21300000, guid: b75de67690c6ed34ebbc8e6647e2f6fb, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1

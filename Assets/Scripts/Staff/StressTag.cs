@@ -25,7 +25,7 @@ namespace APC.Staff
         [SerializeField, Range(0.2f, 1f), Tooltip("가장 멀 때 크기 `임시`")] float smallest = 0.4f;
         [SerializeField, Tooltip("발에서 머리 위까지 (m) `임시`")] float lift = 2.2f;
 
-        const float FillWidth = 1.12f, FillHeight = 0.1f;
+        const float FillWidth = 1.2f, FillHeight = 0.18f;
         const float Pull = 8f; // 든 상자에 가리지 않게 카메라 쪽으로 (정사영이라 크기 그대로, `임시`)
 
         [Inject] Visuals.Billboards billboards;

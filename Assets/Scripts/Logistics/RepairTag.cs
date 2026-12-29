@@ -19,7 +19,7 @@ namespace APC.Logistics
         [SerializeField, Tooltip("이 화면 세로 절반(m)까지는 문서 크기 그대로, 더 멀면 줄인다 `임시`")] float fullSizeUntil = 9f;
         [SerializeField, Range(0.2f, 1f), Tooltip("가장 멀 때 크기 `임시`")] float smallest = 0.5f;
 
-        const float FillWidth = 2.92f, FillHeight = 0.28f;
+        const float FillWidth = 3f, FillHeight = 0.36f;
         const float Gap = 0.3f; // 선반 꼭대기에서 띄우는 거리 (m)
 
         [Inject] Visuals.Billboards billboards;
