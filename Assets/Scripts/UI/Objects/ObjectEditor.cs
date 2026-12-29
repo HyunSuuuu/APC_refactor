@@ -13,15 +13,17 @@ namespace APC.UI
     readonly struct ObjectEditorView
     {
         public readonly GameObject SelectPanel;
-        public readonly Button RemoveButton;
+        public readonly Button RemoveButton, UpgradeButton, SellButton; // 뒤 둘은 배치 페이지만 (UI 문서 36)
         public readonly Vector2 PanelOffset;
         public readonly int SpotSearch, RotateSearch;
         public readonly float EdgePan, EdgePanSpeed;
 
-        public ObjectEditorView(GameObject selectPanel, Button removeButton, Vector2 panelOffset, int spotSearch, int rotateSearch, float edgePan, float edgePanSpeed)
+        public ObjectEditorView(GameObject selectPanel, Button removeButton, Button upgradeButton, Button sellButton, Vector2 panelOffset, int spotSearch, int rotateSearch, float edgePan, float edgePanSpeed)
         {
             SelectPanel = selectPanel;
             RemoveButton = removeButton;
+            UpgradeButton = upgradeButton;
+            SellButton = sellButton;
             PanelOffset = panelOffset;
             SpotSearch = spotSearch;
             RotateSearch = rotateSearch;
@@ -43,9 +45,9 @@ namespace APC.UI
         readonly ObjectInventory inventory;
         readonly ObjectEditorView view;
         readonly System.Action<string, bool> hint;
-        readonly CenterDialogs dialogs; // 새 물류센터에만 — [판매] 확인창
+        readonly bool saveLater; // 배치 페이지(UI 문서 35): [배치 저장] 때 한꺼번에 적용 — 옛 화면은 [확인]마다
+        readonly DialogUI dialog; // [판매] 확인창
         readonly Wallet wallet;
-        readonly GameObject sellButton;  // 〃
 
         List<PlacedObject> family = new(); // 고른 주요 건물과 같이 움직이는 하위 건물 (N1-3)
         PlacedObject checkedFor;           // 아래 판정을 낸 것 · 자리
@@ -55,14 +57,16 @@ namespace APC.UI
         Rect? checkedConflict;
         string checkedWhy;
         Vector3 dragOffset;
+        Vector2 pressedAt;
+        bool dragMoved;
         Vector3 lastValid; // 끄는 중 마지막으로 놓을 수 있던 자리 — 못 놓는 곳에서 떼면 여기로 (3단계: 못 놓는 배치는 미리 막음)
 
         public ObjectEditor(ObjectRules rules, ObjectEdits edits, Areas areas, Registry<PlacedObject> placedObjects, ObjectInventory inventory, ObjectEditorView view,
-            System.Action<string, bool> hint, CenterDialogs dialogs, Wallet wallet, GameObject sellButton)
+            System.Action<string, bool> hint, bool saveLater, DialogUI dialog, Wallet wallet)
         {
-            this.dialogs = dialogs;
+            this.saveLater = saveLater;
+            this.dialog = dialog;
             this.wallet = wallet;
-            this.sellButton = sellButton;
             this.rules = rules;
             this.edits = edits;
             this.areas = areas;
@@ -99,13 +103,15 @@ namespace APC.UI
             var hit = PickAt(ground);
             if (hit == null)
             {
-                if (!edits.HasChanges) Select(null); // 확인 안 한 것이 있으면 [확인]이 남게 고른 채로 (2026-12-15)
+                if (saveLater || !edits.HasChanges) Select(null); // 확인 안 한 것이 있으면 [확인]이 남게 고른 채로 (2026-12-15)
                 return;
             }
-            if (hit != Selected && edits.HasChanges && !Apply()) return; // 다른 것을 잡으면 지금 것부터 확인 — 막히면 그대로
+            if (hit != Selected && !Settle()) return; // 다른 것을 잡으면 지금 것부터 확인 — 막히면 그대로
             edits.BlockedRects.Clear(); // 오브젝트를 다시 잡으면 막힘 표시를 지운다 (빈 곳 = 화면 이동은 그대로 둠)
             Select(hit);
             DraggingObject = true;
+            pressedAt = screen;
+            dragMoved = false;
             dragOffset = hit.transform.position - ground;
             dragOffset.y = 0f;
             lastValid = hit.transform.position;
@@ -116,6 +122,8 @@ namespace APC.UI
         public void DragTo(Vector2 screen)
         {
             if (Selected == null) return;
+            if (!dragMoved && (screen - pressedAt).magnitude < Screen.height * 0.01f) return; // 누르기만 했는데 격자로 튀지 않게
+            dragMoved = true;
             EdgePan(screen);
             if (!Rig.ScreenToGround(screen, out var ground)) return;
             var definition = Catalog.Get(Selected.Id);
@@ -155,7 +163,7 @@ namespace APC.UI
         {
             if (!DraggingObject) return;
             DraggingObject = false;
-            if (Selected == null) return;
+            if (Selected == null || !dragMoved) return;
             var t = Selected.transform;
             var ok = Check(out var why, out _);
             if (!ok) MoveSelected(lastValid); // 못 놓는 자리 → 마지막으로 놓을 수 있던 자리
@@ -211,8 +219,10 @@ namespace APC.UI
             view.SelectPanel.SetActive(obj != null);
             if (obj == null) return;
             var definition = Catalog.Get(obj.Id);
-            view.RemoveButton.gameObject.SetActive(definition != null && !definition.required); // 필수는 뺄 수 없음
-            if (sellButton != null) sellButton.SetActive(definition != null && !definition.required);
+            var loose = definition != null && !definition.required; // 필수는 뺄 수 없음
+            view.RemoveButton.gameObject.SetActive(loose);
+            if (view.SellButton != null) view.SellButton.gameObject.SetActive(loose);
+            if (view.UpgradeButton != null) view.UpgradeButton.gameObject.SetActive(obj.TryGetComponent<Shelf>(out _)); // 단계가 있는 것 = 선반
         }
 
         public void PlaceSelectPanel()
@@ -222,7 +232,28 @@ namespace APC.UI
             var canvas = view.SelectPanel.GetComponentInParent<Canvas>();
             var scale = canvas != null ? canvas.scaleFactor : 1f;
             var rt = (RectTransform)view.SelectPanel.transform;
+            if (saveLater)
+            {
+                PlaceAboveBody(rt, scale);
+                return;
+            }
             rt.position = (Vector2)screen + view.PanelOffset * scale;
+        }
+
+        /// <summary>배치 페이지: 몸체 바로 위 한 줄. 화면 옆과 위쪽 띠를 넘지 않게 민다 (UI 문서 36).</summary>
+        void PlaceAboveBody(RectTransform rt, float scale)
+        {
+            const float topStrip = 560f; // 제목 · 탭 · 목록 높이
+            const float margin = 20f;
+            var body = rules.BodyOf(Selected);
+            var camera = Camera.main;
+            var top = float.MinValue;
+            for (var i = 0; i < 4; i++) top = Mathf.Max(top, camera.WorldToScreenPoint(new Vector3((i & 1) == 0 ? body.xMin : body.xMax, 0f, (i & 2) == 0 ? body.yMin : body.yMax)).y);
+            var center = camera.WorldToScreenPoint(Selected.transform.position);
+            var half = rt.rect.size * 0.5f * scale;
+            var side = half.x + margin * scale;
+            rt.position = new Vector2(Mathf.Clamp(center.x, side, Mathf.Max(side, Screen.width - side)),
+                Mathf.Clamp(top + view.PanelOffset.y * scale, half.y, Screen.height - topStrip * scale - half.y));
         }
 
         // ── [적용] · [되돌리기] ────────────────────────────────
@@ -240,6 +271,9 @@ namespace APC.UI
             hint(message, false);
             return true;
         }
+
+        /// <summary>다른 것을 잡거나 꺼내기 전: 옛 화면은 지금 것부터 적용(막히면 false), 배치 페이지는 저장 때까지 모아 둔다.</summary>
+        bool Settle() => saveLater || !edits.HasChanges || Apply();
 
         public void Revert()
         {
@@ -263,10 +297,10 @@ namespace APC.UI
                     : $"화면 가운데 근처에 {definition.displayName}을(를) 놓을 자리가 없어요 — 놓을 구역으로 화면을 옮기세요", true);
                 return;
             }
-            if (edits.HasChanges && !Apply()) return; // 꺼내기 전에 지금 것부터 확인
+            if (!Settle()) return; // 꺼내기 전에 지금 것부터 확인
             if (!inventory.Take(id, stage)) return;
             Select(edits.Spawn(definition, stage, position));
-            hint("끌어서 옮기고 [확인] · 오브젝트 위 아이콘 = 확인 · 돌리기 · 빼기", false);
+            hint(saveLater ? "끌어서 옮기고 [배치]를 누르세요 — 다 놓으면 [배치 저장]" : "끌어서 옮기고 [확인] · 오브젝트 위 아이콘 = 확인 · 돌리기 · 빼기", false);
         }
 
         /// <summary>
@@ -275,6 +309,11 @@ namespace APC.UI
         /// </summary>
         public void ConfirmSelected()
         {
+            if (saveLater)
+            {
+                Select(null);
+                return;
+            }
             var last = Selected;
             var edit = last != null ? edits.Find(last) : null;
             var chain = edit != null && edit.isNew;
@@ -329,6 +368,14 @@ namespace APC.UI
             hint("돌렸어요", false); // 옆으로 옮겨도 안내 안 함 (2026-12-13 사용자)
         }
 
+        /// <summary>[취소]: 고른 것만 (딸린 하위 건물과 함께) 처음대로 돌리고 고르기를 푼다.</summary>
+        public void CancelSelected()
+        {
+            if (Selected == null) return;
+            if (edits.Cancel(Selected, family, out var why)) Select(null);
+            else hint($"원래 자리로 돌릴 수 없어요 — {why}", true);
+        }
+
         /// <summary>하위 건물이 있는 주요 건물은 제자리에서만 돌린다 (하위 건물은 그대로).</summary>
         void RotateInPlace(Transform t)
         {
@@ -345,10 +392,10 @@ namespace APC.UI
             hint("돌렸어요", false);
         }
 
-        /// <summary>[판매] (GDD 4.4): 확인창 → 없애고 마지막으로 산 값의 일부를 돌려받는다. 되돌릴 수 없다.</summary>
+        /// <summary>[판매] (GDD 4.4): 확인창 → 바로 없애고 마지막으로 산 값의 일부를 돌려받는다. 되돌릴 수 없다. 저장 안 한 다른 변경은 그대로 둔다.</summary>
         public void AskSell()
         {
-            if (Selected == null || dialogs == null) return;
+            if (Selected == null) return;
             var target = Selected;
             var definition = Catalog.Get(target.Id);
             if (definition == null || definition.required) return;
@@ -357,46 +404,23 @@ namespace APC.UI
                 hint(why, true);
                 return;
             }
-            var broken = target.TryGetComponent<StorageRepair>(out var repair) && repair.IsBroken;
+            var broken = IsBroken(target);
             var price = broken ? 0 : inventory.SellPriceOf(definition);
             var boxes = BoxesOn(target);
-            var body = $"{definition.displayName}을(를) 없애고 ₩{price:N0}을 돌려받아요.";
-            if (broken) body += "\n고장 난 선반은 돌려받는 돈이 없어요.";
-            if (boxes > 0) body += $"\n올라간 상자 {boxes}개는 사라져요.";
-            dialogs.Ask("판매", body, () => Sell(target, price), null, definition.icon);
+            var body = $"{Korean.Object(definition.displayName)} 팔고 {price:N0}을 돌려받을까요?";
+            if (broken) body += "\n<size=75%>고장 난 선반은 돌려받는 돈이 없어요</size>";
+            if (boxes > 0) body += $"\n<size=75%>올라간 상자 {boxes}개는 사라져요</size>";
+            dialog.Confirm("판매", body, () =>
+            {
+                if (target == null || Selected != target) return;
+                Select(null);
+                edits.Sell(target);
+                wallet.Add(price);
+                hint($"{Korean.Object(definition.displayName)} 팔았어요 — +{price:N0}", false);
+            });
         }
 
-        void Sell(PlacedObject target, int price)
-        {
-            if (target == null || Selected != target) return;
-            var name = Catalog.Get(target.Id).displayName;
-            TakeAway(target, true);
-            Select(null);
-            if (edits.HasChanges && !Apply()) // 까닭은 Apply가 알린다
-            {
-                edits.Revert();
-                return;
-            }
-            wallet.Add(price);
-            hint($"{name}을(를) 팔았어요 — +₩{price:N0}", false);
-        }
-
-        /// <summary>바닥에서 치운다. 보관함에서 막 꺼낸 것은 바로 없애고, 있던 것은 [적용] 때 없앤다.</summary>
-        void TakeAway(PlacedObject target, bool sold)
-        {
-            edits.Remember(target);
-            var edit = edits.Find(target);
-            if (edit.isNew)
-            {
-                edits.Forget(edit);
-                target.gameObject.SetActive(false); // Destroy는 프레임 끝
-                Object.Destroy(target.gameObject);
-                return;
-            }
-            edit.removed = true;
-            edit.sold = sold;
-            target.gameObject.SetActive(false);
-        }
+        static bool IsBroken(PlacedObject obj) => obj.TryGetComponent<StorageRepair>(out var repair) && repair.IsBroken;
 
         static int BoxesOn(PlacedObject obj) => (obj.TryGetComponent<Shelf>(out var shelf) ? shelf.Count.CurrentValue : 0)
             + (obj.TryGetComponent<SharedStorage>(out var storage) ? storage.Count.CurrentValue : 0);
@@ -411,17 +435,26 @@ namespace APC.UI
                 hint(why, true);
                 return;
             }
-            if (dialogs != null && Selected.TryGetComponent<StorageRepair>(out var repair) && repair.IsBroken) // 넣었다 꺼내면 고쳐진다 — 새 물류센터는 수리하거나 판다 (GDD 7.6)
+            if (saveLater && IsBroken(Selected)) // 넣었다 꺼내면 고쳐진다 — 새 물류센터는 수리하거나 판다 (GDD 7.6)
             {
                 hint("고장 난 선반은 보관함에 넣을 수 없어요 — 판매하거나 수리하세요", true);
                 return;
             }
-            var boxes = BoxesOn(Selected);
-            inventory.Add(Selected.Id, Selected.Stage);
-            TakeAway(Selected, false);
+            var target = Selected;
+            var boxes = BoxesOn(target);
+            inventory.Add(target.Id, target.Stage);
+            edits.Remember(target);
+            var edit = edits.Find(target);
+            target.gameObject.SetActive(false); // Destroy는 프레임 끝
+            if (edit.isNew)
+            {
+                edits.Forget(edit);
+                Object.Destroy(target.gameObject);
+            }
+            else edit.removed = true;
             Select(null);
             // [빼기]는 바로 확인 (2026-12-15 — [적용] 버튼이 없어짐). 원래 있던 것은 올라간 상자가 사라진다
-            if (edits.HasChanges) Apply();
+            if (!saveLater && edits.HasChanges) Apply();
             hint(boxes > 0 ? $"보관함에 넣었어요 — 올라간 상자 {boxes}개는 사라졌어요" : "보관함에 넣었어요", false);
         }
     }

@@ -1,5 +1,5 @@
 using System.Collections;
-using APC.Cameras;
+using APC.Characters;
 using APC.Core;
 using APC.Data;
 using APC.Site;
@@ -13,103 +13,115 @@ using VContainer;
 namespace APC.UI
 {
     /// <summary>
-    /// 시작 화면 (N8-1, GDD 12.1 구간 1 · 15.2): [로그인] → 다운로드 확인창 `네` → 화면을 누르면 시작. 로그인 · 다운로드는 모양만이라 바로 넘어간다.
-    /// 뒤에는 진짜 땅을 멀리서 보여 주고, 시작하면 카메라가 플레이어에게 내려온다. 떠 있는 동안 HUD를 끄고 조작을 막는다 (시간은 흐른다 — 첫 알바 전이라 아무 일도 없다).
-    /// 새 물류센터에만 있다. `CenterConfig.StartScreen`을 끄면 안 뜬다.
+    /// 시작 화면 (N8-1, GDD 12.1 구간 1 · 15.2): `택배왔숑` 타이틀 (UI 문서 5: 로고 · 게임 시작 · 설정 · 게임 종료) → [게임 시작]을 누르면 원형 구멍이 그 버튼으로 오므라들고, 로딩 뒤 플레이어에게서 열리며 게임. 로그인은 아직 만들지 않아 없다.
+    /// 씬에 꺼진 채 놓여 있고 새 물류센터가 켤 때 띄운다(`CenterConfig.StartScreen`). 불투명한 그림이 HUD를 덮고 조작을 막는다 (시간은 흐른다 — 첫 알바 전이라 아무 일도 없다).
+    /// 다운로드 창은 받을 리소스가 없어 꺼 둔다 — `CenterConfig.AskDownload`를 켤 때만 [게임 시작] 뒤에 뜬다.
+    /// 설정 창(465)과 확인창(470)이 위로 떠야 해서 캔버스 순서는 464.
     /// </summary>
     public sealed class StartScreen : MonoBehaviour
     {
-        const float FadeIn = 0.4f, FadeOut = 0.5f, Blink = 0.8f; // `임시`
-        const float Back = 1.15f; // 땅이 꽉 차는 거리보다 물러나는 배율 — 제목 · 단추 자리 `임시`
-        static readonly Color Cover = new Color32(0xF6, 0xE3, 0xC4, 255);
+        [SerializeField, Tooltip("[게임 시작] — 구멍이 오므라드는 자리")] Button play;
+        [SerializeField] Button options, quit;
+        [SerializeField, Tooltip("배경 · 로고 · 버튼")] GameObject picture;
+
+        [Header("로딩 (원형 구멍)")]
+        [SerializeField] GameObject loading;
+        [SerializeField, Tooltip("화면을 덮는 고리 — 안쪽 구멍이 줄고 커진다")] UIShape iris;
+        [SerializeField, Tooltip("구멍 테두리")] RectTransform irisEdge;
+        [SerializeField, Tooltip("다 가려진 동안만 — 뛰는 캐릭터 · 막대")] GameObject runner;
+        [SerializeField, Tooltip("막대 채움 — 오른쪽 앵커가 0 ~ 1")] RectTransform bar;
+        [SerializeField, Min(0f), Tooltip("로딩 화면을 보이는 최소 시간 (초). 시작 준비가 덜 됐으면 더 기다린다 `임시`")] float loadSeconds = 1.2f;
+
+        [Header("다운로드 창 (지금 안 씀)")]
+        [SerializeField] GameObject download;
+        [SerializeField] TMP_Text downloadMessage;
+        [SerializeField] Button downloadYes, downloadNo;
 
         [Inject] GameManager game;
         [Inject] GameDatabase database;
-        [Inject] CameraRig rig;
-        [Inject] SiteGrid grid;
-        [Inject] CenterDialogs dialogs;
+        [Inject] PlayerMover player;
+        [Inject] SettingsPopup settings;
+        [Inject] FullMapStart start;
 
-        Canvas hud;
-        CanvasGroup group;
-        UIShape cover;
-        Button login, touch;
-        TextMeshProUGUI hint;
-        bool leaving;
+        const float OpenRadius = 2400f, PeekRadius = 230f; // 화면을 다 드러내는 · 플레이어만 보이는 구멍 반지름
+        const float CloseSeconds = 0.5f, PeekSeconds = 0.35f, OpenSeconds = 0.5f; // `임시`
 
-        public static void Create(IObjectResolver resolver)
+        float hole;
+
+        void Awake()
         {
-            var hud = FindFirstObjectByType<LevelView>(FindObjectsInactive.Include);
-            if (hud == null || !resolver.Resolve<GameDatabase>().Center.StartScreen) return;
-            var screen = UiKit.Screen<StartScreen>(475); // 확인창(480) 바로 아래
-            resolver.Inject(screen);
-            screen.hud = hud.GetComponentInParent<Canvas>(true).rootCanvas;
-            screen.Build();
+            play.onClick.AddListener(Play);
+            options.onClick.AddListener(() => settings.Open()); // 주입은 Awake 뒤라 누를 때 읽는다
+            quit.onClick.AddListener(() => settings.AskQuit());
+            downloadYes.onClick.AddListener(() => StartCoroutine(Leave()));
+            downloadNo.onClick.AddListener(() => download.SetActive(false));
+            // 씬에서 고치느라 켜고 끈 것과 상관없이 처음 모습으로
+            download.SetActive(false);
+            picture.SetActive(true);
+            loading.SetActive(false);
         }
 
-        IEnumerator Start()
+        void Start() => game.OpenPopup(stopTime: false);
+
+        void Play()
         {
-            game.OpenPopup(stopTime: false);
-            hud.enabled = false;
-            Rect land;
-            while (!grid.TryGetOpenRect(out land)) yield return null;
-            for (var i = 0; i < 3; i++) yield return null; // 시작 세트가 놓이고 카메라가 자리 잡은 뒤 (FullMapStart)
-            if (leaving) yield break;
-            rig.Spotlight(new Vector3(land.center.x, 0f, land.center.y), rig.ZoomToFit(land) * Back, 0f);
-            cover.DOFade(0f, FadeIn).SetUpdate(true).SetLink(gameObject);
+            if (!database.Center.AskDownload)
+            {
+                StartCoroutine(Leave());
+                return;
+            }
+            downloadMessage.text = $"{database.Center.DownloadMegabytes}MB를 다운로드합니다.\n괜찮습니까?";
+            download.SetActive(true);
         }
 
-        /// <summary>[로그인] — 다운로드 확인창. `아니요`면 이 화면에 그대로 남는다.</summary>
-        void Login() => dialogs.Ask("파일 다운로드", $"{database.Center.DownloadMegabytes}MB를 다운로드합니다.\n괜찮습니까?", WaitTouch);
-
-        void WaitTouch()
+        IEnumerator Leave()
         {
-            login.gameObject.SetActive(false);
-            touch.interactable = true;
-            hint.gameObject.SetActive(true);
-            hint.DOFade(0.35f, Blink).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetUpdate(true).SetLink(hint.gameObject);
+            download.SetActive(false);
+            play.interactable = options.interactable = quit.interactable = false;
+            runner.SetActive(false);
+            PlaceIris(play.transform.position);
+            SetHole(OpenRadius);
+            loading.SetActive(true);
+            yield return Hole(0f, CloseSeconds, Ease.OutQuad).WaitForCompletion();
+
+            picture.SetActive(false);
+            runner.SetActive(true);
+            for (var time = 0f; ; time += Time.unscaledDeltaTime)
+            {
+                var ready = start == null || start.Done;
+                bar.anchorMax = new Vector2(Mathf.Clamp(time / Mathf.Max(0.01f, loadSeconds), 0f, ready ? 1f : 0.9f), 1f);
+                if (ready && time >= loadSeconds) break;
+                yield return null;
+            }
+            runner.SetActive(false);
+
+            PlaceIris(Camera.main.WorldToScreenPoint(player.transform.position + Vector3.up)); // Overlay 캔버스라 화면 좌표 = 월드 좌표
+            yield return Hole(PeekRadius, PeekSeconds, Ease.OutBack).WaitForCompletion();
+            yield return Hole(OpenRadius, OpenSeconds, Ease.InQuad).WaitForCompletion();
+            Enter();
         }
 
-        /// <summary>게임으로 들어간다. 치트 · 자동 검사는 단추를 안 거치고 바로 부른다.</summary>
+        void PlaceIris(Vector3 point)
+        {
+            point.z = 0f;
+            iris.rectTransform.position = irisEdge.position = point;
+        }
+
+        Tween Hole(float radius, float seconds, Ease ease) => DOTween.To(() => hole, SetHole, radius, seconds).SetEase(ease).SetUpdate(true).SetLink(gameObject);
+
+        void SetHole(float radius)
+        {
+            hole = radius;
+            iris.RingWidth = iris.rectTransform.rect.width * 0.5f - radius;
+            irisEdge.sizeDelta = Vector2.one * (radius * 2f);
+        }
+
+        /// <summary>게임으로 바로 들어간다. 치트 · 자동 검사는 단추를 안 거치고 바로 부른다.</summary>
         public void Enter()
         {
-            if (leaving) return;
-            leaving = true;
-            if (dialogs.IsOpen) dialogs.Answer(false);
-            hud.enabled = true;
-            rig.EndSpotlight();
+            if (!gameObject.activeSelf) return;
             game.ClosePopup(stopTime: false);
-            group.blocksRaycasts = false;
-            group.DOFade(0f, FadeOut).SetUpdate(true).SetLink(gameObject).OnComplete(() => Destroy(gameObject));
-        }
-
-        void Build()
-        {
-            group = gameObject.AddComponent<CanvasGroup>();
-            cover = UiKit.Shape("Cover", transform, Cover, 0f);
-            cover.raycastTarget = true; // 뒤의 단추 · 바닥 탭을 막는다
-            UiKit.Fill(cover.rectTransform);
-            touch = cover.gameObject.AddComponent<Button>();
-            touch.transition = Selectable.Transition.None;
-            touch.interactable = false;
-            touch.onClick.AddListener(Enter);
-
-            var title = UiKit.Text("Title", transform, 150f, UiKit.Cream); // 로고 그림이 오기 전까지 글자로 `임시`
-            title.text = "<size=150%><color=#F2555A>앙</color><color=#FFC23C>팡</color></size>\n물류센터";
-            title.lineSpacing = -30f;
-            UiKit.Outline(title, 0.3f);
-            UiKit.Put(title.rectTransform, new Vector2(0.5f, 0.76f), 0f, 0f, 1000f, 460f);
-
-            var low = new Vector2(0.5f, 0.17f);
-            login = UiKit.Button("Login", transform, UiKit.Green, 52f, out var label);
-            label.text = "로그인";
-            login.onClick.AddListener(Login);
-            UiKit.Put((RectTransform)login.transform, low, 0f, 0f, 460f, 130f);
-
-            hint = UiKit.Text("Hint", transform, 52f, UiKit.Cream);
-            hint.text = "화면을 눌러 시작하세요";
-            UiKit.Outline(hint, 0.2f);
-            UiKit.Put(hint.rectTransform, low, 0f, 0f, 900f, 90f);
-            hint.gameObject.SetActive(false);
+            gameObject.SetActive(false);
         }
     }
 }

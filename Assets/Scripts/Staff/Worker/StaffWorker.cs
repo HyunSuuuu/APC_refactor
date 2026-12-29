@@ -329,9 +329,10 @@ namespace APC.Staff
         }
 
         /// <param name="costume">true면 models[1..] 중 무작위 코스튬, 아니면 models[0] 물류 유니폼 (GDD 10.1).</param>
-        public void Setup(StaffRole role, StaffStats stats, bool costume)
+        /// <param name="look">정해 둔 코스튬 모델 번호 (고용 카드에 보인 얼굴). 0 = 무작위.</param>
+        public void Setup(StaffRole role, StaffStats stats, bool costume, int look = 0)
         {
-            if (models != null && models.Length > 0) Wear(costume && models.Length > 1 ? Random.Range(1, models.Length) : 0);
+            if (models != null && models.Length > 0) Wear(look > 0 ? look : costume ? RollCostumeLook() : 0);
             rules = database.Staff;
             Stats = stats;
             interactor.Accuracy = rules.GetAccuracy(stats.accuracy); // 스캔 오분류 (M25-1). 단계 1 ~ 5 → 80 ~ 100% (M46-9)
@@ -341,11 +342,15 @@ namespace APC.Staff
             SetRole(role);
         }
 
+        internal int RollCostumeLook() => models != null && models.Length > 1 ? Random.Range(1, models.Length) : 0;
+        internal GameObject ModelAt(int look) => models != null && look < models.Length ? models[look] : null;
+
         void Wear(int pick)
         {
             if (wardrobe == null)
             {
                 modelRoot = models[0].transform.parent;
+                Visuals.SizedModel.Attach(gameObject, database, sizes => sizes.Staff, modelRoot, null, stack.Anchor, GetComponentInChildren<StressGauge>(true).transform);
                 wardrobe = new GameObject($"{name} Wardrobe");
                 wardrobe.SetActive(false);
                 wardrobe.transform.SetParent(transform.parent, false);
@@ -379,6 +384,9 @@ namespace APC.Staff
 
         /// <summary>스트레스가 가득인데 쉴 자리가 없어 느리게 일하는 중 (새 물류센터, GDD 10.5).</summary>
         public bool Tired { get; private set; }
+
+        [SerializeField, Tooltip("머리 위 스트레스 표시 (UI 문서 15)")] StressTag stressTag;
+        public StressTag StressTag => stressTag;
 
         void SetTired(bool on)
         {
@@ -558,6 +566,9 @@ namespace APC.Staff
         /// <summary>플레이어가 끌고 있는 중 (M24-5, StaffDragger — 2026-12-02 되살림). 판단 · 이동을 멈춘다.</summary>
         public bool Dragged { get; private set; }
 
+        const float DragScale = 1.1f; // 들린 느낌 (UI 문서 11)
+        Vector3 groundScale;
+
         /// <summary>끌기 시작: 하던 일을 멈춘다 (예약 풀기). 손에 든 화물은 그대로.</summary>
         public void BeginDrag()
         {
@@ -565,6 +576,8 @@ namespace APC.Staff
             Abort();
             interactor.AllowDrop = interactor.AllowPick = false;
             Dragged = true;
+            groundScale = transform.localScale;
+            transform.localScale = groundScale * DragScale;
             // handling 애니 (모든 알바 모델 공용 컨트롤러). 지게차를 탄 채면 안 함 — 지게차째 들리므로 riding 그대로 (2026-12-10 사용자)
             if (TryGetComponent<Characters.CharacterAnimator>(out var animator)) animator.UseHandling = !animator.UseRiding;
         }
@@ -575,6 +588,7 @@ namespace APC.Staff
         /// <summary>놓기: 바로 다시 판단한다 (직무는 StaffDragger가 StaffService.Assign으로 바꾼다).</summary>
         public void EndDrag()
         {
+            if (Dragged) transform.localScale = groundScale;
             Dragged = false;
             if (TryGetComponent<Characters.CharacterAnimator>(out var animator)) animator.UseHandling = false;
             thinkTimer = 0f;

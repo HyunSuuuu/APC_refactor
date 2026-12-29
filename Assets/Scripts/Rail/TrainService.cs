@@ -23,6 +23,7 @@ namespace APC.Rail
         [Inject] RailTrack track;
         [Inject] RailNetwork network;
         [Inject] FullMap fullMap;
+        [Inject] Data.GameDatabase database;
         [Inject] Registry<RailStation> stations;
         [Inject] Registry<Staff.StaffWorker> workers;
         [Inject] Registry<Interactor> people;
@@ -136,6 +137,7 @@ namespace APC.Rail
             {
                 var made = Spawn.Instantiate(prefab, transform);
                 AttachShadow(made);
+                Visuals.SizedModel.Attach(made, database, sizes => sizes.Train, made.transform.Find("Art"));
                 return made.transform;
             }
             var t = spare.Pop();

@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: CenterBuildingTable
   m_EditorClassIdentifier: APC.Data::APC.Data.CenterBuildingTable
   importErrors: []
-  importedAt: 2026-12-29 12:51:08
-  sourceHash: 45d185f505210981654d4fb38cb23659
+  importedAt: 2026-12-29 10:42:43
+  sourceHash: 4bad86209c974adb4000f58f37a508d5
   source: {fileID: 4900000, guid: 96e5c528b6f3e094d91e0aef3d8fa246, type: 3}
   rows:
   - id: LandmarkCastle
@@ -32,7 +32,7 @@ MonoBehaviour:
     priceGroup: 
     max: 1
   - id: Office
-    name: "\uC0AC\uC7A5\uC2E4 \uC785\uAD6C"
+    name: "\uC0AC\uC7A5\uC2E4"
     kind: 0
     parent: 
     width: 12

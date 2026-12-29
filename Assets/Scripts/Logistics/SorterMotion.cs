@@ -38,7 +38,11 @@ namespace APC.Logistics
         void Awake()
         {
             sorter = GetComponent<LandmarkSorter>();
-            art = transform.Find("Art");
+            var look = transform.Find("Art"); // 크기는 `SizedModel`이 정한다 — 흔들림은 그 안에서
+            art = new GameObject("Moving").transform;
+            art.SetParent(look, false);
+            for (var i = look.childCount - 1; i >= 0; i--)
+                if (look.GetChild(i) != art) look.GetChild(i).SetParent(art, false);
 
             // 한 벌만 되풀이하고 멈춤 · 빠르기만 바꾼다 — 상자마다 트윈을 걸지 않는다
             rock = DOTween.Sequence()

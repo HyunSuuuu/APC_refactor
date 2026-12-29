@@ -24,7 +24,6 @@ namespace APC.Site
         public const string Castle = "LandmarkCastle", Office = "Office", Storage = "Storage", Sorter = "LandmarkMain", Train = "LandmarkTrain",
             Cafe = "Cafe", Playground = "Playground", Workbench = "Workbench", Crane = "Crane", WrapRack = "WrapRack", Gym = "Gym", Counsel = "Counsel",
             Rest = "LandmarkRest", Training = "LandmarkTraining", Workshop = "LandmarkWorkshop", Wrap = "LandmarkWrap";
-        public const string RoomId = "BossRoom"; // 사장실 방 (`SiteLayout` 배치 id) — 땅에서 떨어진 칸
 
         public const float Cell = 12f;
         const int Largest = 10;                       // 가장 넓은 땅 한 변 (칸)
@@ -60,9 +59,6 @@ namespace APC.Site
             }
             return new Vector3(Axis(at.x, before.xMin, before.xMax, after.xMin, after.xMax), at.y, Axis(at.z, before.yMin, before.yMax, after.yMin, after.yMax));
         }
-
-        /// <summary>사장실 방이 있는 칸 (x = 열, y = 행) — 카메라에 땅과 같이 잡히지 않게 멀리.</summary>
-        public static readonly Vector2Int RoomCell = new(24, 6);
 
         // ── 배치표 ───────────────────────────────────────────
 

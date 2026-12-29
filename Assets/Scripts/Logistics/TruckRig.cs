@@ -121,6 +121,7 @@ namespace APC.Logistics
             {
                 for (var i = modelRoot.childCount - 1; i >= 0; i--) Destroy(modelRoot.GetChild(i).gameObject); // 프리팹에 들어 있던 기본 모델
             }
+            Resize();
             if (activeModel != null) activeModel.SetActive(false);
             if (!models.TryGetValue(prefab, out activeModel))
             {
@@ -134,7 +135,10 @@ namespace APC.Logistics
         }
 
         const float BlobScale = 1.1f; // 차체보다 살짝 넓게 `임시`
-        readonly Dictionary<GameObject, (Vector2 size, Vector2 center)> footprints = new(); // 모델 → 트럭 로컬 바닥 크기 · 중심
+        readonly Dictionary<GameObject, (Vector2 size, Vector2 center, float top)> footprints = new(); // 모델 → 트럭 로컬 바닥 크기 · 중심 · 지붕 높이
+
+        /// <summary>모델 지붕 가운데 (월드) — 적재량 말풍선이 붙는다.</summary>
+        public Vector3 Top => activeModel != null && footprints.TryGetValue(activeModel, out var foot) ? transform.TransformPoint(foot.center.x, foot.top, foot.center.y) : transform.position;
 
         static GameObject plainTemplate;
 
@@ -156,32 +160,45 @@ namespace APC.Logistics
 
         GameObject CreateModel(GameObject prefab)
         {
-            var keepScale = transform.localScale;
-            transform.localScale = Vector3.one; // 풀에서 크기 0으로 돌아온 트럭이어도 뒷면을 잴 수 있게
             var created = Core.Spawn.Instantiate(prefab, modelRoot);
             created.SetActive(true); // 깡통 템플릿은 꺼진 채 복제됨 → 켜야 아래 렌더러 검색에 잡힘 (fbx 모델은 이미 켜져 있어 그대로)
             var t = created.transform;
             t.localRotation = prefab.transform.localRotation;
-            t.localScale = Vector3.one * modelScale;
+            foreach (var r in created.GetComponentsInChildren<Renderer>())
+                Visuals.PropPalette.Apply(r, modelMaterial, database.Logistics.LegacyPropMaterial); // 옛 모델이면 옛 팔레트 (M22)
+            foreach (var c in created.GetComponentsInChildren<Collider>()) Destroy(c);
+            if (DebugView == DebugMode.NoRig) foreach (var a in created.GetComponentsInChildren<Animator>(true)) Destroy(a);
+            if (DebugView == DebugMode.Hidden) foreach (var r in created.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = true;
+            Fit(created);
+            return created;
+        }
+
+        /// <summary>모델 크기 = `modelScale` × 새 물류센터 배율. 뒷면 · 바닥 그림자를 다시 맞춘다.</summary>
+        void Fit(GameObject created)
+        {
+            var keepScale = transform.localScale;
+            transform.localScale = Vector3.one; // 풀에서 크기 0으로 돌아온 트럭이어도 뒷면을 잴 수 있게
+            var shown = created.activeSelf;
+            created.SetActive(true); // 꺼진 모델은 크기를 못 잰다
+            var t = created.transform;
+            t.localScale = Vector3.one * (modelScale * size);
             t.localPosition = Vector3.zero;
             var minZ = float.MaxValue;
             foreach (var r in created.GetComponentsInChildren<Renderer>())
             {
-                Visuals.PropPalette.Apply(r, modelMaterial, database.Logistics.LegacyPropMaterial); // 옛 모델이면 옛 팔레트 (M22)
                 var b = r.bounds;
                 foreach (var x in new[] { b.min.x, b.max.x })
                 foreach (var z in new[] { b.min.z, b.max.z })
                     minZ = Mathf.Min(minZ, modelRoot.InverseTransformPoint(new Vector3(x, b.center.y, z)).z);
             }
-            foreach (var c in created.GetComponentsInChildren<Collider>()) Destroy(c);
-            if (DebugView == DebugMode.NoRig) foreach (var a in created.GetComponentsInChildren<Animator>(true)) Destroy(a);
-            if (DebugView == DebugMode.Hidden) foreach (var r in created.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = true;
             t.localPosition = new Vector3(0f, 0f, backZ - minZ);
             // 블롭 그림자(저사양) 크기
             Vector2 min = new(float.MaxValue, float.MaxValue), max = new(float.MinValue, float.MinValue);
+            var top = 0f;
             foreach (var r in created.GetComponentsInChildren<Renderer>())
             {
                 var b = r.bounds;
+                top = Mathf.Max(top, transform.InverseTransformPoint(b.max).y);
                 foreach (var x in new[] { b.min.x, b.max.x })
                 foreach (var z in new[] { b.min.z, b.max.z })
                 {
@@ -190,13 +207,36 @@ namespace APC.Logistics
                     max = Vector2.Max(max, new Vector2(p.x, p.z));
                 }
             }
-            if (min.x <= max.x) footprints[created] = (max - min, (min + max) * 0.5f);
+            if (min.x <= max.x) footprints[created] = (max - min, (min + max) * 0.5f, top);
+            created.SetActive(shown);
             transform.localScale = keepScale;
-            return created;
         }
 
-        void OnEnable() { lastPosition = transform.position; tick.Start(this); }
-        void OnDisable() => tick.Stop(this);
+        float size = 1f; // 지금 모델들에 건 새 물류센터 배율
+        Data.CenterSizeConfig Sizes => database != null && database.Center != null ? database.Center.Sizes : null;
+
+        void Resize()
+        {
+            var sizes = Sizes;
+            if (sizes == null) return;
+            var now = TryGetComponent<InboundTruck>(out _) ? sizes.UnloadTruck : sizes.LoadTruck;
+            if (now == size) return;
+            size = now;
+            foreach (var made in models.Values) Fit(made);
+        }
+
+        void OnEnable()
+        {
+            lastPosition = transform.position;
+            tick.Start(this);
+            if (Sizes is { } sizes) sizes.EditorValuesChanged += Resize;
+        }
+
+        void OnDisable()
+        {
+            tick.Stop(this);
+            if (Sizes is { } sizes) sizes.EditorValuesChanged -= Resize;
+        }
 
         void APC.Core.ILateUpdate.OnLateUpdate()
         {

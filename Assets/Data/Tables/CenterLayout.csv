@@ -2,7 +2,7 @@
 int,string,float,float,int,string
 #차례 (겹치면 안 됨),ObjectCatalog id (Rail = 기찻길 모서리 · 차례대로),가운데 x (m · 왼쪽 위가 0),가운데 y (m · 아래로),회전 (0/90/180/270),메모
 1,LandmarkCastle,61,63,0,센터 확장 건물
-2,Office,99,112,0,사장실 입구
+2,Office,99,112,0,사장실
 3,Unload,6,7,0,
 4,Unload,6,19,0,
 5,Unload,6,31,0,

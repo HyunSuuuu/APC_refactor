@@ -803,25 +803,11 @@ namespace APC.EditorTools
             SetRef(card, "nameLabel", nameLabel);
             SetRef(card, "statsLabel", statsLabel);
 
-            // 해고 확인 창 (맨 위, 꺼진 채)
-            var confirm = UIImage("Confirm", page, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.45f), null);
-            confirm.raycastTarget = true;
-            var box = UIImage("Box", confirm.rectTransform, center, center, Vector2.zero, new Vector2(700f, 340f), Color.white, sprite);
-            box.type = Image.Type.Sliced;
-            var confirmLabel = UIText("Label", box.rectTransform, center, new Vector2(0f, 60f), new Vector2(640f, 150f), "알바 1을(를) 해고할까요?", 38f, TitleFont, dark);
-            var yes = DialogButton("Fire", box.rectTransform, new Vector2(-150f, -95f), "해고", red);
-            var no = DialogButton("Cancel", box.rectTransform, new Vector2(150f, -95f), "취소", new Color(0.6f, 0.58f, 0.55f));
-            confirm.gameObject.SetActive(false);
-
             var panel = page.gameObject.AddComponent<RosterPanel>();
             SetList(panel, "columns", columns);
             SetRef(panel, "cardTemplate", card);
             SetRef(panel, "dragLayer", dragLayer);
             SetRef(panel, "headerLabel", header);
-            SetRef(panel, "confirm", confirm.gameObject);
-            SetRef(panel, "confirmLabel", confirmLabel);
-            SetRef(panel, "confirmButton", yes);
-            SetRef(panel, "cancelButton", no);
 
             page.gameObject.SetActive(false);
             return panel;

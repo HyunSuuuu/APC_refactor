@@ -104,14 +104,12 @@ namespace APC.Site
                 stored++;
             }
             if (stored > 0) toasts.Show(ToastKind.Info, $"옮길 자리가 없어 {stored}개를 보관함에 넣었어요");
-            // 사람도 서 있던 건물과 같이 — 안 옮기면 건물이 사람 위로 온다. 떨어진 방(사장실) 안은 그대로
+            // 사람도 서 있던 건물과 같이 — 안 옮기면 건물이 사람 위로 온다.
             foreach (var worker in staffWorkers)
-                if (!worker.Commute.Flying && !InRoom(worker.transform.position)) worker.Rescue(CenterMove.Shift(worker.transform.position, items, before, after));
-            if (player != null && !InRoom(player.transform.position)) player.Teleport(CenterMove.Shift(player.transform.position, items, before, after), player.transform.rotation);
+                if (!worker.Commute.Flying) worker.Rescue(CenterMove.Shift(worker.transform.position, items, before, after));
+            if (player != null) player.Teleport(CenterMove.Shift(player.transform.position, items, before, after), player.transform.rotation);
             Changed();
         }
-
-        bool InRoom(Vector3 at) => grid.RoomCells.Contains(grid.WorldToCell(at));
 
         /// <summary>놓인 것이 한꺼번에 바뀐 뒤: 구역 선 · 대포 · 벽 · 배경 · 길찾기를 다시.</summary>
         void Changed()

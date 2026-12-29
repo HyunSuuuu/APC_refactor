@@ -14,12 +14,17 @@ namespace APC.Data
         [SerializeField] CenterLevelTable levels;
         [SerializeField, Tooltip("가득 찬 센터 배치 ([최종 형태])")] CenterLayoutTable layout;
 
+        [Header("크기")]
+        [SerializeField, Tooltip("건물 · 대포 · 캐릭터 · 차량의 겉모습 크기. 이 에셋을 더블클릭해서 고친다")] CenterSizeConfig sizes;
+
         [Header("시작 화면 (GDD 12.1 · 15.2)")]
         [SerializeField, Tooltip("켤 때 시작 화면(로그인 · 다운로드 모양)을 보인다. 끄면 바로 게임")] bool startScreen = true;
         [SerializeField, Min(1), Tooltip("다운로드 확인창에 적는 크기 (MB, 진짜로 받지는 않는다) `임시`")] int downloadMegabytes = 120;
+        [SerializeField, Tooltip("[로그인] 뒤에 다운로드 확인창을 띄운다. 받을 리소스가 생기면 켠다 (2026-12-29 사용자: 안 씀)")] bool askDownload;
 
         [Header("시작 (GDD 4.5 · 8.1)")]
         [SerializeField, Min(0), Tooltip("바닥에 놓인 시작 돈 (₩)")] int startingCash = 1200;
+        [SerializeField, Range(0, 23), Tooltip("첫날이 시작하는 시각 (시, 0 ~ 23) `임시`")] int firstDayHour = 6;
         [SerializeField, Tooltip("바닥에 떨어진 돈 다발 1개 모형 (재질은 GPU Instancing을 켜 둔다)")] GameObject cashBundle;
         [SerializeField, Tooltip("잠긴 구역 위에 떠서 도는 자물쇠 모형")] GameObject lockModel;
         [SerializeField, Min(0), Tooltip("잠긴 구역을 여는 값 (₩, 나눠 낸다)")] int lockedAreaPrice = 400;
@@ -56,9 +61,12 @@ namespace APC.Data
         public CenterBuildingTable Buildings => buildings;
         public CenterLevelTable Levels => levels;
         public CenterLayoutTable Layout => layout;
+        public CenterSizeConfig Sizes => sizes;
         public bool StartScreen => startScreen;
         public int DownloadMegabytes => downloadMegabytes;
+        public bool AskDownload => askDownload;
         public int StartingCash => startingCash;
+        public int FirstDayHour => firstDayHour;
         public GameObject CashBundle => cashBundle;
         public GameObject LockModel => lockModel;
         public int LockedAreaPrice => lockedAreaPrice;

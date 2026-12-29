@@ -24,6 +24,10 @@ namespace APC.Rail
 
         protected override string Title => "기차 열기";
         protected override int Price => Config.TrainUnlockPrice;
+        protected override string OpenedMessage => "기차역이 열렸어요.";
+
+        /// <summary>강화 단계 = 1 + 산 기차 · 짐칸 · 끼운 부품 수.</summary>
+        public int Level => trains.Owned + trains.Cars - Config.TrainCars + UnityEngine.Mathf.RoundToInt((trains.Speed - Config.TrainSpeed) / (Config.Castle ? Config.TrainSpeedStep : 1f));
 
         /// <summary>기본 레일 자리에 이미 무엇이 놓였으면 역은 보관함으로 주고 바로 그리게 한다.</summary>
         protected override void Opened()

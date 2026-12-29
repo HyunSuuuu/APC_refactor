@@ -17,6 +17,7 @@ namespace APC.UI
     public sealed class PartShiftBanner : MonoBehaviour
     {
         [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] BossRoomView bossRoom; // NewGame만
         [Header("기존 배너 참조")]
         [SerializeField] RectTransform banner;
         [SerializeField] CanvasGroup group;
@@ -54,14 +55,23 @@ namespace APC.UI
                 partService.OnShift.Subscribe(_ => Request()).AddTo(this);
         }
 
+        bool InBossRoom => bossRoom != null && bossRoom.IsOpen;
+
         void Request()
         {
+            if (InBossRoom) return; // 사장실 화면 위에는 안 띄운다 (2026-12-28 사용자)
             if (LevelUpBanner.Showing) { waiting = Busy = true; return; } // 이미 도는 레벨업은 끊지 않고 끝난 뒤 바로
             Show();
         }
 
         void Update()
         {
+            if (Busy && InBossRoom) // 떠 있거나 기다리는 중에 사장실에 들어감
+            {
+                sequence?.Kill();
+                banner.gameObject.SetActive(false);
+                waiting = Busy = false;
+            }
             if (!waiting || LevelUpBanner.Showing) return;
             waiting = false;
             Show();

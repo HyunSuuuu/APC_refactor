@@ -243,12 +243,6 @@ namespace APC.EditorTools
             var quit = ActionButton(actions, "QuitButton", "게임 종료", Orange);
             Place(quit.rectTransform(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(btnW, actionsH));
 
-            // 게임 종료 확인창 (설정 창 위, 꺼 둠)
-            var confirm = BuildQuitConfirm(layout, landscape, out var confirmCancel, out var confirmQuit);
-
-            view.FindPropertyRelative("quitConfirm").objectReferenceValue = confirm.gameObject;
-            view.FindPropertyRelative("quitCancelButton").objectReferenceValue = confirmCancel;
-            view.FindPropertyRelative("quitConfirmButton").objectReferenceValue = confirmQuit;
             view.FindPropertyRelative("root").objectReferenceValue = layout.gameObject;
             view.FindPropertyRelative("closeButton").objectReferenceValue = close;
             view.FindPropertyRelative("fps").objectReferenceValue = fps;
@@ -286,51 +280,6 @@ namespace APC.EditorTools
             var body = Shape(popupRt, "Body", UIShape.Kind.RoundRect, Paper, Ink, 2.5f, 12f).rectTransform;
             Stretch(body, frame, frame, frame, frame);
             return body;
-        }
-
-        /// <summary>
-        /// 게임 종료 확인창 — 설정 창과 같은 틀(사선 띠 · 헤더) + 안내 글 + [취소](서브) · [종료](빨강) 프레스 버튼.
-        /// 설정 창 위를 한 번 더 어둡게 덮는다. 루트를 돌려준다 (꺼진 채).
-        /// </summary>
-        static RectTransform BuildQuitConfirm(RectTransform layout, bool landscape, out Button cancel, out Button quit)
-        {
-            var root = Node("QuitConfirm", layout);
-            Stretch(root);
-            var dim = root.gameObject.AddComponent<Image>();
-            dim.color = Dim;
-            dim.raycastTarget = true; // 뒤 설정 창 터치 막기
-
-            float frame = P(3f + 9f);
-            float outline = P(2.5f);
-            float pad = P(16f);
-            float headerH = outline + P(56f) + P(2f);
-            float messageH = P(52f);
-            float buttonsH = P(48f + 6f);
-            float popupW = P(landscape ? 320f : 300f);
-            float bodyH = headerH + pad + messageH + P(18f) + buttonsH + pad + outline;
-            var body = BuildFrame(root, "Dialog", popupW, bodyH + frame * 2f);
-            BuildHeader(body, outline, "게임 종료", "QUIT GAME", true);
-
-            float y = headerH + pad;
-            var message = Label(body, "Message", "정말로 게임을 종료할까요?", 15f, Brown, TextAlignmentOptions.Center);
-            TopStretch(message.rectTransform, pad, pad, y + P(4f), P(22f));
-            var note = Label(body, "Note", "진행 상황은 자동으로 저장됩니다.", 11f, SubText, TextAlignmentOptions.Center);
-            TopStretch(note.rectTransform, pad, pad, y + P(30f), P(16f));
-            y += messageH + P(18f);
-
-            var buttons = Node("Buttons", body);
-            TopStretch(buttons, pad, pad, y, buttonsH);
-            float innerW = popupW - frame * 2f - pad * 2f;
-            float btnW = (innerW - P(12f)) * 0.5f;
-            cancel = PressBtn(buttons, "CancelButton", HeaderBg, Ink, 2.5f, 12f, 6f, 5f, out var cancelFace);
-            Place(cancel.rectTransform(), MidLeft, MidLeft, MidLeft, Vector2.zero, new Vector2(btnW, buttonsH));
-            var cancelLabel = Label(cancelFace.rectTransform, "Label", "취소", 14f, Brown, TextAlignmentOptions.Center);
-            Stretch(cancelLabel.rectTransform);
-            quit = ActionButton(buttons, "QuitButton", "종료", Orange);
-            Place(quit.rectTransform(), MidRight, MidRight, MidRight, Vector2.zero, new Vector2(btnW, buttonsH));
-
-            root.gameObject.SetActive(false);
-            return root;
         }
 
         /// <summary>헤더 (아이콘 · 제목 · 영문 부제). warning이면 아이콘 = 노란 "!" · 닫기 버튼 없음(null), 아니면 톱니 + 닫기 버튼.</summary>

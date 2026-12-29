@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using APC.Visuals;
 
 namespace APC.UI
@@ -19,6 +20,8 @@ namespace APC.UI
 
         [Header("참조")]
         [SerializeField] UIShape track;
+        [SerializeField, Tooltip("그림 트랙 (NewGame 설정 창) — 쓰면 track은 비운다")] Image trackImage;
+        [SerializeField] Sprite trackOnSprite, trackOffSprite;
         [SerializeField, Tooltip("굴러가는 썸 (가로 위치만 바뀜)")] RectTransform thumb;
         [SerializeField, Tooltip("돌아가는 아이콘")] MorphIcon icon;
         [SerializeField, Tooltip("상태 글자 (비워도 됨)")] TMP_Text stateLabel;
@@ -113,6 +116,7 @@ namespace APC.UI
                 icon.color = k >= 0.5f ? iconOn : iconOff;
             }
             if (track != null) track.SetColors(k >= 0.5f ? trackOn : trackOff, trackOutline);
+            if (trackImage != null) trackImage.sprite = k >= 0.5f ? trackOnSprite : trackOffSprite;
         }
     }
 }

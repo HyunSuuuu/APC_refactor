@@ -29,6 +29,8 @@ namespace APC.Site
 
         protected abstract string Title { get; }
         protected abstract int Price { get; }
+        /// <summary>열린 뒤 알림창 문장 (UI 문서 12).</summary>
+        protected abstract string OpenedMessage { get; }
 
         /// <summary>발판이 나와도 되는 차례인가.</summary>
         protected virtual bool Ready => true;
@@ -52,13 +54,13 @@ namespace APC.Site
                 yield break;
             }
             yield return new WaitUntil(() => Ready);
-            SpawnPad(0, Title, Price, Unlock);
+            SpawnPad(0, Title, Price, Unlock, true);
         }
 
-        protected void SpawnPad(int spot, string title, int price, System.Action bought) => StartCoroutine(SpawnWhenClear(spot, title, price, bought));
+        protected void SpawnPad(int spot, string title, int price, System.Action bought, bool opens = false) => StartCoroutine(SpawnWhenClear(spot, title, price, bought, opens));
 
         /// <summary>플레이어가 그 자리에서 비켜야 새 발판이 나온다 — 서 있는 채로 다음 것까지 사지 않게.</summary>
-        IEnumerator SpawnWhenClear(int spot, string title, int price, System.Action bought)
+        IEnumerator SpawnWhenClear(int spot, string title, int price, System.Action bought, bool opens)
         {
             var at = transform.TransformPoint(padSpots[spot]);
             yield return new WaitUntil(() => (player.position - at).sqrMagnitude > 2.5f * 2.5f);
@@ -66,6 +68,7 @@ namespace APC.Site
             pad.transform.localPosition = padSpots[spot];
             pad.transform.rotation = Quaternion.identity; // 글자는 늘 카메라 쪽
             pad.Setup(null, title, price);
+            if (opens) pad.SetOpensSpace(OpenedMessage, renderers);
             pad.Purchased += bought;
             FacilityPop.Play(pad.transform, database.Logistics.FacilityPopDuration);
         }

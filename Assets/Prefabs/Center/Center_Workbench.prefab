@@ -172,7 +172,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 044972886a48a6d4fb659b876ea84b1f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: APC.Game::APC.Site.WorkbenchMotion
-  art: {fileID: 196922055218696683}
+  art: {fileID: 8242222260520758087}
   hammer: {fileID: 8915189463631129454}
   handle: {fileID: 2473517432206121797}
   grip: {x: 0.55, y: 1.8599999, z: -0.1}

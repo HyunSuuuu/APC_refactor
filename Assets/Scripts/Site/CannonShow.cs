@@ -76,6 +76,7 @@ namespace APC.Site
         readonly List<(Transform part, float y, float scale)> parts = new(); // 프리팹에서의 높이
         Vector3?[] spots; // 구역 자리. 건물이 아직 없으면 null
         Transform root, tower, barrel, muzzle;
+        CenterSizeConfig sizes; // 새 물류센터에만
         Vector3 castle;
         CannonRide ride;    // playerRide가 꺼져 있으면 null
         MassLaunch release; // bigEvents가 꺼져 있으면 null
@@ -119,6 +120,8 @@ namespace APC.Site
             barrel = FindDeep(tower, "Barrel");
             muzzle = FindDeep(tower, "Muzzle");
             foreach (Transform part in FindDeep(tower, "Art")) parts.Add((part, part.localPosition.y, part.localScale.y));
+            sizes = database.Center != null ? database.Center.Sizes : null;
+            if (sizes != null) sizes.EditorValuesChanged += FitHeight;
             FitHeight();
             spots = new Vector3?[zones.Length];
             BuildCanvas();
@@ -153,13 +156,20 @@ namespace APC.Site
             tower.position = castle + cannonOffset;
         }
 
-        /// <summary>기둥만 늘이고 띠는 비율대로, 갑판 · 포신은 기둥 꼭대기에 얹는다.</summary>
+        void OnDestroy()
+        {
+            if (sizes != null) sizes.EditorValuesChanged -= FitHeight;
+        }
+
+        /// <summary>전체 크기 · 기둥 높이 배율(`CenterSizeConfig`)을 건다. 기둥만 늘이고 띠는 비율대로, 갑판 · 포신은 기둥 꼭대기에 얹는다.</summary>
         void FitHeight()
         {
             const float pillar = 5.2f; // 프리팹 기둥 높이 (로컬)
-            var now = cannonHeight / tower.localScale.y;
+            FindDeep(tower, "Art").localScale = Vector3.one * (sizes != null ? sizes.Cannon : 1f); // 충돌 상자는 뿌리에 있어 그대로
+            var now = cannonHeight * (sizes != null ? sizes.CannonPillar : 1f) / tower.localScale.y;
             foreach (var (part, y, scale) in parts)
             {
+                part.gameObject.SetActive(y >= pillar || now > 0f); // 기둥 높이 0 = 기둥 · 띠 없이 포신만
                 part.localPosition = new Vector3(part.localPosition.x, y < pillar ? y * now / pillar : y + now - pillar, part.localPosition.z);
                 if (part.name == "Tower") part.localScale = new Vector3(part.localScale.x, scale * now / pillar, part.localScale.z);
             }

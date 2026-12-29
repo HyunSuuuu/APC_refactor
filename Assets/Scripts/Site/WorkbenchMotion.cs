@@ -6,10 +6,10 @@ namespace APC.Site
     /// <summary>작업대 움직임 (2026-12-30 사용자): 정비 알바가 앞에 있는 동안 망치가 벽에서 내려와 상판을 두드리고 바이스 손잡이가 돈다. 겉모습만.</summary>
     public sealed class WorkbenchMotion : MonoBehaviour
     {
-        [SerializeField, Tooltip("모형 전체 — 두드릴 때 눌린다")] Transform art;
+        [SerializeField, Tooltip("두드릴 때 눌리는 책상 = `Art/Body` (`Art` 크기는 `SizedModel`이 정한다)")] Transform art;
         [SerializeField, Tooltip("망치 (축 = 자루 끝, 제자리 = 벽)")] Transform hammer;
         [SerializeField, Tooltip("바이스 손잡이 (축 = 나사 가운데)")] Transform handle;
-        [SerializeField, Tooltip("두드릴 때 자루 끝이 오는 곳 (art 로컬)")] Vector3 grip;
+        [SerializeField, Tooltip("두드릴 때 자루 끝이 오는 곳 (`Art` 로컬)")] Vector3 grip;
 
         const float ReachSeconds = 0.35f, TurnSeconds = 1.6f; // `임시`
 

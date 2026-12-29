@@ -59,6 +59,9 @@ namespace APC.Characters
             var handAnchor = stack.Anchor;
             var upgrades = playerUpgrades;
             var animator = GetComponent<CharacterAnimator>();
+            TryGetComponent<CarryMaxIndicator>(out var max);
+            Visuals.SizedModel.Attach(gameObject, database, sizes => sizes.Player, GetComponentInChildren<Animator>().transform,
+                size => { if (max != null) max.HeadScale = size; }, handAnchor, transform.Find("HeadGauge"));
             // 적재량 강화 (M32-1 · M33-2): 단계마다 손에 드는 수만 늘고, 구루마 · 롤테이너를 밀고 다니는 것은 삭제 — 도구 모델은 늘 끄고 손에 쌓는다
             foreach (var tool in tools)
             {

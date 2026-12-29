@@ -43,6 +43,7 @@ namespace APC.Data
 
         [Tooltip("저장 · 보관함 키. 바꾸면 세이브가 깨진다")] public string id;
         public string displayName;
+        [Tooltip("하는 일 한 줄 (구매 설명 팝업)")] public string description;
         public ObjectKind kind;
         [Tooltip("몸체 크기 (m, x = 가로 · y = 앞뒤). 회전 0° 기준 — 프리팹 원점 = 몸체 가운데. 상호작용 존은 안 들어감 (M32-3). 배치 칸(0.5m)은 여기서 뽑는다 (R4-2)")] public Vector2 body = Vector2.one;
         [Tooltip("배치 간격 (m). 벨트가 붙는 하차 팔레트 · 분류 작업대 = 1 — 짝수 칸 축의 중심이 1m 격자에 (2026-12-16 사용자)"), Min(Cell)] public float snap = Cell;

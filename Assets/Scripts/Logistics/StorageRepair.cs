@@ -13,6 +13,7 @@ namespace APC.Logistics
     /// <summary>
     /// 넘쳐서 터진 파레트 · 선반의 고장과 수리 (2026-12-10 사용자, `임시` 값은 LogisticsConfig).
     /// - 고장: 용량 0(넣기 · 꺼내기 · 벨트 막힘, `IOverflowStorage.SetBroken`), 선반 모델 기울어짐 + 회색, 수량 글자 자리에 빨간 '수리 필요'.
+    ///   새 물류센터의 선반은 글자 대신 `RepairTag`(깜빡이는 경고 · 렌치 + 게이지) + 빨간 테두리 (UI 문서 16).
     /// - 플레이어가 둘레 존에 서면 머리 위 말풍선에서 고른다: [₩ 바로 수리] = 돈 내고 뾰로롱 바로 / [직접 수리] = `repairSeconds`(5초) 동안 못 움직이며 뚝딱 (연기).
     /// - [광고 수리] = 보상형 광고를 보면 돈 수리처럼 바로 (2026-12-12 사용자).
     /// - 알바도 직접 수리 (StaffWorker.TryRepair — 돈 안 냄). 누군가 고치는 동안 다른 사람은 직접 수리를 못 한다.
@@ -39,7 +40,8 @@ namespace APC.Logistics
         static readonly Color AdColor = new(0.6f, 0.9f, 0.55f);
         const string AdPlacement = "storage_repair";
         const float KnockInterval = 0.45f;
-        const float PromptHeight = 3.6f;
+        static readonly Vector3 FillSize = new(0.93f, 0.85f, 0.93f); // 속 채움 상자 / 선반 크기 — 기둥 · 윗판 밖으로 나오지 않게
+        const float PromptHeight = 3.6f, PromptOverTag = 1.4f; // 고장 표시가 있으면 말풍선은 그 위로
         static readonly Color Grey = new(0.7f, 0.7f, 0.7f);
 
         IOverflowStorage storage;
@@ -61,6 +63,8 @@ namespace APC.Logistics
         Image payButton;
         Image fixButton;
         Image adButton;
+
+        RepairTag tag; // 새 물류센터의 선반만
 
         public bool IsBroken { get; private set; }
 
@@ -139,8 +143,12 @@ namespace APC.Logistics
             }
             broken?.Add(this);
 
+            var shelf = database.Center != null ? storage as Shelf : null;
+            tag = shelf != null ? shelf.RepairTag : null;
+            var bounds = new Bounds(body.position, Vector3.zero);
             block ??= new MaterialPropertyBlock();
             tinted.Clear();
+            var lean = Quaternion.identity; // 새 물류센터 선반은 두 짝이 한 덩어리로 같이 기운다 (선반 로컬)
             for (var i = 0; i < models.Length; i++)
             {
                 var model = models[i];
@@ -148,7 +156,8 @@ namespace APC.Logistics
                 var board = Crumple(i); // 파레트 판: 찌그러뜨림 + 살짝 기울임 (넓어서 조금만)
                 var angle = board ? new Vector2(2f, 4f) : new Vector2(5f, 9f);
                 var tilt = Quaternion.Euler(Random.Range(angle.x, angle.y) * (Random.value < 0.5f ? -1f : 1f), 0f, Random.Range(angle.x, angle.y) * (Random.value < 0.5f ? -1f : 1f));
-                model.DOLocalRotateQuaternion(modelRotations[i] * tilt, 0.35f).SetEase(Ease.OutBounce).SetLink(gameObject);
+                if (i == 0) lean = tilt;
+                model.DOLocalRotateQuaternion(tag != null ? lean * modelRotations[i] : modelRotations[i] * tilt, 0.35f).SetEase(Ease.OutBounce).SetLink(gameObject);
                 var icon = model.TryGetComponent<ShelfModel>(out var shelfModel) ? shelfModel.IconRenderer : null;
                 foreach (var r in model.GetComponentsInChildren<Renderer>())
                 {
@@ -157,13 +166,37 @@ namespace APC.Logistics
                     block.SetColor(BaseColorId, BrokenTint);
                     r.SetPropertyBlock(block);
                     tinted.Add(r);
+                    bounds.Encapsulate(r.bounds);
+                    if (tag != null) SetOutline(r, shelf.BrokenOutline, true);
                 }
             }
 
-            SetLabel(database.Center != null ? "고장" : "수리 필요", BrokenText);
+            SetLabel(tag != null ? "" : database.Center != null ? "고장" : "수리 필요", BrokenText);
+            if (tag != null)
+            {
+                tag.Show(new Vector3(body.position.x, bounds.max.y, body.position.z));
+                var fill = shelf.BrokenFill.transform;
+                var size = transform.InverseTransformVector(bounds.size); // 선반은 90도씩만 돈다
+                size = Vector3.Scale(new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z)), FillSize);
+                var center = transform.InverseTransformPoint(bounds.center);
+                center.y = size.y * 0.5f + 0.05f; // 바닥에 붙여 아래 판 밑까지 막는다
+                fill.localPosition = lean * center;
+                fill.localRotation = lean;
+                fill.localScale = size;
+                fill.gameObject.SetActive(true);
+            }
             if (database.Center == null) return;
             var name = TryGetComponent<PlacedObject>(out var self) ? database.Objects.Get(self.Id)?.displayName : null;
             toasts.Show(ToastKind.Broken, database.AlbaMessage(CanFix ? "msg_shelf_broken" : "msg_shelf_broken_no_shop", name ?? "선반"), transform.position, name);
+        }
+
+        // 외곽선 재질을 맨 뒤 슬롯에 더하거나 뺀다 (마지막 서브메시를 한 번 더 그림 — 선반은 서브메시 1개)
+        static void SetOutline(Renderer r, Material[] outline, bool on)
+        {
+            var materials = new List<Material>(r.sharedMaterials);
+            if (on) materials.AddRange(outline);
+            else materials.RemoveRange(materials.Count - outline.Length, outline.Length);
+            r.SetSharedMaterials(materials);
         }
 
         void SetLabel(string text, Color color)
@@ -234,9 +267,16 @@ namespace APC.Logistics
             }
             foreach (var r in tinted)
             {
-                if (r != null) r.SetPropertyBlock(null);
+                if (r == null) continue;
+                r.SetPropertyBlock(null);
+                if (tag != null) SetOutline(r, ((Shelf)storage).BrokenOutline, false);
             }
             tinted.Clear();
+            if (tag != null)
+            {
+                tag.Hide();
+                ((Shelf)storage).BrokenFill.SetActive(false);
+            }
             if (storage.CountLabel != null) storage.CountLabel.color = labelColor;
             storage.SetBroken(false); // 글자 0/용량
             if (cleanupOnly) { if (paid) ShowNotice("뾰로롱~"); return; } // 색 라인 수습 끝: 저절로면 조용히
@@ -287,6 +327,7 @@ namespace APC.Logistics
             if (repairer != null && repairer.TryGetComponent<Characters.CharacterAnimator>(out var anim)) anim.UsePacking = false;
             if (repairer != null) ShowCarried(repairer, true);
             repairer = null;
+            if (tag != null) tag.SetProgress(false, 0f, 0);
         }
 
         static void ShowCarried(Interactor who, bool visible)
@@ -320,7 +361,7 @@ namespace APC.Logistics
                 {
                     var cam = Camera.main;
                     // 선반 가운데 낮은 자리라 앞쪽 팔에 '직접 수리' 버튼이 통째로 가렸다 → 용량 글자처럼 카메라 쪽으로 (2026-12-13)
-                    if (cam != null) prompt.transform.SetPositionAndRotation(body.position + Vector3.up * PromptHeight - cam.transform.forward * Shelf.LabelPull, cam.transform.rotation);
+                    if (cam != null) prompt.transform.SetPositionAndRotation(body.position + Vector3.up * (PromptHeight + (tag != null ? PromptOverTag : 0f)) - cam.transform.forward * Shelf.LabelPull, cam.transform.rotation);
                     var cash = wallet.Cash.CurrentValue;
                     payButton.color = cash >= database.Logistics.RepairCost ? PayColor : Grey;
                     if (fixButton != null) fixButton.color = repairer == null ? FixColor : Grey; // 알바가 고치는 중이면 직접 수리 못 함
@@ -355,6 +396,11 @@ namespace APC.Logistics
         void ShowCountdown(string what, float seconds, float speed = 1f)
         {
             var left = Mathf.CeilToInt(Mathf.Max(0f, seconds - progress) / speed);
+            if (tag != null)
+            {
+                tag.SetProgress(true, progress / seconds, left);
+                return;
+            }
             var label = storage.CountLabel;
             if (left == shownSeconds || label == null) return;
             shownSeconds = left;
@@ -407,7 +453,7 @@ namespace APC.Logistics
         {
             var cost = database.Logistics.RepairCost;
             if (!IsBroken) return;
-            if (!wallet.TrySpend(cost))
+            if (!wallet.TrySpend(cost, SpendKind.Repair))
             {
                 ShowNotice("돈이 모자라요");
                 return;

@@ -213,7 +213,8 @@ namespace APC.UI
         {
             var window = filterBar;
             if (window.TryGetComponent<HorizontalLayoutGroup>(out var old)) DestroyImmediate(old); // 창에 남으면 줄의 폭을 다시 정한다
-            filterBar = UiKit.Node("Chips", window);
+            filterBar = (RectTransform)new GameObject("Chips", typeof(RectTransform)).transform;
+            filterBar.SetParent(window, false);
             filterBar.anchorMin = Vector2.zero;
             filterBar.anchorMax = new Vector2(0f, 1f);
             filterBar.pivot = new Vector2(0f, 0.5f);
@@ -649,7 +650,7 @@ namespace APC.UI
             dialogs.Ask("구매", $"{Korean.Object(name)} ₩{objectInventory.PriceOf(definition):N0}에 살까요?", () =>
             {
                 if (objectInventory.Buy(id)) dialogs.Show("구매 완료", $"{Korean.Object(name)} {(id == CenterMap.TrainCar ? "샀어요.\n기찻길을 바로 달려요." : "보관함에 넣었어요.\n센터 모형 탁자의 배치에서 놓으세요.")}", definition.icon);
-            }, null, definition.icon);
+            });
         }
 
         string OwnedText(ObjectDefinition definition, bool locked)

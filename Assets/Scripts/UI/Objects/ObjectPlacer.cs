@@ -15,13 +15,15 @@ namespace APC.UI
     /// 오브젝트 배치 화면 (M31-5, GDD 4.3 2026-11-30): HUD [배치] 팝업의 [오브젝트] → 팝업을 닫고 3D 부지를 비스듬히 위에서(`PlacementCameraConfig`) 본다. 게임은 멈춘다.
     /// 위 = [닫기], 오른쪽 아래 = [시점 회전] · [되돌리기], 아래 = 보관함 카드 줄(테두리 = 강화 단계 흰 → 동 → 은 → 금).
     /// 적용 = 고른 오브젝트 위 [확인](✓) 아이콘 (2026-12-15 사용자, 옛 [적용] 버튼 삭제).
-    /// 빈 곳을 끌면 카메라 이동, 두 손가락 · 휠 = 줌. 적용 안 한 변경이 있으면 [닫기]에서 확인창 → [버리기]면 되돌리고 나간다.
+    /// `NewGame`은 배치 페이지(UI 문서 35, 2026-12-28)를 연결해 쓴다: 위쪽 띠 = 제목 · [배치 저장] · 닫기, 탭 3개, 보관함 목록. 바뀐 것을 모아 두었다가 [배치 저장]에서 한꺼번에 적용한다.
+    /// 빈 곳을 끌면 카메라 이동, 두 손가락 · 휠 = 줌. 적용 안 한 변경이 있으면 [닫기]에서 확인창(<see cref="DialogUI"/>) → [네]면 되돌리고 나간다.
     /// R6-3: partial 4파일 → 클래스. 이 클래스 = 열기 · 닫기 · 확인창 · 카드 줄 · 안내 토스트 · 화살표. 입력 `ObjectPointer`, 편집 동작 `ObjectEditor`,
     /// 원래 자리 기록 · 적용 `ObjectEdits`, 놓기 판정 `ObjectRules`, 동선 `ObjectRoutes`, 벽 `ObjectWallGeometry` · `ObjectWallPusher`, 격자 `ObjectOverlay`, [최종 형태] `ObjectAutoFill`.
     /// </summary>
     public sealed class ObjectPlacer : MonoBehaviour, APC.Site.IObjectPlacing
     {
         [Inject] APC.Core.Registry<APC.Staff.StaffWorker> staffWorkers; // R3-1
+        [Inject] DialogUI dialog;
         [Inject] APC.Core.Toasts toasts; // R5-2: 옛 정적 UI.ToastQueue
         [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
@@ -40,16 +42,17 @@ namespace APC.UI
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] Core.GameSave save; // R2-5
         [Inject] SettingsPopup settings; // R2-5
+        [Inject] Wallet wallet; // [판매]
         [Inject] APC.Rail.RailTrack railTrack; // 전체 맵에만 (R14) — 레일 위 · 역 자리 판정
         [Inject] APC.Core.Registry<APC.Rail.RailStation> railStations; // R14: 원본 RailStation.All
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만
-        [Inject] CenterDialogs dialogs; // 새 물류센터에만 — [판매] 확인창
-        [Inject] APC.Core.Wallet wallet;
+        [Inject] APC.Site.CenterShop shop; // 새 물류센터에만
         [SerializeField, Tooltip("위 버튼 줄 · 아래 카드 줄 묶음 (꺼진 채)")] GameObject ui;
         [SerializeField] Button undoButton;
         [SerializeField] Button closeButton;
         [SerializeField, Tooltip("[시점] 카메라를 시계 방향 90° (CameraRig.RotateClockwise — HUD [↻]와 같은 회전, 나가도 유지) (M43-3)")] Button viewButton;
         [SerializeField] TMP_Text hintLabel;
+        [SerializeField, Tooltip("공용 안내 메시지 — 넣으면 아래 옛 토스트 대신 쓴다")] ToastQueue notice;
         [Header("안내 토스트 (2026-12-02) — 캡슐 패널, 경고는 삼각 아이콘 · 연붉은 판 · 붉은 테두리 · 글로우")]
         [SerializeField, Tooltip("토스트 루트 (CanvasGroup · 가로 레이아웃 · 크기 맞춤)")] RectTransform toast;
         [SerializeField] Image toastBorder;
@@ -72,11 +75,6 @@ namespace APC.UI
             Color.white, new(0.80f, 0.50f, 0.25f), new(0.78f, 0.80f, 0.86f), new(1f, 0.80f, 0.20f),
         };
         [SerializeField, Min(0.1f), Tooltip("휠 한 칸 줌 배율")] float wheelZoom = 1.12f;
-        [Header("적용 안 한 변경 확인창 (3단계)")]
-        [SerializeField] GameObject confirmPanel;
-        [SerializeField] Button confirmYes;
-        [SerializeField] Button confirmNo;
-
         [Header("고른 오브젝트 (2단계)")]
         [SerializeField, Tooltip("고른 오브젝트 위 [확인] [돌리기] [빼기] 아이콘 묶음")] GameObject selectPanel;
         [SerializeField, Tooltip("[확인] = 적용 + 보관함에서 꺼낸 것이면 같은 것을 하나 더 (2026-12-15 사용자)")] Button confirmButton;
@@ -93,8 +91,21 @@ namespace APC.UI
         [SerializeField, Min(0), Tooltip("돌린 모양이 제자리에 안 들어가면 옆으로 옮겨 찾는 반경 (m, 배치 칸 0.5m씩 찾음, M38 `임시`)")] int rotateSearch = 3;
 
 
-        System.Action pendingLeave;
-        System.Action pendingCancel;
+        [Header("배치 페이지 (UI 문서 35) — 비우면 옛 화면")]
+        [SerializeField, Tooltip("[배치 저장] — 넣으면 [배치]마다가 아니라 이것을 누를 때 한꺼번에 적용")] Button saveButton;
+        [SerializeField, Tooltip("주요 건물 · 하위 건물 · 꾸미기 순서")] Button[] tabs;
+        [SerializeField] Color tabOn, tabOff;
+        [SerializeField] ScrollRect cardScroll;
+        [SerializeField, Tooltip("목록이 오른쪽에 더 있을 때 > 표시")] GameObject moreMark;
+        [SerializeField, Tooltip("놓을 수 있는 빈 칸 색 (투명 = 안 그림)")] Color freeColor;
+        [SerializeField, Tooltip("고른 물건 테두리 색 (투명 = 안 그림)")] Color frameColor;
+        [SerializeField, Tooltip("UI 문서 36: 고른 것만 처음대로")] Button cancelButton;
+        [SerializeField] Button upgradeButton;
+        [SerializeField] Button sellButton;
+        [SerializeField, Tooltip("UI 문서 43")] ObjectUpgradePopup upgradePopup;
+
+        int tab;
+        bool Page => saveButton != null;
 
         public bool IsActive { get; private set; }
 
@@ -138,43 +149,18 @@ namespace APC.UI
             routes = new ObjectRoutes(areas, siteGrid, placedObjects, conveyorBelts, interactionZones, rules, gameDatabase, fullMap.IsCenter());
             edits = new ObjectEdits(rules, routes, areas, placedObjects, staffWorkers, inventoryService, staffService, siteExpansion, save, this);
             editor = new ObjectEditor(rules, edits, areas, placedObjects, inventoryService,
-                new ObjectEditorView(selectPanel, removeButton, selectPanelOffset, spotSearch, rotateSearch, edgePan, edgePanSpeed), Hint, dialogs, wallet, dialogs != null ? AddSellButton() : null);
+                new ObjectEditorView(selectPanel, removeButton, upgradeButton, sellButton, selectPanelOffset, spotSearch, rotateSearch, edgePan, edgePanSpeed), Hint, Page, dialog, wallet);
             pointer = new ObjectPointer(editor, wheelZoom);
             wallPusher = new ObjectWallPusher(rules, walls, areas, placedObjects, staffWorkers, inventoryService, toasts, gameDatabase, gameObject, () => IsActive);
             autoFill = new ObjectAutoFill(rules, routes, areas, siteGrid, placedObjects, interactionZones, inventoryService);
         }
 
-        /// <summary>고른 것 위 네 번째 단추 [판매] (새 물류센터에만, N1-3) — 씬의 [빼기]를 본떠 만들고 넷을 고르게 놓는다.</summary>
-        GameObject AddSellButton()
+        /// <summary>[닫기]: 적용 안 한 변경이 있으면 확인창 → [네]면 되돌리고 나간다.</summary>
+        void ConfirmLeave()
         {
-            var sell = Core.Spawn.Instantiate(removeButton, removeButton.transform.parent);
-            sell.name = "Sell";
-            sell.GetComponent<Image>().color = UiKit.Orange;
-            sell.transform.Find("Icon").gameObject.SetActive(false);
-            var label = UiKit.Text("Label", sell.transform, 34f, Color.white);
-            UiKit.Fill(label.rectTransform);
-            label.text = "판매";
-            sell.onClick.AddListener(() => editor.AskSell());
-            var row = new[] { confirmButton, rotateButton, removeButton, sell };
-            for (var i = 0; i < row.Length; i++)
-            {
-                var rect = (RectTransform)row[i].transform;
-                rect.anchoredPosition = new Vector2((i - (row.Length - 1) * 0.5f) * 116f, rect.anchoredPosition.y);
-            }
-            return sell.gameObject;
-        }
-
-        /// <summary>[닫기]: 적용 안 한 변경이 있으면 확인창 → [버리기]면 되돌리고 진행, [취소]면 onCancel 후 유지.</summary>
-        void ConfirmLeave(System.Action leave, System.Action onCancel = null)
-        {
-            if (!edits.HasChanges)
-            {
-                leave();
-                return;
-            }
-            pendingLeave = leave;
-            pendingCancel = onCancel;
-            confirmPanel.SetActive(true);
+            if (!edits.HasChanges) End();
+            else if (Page) dialog.Confirm("배치 저장", "저장하지 않은 배치가 있어요\n저장하지 않고 나갈까요?", End);
+            else dialog.Confirm("배치", "적용하지 않은 배치 변경을 버릴까요?", End);
         }
 
         /// <summary>배치 화면을 열고 보관함의 id 하나를 바로 꺼낸다 (튜토리얼 전화기 카드, M56-12). 닫으면 onEnd.</summary>
@@ -188,7 +174,7 @@ namespace APC.UI
 
         void UpdateHintArrow()
         {
-            TapHint.Show(ref hintArrow, ui.transform, confirmPanel.activeSelf ? null : HintTarget());
+            TapHint.Show(ref hintArrow, ui.transform, dialog.IsOpen ? null : HintTarget());
         }
 
         RectTransform HintTarget()
@@ -201,31 +187,44 @@ namespace APC.UI
 
         void Awake()
         {
-            closeButton.onClick.AddListener(() => ConfirmLeave(End));
+            closeButton.onClick.AddListener(ConfirmLeave);
             undoButton.onClick.AddListener(() => editor.Revert());
-            confirmYes.onClick.AddListener(() =>
-            {
-                confirmPanel.SetActive(false);
-                var then = pendingLeave;
-                pendingLeave = null;
-                pendingCancel = null;
-                then?.Invoke();
-            });
-            confirmNo.onClick.AddListener(() =>
-            {
-                confirmPanel.SetActive(false);
-                var cancel = pendingCancel;
-                pendingLeave = null;
-                pendingCancel = null;
-                cancel?.Invoke();
-            });
-            confirmPanel.SetActive(false);
             confirmButton.onClick.AddListener(() => editor.ConfirmSelected());
             rotateButton.onClick.AddListener(() => editor.RotateSelected());
             if (viewButton != null) viewButton.onClick.AddListener(() => { if (rig != null) rig.RotateClockwise(); });
             removeButton.onClick.AddListener(() => editor.RemoveSelected());
             selectPanel.SetActive(false);
             ui.SetActive(false);
+            if (!Page) return;
+            cancelButton.onClick.AddListener(() => editor.CancelSelected());
+            sellButton.onClick.AddListener(() => editor.AskSell());
+            upgradeButton.onClick.AddListener(() =>
+            {
+                HideToast(); // 안내 메시지가 팝업을 가리지 않게
+                upgradePopup.Open(editor.Selected.GetComponent<Logistics.Shelf>(), gameDatabase.Objects.Get(editor.Selected.Id));
+            });
+            saveButton.onClick.AddListener(Save);
+            for (var i = 0; i < tabs.Length; i++)
+            {
+                var index = i;
+                tabs[i].onClick.AddListener(() => ShowTab(index));
+            }
+        }
+
+        void Save()
+        {
+            if (!editor.Apply()) return; // 막힌 이유는 안내 메시지로
+            HideToast();
+            dialog.Alert("배치 저장", "배치를 저장했어요");
+        }
+
+        void ShowTab(int index)
+        {
+            tab = index;
+            for (var i = 0; i < tabs.Length; i++) tabs[i].image.color = i == tab ? tabOn : tabOff;
+            cardScroll.StopMovement();
+            cardScroll.content.anchoredPosition = Vector2.zero;
+            BuildCards();
         }
 
         void Start()
@@ -273,16 +272,18 @@ namespace APC.UI
             var config = gameDatabase.PlacementCamera;
             rig.ScreenToGround(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var center);
             if (HintRect is { } spot) center = new Vector3(spot.center.x, 0f, spot.center.y); // 튜토리얼 자리를 화면에 (M56-12)
+            else if (Page && siteGrid.TryGetOpenRect(out var open)) center = new Vector3(open.center.x, 0f, open.center.y); // 땅 가운데에서 시작 (떨어진 사장실 방은 빼고)
             rig.BeginTopDown(ZoneBounds(center), config.MoveDuration, config.Pitch, config.Yaw, true);
 
             ui.SetActive(true);
             editor.Rig = rig;
             editor.Reset();
-            overlay = new ObjectOverlay(rules, areas, siteGrid.TryGetOpenRect(out var land) ? land : null, gameDatabase.Logistics.BeltOverlayMaterial, new ObjectOverlayColors(okColor, badColor, gridLineColor, workAlpha));
+            overlay = new ObjectOverlay(rules, areas, siteGrid.TryGetOpenRect(out var land) ? land : null, gameDatabase.Logistics.BeltOverlayMaterial, new ObjectOverlayColors(okColor, badColor, gridLineColor, freeColor, frameColor, workAlpha));
             edits.Begin();
             var inventory = inventoryService;
             inventorySub = inventory?.Changed.Subscribe(_ => BuildCards());
-            BuildCards();
+            if (Page) ShowTab(0);
+            else BuildCards();
             HideToast(); // 조작 방법은 왼쪽 위 안내 패널에 늘 보임
         }
 
@@ -293,9 +294,7 @@ namespace APC.UI
             if (edits.HasChanges) editor.Revert();
             IsActive = false;
             placementLabels.Exit();
-            confirmPanel.SetActive(false);
-            pendingLeave = null;
-            pendingCancel = null;
+            dialog.Close();
             inventorySub?.Dispose();
             inventorySub = null;
             pointer.Clear();
@@ -344,6 +343,7 @@ namespace APC.UI
             cardTemplate.gameObject.SetActive(false);
             var inventory = inventoryService;
             var entries = inventory != null ? inventory.Entries() : new List<(Data.ObjectDefinition, int, int)>();
+            if (Page) entries.RemoveAll(e => ObjectBuyPage.TabOf(e.Item1, shop) != tab);
             if (emptyLabel != null) emptyLabel.gameObject.SetActive(entries.Count == 0);
             foreach (var (definition, stage, count) in entries)
             {
@@ -365,6 +365,11 @@ namespace APC.UI
         /// <summary>안내 토스트: 팝 → toastSeconds 뒤 사라짐. warn = 경고 모양 (삼각 아이콘 · 연붉은 판 · 붉은 테두리 · 글로우).</summary>
         void Hint(string text, bool warn = false)
         {
+            if (notice != null)
+            {
+                notice.ShowNow(text);
+                return;
+            }
             text = text.Replace(" — ", "\n"); // 문장 사이는 하이픈 대신 줄바꿈 (2026-12-02)
             if (hintLabel != null)
             {
@@ -409,6 +414,7 @@ namespace APC.UI
 
         void HideToast()
         {
+            if (notice != null) notice.Hide();
             if (toast == null) return;
             toast.DOKill();
             toast.gameObject.SetActive(false);
@@ -418,8 +424,10 @@ namespace APC.UI
         {
             if (!IsActive) return;
             UpdateHintArrow();
-            if (confirmPanel.activeSelf) return; // 확인창: 지도 입력 안 받음
-            if (dialogs == null || !dialogs.IsOpen) pointer.Read(rig); // 판매 확인창이 떠 있으면 지도 입력 안 받음
+            if (Page) moreMark.SetActive(cardScroll.content.rect.width + cardScroll.content.anchoredPosition.x > cardScroll.viewport.rect.width + 1f);
+            if (dialog.IsOpen) return; // 확인창: 지도 입력 안 받음
+            pointer.Read(rig);
+            overlay.DrawFree(editor.Selected, placedObjects.Count);
             Rect? conflict = null;
             var ok = editor.Selected != null && editor.Check(out _, out conflict);
             overlay.Draw(editor.Selected, ok, conflict, edits.BlockedRects);

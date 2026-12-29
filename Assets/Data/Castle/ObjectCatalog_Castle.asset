@@ -15,6 +15,7 @@ MonoBehaviour:
   objects:
   - id: LandmarkMain
     displayName: "\uBD84\uB958\uAE30"
+    description: "\uC0C1\uC790\uB97C \uC0C9\uAE54\uBCC4\uB85C \uB098\uB220\uC694"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
@@ -36,6 +37,7 @@ MonoBehaviour:
     icon: {fileID: 3995324710472993856, guid: 575d78a302ae8be4a82064ed487e3d43, type: 3}
   - id: LandmarkTrain
     displayName: "\uAE30\uCC28\uC5ED"
+    description: "\uAE30\uCC28\uB85C \uC0C1\uC790\uB97C \uC2E4\uC5B4 \uB0A0\uB77C\uC694"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
@@ -57,6 +59,7 @@ MonoBehaviour:
     icon: {fileID: -7245588812229263239, guid: 6df0a18790e526a4b9a698ab4f5003cd, type: 3}
   - id: RailStation
     displayName: "\uC815\uCC28 \uC9C0\uC810"
+    description: "\uAE30\uCC28\uAC00 \uC11C\uC11C \uC0C1\uC790\uB97C \uC2E3\uACE0 \uB0B4\uB824\uC694"
     kind: 0
     body: {x: 4, y: 4}
     snap: 0.5
@@ -78,6 +81,7 @@ MonoBehaviour:
     icon: {fileID: 8891858985568277764, guid: a685ef2eb12ed0b4d84a1ebc7e1f8e95, type: 3}
   - id: ShelfBrown
     displayName: "\uBE68\uAC15 \uC120\uBC18"
+    description: "\uC77C\uBC18 \uC0C1\uC790\uB97C \uBCF4\uAD00\uD574\uC694"
     kind: 0
     body: {x: 3, y: 2}
     snap: 0.5
@@ -99,6 +103,7 @@ MonoBehaviour:
     icon: {fileID: 5026558574180510885, guid: f9e47456353471747890b4f6353ccdb7, type: 3}
   - id: ShelfGreen
     displayName: "\uCD08\uB85D \uC120\uBC18"
+    description: "\uC74C\uC2DD \uC0C1\uC790\uB97C \uBCF4\uAD00\uD574\uC694"
     kind: 0
     body: {x: 3, y: 2}
     snap: 0.5
@@ -120,6 +125,7 @@ MonoBehaviour:
     icon: {fileID: -1842160080455701802, guid: 0b2c07b531fdeee4a907324509428cae, type: 3}
   - id: ShelfBlue
     displayName: "\uD30C\uB791 \uC120\uBC18"
+    description: "\uC804\uC790 \uC0C1\uC790\uB97C \uBCF4\uAD00\uD574\uC694"
     kind: 0
     body: {x: 3, y: 2}
     snap: 0.5
@@ -141,6 +147,7 @@ MonoBehaviour:
     icon: {fileID: 3511830736129060692, guid: 93a8658137a54ae4dbec81ccc94365b6, type: 3}
   - id: ShelfPurple
     displayName: "\uB178\uB791 \uC120\uBC18"
+    description: "\uAC00\uAD6C \uC0C1\uC790\uB97C \uBCF4\uAD00\uD574\uC694"
     kind: 0
     body: {x: 3, y: 2}
     snap: 0.5
@@ -162,6 +169,7 @@ MonoBehaviour:
     icon: {fileID: -2712967502130293957, guid: 663308896d689624eb7a1cf6d0f42e3f, type: 3}
   - id: BossComputer
     displayName: "\uCEF4\uD4E8\uD130"
+    description: 
     kind: 0
     body: {x: 2, y: 3}
     snap: 0.5
@@ -183,6 +191,7 @@ MonoBehaviour:
     icon: {fileID: 4272283492758024949, guid: 72ec05876a5473d4f9258f15e0e8cad8, type: 3}
   - id: OfficeComputer
     displayName: "\uC13C\uD130 \uBAA8\uD615 \uD0C1\uC790"
+    description: 
     kind: 0
     body: {x: 2, y: 3}
     snap: 0.5
@@ -204,6 +213,7 @@ MonoBehaviour:
     icon: {fileID: 2949633250291660371, guid: 51c8ad27e2a0ab44bb7f0c73799317c9, type: 3}
   - id: HrDesk
     displayName: "\uC778\uC0AC \uCC45\uC0C1"
+    description: 
     kind: 0
     body: {x: 3, y: 3}
     snap: 0.5
@@ -225,6 +235,7 @@ MonoBehaviour:
     icon: {fileID: -533356194972968637, guid: ee8e2902cd0b36b459c491148891b095, type: 3}
   - id: DecorSofa
     displayName: "\uC18C\uD30C"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 3, y: 2}
     snap: 0.5
@@ -246,6 +257,7 @@ MonoBehaviour:
     icon: {fileID: 733682461248851174, guid: 758c9efd4e0105c478af0672d35e347e, type: 3}
   - id: DecorSofaTable
     displayName: "\uC18C\uD30C \uD0C1\uC790"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 2, y: 1}
     snap: 0.5
@@ -267,6 +279,7 @@ MonoBehaviour:
     icon: {fileID: 7770822411469301643, guid: 81f7790ce56f38a4ba28836461ed4909, type: 3}
   - id: DecorWaterPurifier
     displayName: "\uC815\uC218\uAE30"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 1, y: 1}
     snap: 0.5
@@ -288,6 +301,7 @@ MonoBehaviour:
     icon: {fileID: -2420728535263122420, guid: d7b667f29202edf4bb688262f8ffff0e, type: 3}
   - id: DecorTrashBin
     displayName: "\uC4F0\uB808\uAE30\uD1B5 (\uAFB8\uBBF8\uAE30)"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 1, y: 1}
     snap: 0.5
@@ -309,6 +323,7 @@ MonoBehaviour:
     icon: {fileID: 7018145850424287325, guid: 519bd881535e63943957cf3375ee9dc7, type: 3}
   - id: DecorVending
     displayName: "\uC790\uD310\uAE30 (\uAFB8\uBBF8\uAE30)"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 1, y: 1}
     snap: 0.5
@@ -330,6 +345,7 @@ MonoBehaviour:
     icon: {fileID: 7082348007227717112, guid: f9c7fd9ce8329da43a25d17ca437976d, type: 3}
   - id: DecorOfficeShelfBox
     displayName: "\uC0AC\uBB34\uC2E4 \uCC45\uC7A5 (\uC0C1\uC790)"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 1, y: 1}
     snap: 0.5
@@ -351,6 +367,7 @@ MonoBehaviour:
     icon: {fileID: -2302805101360514412, guid: 0434cad4cd95d4e4db00f11000162d4f, type: 3}
   - id: DecorOfficeShelfDocs
     displayName: "\uC0AC\uBB34\uC2E4 \uCC45\uC7A5 (\uC11C\uB958)"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 1, y: 1}
     snap: 0.5
@@ -372,6 +389,7 @@ MonoBehaviour:
     icon: {fileID: -5801143676902498913, guid: a65f63b86e35dfd4bb726c832208b81a, type: 3}
   - id: DecorPlantPot
     displayName: "\uD654\uBD84"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 1, y: 1}
     snap: 0.5
@@ -393,6 +411,7 @@ MonoBehaviour:
     icon: {fileID: 2116514578096267918, guid: 52f3e18e9b434d148b1efe3964291132, type: 3}
   - id: DecorTulip
     displayName: "\uD2A4\uB9BD"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 1, y: 1}
     snap: 0.5
@@ -414,6 +433,7 @@ MonoBehaviour:
     icon: {fileID: -3280929874038735032, guid: f69b4fc760641a9428b085b02e09dab1, type: 3}
   - id: DecorTreeSmall
     displayName: "\uC791\uC740 \uB098\uBB34"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 2, y: 2}
     snap: 0.5
@@ -435,6 +455,7 @@ MonoBehaviour:
     icon: {fileID: -6385125361130111499, guid: df062cb167f26e04b9a2a41030973466, type: 3}
   - id: DecorTreeLarge
     displayName: "\uD070 \uB098\uBB34"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 2, y: 2}
     snap: 0.5
@@ -456,6 +477,7 @@ MonoBehaviour:
     icon: {fileID: 1916961512163098765, guid: d89c26ad42e27534a8774fa5f459b017, type: 3}
   - id: DecorPalmTree
     displayName: "\uC57C\uC790\uC218"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 3, y: 3}
     snap: 0.5
@@ -477,6 +499,7 @@ MonoBehaviour:
     icon: {fileID: -1225501712091801100, guid: 47f98521928b9374abe1ab04c8b3247c, type: 3}
   - id: DecorHandPallet
     displayName: "\uD578\uB4DC \uD30C\uB81B\uD2B8 \uD2B8\uB7ED"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 1, y: 2}
     snap: 0.5
@@ -498,6 +521,7 @@ MonoBehaviour:
     icon: {fileID: 6560854504453064558, guid: 94341e16038bc16409cbf681f549c13b, type: 3}
   - id: DecorRolltainer
     displayName: "\uB864\uD14C\uC774\uB108"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 1, y: 2}
     snap: 0.5
@@ -519,6 +543,7 @@ MonoBehaviour:
     icon: {fileID: 9178523668774063801, guid: 0c1c2172e6f3541459450ce1254137d1, type: 3}
   - id: DecorWagon
     displayName: "\uC65C\uAC74"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 2, y: 1}
     snap: 0.5
@@ -540,6 +565,7 @@ MonoBehaviour:
     icon: {fileID: -588802585832579259, guid: f177acd8115141648914dfc65bed5649, type: 3}
   - id: DecorPalletBlue
     displayName: "\uBE48 \uD314\uB808\uD2B8 (\uD30C\uB791)"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 2, y: 2}
     snap: 0.5
@@ -561,6 +587,7 @@ MonoBehaviour:
     icon: {fileID: 4418334989838554248, guid: 429b00cff61719f4c9b1cd70338e7d14, type: 3}
   - id: DecorPalletPurple
     displayName: "\uBE48 \uD314\uB808\uD2B8 (\uBCF4\uB77C)"
+    description: "\uC13C\uD130\uB97C \uC608\uC058\uAC8C \uAFB8\uBA70\uC694"
     kind: 1
     body: {x: 2, y: 2}
     snap: 0.5
@@ -582,6 +609,7 @@ MonoBehaviour:
     icon: {fileID: -5627578585068828942, guid: a9c9ca1ac718e9546a3a0ba403695b87, type: 3}
   - id: Unload
     displayName: "\uD558\uCC28 \uAC8C\uC774\uD2B8"
+    description: "\uD558\uCC28 \uD2B8\uB7ED\uC774 \uC640\uC11C \uC0C1\uC790\uB97C \uB0B4\uB824\uC694"
     kind: 0
     body: {x: 12, y: 6}
     snap: 1
@@ -603,6 +631,7 @@ MonoBehaviour:
     icon: {fileID: 968919895713699136, guid: 4f801463c8ea36041bebb434a20c69de, type: 3}
   - id: LoadBrown
     displayName: "\uBE68\uAC15 \uC0C1\uCC28 \uAC8C\uC774\uD2B8"
+    description: "\uBE68\uAC15 \uD2B8\uB7ED\uC5D0 \uC77C\uBC18 \uC0C1\uC790\uB97C \uC2E4\uC5B4\uC694"
     kind: 0
     body: {x: 4, y: 6}
     snap: 0.5
@@ -624,6 +653,7 @@ MonoBehaviour:
     icon: {fileID: -87577468270965852, guid: e0fac9169539140449181f60573469ef, type: 3}
   - id: LoadGreen
     displayName: "\uCD08\uB85D \uC0C1\uCC28 \uAC8C\uC774\uD2B8"
+    description: "\uCD08\uB85D \uD2B8\uB7ED\uC5D0 \uC74C\uC2DD \uC0C1\uC790\uB97C \uC2E4\uC5B4\uC694"
     kind: 0
     body: {x: 4, y: 6}
     snap: 0.5
@@ -645,6 +675,7 @@ MonoBehaviour:
     icon: {fileID: 3804544082698651666, guid: dc069119852e64443996839c6ee2ec5d, type: 3}
   - id: LoadBlue
     displayName: "\uD30C\uB791 \uC0C1\uCC28 \uAC8C\uC774\uD2B8"
+    description: "\uD30C\uB791 \uD2B8\uB7ED\uC5D0 \uC804\uC790 \uC0C1\uC790\uB97C \uC2E4\uC5B4\uC694"
     kind: 0
     body: {x: 4, y: 6}
     snap: 0.5
@@ -666,6 +697,7 @@ MonoBehaviour:
     icon: {fileID: -4745886102970621427, guid: 32b8427a743996747bba2de9ee890078, type: 3}
   - id: LoadPurple
     displayName: "\uB178\uB791 \uC0C1\uCC28 \uAC8C\uC774\uD2B8"
+    description: "\uB178\uB791 \uD2B8\uB7ED\uC5D0 \uAC00\uAD6C \uC0C1\uC790\uB97C \uC2E4\uC5B4\uC694"
     kind: 0
     body: {x: 4, y: 6}
     snap: 0.5
@@ -687,6 +719,7 @@ MonoBehaviour:
     icon: {fileID: 4466160783311079697, guid: 5c91f1fa575c96445a74ef730c8d7c3a, type: 3}
   - id: LandmarkCastle
     displayName: "\uC13C\uD130 \uD655\uC7A5 \uAC74\uBB3C"
+    description: "\uC13C\uD130 \uB545\uC744 \uB113\uD600\uC694"
     kind: 0
     body: {x: 8, y: 8}
     snap: 0.5
@@ -708,6 +741,7 @@ MonoBehaviour:
     icon: {fileID: -2362427160750515476, guid: a98b1a1cc2428e24bb5003018db990d7, type: 3}
   - id: LandmarkRest
     displayName: "\uD734\uAC8C\uC2E4"
+    description: "\uC9C0\uCE5C \uC54C\uBC14\uAC00 \uC26C\uC5B4\uC694"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
@@ -729,6 +763,7 @@ MonoBehaviour:
     icon: {fileID: -4810843675746605793, guid: f1d9ce41be53e8b4fb40a0ee520d3791, type: 3}
   - id: LandmarkTraining
     displayName: "\uC54C\uBC14 \uAD50\uC721\uC7A5"
+    description: "\uC54C\uBC14\uC758 \uB2A5\uB825\uCE58\uB97C \uC62C\uB824\uC694"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
@@ -750,6 +785,7 @@ MonoBehaviour:
     icon: {fileID: 936081245503267295, guid: 45df528bfb3b617449a99cab2b5f377c, type: 3}
   - id: LandmarkWorkshop
     displayName: "\uC218\uB9AC\uC18C"
+    description: "\uC54C\uBC14\uAC00 \uACE0\uC7A5 \uB09C \uC120\uBC18\uC744 \uACE0\uCCD0\uC694"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
@@ -770,7 +806,8 @@ MonoBehaviour:
     prefab: {fileID: 8929050171609872233, guid: eed3bce0464cbf64b9d6e53bf9a9cf69, type: 3}
     icon: {fileID: 4241665619972291330, guid: 37a213208905bfb439880a0f6fcb6891, type: 3}
   - id: Office
-    displayName: "\uC0AC\uC7A5\uC2E4 \uC785\uAD6C"
+    displayName: "\uC0AC\uC7A5\uC2E4"
+    description: "\uC0AC\uC7A5\uC2E4\uB85C \uB4E4\uC5B4\uAC00\uC694"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
@@ -792,6 +829,7 @@ MonoBehaviour:
     icon: {fileID: -1272677867225930765, guid: c4d08b4fa5c4dae47aa953d4154c33ca, type: 3}
   - id: Storage
     displayName: "\uACF0\uB3CC\uC774 \uC820\uAC00"
+    description: "\uB458\uB808\uC5D0 \uC120\uBC18\uC744 \uB193\uC544 \uC0C1\uC790\uB97C \uBCF4\uAD00\uD574\uC694"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
@@ -813,6 +851,7 @@ MonoBehaviour:
     icon: {fileID: -6433847079836243096, guid: f1783075800c81b4eafb5d5ade3145ff, type: 3}
   - id: LandmarkWrap
     displayName: "\uB7A9\uD551 \uAC74\uBB3C"
+    description: "\uC0C1\uC790\uB97C \uD070 \uC0C1\uC790 \uD558\uB098\uB85C \uBB36\uC5B4\uC694"
     kind: 0
     body: {x: 12, y: 12}
     snap: 0.5
@@ -834,6 +873,7 @@ MonoBehaviour:
     icon: {fileID: 8857696560341363374, guid: 7659a4213ce922b4d9d07be8a2e5d6e9, type: 3}
   - id: Cafe
     displayName: "\uCE74\uD398"
+    description: "\uC274 \uB54C \uC2A4\uD2B8\uB808\uC2A4\uAC00 \uB354 \uBE68\uB9AC \uD480\uB824\uC694"
     kind: 0
     body: {x: 6, y: 6}
     snap: 0.5
@@ -855,6 +895,7 @@ MonoBehaviour:
     icon: {fileID: 244484688046937412, guid: d541480afd0965e489ab84e91098081b, type: 3}
   - id: Playground
     displayName: "\uB180\uC774\uD130"
+    description: "\uC2A4\uD2B8\uB808\uC2A4\uAC00 \uCC9C\uCC9C\uD788 \uC313\uC5EC\uC694"
     kind: 0
     body: {x: 6, y: 6}
     snap: 0.5
@@ -876,6 +917,7 @@ MonoBehaviour:
     icon: {fileID: 2810824618461183013, guid: cd94e0acd05f7a34fa955a60dcc20339, type: 3}
   - id: Workbench
     displayName: "\uC791\uC5C5\uB300"
+    description: "\uC120\uBC18\uC744 \uB354 \uBE68\uB9AC \uACE0\uCCD0\uC694"
     kind: 0
     body: {x: 4, y: 3}
     snap: 0.5
@@ -897,6 +939,7 @@ MonoBehaviour:
     icon: {fileID: 2008836717833708222, guid: 4927964507c7bc144b5dc29072c54e36, type: 3}
   - id: Crane
     displayName: "\uD06C\uB808\uC778"
+    description: "\uC120\uBC18\uC744 \uD6E8\uC52C \uB354 \uBE68\uB9AC \uACE0\uCCD0\uC694"
     kind: 0
     body: {x: 5, y: 5}
     snap: 0.5
@@ -918,6 +961,7 @@ MonoBehaviour:
     icon: {fileID: -172748361037858554, guid: 5fdba25c3b073154db40e2baa976aba5, type: 3}
   - id: WrapRack
     displayName: "\uB7A9\uD551\uC7AC \uBCF4\uAD00\uB300"
+    description: "\uB7A9\uD551\uC7AC\uB97C \uBCF4\uAD00\uD574\uC694. \uC788\uC5B4\uC57C \uB7A9\uD551\uD560 \uC218 \uC788\uC5B4\uC694"
     kind: 0
     body: {x: 4, y: 3}
     snap: 0.5
@@ -939,6 +983,7 @@ MonoBehaviour:
     icon: {fileID: 3762265388304446720, guid: 370586b18dc277745bfc21cd8eb840a2, type: 3}
   - id: Gym
     displayName: "\uD5EC\uC2A4\uC7A5"
+    description: "\uC54C\uBC14\uC758 \uD798\uC744 \uD0A4\uC6B0\uB294 \uAD50\uC721\uC774 \uC5F4\uB824\uC694"
     kind: 0
     body: {x: 6, y: 6}
     snap: 0.5
@@ -960,6 +1005,7 @@ MonoBehaviour:
     icon: {fileID: 2619591857597635248, guid: 6551f46496777e14a98f3f83ee32116d, type: 3}
   - id: Counsel
     displayName: "\uC0C1\uB2F4\uC18C"
+    description: "\uC2A4\uD2B8\uB808\uC2A4\uB97C \uB354 \uACAC\uB514\uB294 \uAD50\uC721\uC774 \uC5F4\uB824\uC694"
     kind: 0
     body: {x: 6, y: 6}
     snap: 0.5
@@ -981,6 +1027,7 @@ MonoBehaviour:
     icon: {fileID: 1879606523021489102, guid: cba4d0ad5d7c1e541b4cb4dec4b21c82, type: 3}
   - id: Rail
     displayName: "\uAE30\uCC3B\uAE38"
+    description: "\uAE30\uCC28\uAC00 \uB2EC\uB9AC\uB294 \uAE38\uC774\uC5D0\uC694"
     kind: 0
     body: {x: 1, y: 1}
     snap: 0.5
@@ -1002,6 +1049,7 @@ MonoBehaviour:
     icon: {fileID: -4134039546230103813, guid: e7bea96d3ee1a0e499ed2b1939ad84b4, type: 3}
   - id: Train
     displayName: "\uAE30\uCC28"
+    description: "\uAE30\uCC3B\uAE38\uC744 \uB2EC\uB9AC\uBA70 \uC0C1\uC790\uB97C \uB0A0\uB77C\uC694"
     kind: 0
     body: {x: 3, y: 3}
     snap: 0.5

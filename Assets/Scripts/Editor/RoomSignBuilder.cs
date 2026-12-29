@@ -10,7 +10,7 @@ namespace APC.EditorTools
     /// 방 이름 매달린 안내판 (2026-12-11 사용자, 시안 02): 방 가운데 위, 천장에 매달린 **3D 판**(상자 메시 + 3D 글자).
     /// 판 = 진한 몸통 + 왼쪽 방 색 띠 + 크림 앞판 + 아이콘 칸(오브젝트 아이콘) + 이름 · 영문, 위로 와이어 2줄 · 금색 리벳 · 천장 고정쇠.
     /// 모듈 바로 아래 `RoomSign` (Walls 밖 — 벽 판정 · 그림자 · 컷아웃이 안내판 메시를 벽으로 보지 않게).
-    /// OfficeWalls가 방을 세울 때 부르고, 메뉴 `APC/UI/Build Room Signs`는 네 방 안내판만 다시 만든다(벽 메시는 안 건드림).
+    /// OfficeWalls가 방을 세울 때 부르고, 메뉴 `APC/UI/Build Room Signs`는 세 방(1칸 사장실은 2026-12-29에 뺌) 안내판만 다시 만든다(벽 메시는 안 건드림).
     /// </summary>
     internal static class RoomSignBuilder
     {
@@ -35,7 +35,6 @@ namespace APC.EditorTools
 
         static readonly (string path, string label)[] Prefabs =
         {
-            ("Assets/Prefabs/Modules/Module_BossRoom.prefab", "사장실"),
             ("Assets/Prefabs/Modules/Module_Office.prefab", "사무실"),
             ("Assets/Prefabs/Modules/Module_HrRoom.prefab", "인사 담당실"),
             ("Assets/Prefabs/Modules/Module_Rest.prefab", "휴게실"),

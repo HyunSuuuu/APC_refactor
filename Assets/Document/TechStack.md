@@ -8,7 +8,7 @@
 |---|---|
 | 엔진 | Unity **6000.3.26f1** |
 | 렌더 파이프라인 | URP 17.3.0 — 모바일은 `Assets/Settings/Mobile_RPAsset` |
-| 타깃 | Android / iOS, **가로 고정** (현재 Player 설정은 자동 회전 → 변경 필요) |
+| 타깃 | Android / iOS, **세로 고정** (2026-12-29) |
 | 테스트 빌드 | **Windows x64** (Mono), 버전 `0.1.0`, 창 모드 1280 × 720 · 크기 조절 · 백그라운드 실행, 빌드 씬 = `Game.unity`만 (2026-11-17). `DebugMenu`는 Development Build에서만 보인다 |
 | 입력 처리 | Input System 전용 (`Active Input Handling = Input System Package`) |
 | IDE | VS Code (`com.unity.ide.visualstudio`로 csproj 생성) |
@@ -30,6 +30,7 @@
 | 2D Sprite | 1.0.0 | Unity 레지스트리 | Sprite Editor — `Art/Temp` UI 그림 자르기(Multiple, 2026-11-18). 에디터 전용 |
 | Test Framework (`com.unity.test-framework`, 2026-12-18 R1-1) | 1.6.0 | Unity 레지스트리 (직접 의존으로 올림 — 전에는 다른 패키지 의존) | EditMode 테스트 `APC.Tests` (`Assets/Tests/EditMode`), 에디터 Test Runner · MCP `run_tests` · 배치 모드(`-runTests -testPlatform EditMode`)로 실행. 에디터 전용. `SceneSmokeTests`(R14)는 `[Explicit]` · Category `SceneSmoke` — 씬 5개를 10초씩 Play해 에러 로그 0인지 보며, `Game` 씬은 사용자 세이브를 덮으므로 세이브 폴더 · PlayerPrefs 백업 뒤 돌린다 |
 | VContainer (`jp.hadashikick.vcontainer`, 2026-12-18 R2-1) | 1.20.0 | Git UPM (태그 고정) | 의존성 주입 — 루트 `ProjectLifetimeScope`(프리팹, `VContainerSettings`가 띄움) · 씬 `GameLifetimeScope`. 규칙 5.2b |
+| Spine (`com.esotericsoftware.spine.spine-csharp` · `spine-unity`, 2026-12-29) | 4.3 | Git UPM (`#4.3`) | 타이틀 캐릭터(`SkeletonGraphic`). 프로젝트가 Linear라 **straight alpha**로만 쓴다 — 아틀라스를 `Premultiply alpha` 끄고 내보내고, UI 재질은 `SkeletonGraphicDefault-Straight`. 경고 창의 `Switch to Gamma`는 게임 전체 색을 바꾸니 누르지 않는다. 출시하려면 Spine 에디터 라이선스 필요 |
 | 뒤끝 SDK (TheBackend) | - | `Assets/TheBackend` (`Plugins/Backend.dll`, 키는 `Resources/TheBackendSettings.asset`) | 서버 — 초기화 · 게스트 로그인 · 서버 시각 (`BackendServer`) |
 | Firebase Unity SDK (`app` · `auth` · `firestore` · **`analytics`** 2026-12-10) | 13.16.0 | `Packages/Firebase/*.tgz` (Git LFS, `file:` UPM) · 컴파일 심볼 `APC_FIREBASE` | 서브 서버 — 익명 로그인 · 세이브(`FirebaseSaveDao`) · 유저 지표(`FirebaseMetrics`, Android · iOS만 전송) |
 | Editor Colors (`com.banyuhan.editorcolors`, 2026-12-10) | 1.0.0 | `Packages/` 로컬 (`file:` UPM) | 에디터 전용 — 폴더 색 · 영역 그라데이션 · 메모 · 즐겨찾기 바(Project 창 위), Hierarchy 아이콘 · 구분선 · 활성 토글 · 컴포넌트 아이콘, 씬 전환 · 최근 씬 · Play 시작 씬. 기능 켜고 끄기 `Tools/Editor Colors/기능 선택…`. 팀 설정 `ProjectSettings/EditorColors.asset` |
@@ -184,18 +185,19 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 - 터치와 마우스는 `PointerInput`으로만 읽는다. 지금 닿은 손가락이 있으면 터치, 없으면 마우스 왼쪽 버튼을 손가락 1개로 본다. 터치스크린 장치 유무로 고르지 않는다 (PC에 터치 · 펜 장치가 잡혀 있으면 마우스가 무시되는 버그가 났었다).
 - Input System의 `TouchSimulation`은 쓰지 않는다. 에디터 개인 설정(Input Debugger)에 따라 플레이 시작 시 강제로 꺼지기 때문이다.
 - UI 위 터치 판정은 `UiHitTest` (uGUI 레이캐스트 + 디버그 메뉴 영역).
+- **UI는 씬 하이어라키에 (2026-12-28 사용자)**: 모든 UI는 씬에 만들어 두고 `SetActive`로 켜고 끈다. 코드에서 `new GameObject`로 만들지 않는다. `HUD Canvas` 바로 아래 자식은 `UiBootstrap`이 모두 켜므로 숨길 것은 그 안쪽에 둔다.
 
 ### 5.5b 화면 방향 (2026-11-26, M21-1)
 
-- Player 설정 = 자동 회전, 세로 · 가로 왼쪽 · 오른쪽 허용(거꾸로 세로 제외). `ProjectBootstrap`도 같은 값.
+- Player 설정 = 세로 고정(`Portrait`, 2026-12-29 사용자, 옛: 자동 회전). 새 UI는 세로만 만들고 확인한다. 아래 가로 배치 코드(`OrientationRect` · `Body` 등)는 옛것이 남아 있는 것이다.
 - 씬은 `Game` 하나. 가로 · 세로 판정은 `ScreenLayout.IsPortrait`(높이 > 너비)만 쓴다 — UI마다 `Screen.width/height`를 따로 비교하지 않는다.
 - 씬에 놓는 UI 값은 **가로 기준**. 세로 배치는 단순하면 `OrientationRect`(인스펙터), 복잡하면 스크립트에서 `IsPortrait` 구독(예: `ContractPopup.Portrait.cs`). 캔버스 기준 해상도는 `OrientationCanvasScaler`.
 - 에디터 확인: Game 뷰 왼쪽 위 `Game` → `Simulator`, 기기 고른 뒤 Play → `Rotate`. 또는 Game 뷰 해상도를 세로(1080×2340) ↔ 가로(2340×1080)로.
 - `GameVertical.unity`는 옛 세로 시험 씬 — 빌드 미포함, 쓰지 않음(남겨 둠).
 - 설정 창(2026-12-07)은 ContractPopup처럼 가로 · 세로를 **따로 배치한 두 벌**(`Body` · `BodyPortrait`)을 `ScreenLayout`에 맞춰 SetActive로 바꾸는 방식 — 런타임에 코드로 배치하지 않는다. 메뉴 `APC/UI/Build Settings Popup` (`Rebuild`는 덮어씀).
 - 휴게실 쓰레기 토스트(2026-12-11)도 같은 방식 — 프리팹 `Assets/Prefabs/UI/RestTrashToast.prefab`의 `Landscape` · `Portrait`를 SetActive로. 메뉴 `APC/UI/Build Rest Trash Toast` (다시 돌리면 덮어씀).
-- 방 이름 3D 안내판(2026-12-11): 메뉴 `APC/UI/Build Room Signs` — 네 방 프리팹의 `RoomSign`(모듈 바로 아래)만 다시 만듦, 재질 `Art/Materials/RoomSign/`(벽 메시 안 건드림). `APC/Setup/Office Walls`로 방을 다시 세워도 같은 안내판이 생김. 휴게실은 문 옆 상태 입간판(`RestStatusStand`)도 같이 다시 만듦.
-- 모바일 뒤로가기 = Input System `Keyboard.current.escapeKey` (Android Back이 Escape로 들어옴). 지금 쓰는 곳: `SettingsPopup`(열기 · 닫기).
+- 방 이름 3D 안내판(2026-12-11): 메뉴 `APC/UI/Build Room Signs` — 세 방(1칸 사장실은 2026-12-29에 뺌) 프리팹의 `RoomSign`(모듈 바로 아래)만 다시 만듦, 재질 `Art/Materials/RoomSign/`(벽 메시 안 건드림). `APC/Setup/Office Walls`로 방을 다시 세워도 같은 안내판이 생김. 휴게실은 문 옆 상태 입간판(`RestStatusStand`)도 같이 다시 만듦.
+- 모바일 뒤로가기 = Input System `Keyboard.current.escapeKey` (Android Back이 Escape로 들어옴). 지금 쓰는 곳: `SettingsPopup`(열기 · 닫기, `NewGame`은 종료 확인).
 
 ### 5.6 폰트 (TextMeshPro)
 
@@ -204,11 +206,14 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 | 기본 (본문 — 이력서, 정산 내역, 설명) — **TMP 기본 폰트** | `Fonts/SUITE-Medium SDF` |
 | 숫자 · 제목 (HUD 현금·레벨, MAX, 팝업 제목) | `Fonts/TmoneyRoundWindExtraBold SDF` |
 | 보조 | `Fonts/TmoneyRoundWindRegular SDF` |
+| `NewGame` UI 전체 · 말풍선 프리팹 (2026-12-29) | `Fonts/Cafe24Ssurround TMP SDF` — 정적 아틀라스 2048²(45pt, 1,043자). 없는 글자는 대체 글꼴 `Cafe24Ssurround TMP SDF Dynamic`이 그린다. 테두리 있는 제목은 재질 `Cafe24Ssurround TMP SDF Outline`. `Cafe24Ssurround-v2.0 SDF`는 UI Toolkit용이라 TMP에 못 넣는다 |
 
 - 세 에셋 모두 정적 아틀라스라 → **Git LFS로 관리**한다 (`.gitattributes`).
 - **아틀라스 2048²** (2026-12-05, 최적화 2차 M3): 쓰는 두 개(`SUITE-Medium` · `TmoneyRoundWindExtraBold`)는 4096²(각 16MB) → 2048²(각 8MB). 글자 = ASCII + **KS X 1001 한글 2,350자**(cp949 B0A1~C8FE) + 프로젝트(.cs · 프리팹 · 씬 · 에셋)에서 쓰는 그 밖 한글 · 기호. `SUITE-Medium`은 81pt로는 704자만 들어가 **표본 크기 36pt**. `TmoneyRoundWindRegular`는 쓰는 곳이 없어 4096 그대로. KS X 1001 밖 한글을 새로 쓰면(예: 똠 · 펲) 아틀라스에 없어 Fallback으로 간다 → 다시 굽는다.
 - 다시 굽는 법(아틀라스 창 대신 코드, `execute_code`): SerializedObject로 `m_SourceFontFile`(otf) · `m_AtlasWidth/Height` 지정 → `atlasPopulationMode = Dynamic` → `ClearFontAssetData(true)` → `TryAddCharacters(글자)` → `Static` → 원본 폰트 참조를 다시 비움. 표본 크기를 바꾸려면 `FontEngine.LoadFontFace(otf, 크기)` 뒤 `faceInfo = FontEngine.GetFaceInfo()`. 그 폰트를 쓰는 재질(`... SDF Material` · `Outline` · `Outline Overlay` · `M_TruckLabelOverlay`)의 `_TextureWidth/_TextureHeight`도 맞춘다.
 - 정적 아틀라스에 없는 기호(`·`, `→` 등)는 TMP 전역 대체 폰트 `LiberationSans SDF - Fallback`(동적)에서 가져온다 (`TMP Settings`).
+- **Cafe24 다시 굽기** (2026-12-29): 화면 문구에 새 글자가 많이 생기면 메뉴 `APC > Art > Bake UI Font (Cafe24)`. 게임에 나오는 글자를 모아 굽고 외곽선 재질까지 맞춘다. 안 구워도 글자는 보인다(처음 나올 때 그린다).
+- **UI 아틀라스** (2026-12-29): Sprite Packer = Sprite Atlas V2. `Art/UI/Atlas_UI`(창 조각 · HUD 73개) · `Art/Icons/Objects/Atlas_ObjectIcons`(오브젝트 아이콘 48개). 새 UI 그림은 `Atlas_UI`에 넣는다. 큰 창 바탕(`Window_*` · `Panel_White_36`) · 기차 칸 · 타일로 까는 `Rail`은 넣지 않는다(한 장을 넘김 · 타일이 깨짐).
 - 월드 글자에 외곽선이 필요하면 `tmp.outlineWidth`를 코드로 바꾸지 말고 외곽선 재질 에셋(`Fonts/... Outline.mat`)을 `fontSharedMaterial`로 쓴다. 코드로 바꾸면 재질 복사본이 생겨 프리팹에 저장되지 않는다.
 - 처음 받을 때 `git lfs install`이 필요하다.
 
@@ -301,6 +306,7 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 - **새 물류센터 임시 모형** (2026-12-28): 메뉴 `APC/Art/Build Center Props`가 `Prefabs/Center/`의 모형과 `ObjectCatalog_Castle`의 줄을 만든다. 실제 모델이 오면 `CenterPropBuilder.Props`에서 그 줄을 지운다(젠가 · 크레인 · 작업대는 지움) — 남은 줄은 누를 때마다 다시 덮는다.
 - **실제 모델 끼우기** (2026-12-29): 기존 프리팹의 뿌리 · 스크립트 · 존은 두고 `Art` 아래에 `Prefabs/P6/` 프리팹을 중첩한다. P6 프리팹을 고치면 따라온다. 모델을 바꾼 뒤 `APC/Objects/Bake Center Icons` · `APC/UI/Bake MiniMap Icons`를 다시 굽는다.
 - **장난감 성 맵** (2026-12-23 사용자): 성 모델은 메뉴 `APC/Art/Build Castle`이 코드로 만든다(`Art/Castle/` · `Landmark_Castle.prefab`). 시작 세트(`CenterMap.Start`)나 `CenterLevel.csv`를 고치면 `NewGame`을 열고 `APC/Setup/Bake Center Site` → 씬 저장 → `APC/Test/전체 맵 자가 점검`. 성 크기는 `CastleBuilder.Sizes`(단계별 배율) — 바꾸면 같은 파일의 충돌체 `bodies`도 맞춘다. 전체 맵 두 씬은 손그림 외곽선이 없는 렌더러(`*_Renderer_Light`)를 쓴다.
+- **기차역 건물** (2026-12-28 사용자 그림 2 — 지금 게임은 `P6/Train Station`을 쓰고 이 프리팹은 쓰는 곳이 없다): 메뉴 `APC/Art/Build Station`이 코드로 만든다(`Art/Station/` · `Prefabs/Full/Station_Building.prefab`, 메시 1 · 재질 1, 정점 19,912 · 삼각형 19,538). 크기는 `CastleBuilder.StationSize`(6 × 4m, 높이 3.7m) `임시`. 프리팹이 있으면 메시 · 재질만 바뀌므로 크기를 바꾸면 충돌체는 프리팹에서 맞춘다. 재질 `M_Station`은 소품 중 예외로 `APC/Toon`(`M_Toon`의 변형, 사용자 요청) — `M_Toon` 값을 바꾸면 따라간다. 그늘 채도 `_ShadowSaturation`만 1.3 `임시`로 따로 둔다(2.5면 원색 그늘이 형광색).
 - **퍼즐 바닥** (2026-12-22 사용자): 원본 `Art/Model/Floor/Floor_test.fbx`(2m = 1m 퍼즐 4개)를 `Scale` 8배로 키워 퍼즐 1개 = 8m. 모델이나 `Scale`을 바꾸면 메뉴 `APC/Art/Build Puzzle Floor`로 다시 굽는다 → `PuzzleFloor_Near0 ~ 15`(12m 구역, 정점 약 500) · `PuzzleFloor_Far`(정점 4) · `PuzzleFloor_Pieces.png`(한 벌의 몇 번째 조각인지), 재질 `_ToyScale` = 퍼즐 크기. 번호 0 ~ 15 = 구역 자리(x % 4 + z % 4 × 4) — 퍼즐 한 벌(16m)이 구역(12m)과 안 맞아 잘라 둔 것. 퍼즐 경계는 월드 x · z = 6m + 8m × n(`Shift` 12m, 2026-12-23) — 바꾸면 셰이더 `puzzleUV`의 18도 같이. 구운 직후 첫 Play는 바닥이 한 색으로 보일 수 있다(다시 Play하면 정상). `Scale`을 바꾸면 `Phases`(구역 몇 칸마다 되풀이되나)도 맞추고, 메시 수가 달라지면 `FloorChecker.puzzle`에 다시 넣는다. 색은 `M_Toy_Sponge`의 Piece A · B · C에서 바꾸고, 셰이더가 조각의 월드 자리로 셋 중 하나를 뽑는다(늘 같은 배치). 정점 색 RGBA = 한 벌의 조각 번호 비중(홈은 0.8, 모두 0이면 번호 텍스처를 읽음). 홈과 모든 윗면 높이는 0으로 맞추고(모델의 두 메시 윗면이 0.8mm 다르다) 받침 판은 1mm 아래 — 더 깊으면 손그림 외곽선이 이음매를 검은 점으로 그린다.
 - **옛 소품 재질 = 중간 톤** (2026-12-21, 브랜치 `TA`): 옛 `APC/MatCapToon` 재질은 전부 `APC/Matte` + 위 두 재질의 Material Variant(공 · `M_Tape` = Vivid, 나머지 = Soft). 새로 생긴 MatCapToon 재질은 `APC/Lab/Apply ToyLook Mid To All MatCapToon`으로 바꾼다. CapsuleMatte에는 털(`_FUR`) · 벽 그라데이션(`_WALL_GRADIENT`) · 외곽선 패스가 없다.
 - **툰 그늘 경계** (2026-12-21): `APC/Matte`의 `_ShadeStart`(시작) ~ `_ShadeSoftness`(끝). 두 값이 가까울수록 또렷하다. 시작 0 · 끝 1 = 옛 부드러운 그늘. 그늘 진하기는 `_ShadeTint` · `_ShadeColor`.
@@ -316,7 +322,6 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 - 그림자 (**바뀜** 2026-12-24 사용자, 옛: 구운 그림자 + 블롭): **방향광 실시간 그림자**. 두 RPAsset `Main Light > Cast Shadows` 켬 · 2048 · 캐스케이드 1 · 바이어스 0, 네 렌더러 `Transparent Receive Shadows` 켬. 물체는 언릿이라 그림자를 받지 않고, 바닥 판(`APC/FloorShadow`, `Visuals/SunShadows`) 하나가 받는다. 그림자 거리는 `SunShadows`가 화면 크기에 맞춘다. **새 월드 셰이더는 `ShadowCaster` 패스를 넣는다**(`Shaders/ShadowCaster.hlsl`) — 없으면 그림자가 안 생긴다. 새 소품은 `Cast Shadows`를 켜 두면 되고, 벽(`SiteWalls` · 방 `Walls` · `WallFadeTarget`)은 코드가 끈다. 새 캐릭터 · 탈것은 `BlobShadow.Attach`도 붙인다 — 저사양 등급(`GraphicsTier.Low`)은 실시간 그림자 대신 블롭만 보인다. 블롭 · 알바 역할 원판은 `Visuals/DecalBatch`가 종류마다 메시 하나로 그린다. 파산(불 꺼짐)이면 공장 안 그림자는 안 그린다.
 - 모듈 바닥 타일은 실행 중 `ModuleFloor.CombineTiles`가 머티리얼별 한 메시로 합친다 (2026-11-26, 배치 줄이기). **바닥 타일 fbx는 Import 설정 Read/Write를 켠다** — 꺼져 있으면 기기에서 합치지 못하고 타일마다 따로 그린다. 부지 벽 · 기둥 · 창문 fbx도 켠다(`SiteWalls.Merge`, 2026-12-05). 실행 중 합친 메시는 `UploadMeshData(true)`로 CPU 사본을 버린다(다시 읽지 않는 것만). 모듈은 재배치로 움직이므로 에디터 Static · 정적 배칭은 쓰지 않는다.
 - 전역 셰이더 색(`Shader.SetGlobalColor`)은 `color.linear`로 넘긴다 (Linear 색 공간). `Material.SetColor`와 달리 sRGB → 선형 변환을 안 해 색이 밝고 흐려진다 (`SiteWalls.ApplyGradient`, 2026-11-24).
-- 흰 배경 이미지를 배경 따기 없이 겹칠 땐 곱하기 스프라이트 셰이더 `APC/SpriteMultiply`(`Shaders/SpriteMultiply.shader`, 재질 `M_SpriteMultiply`, `Blend DstColor Zero`)를 쓴다 — 흰색은 빠지고 회색 · 선만 남는다. **밝은 배경 위에서만** 의도대로 보이고, 뒤에 그린 것은 이미지 색만큼 어두워진다 (BrokeCash 유리 저금통, 2026-11-20). 예외: BrokeCash R&D의 `BrokeCashArt.SpriteMaterial`은 `Shader.Find("Sprites/Default")`(항상 포함되는 기본 셰이더).
 
 ### 5.8 문서
 
@@ -328,7 +333,6 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 |---|---|
 | Cinemachine | 쿼터뷰 추적 + 부지 경계 제한(`CinemachineConfiner`)을 직접 구현하지 않아도 됨. 자유 이동 모드와 카메라 전환 구조 필요 |
 | UniTask | 프로토타입에서 제외. 본 개발에서 비동기 흐름(서버 통신, 에셋 로딩, `WhenAll`)이 많아지면 재검토 |
-| 2D Animation (`com.unity.2d.animation`) | 정산 저금통 깨기 R&D의 2D 스켈레톤 버전용 (뼈 · 메시 · 가중치 = Sprite Skin). 아직 설치 안 함 — DOTween 버전과 비교한 뒤 남길지 정한다 (2026-11-20) |
 | ObservableCollections.R3 | 주문 큐처럼 목록 변화를 UI에 바인딩할 때 |
 | `Assets/Packages/` 커밋 여부 | NuGet 복원 결과물. 오프라인·CI 안정성을 위해 커밋 권장 |
 | 라이트 베이킹 (2026-12-01) | 부지가 실행 중 조립돼 씬 굽기 불가 → 프리팹마다 굽고 실행 중 등록(`Lab/LightBaking`, 실험). 적용하면 Graphics `Lightmap Stripping` Automatic → Custom, 쓰는 fbx `Generate Lightmap UVs` 켜기, Android 라이트맵 인코딩 Normal → Low(dLDR) 검토. |

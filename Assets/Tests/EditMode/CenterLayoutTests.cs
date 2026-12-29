@@ -136,10 +136,9 @@ namespace APC.Tests
         public void SiteLayout_MatchesLevels()
         {
             var levels = Database.Center.Levels;
-            var cells = Database.Site.Modules.Where(m => !m.separate).ToDictionary(m => new Vector2Int(m.column, m.row));
+            var cells = Database.Site.Modules.ToDictionary(m => new Vector2Int(m.column, m.row));
             Assert.AreEqual(100, cells.Count);
             foreach (var pair in cells) Assert.AreEqual(CenterMap.LevelOf(levels, pair.Key.y, pair.Key.x), pair.Value.stage, pair.Value.id);
-            Assert.AreEqual(1, Database.Site.Modules.Count(m => m.separate && m.id == CenterMap.RoomId), "사장실 방");
         }
 
         /// <summary>땅이 넓어지면 가까운 벽까지의 거리를 지키고, 가운데는 가운데로 (GDD 4.2).</summary>

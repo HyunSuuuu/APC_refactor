@@ -134,8 +134,6 @@ static class GogoSkinPreview
 
         Face(view.resumeButton, Mint);
         Face(view.quitButton, Pinky);
-        Face(view.quitCancelButton, Cream);
-        Face(view.quitConfirmButton, Pinky);
         Face(view.closeButton, new Color(1f, 0.93f, 0.78f));
 
         Ribbon((RectTransform)view.root.transform.Find("Popup"), 0.64f);

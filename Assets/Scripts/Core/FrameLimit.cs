@@ -13,14 +13,14 @@ namespace APC.Core
 
         public const int Default = 30;
 
-        /// <summary>저장 값이 있으면 그것, 없으면 30을 목표 프레임으로.</summary>
-        public static void Apply() => Application.targetFrameRate = PlayerPrefs.GetInt(Key, Default);
+        /// <summary>저장 값이 있으면 그것, 없으면 30을 목표 프레임으로. 절전 모드면 늘 30.</summary>
+        public static void Apply() => Application.targetFrameRate = GameOptions.PowerSave ? Default : PlayerPrefs.GetInt(Key, Default);
 
         public static void Set(int fps)
         {
-            Application.targetFrameRate = fps;
             PlayerPrefs.SetInt(Key, fps);
             PlayerPrefs.Save();
+            Apply();
         }
     }
 }

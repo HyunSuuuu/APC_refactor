@@ -34,6 +34,14 @@ namespace APC.EditorTools
                     smooth &= Mathf.Abs(Mathf.DeltaAngle(loop.Nearest(p) / loop.Length * 360f, s / loop.Length * 360f)) < 0.1f;
                 }
                 Check(smooth, "끊김 없이 앞을 보고 가고, Nearest가 제자리를 찾음");
+                var points = RailTrack.Points(loop);
+                var cells = new System.Collections.Generic.HashSet<Vector2Int>();
+                RailTrack.AddCoveredCells(points, cells);
+                var same = cells.Count > 0;
+                for (var x = -5; x < 25; x++)
+                for (var z = -5; z < 15; z++)
+                    same &= cells.Contains(V(x, z)) == RailTrack.Covers(points, new Rect(x, z, 1f, 1f), 0f);
+                Check(same, "덮는 칸 목록 = 칸마다 Covers");
             }
             Check(RailLoop.TryBuild(new[] { V(0, 0), V(0, 20), V(20, 20), V(20, 10), V(10, 10), V(10, 0) }, out _, out _), "ㄱ자 고리");
             Check(RailLoop.TryBuild(new[] { V(0, 0), V(8, 0), V(20, 0), V(20, 10), V(0, 10) }, out var straight, out _) && loop != null && Mathf.Abs(straight.Length - loop.Length) < 0.01f, "곧은 줄 위의 점은 무시");

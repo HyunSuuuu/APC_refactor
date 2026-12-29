@@ -29,6 +29,7 @@ namespace APC.UI
         [Header("페이지")]
         [SerializeField] GameObject hirePage;
         [SerializeField] GameObject rosterPage;
+        [SerializeField, Tooltip("새 물류센터 인사 책상의 알바 수 화면 — 넣으면 `rosterPage` 대신 쓴다 (꺼진 채)")] HeadcountPanel headcountPage;
         [SerializeField] GameObject upgradePage;
         [SerializeField] GameObject facilityPage;
         [SerializeField] GameObject truckPage;
@@ -66,7 +67,7 @@ namespace APC.UI
         public Button ObjectTab => objectTab;
         public GameObject ObjectPage => objectPage;
         public GameObject HirePage => hirePage;
-        public GameObject RosterPage => rosterPage;
+        public GameObject RosterPage => headcountPage != null ? headcountPage.gameObject : rosterPage;
         public GameObject UpgradePage => upgradePage;
         public GameObject FacilityPage => facilityPage;
         public GameObject TruckPage => truckPage;

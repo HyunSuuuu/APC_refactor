@@ -68,7 +68,7 @@ namespace APC.Visuals
                 case Kind.Ring:
                 {
                     float rad = Mathf.Min(r.width, r.height) * 0.5f;
-                    UIMesh.Annulus(vh, r.center, rad, Mathf.Max(0f, rad - ringWidth), fill);
+                    UIMesh.Annulus(vh, r.center, rad, Mathf.Max(0f, rad - ringWidth), fill, rad > 200f ? 160 : 48); // 큰 고리는 각져 보여 더 잘게
                     break;
                 }
                 default:

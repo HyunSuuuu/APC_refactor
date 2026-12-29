@@ -53,6 +53,7 @@ namespace APC.Debugging
         enum Tab { None, Cheat, Debug }
 
         Tab tab;
+        bool dayPending; // [하루 넘기기]를 눌러 두었다 — 정산을 가리지 않게 메뉴를 닫을 때 넘긴다
         bool expanded; // 톱니 버튼으로 [DEBUG] [CHEAT]를 펼쳤다
         Vector2 scroll;
         Texture2D gearIcon;
@@ -135,6 +136,11 @@ namespace APC.Debugging
             {
                 expanded = true;
                 Toggle(Tab.Debug);
+            }
+            if (dayPending && tab == Tab.None && partService.IsRunning && gameManager.State.CurrentValue == GameState.Playing)
+            {
+                dayPending = false;
+                partService.EndPart();
             }
         }
 
@@ -236,11 +242,7 @@ namespace APC.Debugging
             if (GUILayout.Button(APC.Logistics.InboundQueue.ForceGoldenNext ? "[Golden next]" : "Golden truck", buttonStyle)) APC.Logistics.InboundQueue.ForceGoldenNext = true; // 다음 도착 = 황금 트럭 (GDD 7.9)
 
             DrawOverflowCheats();
-            if (!center)
-            {
-                DrawPart();
-                DrawOfflineCheats();
-            }
+            if (!center) DrawOfflineCheats();
             DrawStaffCheats();
             if (!center) DrawUnlock(gm);
             Header("Final");
@@ -300,6 +302,7 @@ namespace APC.Debugging
                 if (GUILayout.Button(Application.targetFrameRate == fps ? $"[{fps}fps]" : $"{fps}fps", buttonStyle)) FrameLimit.Set(fps);
             GUILayout.EndHorizontal();
             if (GUILayout.Button(gm.IsPaused ? "Resume" : "Pause", buttonStyle)) gm.SetPaused(!gm.IsPaused);
+            DrawPart();
             var footprints = FindAnyObjectByType<APC.Visuals.Footprints>(); // 발자국 켜고 끄기 — Game 씬에만 있음 (2026-12-15)
             if (footprints != null && GUILayout.Button(footprints.enabled ? "[Footprints on]" : "Footprints off", buttonStyle)) footprints.enabled = !footprints.enabled;
             var save = DebugServices.Get<GameSave>(); // 게임 세이브 (M31-9)
@@ -458,16 +461,20 @@ namespace APC.Debugging
         static readonly StaffRole[] CenterRoles = { StaffRole.Unload, StaffRole.Scan, StaffRole.Sort, StaffRole.Pick, StaffRole.Repair, StaffRole.Wrap }; // 새 물류센터
         readonly bool[] stressPick = { true, true, true, true, true, true }; // 위 두 목록 중 긴 것과 같은 길이. 하차 · 분류 · 보관 · 상차 (지게차 직무 삭제 M50-1) · 수리 · 랩핑
 
-        /// <summary>파트 테스트: 일차 · 남은 시간 · 밀린 공과금, 파트 즉시 종료 (새벽이면 영수증).</summary>
+        /// <summary>파트 테스트: 일차 · 남은 시간 · 밀린 공과금, 파트 즉시 종료 (새벽이면 영수증). 새 물류센터는 하루 넘기기 — 메뉴를 닫을 때.</summary>
         void DrawPart()
         {
             var parts = partService;
             if (parts == null) return;
 
-            Header("Part");
+            Header(parts.Partless ? "하루" : "Part");
             GUILayout.Label($"Day {parts.Day}  Part {parts.Part.CurrentValue}   {parts.Remaining.CurrentValue:0}s   밀림 {parts.Arrears:N0}{(parts.Bankrupt ? "  파산" : "")}", labelStyle);
             GUI.enabled = parts.IsRunning;
-            if (GUILayout.Button("End Part", buttonStyle)) parts.EndPart();
+            if (parts.Partless)
+            {
+                if (GUILayout.Button(dayPending ? "[하루 넘기기 — 메뉴를 닫으면]" : "하루 넘기기", buttonStyle)) dayPending = !dayPending;
+            }
+            else if (GUILayout.Button("End Part", buttonStyle)) parts.EndPart();
             GUI.enabled = true;
         }
 
