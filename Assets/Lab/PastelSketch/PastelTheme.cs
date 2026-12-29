@@ -1,4 +1,5 @@
 using System;
+using APC.Visuals;
 using UnityEngine;
 
 namespace APC.Lab
@@ -34,6 +35,8 @@ namespace APC.Lab
 
         void OnEnable()
         {
+            // shortcut: 파스텔 캐릭터 셰이더에는 본 베이킹(_BONE_SKIN) 정점 계산이 없어 이 씬의 알바는 Animator로 움직인다. 게임에 넣거나 알바 많은 성능을 비교하려면 셰이더에 넣는다
+            BoneSkin.Enabled = false;
             Backup();
             foreach (var p in pairs)
             {
@@ -52,6 +55,7 @@ namespace APC.Lab
             if (shadowPlate != null) shadowPlate.SetShaderPassEnabled(PlatePass, true);
             Restore();
             KeepFiles();
+            BoneSkin.Enabled = true;
         }
 
 #if UNITY_EDITOR

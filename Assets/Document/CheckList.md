@@ -21,7 +21,7 @@
 - **매니저 Flow (2026-12-29)**: 휴대폰에서도 이득 없음, 체감되려면 걷는 알바 약 2,600명 `추정` (Optimization 2.6). 코드를 지울지는 사용자 결정. **측정은 NewGame에서** (사용자).
 - **휴대폰 NewGame 버그 고침 (2026-12-29)**: 빌드에서 빠지던 충돌체를 `Assets/link.xml`로 남기고, 꺼진 창고행 자리의 `SharedStorage.Stored`를 0으로 (Optimization 3장). 휴대폰 최종 형태 · 알바 100명에서 예외 초당 약 6번 → 0. EditMode 통과 56 · 실패 0, 씬 연기 · 최종 형태 7/7. 사람 손 확인은 아직.
 - **main 합침 (2026-12-29, `feat/worker-move-optimization`)**: 새 물류센터(N0 ~ N8-3) 위에서 다시 확인 — EditMode 통과 80 · 실패 0, 씬 연기 5/5, 구간 건너뛰기 1/1. [최종 형태] 알바 66명의 켜진 Animator 0. 새 물류센터의 휴대폰 확인은 아직.
-- **파스텔 손그림 셰이더 시안 (2026-12-29 사용자, `feat/pastel-sketch-shader`)**: `Lab/PastelSketch/`에 물체 종류별 셰이더 그래프 9종(`APC/Pastel/…`) · 재질 81개 · 모아 보기 씬 `PastelSketch_Town` · **비교 씬 `Scenes/ShaderCompare`(`NewGame` 복사본에 적용)**. 팔레트 · 그림자는 곱하지 않고 Hue Shift, 바람 · 구름 그늘 · 빛줄기 · 별 반짝임이 셰이더로 움직임. 실행 중에 생기는 물체는 `PastelTheme`가 Play 동안만 재질을 바꿨다 되돌림, 벽 구멍은 `WallCutout`에 이름 추가. `NewGame` · 기존 재질은 그대로. 컴파일 0 오류(D3D · Vulkan · GLES3) · MCP Play(시작 · 구간 14) 에러 0 · EditMode 72개 실패 0. **게임 적용 여부 결정 · 기기 성능 · 사람 손 확인 아직.** 자세히는 [README](../Lab/PastelSketch/README.md).
+- **파스텔 손그림 셰이더 시안 (2026-12-29 사용자, `feat/pastel-sketch-shader`)**: `Lab/PastelSketch/`에 물체 종류별 셰이더 그래프 9종(`APC/Pastel/…`) · 재질 81개 · 모아 보기 씬 `PastelSketch_Town` · **비교 씬 `Scenes/ShaderCompare`(`NewGame` 복사본에 적용)**. 팔레트 · 그림자는 곱하지 않고 Hue Shift, 바람 · 구름 그늘 · 빛줄기 · 별 반짝임이 셰이더로 움직임. 실행 중에 생기는 물체는 `PastelTheme`가 Play 동안만 재질을 바꿨다 되돌림, 벽 구멍은 `WallCutout`에 이름 추가. 알바는 본 베이킹 대신 Animator(파스텔 캐릭터 셰이더에 `_BONE_SKIN`이 아직 없음 — 게임에 넣기 전에 할 일). `NewGame` · 기존 재질은 그대로. 컴파일 0 오류(D3D · Vulkan · GLES3) · MCP Play(시작 · 구간 14) 에러 0 · EditMode 87개 실패 0(main `d660240c` 합친 뒤). **게임 적용 여부 결정 · 기기 성능 · 사람 손 확인 아직.** 자세히는 [README](../Lab/PastelSketch/README.md).
 
 ## 1. 진행 현황
 
