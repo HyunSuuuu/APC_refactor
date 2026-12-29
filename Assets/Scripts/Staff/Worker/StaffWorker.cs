@@ -670,7 +670,7 @@ namespace APC.Staff
                 WorkTripState.Go(this, pickTarget, drop: false);
                 return;
             }
-            if (state == StaffState.Parked || state == StaffState.ParkTrip)
+            if (state == StaffState.ParkTrip || state == StaffState.Parked && !wait.VisitOver)
             {
                 IdleBackoff(); // 이미 기다리는 중 — 일이 없으니 판단을 늦춘다
                 return;
@@ -734,6 +734,7 @@ namespace APC.Staff
             job.Reservation.Release(siteWarehouse, orderService);
             job.Clear();
             wait.Has = false;
+            wait.EndVisit();
             if (state.Released != null) state = state.Released;
             if (interactor != null)
             {

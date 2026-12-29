@@ -1640,7 +1640,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
   - `StaffDuty` = 근무 칸(파트별 직무 · 지게차 열쇠 · 시급 · 일급 비율 · 밀린 일급) — 몸과 무관한 명부 데이터라 `StaffService` · 명부 UI · 세이브가 이것만 본다.
   - `StaffMover` = A* 이동(`StaffNav` 격자, crowdId · 마지막 목적지 · 길 실패). 길 요청 수 · 길 없음 수는 `PerformanceHUD`가 읽는다.
   - `StaffStress` = 스트레스(옮기기 · 분류 · 지게차마다 오르고 휴게실에서 줌, 휴게실이 있을 때만) + 못 쉰 시간. 새 물류센터(GDD 10.5)는 처음부터 오르고, 분류 알바는 `OnDropped`가 넣은 상자 수로 세고, 놀이터가 있으면 덜 오른다. 가득인데 `RestTripState.HasSpot`이 없으면 줄 서기 · 도망 대신 `StaffWorker.SetTired` → `ApplyPace`(걷기 · 집기 속도 × `CenterConfig.TiredPace`).
-  - `StaffWaitSpot` = 할 일 없을 때 대기 위치(기다리는 알바가 가장 적은 작업 구역 가장자리에서 `waitOffset` 비켜, 겹치면 `waitSpacing`씩 옆으로).
+  - `StaffWaitSpot` = 할 일 없을 때 대기 위치(기다리는 알바가 가장 적은 작업 구역 가장자리에서 `waitOffset` 비켜, 겹치면 `waitSpacing`씩 옆으로). 수리 알바는 수리소 앞 · 크레인 · 작업대를 번갈아 들러 일하는 자세(`BeginVisit` ~ `EndVisit`, 남이 있는 기계는 뺌).
   - `StaffTargeting` = 갈 존 · 서는 위치 고르기(직무별 존 목록 · 몰림 세기 · 분류 · 수리 대상).
   - `StaffThinkBudget` = 한 프레임 판단 수를 `MaxThinksPerFrame`으로 묶고, 못 쓴 알바는 다음 프레임에 먼저.
   - `StaffCommute` (R15, `worker.Commute`) = 대포로 오는 상태(새 물류센터): `Flying` · `Temp`(대방출, 이동 × 1.5). `Launch` → `Land`, 임시 알바만 `Board` → `Vanished`. 나는 동안 판단 · 길찾기를 멈춘다. 퇴근 · 체력 · 일당은 삭제(N0-3).
@@ -1948,6 +1948,13 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: `CenterMap` = 땅 좌표 ↔ 월드 · 레벨별 칸 · 벽 따라 옮기기 셈(`Follow`) · 배치표 읽기 · 시작 세트(순수 계산, 테스트 `CenterLayoutTests`), `CastleView` = 성 모델 3개 바꾸기, `ZoneFrames` = 구역 선 테두리 메시 만들기(`Build`).
 - **연결**: `CastleView`는 `SiteExpansion` · `GameDatabase` · `VfxPool` 주입. 에디터는 [Editor/CastleBuilder.cs](../Scripts/Editor/CastleBuilder.cs)(모델) · [Editor/CenterSiteBaker.cs](../Scripts/Editor/CenterSiteBaker.cs)(레벨 1 굽기).
 - **주의**: 시작 세트나 `CenterLevel.csv`를 고치면 `APC/Setup/Bake Center Site` → 씬 저장 → `APC/Test/전체 맵 자가 점검`. 고용한 알바는 성 프리팹의 `StaffSpawn`에서 나온다(1단계에는 사무실이 없다).
+
+#### WorkshopDoor · CraneMotion
+[Site/WorkshopDoor.cs](../Scripts/Site/WorkshopDoor.cs) · [Site/CraneMotion.cs](../Scripts/Site/CraneMotion.cs)
+- **역할**: 수리소 셔터와 크레인의 겉모습 움직임 (DOTween).
+- **동작**: `WorkshopDoor.Open(초)` = 셔터가 위로 말렸다가 그만큼 뒤 닫힘. `CraneMotion` = 팔이 좌우 12도, 끝마다 집게발이 벌어졌다 오므림. 시작 시점은 대마다 다르다.
+- **연결**: `Castle_Workshop` · `Center_Crane` 뿌리에 붙는다. 셔터는 `StaffWaitSpot.BeginVisit`이 연다.
+- **주의**: FBX의 `Building_Fix` · `Fix_Crane`(본체 · 줄 · 바퀴 · 집게)를 끄고, 나눠 구운 메시(`Prop_6_release/Workshop_*.asset` · `Crane_*.asset`)를 쓴다 — FBX 모양이 바뀌면 다시 나눠야 한다.
 
 #### MachinePart
 [Site/MachinePart.cs](../Scripts/Site/MachinePart.cs)

@@ -42,6 +42,7 @@ namespace APC.Staff
 
         public override void Tick(StaffWorker w, float deltaTime, bool think)
         {
+            if (phase == StaffWorker.Phase.Parked) w.wait.FaceVisit();
             if (think) w.Think();
         }
     }
