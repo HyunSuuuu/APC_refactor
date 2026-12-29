@@ -41,6 +41,10 @@ namespace APC.Logistics
         [SerializeField, Tooltip("단계별 수량 글자 높이 (모델 꼭대기 위)")] float[] labelHeights;
         [SerializeField, Tooltip("넘침 흔들림 · 고장 기울임 대상. 비우면 선반 모델(ShelfModel)마다")] Transform shakeRoot;
 
+        [SerializeField, Tooltip("고장 · 수리 표시 (UI 문서 16, 꺼진 채)")] RepairTag repairTag;
+        [SerializeField, Tooltip("고장 난 동안 선반 모델에 더하는 재질 (덮개, 선 순서)")] Material[] brokenOutline;
+        [SerializeField, Tooltip("고장 테두리 속 채움 상자 (꺼진 채) — 판 사이 틈 · 두 짝 사이에 선이 안 생기게")] GameObject brokenFill;
+
         readonly ReactiveProperty<int> count = new(0);
         CargoPile pile;
         ShelfModel[] models;
@@ -85,6 +89,10 @@ namespace APC.Logistics
 
         /// <summary>넘쳐서 고장 났을 때 수리 (2026-12-10).</summary>
         public StorageRepair Repair { get; private set; }
+
+        public RepairTag RepairTag => repairTag;
+        public Material[] BrokenOutline => brokenOutline;
+        public GameObject BrokenFill => brokenFill;
 
         public int Stored => pile.Count;
 

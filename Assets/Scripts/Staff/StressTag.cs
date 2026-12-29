@@ -48,19 +48,11 @@ namespace APC.Staff
             var show = !worker.Commute.Flying && billboards.HasCamera;
             if (body.activeSelf != show) body.SetActive(show);
             if (!show) return;
-            Place();
+            var owner = worker.transform;
+            billboards.PlaceTag(transform, owner.position + Vector3.up * (lift * owner.lossyScale.y), Pull, fullSizeUntil, smallest);
             var stress = worker.Stress;
             ShowRatio(stress.Max > 0f ? Mathf.Clamp01(stress.Value / stress.Max) : 0f);
             ShowNote(worker.Tired ? -1 : worker.Duty.UnpaidDays);
-        }
-
-        void Place()
-        {
-            var half = Camera.main.orthographicSize;
-            var pixel = 2f * half / Screen.height * Mathf.Min(Screen.width, Screen.height) / 1080f; // 문서 1px의 월드 크기
-            transform.localScale = Vector3.one * (100f * pixel * Mathf.Clamp(fullSizeUntil / half, smallest, 1f));
-            var owner = worker.transform;
-            transform.SetPositionAndRotation(owner.position + Vector3.up * (lift * owner.lossyScale.y) - billboards.Forward * Pull, billboards.Facing);
         }
 
         void ShowRatio(float ratio)

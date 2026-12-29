@@ -1196,6 +1196,14 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **전체 맵**: 발표 시안(`IsPreview`)은 모두 게이지만, 새 물류센터는 선반만 넘치고 터진다(팔레트 · 분류기는 게이지만, GDD 7.2 · 7.6).
 - **주의**: 선반 뿌리(`Shelf` = 프리팹 뿌리)는 배치가 옮기므로 흔들지 않고 자식만. 꺼낸 상자의 Visual 위치 · 회전은 `CargoPile.RemoveAt`이 되돌림. `LabelPull`(4m) = 보관 수량 글자 `Billboard.PullToCamera`. 멈춘 동안(timeScale 0)은 선반 떨림 없음, 타이머도 안 감. 경고가 꺼지면(`OnDisable` 포함) 위치 · 회전 되돌림.
 
+#### RepairTag
+[Logistics/RepairTag.cs](../Scripts/Logistics/RepairTag.cs)
+
+- **역할**: 고장 난 선반 위 표시 (UI 문서 16, GDD 7.6) — 깜빡이는 경고 아이콘 / 렌치 + 진행 게이지. 새 물류센터의 선반만.
+- **동작**: `StorageRepair`가 `Show(꼭대기)` · `SetProgress(고치는 중, 비율, 남은 초)` · `Hide`를 부른다. 켜진 동안만 `Ticker` Late로 자리 · 크기를 맞춘다(`Billboards.PlaceTag`, `StressTag`와 같이 씀).
+- **프리팹**: `Prefabs/UI/RepairTag`가 `Prefabs/Objects/Shelf_*` 4개 안에 꺼진 채 들어 있다(`Full/Shelf_*_Full`은 변형이라 따라온다). 새 선반 프리팹에는 `Shelf.repairTag` · `brokenOutline`(덮개, 선 순서) · `brokenFill`을 넣어야 뜬다.
+- **테두리**: `StorageRepair`가 고장 동안 선반 렌더러 끝 슬롯에 재질 둘을 더했다가 뺀다 — `M_Outline_BrokenMask`(덮개: 몸통 자리에 스텐실 64) → `M_Outline_Broken`(선: 덮개 밖에만). 셰이더는 `APC/OutlineGroup` 하나, `OutlinePasses`의 OutlineOuter 패스에서 큐 순서로 그린다. 선반 프리팹의 `BrokenFill`(꺼진 상자)이 판 사이 · 두 짝 사이 틈을 막아 안쪽 선이 안 생긴다. 색 · 굵기는 `M_Outline_Broken`의 `_OuterColor` · `_OuterWidth`.
+
 #### StorageRepair
 [Logistics/StorageRepair.cs](../Scripts/Logistics/StorageRepair.cs)
 
