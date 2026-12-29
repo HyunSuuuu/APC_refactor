@@ -31,7 +31,7 @@ namespace APC.Debugging
         static readonly (int Segment, string Id, float X, float Y)[] Spots =
         {
             (2, "Unload", 6f, 6f), (2, "LoadBrown", 34f, 15f),
-            (4, CenterMap.Storage, 30f, 6f), (4, "ShelfBrown", 25.5f, 2.5f), (4, "ShelfBrown", 25.5f, 6.5f), (4, "ShelfBrown", 24.5f, 15f),
+            (4, CenterMap.Storage, 30f, 6f), (4, "ShelfBrown", 25.5f, 2.5f), (4, "ShelfBrown", 25.5f, 6.5f), (4, "ShelfBrown", 24.5f, 15.5f),
             (5, "LoadBlue", 34f, 22f), (5, "ShelfBlue", 29.5f, 15f), (5, "ShelfBlue", 24.5f, 21f), (5, "ShelfBlue", 29.5f, 21f), (5, CenterMap.Sorter, 18f, 6f),
             (6, CenterMap.Rest, 6f, 29f),
             (7, CenterMap.Cafe, 16f, 56f), (7, CenterMap.Playground, 16f, 48.5f), (7, "Unload", 6f, 18f),
