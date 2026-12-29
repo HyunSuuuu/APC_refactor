@@ -769,7 +769,7 @@
 | 센터 확장 건물 | 장난감 성 `Prefabs/Full/Landmark_Castle` (3단계까지) |
 | 분류기 | 유리 공 뽑기 기계 `Landmark_Main`(`P6/Landmark_Classification`). 분류하는 동안 손잡이 · 스프링이 360도씩 돌고, 상자는 뒷벽 아래로 들어가고(위로 안 들어감), 유리 안에 입구 상자 수만큼 별(`P6/Star`, 30개까지 `임시`), 상자는 왼쪽 면 · 앞면 미끄럼틀 4개로 나온다 `확정` |
 | 휴게실 · 알바 교육장 · 수리소 | `Castle_Rest`(`P6/Landmark_Rest`, 소파 앞 자리 4개) · `Castle_Training`(`P6/Landmark_School`) · `Castle_Workshop`(`P6/Landmark_Fix`) |
-| 기차역 · 정차 지점 · 기찻길 · 기차 | `Landmark_Train`(`P6/Train Station`) · `RailStation` · `Rail_Straight` · `Rail_Curve` · `Train_Engine` · `Train_Car`(`Train.fbx`를 나눈 메시). 실린 상자는 짐칸에 맞게 0.62배로 보인다 `임시` |
+| 기차역 · 정차 지점 · 기찻길 · 기차 | `Landmark_Train`(`P6/Train Station`) · `RailStation` · `Rail_Straight` · `Rail_Curve` · `Train_Engine` · `Train_Car`(`Train.fbx`를 나눈 메시). 실린 상자는 짐칸에 맞게 0.62배로 보인다 `임시`. 달리는 동안 굴뚝에서 연기가 난다 `확정` (2026-12-30 사용자) |
 | 곰돌이 젠가 · 크레인 · 작업대 | `Center_Storage`(`P6/Landmark_Shelf`) · `Center_Crane`(`P6/Fix_Crane`) · `Center_Workbench`(`P6/Fix_Table`) |
 | **임시 모형** | 카페 · 놀이터 · 랩핑 건물 · 랩핑재 보관대 · 헬스장 · 상담소 · 고양이 상차 게이트 · 래핑 박스 |
 

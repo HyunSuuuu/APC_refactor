@@ -2049,7 +2049,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 레일을 도는 기차 전부 (전체 맵): 기관차 + 짐칸(칸마다 상자 8개), 한 방향.
 - **동작**: 싣거나 내릴 것이 있는 역에만 서고, 그때 나와 있는 상자를 다 싣고 내리거나(`TrainRules`) `StationWait`초가 지나면 떠난다. 역에 **서 있는** 기차가 길을 막으면 알바는 기다리지 않고 가까운 끝으로 돌아간다(`StaffWorker.GoAround`). 짐칸은 `Load` · `Unload`. 알바는 기차가 지나갈 레일 앞에서 멈춰 기다리고(`KeepClear` → `StaffWorker.WaitForTrain` · `StaffNav.Nudge`), 이미 레일 위에 있으면 기차가 멈춰 준다. 앞 기차와 차 길이 + 2m. 물리 · Animator 없이 Update 하나가 모두 옮기고, 차량은 다시 쓴다. 실린 상자는 `BoxScale`배로 줄고, 내리면 `CarryStack` · `CargoPile`이 되돌린다.
 - **연결**: `FullMapLifetimeScope`가 `Scene<TrainService>`. `FullMap` · `RailNetwork` · `RailTrack` · `Registry<RailStation>` · `Registry<StaffWorker>` 주입. 점검 메뉴 `APC/Test/기차 상자 수 점검`.
-- **주의**: 기관차 · 짐칸 메시(`Prop_6_release/Train_Engine.asset` · `Train_Car.asset`)는 `Train.fbx`를 나눈 사본이라 FBX가 바뀌면 다시 나눠야 한다. 플레이어는 대상이 아님. 기다리다 6초가 지나면 지나가므로 드물게 겹칠 수 있다.
+- **주의**: 기관차 · 짐칸 메시(`Prop_6_release/Train_Engine.asset` · `Train_Car.asset`)는 `Train.fbx`를 나눈 사본이라 FBX가 바뀌면 다시 나눠야 한다. 굴뚝 연기는 `Train_Engine` 프리팹 `Art/ChimneySmoke` 파티클(`rateOverDistance` — 움직일 때만 뿜음, 한 대에 최대 20개). 플레이어는 대상이 아님. 기다리다 6초가 지나면 지나가므로 드물게 겹칠 수 있다.
 
 #### TrainLandmark · RailDrawZone · IRailDrawing
 [Rail/TrainLandmark.cs](../Scripts/Rail/TrainLandmark.cs) · [Rail/RailDrawZone.cs](../Scripts/Rail/RailDrawZone.cs) · [Rail/IRailDrawing.cs](../Scripts/Rail/IRailDrawing.cs)
