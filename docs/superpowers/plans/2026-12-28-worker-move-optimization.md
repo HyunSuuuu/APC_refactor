@@ -8,24 +8,16 @@
 
 **브랜치:** `feat/worker-move-optimization` · **이슈:** [HyunSuuuu/APC_refactor#9](https://github.com/HyunSuuuu/APC_refactor/issues/9)
 
-## 이어서 하기 (2026-12-29 멈춘 자리)
+## 이어서 하기 (2026-12-29)
 
-**끝난 것:** 1 ~ 6번의 시제품과 PC 측정, 알바 흩어져 걷기(`NavLanes`). 수치는 `Optimization.md` 2.1 ~ 2.5.
-**멈춘 곳:** 7번 휴대폰 After. 릴리즈 APK는 2026-12-29에 만들었지만(빌드한 PC의 `Builds/Android/Perf/APC_Refactor_Release.apk`, 약 69MB, git에는 없음) 휴대폰에 설치하지 않았고 새로 잰 값도 없다.
+**끝난 것:** 1 ~ 7번 측정까지. 휴대폰 After 결과는 `Optimization.md` 2.6 — 본 베이킹 −9 ~ −11ms, 매니저 Flow는 이득 없음.
+**다음:** 사용자 결정 두 가지 (맨 아래 "확인할 것").
 
-**다음 순서**
-1. **그 PC에서 이어 가면 빌드는 건너뛰고 2번부터** (앱 ID는 이미 측정용 릴리즈 ID). 다른 PC면 Unity를 Android로 전환하고 릴리즈 빌드(`APC/Build/Android — 성능 비교 · 릴리즈`). 결과 `Builds/Android/Perf/APC_Refactor_Release.apk`
-   - 2026-12-29 빌드는 성공했지만 7시간 24분 걸렸다 — "Building Gradle Symbols"에서 오래 머물렀다 (원인 모름).
-   - "Unsupported Input Handling on Android" 창이 뜨면 Ignore (입력 설정이 Both라서 나는 경고, 그동안 빌드가 멈춰 있다).
-   - Unity 창이 뒤에 있으면 `EditorApplication.delayCall`이 안 돌 수 있다. 메뉴도 이것을 쓰므로 창을 앞에 둔다.
-   - 빌드가 중간에 끊기면 `ProjectSettings.asset`에 임시 값(앱 ID `….refactor…` · 이름 `APC Refactor` · `androidUseCustomKeystore: 0`)이 남는다. 커밋하지 말고 되돌린다.
-2. `adb install -r`. 휴대폰(NAV X1)의 측정용 앱은 `com.UnityTechnologies.com.unity.template.urpblank.refactor.dev.refactor`(릴리즈) · `….refactor.dev.refactor.dev`(개발)이고, 12-28에 쓴 PC의 디버그 키로 서명됐다.
-   - 지금 `PerfCompareBuilds`가 만드는 ID는 `….refactor`다. 같은 ID의 앱이 이미 있는데 **다른 키로 서명됐고 세이브가 들어 있다**. 지우지 말고, 측정용 ID로 빌드하거나 새 ID를 쓴다.
-   - 다른 PC에서 빌드하면 키가 달라 측정용 앱도 덮어쓰기가 거부된다.
-3. 실행: `adb shell am start -n 앱ID/com.unity3d.player.UnityPlayerGameActivity -e unity -staffbench=2`로 짧게 확인한 뒤 `-staffbench=8:walk`(걷기만, 약 7분). `:walk`는 컴파일만 했고 아직 돌려 보지 않았다.
-4. 결과: `/sdcard/Android/data/앱ID/files/StaffBench/시각.csv`. **같은 빌드 안에서** `boneSkin` · `animOff` · `moveOff` · `managerFlow`를 `base`와 비교한다. 12-28 Before는 코스튬 절반 · 한 줄 걷기라 직접 비교하지 않는다.
-   - 12-28 릴리즈에서는 `gpuMs`가 NA였다. 본 베이킹의 GPU 부담은 `frameMs` · `renderMs`로 짐작한다.
-5. 구간별 원인이 필요하면 개발 빌드로 한 번 더. 그다음 사용자가 고른다: 본 베이킹을 나머지 상태 · 모델 14종으로 넓힐지, 진 Flow 코드를 지울지.
+**다시 잴 때**
+1. 측정은 **NewGame**에서 (사용자). `Unity.exe -batchmode -quit -projectPath … -buildTarget Android -executeMethod APC.EditorTools.PerfCompareBuilds.BatchRelease -newgame`
+2. `PerfCompareBuilds`가 만드는 ID `….refactor`는 휴대폰에 **세이브가 든 다른 키의 앱**이 이미 있다. 지우지 말고 `ProjectSettings`의 Android ID 끝에 `.dev`를 붙여 빌드한다 (커밋하지 않는다) → 측정용 `….refactor.dev.refactor`.
+3. `adb shell am start -n 앱ID/com.unity3d.player.UnityPlayerGameActivity -e unity -staffbench=8:crowd` (약 8분) · 인원별은 개발 빌드로 `8:scale` (약 6분). 결과 `/sdcard/Android/data/앱ID/files/StaffBench/`.
+4. 값을 믿기 전에 `inView`(화면 안 알바)와 `drawCalls`를 본다.
 
 **알아둘 것**
 - 본 베이킹은 기본 꺼짐. DEBUG `Anim:` 버튼으로 켠다. Flow는 `Move:` 버튼.
@@ -155,12 +147,12 @@
 
 - [x] 빌드: 이미 있는 `PerfCompareBuilds`. 개발 빌드 = 구간별 원인, **릴리즈 빌드 = 최종 판정**. 앱 ID가 따로라 다른 앱 · 세이브를 덮지 않음
 - [x] 설치 → `-staffbench`로 실행 → 결과 CSV 꺼내기까지 adb로 진행
-- [ ] 조건: 배터리 50% 이상, 화면 밝기 고정, 시작 온도를 기록하고 방식마다 비슷할 때 시작
-- [ ] 표 하나로: 기준 · 1안 · 2안 · 3안 · 이긴 것끼리 합친 것, 바쁨 · 한가함, 두 화면
+- [x] 조건: 배터리 50% 이상, 화면 밝기 고정, 시작 온도를 기록하고 방식마다 비슷할 때 시작
+- [x] 표 하나로: 기준 · 1안 · 3안, 모여 걷기 · 두 화면 (2안은 PC에서 더 느려 휴대폰은 안 잼, 이긴 것이 하나라 합친 것은 없음)
 - [ ] 고르는 기준: **휴대폰 릴리즈 빌드, 최대 줌아웃의 메인 스레드 평균**. 차이가 5% 안이면 p99, 그래도 비슷하면 코드가 적은 쪽
 - [ ] 사용자가 고르면 진 안의 코드 · 토글을 지움. 전부 이득이 없으면 지금 방식 유지
 - [ ] EditMode 전체 · 씬 연기 테스트 통과
-- [ ] 문서: `Optimization.md` 1 · 2장(기기 정보 포함), `Wiki.md` 새 스크립트, `CheckList.md` 인수인계
+- [x] 문서: `Optimization.md` 1 · 2장(기기 정보 포함), `Wiki.md` 새 스크립트, `CheckList.md` 인수인계
 
 ## 놓치기 쉬운 상황
 
@@ -178,4 +170,5 @@
 
 ## 확인할 것
 
-- Flow 두 방식은 A*보다 느림 (Optimization 2.4, PC). 코드를 지울지, 휴대폰 비교까지 남길지
+- 본 베이킹을 운반 등 나머지 상태 · 코스튬 모델로 넓히고 기본으로 켤지
+- 이득이 없는 Flow 코드 · 토글을 지울지
