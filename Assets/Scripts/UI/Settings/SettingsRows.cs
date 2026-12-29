@@ -26,9 +26,8 @@ namespace APC.UI
         [SerializeField] Volume music, sfx;
         [SerializeField] MorphToggle alarm, vibration, powerSave;
         [SerializeField, Tooltip("30 · 60 순서")] Button[] frames;
-        [SerializeField, Tooltip("켜짐 · 고름")] Color onColor;
-        [SerializeField, Tooltip("음소거")] Color offColor;
-        [SerializeField, Tooltip("안 고름")] Color plainColor;
+        [SerializeField, Tooltip("프레임 버튼 그림: 고름 · 안 고름")] Sprite pickedFrame, plainFrame;
+        [SerializeField, Tooltip("음소거일 때 바에 곱하는 색")] Color offColor;
 
         void Awake()
         {
@@ -83,8 +82,7 @@ namespace APC.UI
 
         void ShowMute(Volume row, bool muted)
         {
-            row.fill.color = muted ? offColor : onColor;
-            row.mute.image.color = muted ? offColor : plainColor;
+            row.fill.color = muted ? offColor : Color.white;
             row.muteLabel.text = muted ? "켜기" : "끄기";
         }
 
@@ -93,7 +91,7 @@ namespace APC.UI
         {
             for (var i = 0; i < frames.Length; i++)
             {
-                frames[i].image.color = Application.targetFrameRate == FrameValues[i] ? onColor : plainColor;
+                frames[i].image.sprite = Application.targetFrameRate == FrameValues[i] ? pickedFrame : plainFrame;
                 frames[i].interactable = !GameOptions.PowerSave || FrameValues[i] == FrameLimit.Default;
             }
         }

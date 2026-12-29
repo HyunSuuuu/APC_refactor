@@ -206,7 +206,7 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 | 기본 (본문 — 이력서, 정산 내역, 설명) — **TMP 기본 폰트** | `Fonts/SUITE-Medium SDF` |
 | 숫자 · 제목 (HUD 현금·레벨, MAX, 팝업 제목) | `Fonts/TmoneyRoundWindExtraBold SDF` |
 | 보조 | `Fonts/TmoneyRoundWindRegular SDF` |
-| 시작 화면 (2026-12-29) | `Fonts/Cafe24Ssurround TMP SDF` — 동적 아틀라스. `Cafe24Ssurround-v2.0 SDF`는 UI Toolkit용이라 TMP에 못 넣는다 |
+| 시작 화면 · 설정 창 (2026-12-29) | `Fonts/Cafe24Ssurround TMP SDF` — 동적 아틀라스. 테두리 있는 제목은 재질 `Cafe24Ssurround TMP SDF Outline`. `Cafe24Ssurround-v2.0 SDF`는 UI Toolkit용이라 TMP에 못 넣는다 |
 
 - 세 에셋 모두 정적 아틀라스라 → **Git LFS로 관리**한다 (`.gitattributes`).
 - **아틀라스 2048²** (2026-12-05, 최적화 2차 M3): 쓰는 두 개(`SUITE-Medium` · `TmoneyRoundWindExtraBold`)는 4096²(각 16MB) → 2048²(각 8MB). 글자 = ASCII + **KS X 1001 한글 2,350자**(cp949 B0A1~C8FE) + 프로젝트(.cs · 프리팹 · 씬 · 에셋)에서 쓰는 그 밖 한글 · 기호. `SUITE-Medium`은 81pt로는 704자만 들어가 **표본 크기 36pt**. `TmoneyRoundWindRegular`는 쓰는 곳이 없어 4096 그대로. KS X 1001 밖 한글을 새로 쓰면(예: 똠 · 펲) 아틀라스에 없어 Fallback으로 간다 → 다시 굽는다.
