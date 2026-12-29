@@ -35,8 +35,8 @@ namespace APC.Visuals
             // shortcut: 몸 모양이 아니라 AABB로 고른다, 알바끼리 붙어 서서 잘못 골리면 콜라이더(별도 레이어)로 바꾼다
             distance = float.MaxValue;
             var hit = false;
-            foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>())
-                if (r.enabled && r.bounds.IntersectRay(ray, out var d) && d < distance)
+            foreach (var r in GetComponentsInChildren<Renderer>())
+                if (r.enabled && (r is SkinnedMeshRenderer || r.name == BoneSkin.ChildName) && r.bounds.IntersectRay(ray, out var d) && d < distance)
                 {
                     distance = d;
                     hit = true;

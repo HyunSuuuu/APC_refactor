@@ -108,6 +108,7 @@ namespace APC.Visuals
             if (r is not (MeshRenderer or SkinnedMeshRenderer) || r.TryGetComponent<TMP_Text>(out _)) return true;
             if ((r.renderingLayerMask & KeepLayerBit) != 0 || r.bounds.max.y <= baseHeight || !CanCut(r.sharedMaterial) || IsWall(r.transform) || IsSign(r.transform)) return true;
             if (r is SkinnedMeshRenderer && r.GetComponentInParent<TruckRig>() == null) return true; // 스킨 모델 = 트럭 아니면 캐릭터
+            if (r.name == BoneSkin.ChildName) return true; // 본 베이킹한 알바
             if (r.GetComponentInParent<Shelf>() != null || r.GetComponentInParent<Cargo>() != null) return true;
             if (r.GetComponentInParent<Rail.TrainService>() != null) return true; // 기관차 · 짐칸 (역 건물은 뚫음)
             for (var t = r.transform.parent; t != null; t = t.parent)

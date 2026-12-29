@@ -212,6 +212,7 @@ namespace APC.Staff
         /// </summary>
         public Vector3 ChooseStand(InteractionZone target)
         {
+            using var _ = StaffMarkers.ChooseStand.Auto();
             var from = w.transform.position;
             var spacing = w.rules.StandSpacing;
             var best = ClampInside(target, target.transform.position);

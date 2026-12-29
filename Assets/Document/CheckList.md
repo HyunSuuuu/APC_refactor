@@ -15,6 +15,12 @@
 - **가림 처리 (2026-12-28 사용자)**: 구멍(컷아웃) 대상을 플레이어를 가리는 모든 오브젝트로 넓히고 선반 · 나무 · 쌓인 상자 · 상하차 출구 · 간판 · 기차 · 방(사무실 · 휴게실) 안 오브젝트는 뺌 (GDD 3.3 확정). 핵심 `WallCutout.Occluders.cs`, 동물 트럭용으로 `APC/Toon`에도 구멍. MCP Play(NewGame): 성 · 대포 · 분류장 · 상차장 구멍, 선반 · 나무 · 출구 · 사무실 책상 · 간판 그대로, 대포 타면 꺼짐. EditMode 41/41 · 씬 연기 2/2(NewGame · Teams). **벨트 화면 · Game 씬 · 사람 손 테스트 · 기기 빌드 아직.**
 - **SoftTone 그늘 Hue Shift (2026-12-28 사용자, `feat/softTone-shader-edit`)**: `APC/SoftTone`의 `ShadeColor` · `_HueShift` 0.04, 1 넘는 색 누르기 (GDD 14.1 확정). **바뀜**: 진한 색 소품의 그늘이 밝고 진해짐, 흰색 · 회색은 그대로. 컴파일 0 오류(D3D · Vulkan · GLES3) · EditMode 통과 41 · 건너뜀 7(실패 0) · MCP Play(NewGame) 낮 · 밤색 화면 비교, 에러 0. **기기 성능 · 사람 손 확인 아직.**
 - **SoftTone 최적화 (2026-12-28 사용자, 같은 브랜치)**: 키워드 `_HUE_OFF` · `_EDGE_OFF` · `_RIM`으로 안 쓰는 계산을 빼고, 명암 · 바닥 그라데이션 · 빛 정규화를 정점으로 옮김. 배경 꽃 · 풀은 그림자 끔(`SiteBackground`). **바뀜**: 모서리 데이터 없는 메시(대포 · 도로)에 uv1을 잘못 읽어 생기던 밝은 줄이 사라짐. 픽셀 비용 0.377 → 0.307ms(모서리 끔 0.259), 소품 비교 화면 차이 최대 2/255. **기기 성능 아직.**
+- **알바 흩어져 걷기 (2026-12-29 사용자, 같은 브랜치)**: 같은 출발 · 도착이라도 줄 · 속도(±8%) · 발 박자가 알바마다 다르다 (GDD 대기 · 길찾기 절). 핵심 `NavLanes` · `CharacterAnimator.Stride`. 20명을 한 점에서 동시에 보내 같은 자리(0.1m 안)에 겹친 쌍 100% → 0%, 0.3m 안 100% → 8.4%, 전원 도착. 휴대폰 · 사람 손 확인은 아직.
+- **알바 이동 최적화 비교 (2026-12-28 사용자, `feat/worker-move-optimization`, 이슈 #9)**: 측정 도구 `StaffMoveBench`로 휴대폰(NAV X1) Before를 쟀다 — 100명 걷기에서 이동 몫 약 2ms, 길찾기는 약 0.01ms (Optimization 2.1). 게임 동작은 그대로. 나머지 약 1.4ms의 원인은 에디터에서 찾음 — 알바마다 붙은 걷기 먼지 파티클 100개 · 꺼진 코스튬까지 움직이는 비용(위치 수집). **둘 다 고침**: 프리팹 먼지 뺌(`Footprints` 공용만) · 안 입은 모델은 옷장(`StaffWorker.Wear`) — PC 에디터 100명 걷기 약 −0.2 ~ −0.4ms, 체감 개선이 아니라 정리 (Optimization 2.2). **바뀜**: 40m 넘게 줌아웃하면 · `Footprints`가 없는 씬(TycoonTest)에서는 알바 먼지가 없다. 휴대폰 33ms의 내역도 쟀다(Optimization 2.3). **범위 (2026-12-29 사용자)**: 이 브랜치는 알바 이동만 — 이득이 작아도 구현 방법과 수치를 남기는 것이 목적. 고정비 작업(`NavMeshObstacle` 제거 등)은 git stash로 빼 둠. **Flow 두 방식 구현 · 비교 끝**: `FlowField` · `NavCrowd.SetFlow` · `StaffNav.Mode`(기본 A*) — 따라가기는 10배 싸지만 까는 비용(3.3ms)이 커서 지금 A*보다 느림 (Optimization 2.4). **본 베이킹 시제품 구현**(유니폼 1종 · idle · walk): `BoneSkin` · `BoneSkin.hlsl`, 디버그 메뉴 `Anim:`(기본 끔) — 모양은 Animator와 거의 같음. PC 에디터 유니폼 100명 걷기 5.61 → 4.90ms(줌아웃) · 6.47 → 5.56ms(가까이), 드로 212 → 98 — 세 방식 중 유일하게 이득 (Optimization 2.5). 남은 것: 본 베이킹을 나머지 상태 · 모델로 넓힐지 결정 · 휴대폰 After · 진 방식 코드를 지울지 결정 · 사람 손 테스트. 계획 = `docs/superpowers/plans/2026-12-28-worker-move-optimization.md`. EditMode 45/45(새 `FlowFieldTests` 4개 포함). 씬 연기 5/5 · 최종 형태 2/2. **남은 버그(이동과 무관)**: `NewGame`에서 레벨이 최대로 맞춰지기 전에 [최종 형태]를 부르면 에디터가 멈춤 — `LevelProgress.LevelUpNow`가 땅 단계가 끝난 뒤(3)에는 레벨을 못 올려 `while (!IsMax)`가 끝나지 않는다. 2026-12-29 시험 중 한 번.
+- **본 베이킹 툴 (2026-12-29 사용자, 같은 브랜치)**: 알바 14종 × 동작 11개를 메뉴 `APC > Art > Bake Worker Animations`로 미리 구워 `Data/BoneSkinSet.asset`에 두고, 알바 · 역원 · 조 대원은 게임 중 Animator를 안 쓴다(플레이어 제외, 사용자). 핵심 `BoneSkin` · `BoneSkinSet` · `BoneSkinBaker`. 휴대폰 NewGame 100명(코스튬 · 운반 섞음, 릴리즈) **49.1 → 37.2ms** (Optimization 2.7). **모델 · 애니를 바꾸면 다시 굽는다.** EditMode 통과 55 · 실패 0, 씬 연기 5/5 · 최종 형태 2/2. 사람 손 확인은 아직.
+- **매니저 Flow (2026-12-29)**: 휴대폰에서도 이득 없음, 체감되려면 걷는 알바 약 2,600명 `추정` (Optimization 2.6). 코드를 지울지는 사용자 결정. **측정은 NewGame에서** (사용자).
+- **휴대폰 NewGame 버그 고침 (2026-12-29)**: 빌드에서 빠지던 충돌체를 `Assets/link.xml`로 남기고, 꺼진 창고행 자리의 `SharedStorage.Stored`를 0으로 (Optimization 3장). 휴대폰 최종 형태 · 알바 100명에서 예외 초당 약 6번 → 0. EditMode 통과 56 · 실패 0, 씬 연기 · 최종 형태 7/7. 사람 손 확인은 아직.
+- **main 합침 (2026-12-29, `feat/worker-move-optimization`)**: 새 물류센터(N0 ~ N8-3) 위에서 다시 확인 — EditMode 통과 80 · 실패 0, 씬 연기 5/5, 구간 건너뛰기 1/1. [최종 형태] 알바 66명의 켜진 Animator 0. 새 물류센터의 휴대폰 확인은 아직.
 
 ## 1. 진행 현황
 
@@ -240,8 +246,8 @@
 
 | 무엇 | 결과 | 날짜 |
 |---|---|---|
-| EditMode (`APC.Tests`) | 65 통과 · 7 건너뜀(Explicit) · 실패 0 | 2026-12-29 |
-| 씬 연기 테스트 (`SceneSmokeTests`, 씬 5개 × 10초) | 5/5 에러 0 | 2026-12-24 |
+| EditMode (`APC.Tests`) | 80 통과 · 7 건너뜀(Explicit) · 실패 0 | 2026-12-29 |
+| 씬 연기 테스트 (`SceneSmokeTests`, 씬 5개 × 10초) | 5/5 에러 0 | 2026-12-29 |
 | 구간 건너뛰기 · 최종 형태 (`FinalFormTests`, NewGame) | 1/1 — 구간 7 · 9 · 12 · 13 · 14 배치 규칙 위반 0, 배치표와 개수 같음, 에러 0 | 2026-12-29 |
 | 옛 Game 세이브 왕복 (`OldGameSaveTests`) | 떼어낸 뒤 아직 안 돌림 (세이브를 덮음). 떼기 전 통과 | 2026-12-24 |
 | 전체 맵 · 레일 자가 점검 (`FullMapSelfTest` · `RailSelfTest`) | 통과 (새 배치) | 2026-12-29 |

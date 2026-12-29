@@ -536,7 +536,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 | [StampConfig](../Scripts/Data/StampConfig.cs) | `StampConfig` | 책상 창 **도장 연출**: 누르기 배율 · 시간, 카드 위 머무는 시간, 복귀 시간 · 이징, 자국 · 필터, 흔들림 · 사유 시간, 계약 후 팝업 닫힘 지연. **`GameDatabase`가 아니라** Build Site가 `Stamp` · `StampCard` · `ContractPopup`에 직접 연결 (없으면 만들고, 연결이 비면 기본값 `OrDefault`) |
 | [ObjectCatalog](../Scripts/Data/ObjectCatalog.cs) | `ObjectCatalog` | 오브젝트 목록: `ObjectDefinition` = id · 이름 · `ObjectKind`(기능/꾸미기) · 칸 수(**몸체만**, 프리팹 원점 = 몸체 가운데 — M32-3에서 `workRows` 삭제, 작업 자리 = 프리팹 상호작용 존) · `ObjectZone` 플래그(놓을 구역) · 필수 · 가격 · 해금 레벨 · 최대 개수 · 상자 수 · 선반 색 회사 · 프리팹(M31-2에서 채움) · 아이콘. `Get(id)`, `OnValidate`가 id 중복 · 크기 오류를 경고. `GameDatabase.Objects`. **R4-2**: 몸체 = `body`(m, 옛 0.5m 칸 수 `size` 삭제 — 칸 수는 `Cells`가 뽑는 색인) · `snap`(배치 간격 m, 하차 · 분류 작업대 1) · `walk`(`BodyWalk` 막음 / 충돌체만(선반 · 분류 작업대) / 위로(하차 · 상차)) — `ObjectPlacer`가 종류를 직접 고르지 않고 이 값을 읽는다. 지금 33종 — 기능 16(선반 4색 · 분류 팔레트 4색 · 분류 작업대 · 방 컴퓨터 3 · 저금통 · 휴게실 3) + 꾸미기 17(사무실 7 · 식물 5 · 물류 소품 5 `Objects/Decor_*`, 모델 = Prop fbx + `M_Prop`, 모델 가운데를 뿌리에 맞추고 BoxCollider), 수치 `임시` |
 | [PlacementCameraConfig](../Scripts/Data/PlacementCameraConfig.cs) | `PlacementCameraConfig` | 배치 화면 카메라: 각도 60° · 거리 18(10~30) · 줌 · 끌기 감도 · 옮겨 가는 시간 · 시야각. `Pose(focus, distance)`로 자리 · 회전. `GameDatabase.PlacementCamera`(비면 기본값 `OrDefault`). `startModules`(2 `임시`) = 오브젝트 배치를 열 때 가까운 구역 가운데로 모듈 N칸 넓이를 담게 줌아웃(`ObjectPlacer.ZoneBounds`) |
-| [NavGridConfig](../Scripts/Data/NavGridConfig.cs) | `NavGridConfig` | A* 격자: 칸 0.5m · 장애물 키우기 0.5 · 타일 2m · 장애물 높이 띠 0.3~2.0 · 붙이기 반경 2m · 프레임당 길찾기 20. `GameDatabase.NavGrid`(비면 기본값 `OrDefault`, A* 토글) · 측정 도구는 에셋 경로로 |
+| [NavGridConfig](../Scripts/Data/NavGridConfig.cs) | `NavGridConfig` | A* 격자: 칸 0.5m · 장애물 키우기 0.5 · 타일 2m · 장애물 높이 띠 0.3~2.0 · 붙이기 반경 2m · 프레임당 길찾기 20 · 옆으로 벌어지는 폭 `laneOffset` 1m · 걷는 속도 차이 `paceSpread` ±8%(둘 다 0 = 예전처럼 한 줄). `GameDatabase.NavGrid`(비면 기본값 `OrDefault`, A* 토글) · 측정 도구는 에셋 경로로 |
 | [NavBenchmarkConfig](../Scripts/Data/NavBenchmarkConfig.cs) | `NavBenchmarkConfig` | 길찾기 비교 측정: 알바 수 · 예열 · 측정 · 반복, 보정(실제 알바 직무별 수 · 뽑는 간격 0.1초), 길 쌍 수 · 길이 비율 한도, 레일 크기 · 개수, Profiler 기록. 메뉴가 에셋 경로로 읽음 |
 | [DataTypes](../Scripts/Data/DataTypes.cs) | — | 공용 구조체 `IntRange`(`Roll`로 무작위), `WeightedInt` |
 
@@ -611,6 +611,22 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 #### NavCrowd
 - **역할**: 알바 이동 — 모든 알바를 한 `Tick`에서, 웨이포인트를 일정 속도로, 회피 · 가속 없음. `PathTouchesRooms` = 다시 구운 방을 지나는 알바만 다시 길찾기. 마커 `Nav.Move`.
+
+#### NavLanes
+[Navigation/NavLanes.cs](../Scripts/Navigation/NavLanes.cs)
+
+- **역할**: 같은 길을 가는 알바끼리 겹치지 않게 A* 길을 알바마다 옆으로 민다 (`Spread`), 걷는 속도 배수 (`Pace`).
+- **동작**: 출발 · 도착은 그대로, 가운데 점마다 좌우로 빈 폭을 재고(`LineOfSight`, 최대 `laneOffset`) 그 안의 자기 줄(`Of(번호)`, −1 ~ 1)에 세운다. 막히면 원래 길. 짧은 길은 길이의 15%까지만.
+- **연결**: `StaffNav.Walk`가 길을 찾은 뒤 한 번. 길 하나에 약 13µs(PC 에디터), 매 프레임 비용은 없다.
+- **주의**: 서로를 보고 피하는 것은 아니다 — 좁은 통로에 여럿이 몰리면 조금 겹친다. Flow 이동(비교용)에는 안 들어간다.
+
+#### FlowField (이동 방식 비교용)
+[Navigation/FlowField.cs](../Scripts/Navigation/FlowField.cs)
+
+- **역할**: 목표 하나로 모이는 길 지도. 한 번 깔면 어느 칸에서든 탐색 없이 다음 칸을 안다 (`Build` · `Next` · `Distance`).
+- **동작**: 목표에서 거꾸로 퍼뜨린다. 비용 규칙은 `GridAStar`와 같고(10 · 14, 모서리 자르기 금지), 한 걸음이 최대 14라 힙 대신 양동이 15개를 돌려 쓴다. 칸마다 거리 2바이트 + 방향 1바이트. 마커 `Nav.Flow`.
+- **연결**: `NavCrowd.SetFlow`가 칸마다 따라가다가 자기 자리가 보이면(`LineOfSight`) 곧장 간다. Flow 끝에서도 안 보이면 `Strayed`에 넣고 `StaffNav`가 남은 길만 A*로 잇는다. 켜기 = `StaffNav.Mode`(DEBUG `Move:` 버튼).
+- **주의**: 기본은 꺼짐(`AStar`) — A*보다 느리다(Optimization 2.4). 격자가 바뀌면 낡으므로 `StaffNav`가 전부 버린다.
 
 #### NavMarkers · NavSelfTest
 - **역할**: Profiler 마커 이름. 자기 검사(테스트 프레임워크 대신) `NavSelfTest.Run` → "OK 32" — MCP `execute_code`로 실행.
@@ -916,7 +932,8 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### CharacterAnimator
 [Characters/CharacterAnimator.cs](../Scripts/Characters/CharacterAnimator.cs)
 
-- **역할**: 캐릭터 모델 애니 (플레이어 · 알바 공용). 상태 = 빈손 `idle` / `walk`, 맨손으로 들기 `carry_idle` / `carry_move`, 밀기 도구(`UsePush`) `idle` / `push` (서기 / 걷기).
+- **역할**: 캐릭터 모델 애니 (플레이어 = Animator, 알바 · 역원 · 조 대원 = 구운 애니 `BoneSkin`). 상태 = 빈손 `idle` / `walk`, 맨손으로 들기 `carry_idle` / `carry_move`, 밀기 도구(`UsePush`) `idle` / `push` (서기 / 걷기).
+- **박자**: `Stride`(초) 지점부터 클립을 튼다. `StaffWorker`가 알바마다 0 ~ 1초로 무작위 — 여럿이 걸어도 발이 안 맞는다. 본 베이킹(`BoneSkin.Play`)도 같다.
 - **지게차**: `UseRiding`이면 늘 `riding` (컨트롤러 상태는 `CharacterArt.PrepareAssets`가 더함).
 - **잡혀 끌림**: `UseHandling`이면 늘 `handling` — 다른 모든 상태보다 먼저. `StaffWorker.BeginDrag` · `EndDrag`가 켜고 끈다. 지게차 탄 알바는 안 켬(탄 모습 그대로).
 - **수리**: `UsePacking`이면 `packing`(컨트롤러 상태 추가) — `handling` 다음, `riding`보다 먼저. `StorageRepair`가 켜고 끈다.
@@ -1587,6 +1604,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
   - 도착 후 3초 + 대기 시간 동안 존이 잡히지 않으면 경고 로그 `작업 지점 … 밖에 있습니다`.
 
+  - **옷장** (2026-12-28): `Wear`가 입은 모델만 `Model` 아래 두고 나머지는 알바 옆 꺼진 `알바이름 Wardrobe`로 옮긴다(걸을 때 자식 수만큼 비싸서). 알바가 지워지면 같이 지움 — 모델은 `models` · `Model`로 찾고 자식에서 찾지 않는다.
   - 외형 (GDD 10.1): 프리팹 `Model` 아래 `models` = [0] `uniformT`(물류 유니폼) · [1..] macaron · rabbit · macaron2 · **oceansunfish · takoyaki**(코스튬, M22 — Animator `Character`, fbx 아바타 `Create From This Model`, 재질 `M_Char_worker_oceansunfish`(조개 메시 `M`만 `M_Char_worker_oceansunfishM` = 텍스처 `oceansunfishM_P`) · `M_Char_worker_takoyaki`) · **minticecream**(`CharacterArt.Model`로 추가 — 재질 `M_Char_worker_minticecream` = `worker_minticecream_P.psd`, 아바타, Read/Write 켬) · **mushroom**([7] — 같은 방식, 재질 `M_Char_worker_mushroom` = 민트 재질 복사(APC/Toon) + `worker_mushroom_P.psd`, fbx 애니 Generic · 아바타 · Read/Write 켬) · **puppy**([8] — 같은 방식, 재질 `M_Char_worker_puppy` = 버섯 재질 복사(APC/Toon) + `worker_puppy_P.psd`. 꼬리 = `Character.controller` 2번째 레이어 `Tail`(가중치 1, Override, 마스크 `PuppyTail.mask` = `Bip001 Tail` 줄기만) 상태 `wag` = `Ani/puppy_tail.anim`(루프 켬, 0.47초) — 다른 모델엔 그 뼈가 없어 영향 없음. `.bip`은 Unity가 못 읽어 안 씀). 코스튬 fbx는 Read/Write를 켜야 `SkinnedCombine`이 메시를 합친다. `APC/Art/Apply Character Models`의 `Workers` 배열엔 3개뿐이라 그 메뉴로 다시 만들면 macaron2 · oceansunfish · takoyaki · minticecream · mushroom이 빠진다(프리팹은 손으로 관리). macaron2 = macaron 모델 복제 + 재질 `M_Char_worker_macaron2`(텍스처 `macaron2_P`) — 텍스처만 다른 코스튬은 이렇게 모델을 복제해 재질만 바꾸고 `models`에 넣는다. 마카롱 두 모델의 Animator = `Character_Macaron.overrideController`(`Character.controller`에서 `idle`만 `idle_macaron`, 루프 켬). SBS는 플레이어 아바타 `player_SBS`로 옮겨 빠짐. `Setup`에서 `costume`이면 코스튬 중 무작위, 아니면 유니폼을 켠다 (`Costume`). 역할 색은 모델이 아니라 발밑 원판 `RoleRing`(`body`)에 칠한다. 퇴사 연출은 `Model`째 뛴다. (4.5): 원판은 `DecalBatch.AddRing(body)`로 모든 알바 것을 메시 하나로 그리고 `body` 렌더러는 끈다 — `SetColor`는 `Decal.Color`만 바꾼다(묶음이 없으면 옛 MaterialPropertyBlock). 퇴근 중(`leaving`)엔 판단(`Think`)을 건너뛰고 길만 따라간다.
 
   - 해고(`Fire`): 바로 `StaffService` 명단에서 빠진다. 배달하러 가는 중 · 내려놓는 중이면 끝내고, 아니면 일을 멈춘다. 손에 화물이 있으면 배달부터 하고, 빈손이 되면 `Leave` — 생성 지점으로 걸어가 도착하면 `Destroy`.
@@ -2088,7 +2106,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 플레이어 · 걷는 알바의 발자국. **Game 씬에만** 있는 `Footprints` 오브젝트(ParticleSystem 하나를 모두가 같이 씀 = 드로 1).
 - **동작**: `LateUpdate`에서 `Registry<StaffWorker>`와 플레이어가 `stride`(0.7m) 움직일 때마다 왼 · 오른쪽(`side` 0.2m) 번갈아 `Emit` 1개, 방향 = 움직인 방향. 지게차를 탔거나(`Riding`) 끌려가는 중(`Dragged`) · 2.8m 넘게 순간이동이면 안 찍음. **LOD**: 걸음마다 화면 안인지 재서 밖이면 안 찍고, `CameraRig.ZoomedOut`(40m 넘음 — 외곽선 · 용량 글자와 같은 기준)이면 아무도 안 찍음.
 - **연결**: 수명 1초 · 크기 0.7 · 색 · 옅어짐(0.3초 뒤부터)은 같은 오브젝트의 ParticleSystem 인스펙터에서.
-- **주의**: TycoonTest는 Game 씬을 복사해 만들므로 `TycoonTestBuilder.BuildScene`이 지운다. 걷는 먼지(`VFX_WalkDust`, 캐릭터마다 붙음)는 따로, 그대로.
+- **주의**: TycoonTest는 Game 씬을 복사해 만들므로 `TycoonTestBuilder.BuildScene`이 지운다. 걷기 먼지(`VFX_WalkDust`)도 여기서 걸음마다 뿜는다 — 알바마다 붙이지 않는다(2026-12-28 뺌, 100명이면 매 프레임 비용). 플레이어 것은 그대로 붙어 있다.
 
 #### SunShadows
 [Visuals/SunShadows.cs](../Scripts/Visuals/SunShadows.cs) · 셰이더 `Shaders/FloorShadow.shader`(`APC/FloorShadow`) · `Shaders/ShadowCaster.hlsl` · 재질 `Resources/M_FloorShadow`
@@ -2106,10 +2124,20 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **연결**: `Refresh` 호출 = `ObjectPlacer.RotateSelected` · 되돌리기, `SiteGrid` 모듈 옮기기 · 돌리기(`ApplyArrangement` · 기존 모듈 자리 바꿈). `ApcTestTool`이 붙이고 채운다.
 - **주의**: 실행 중 오브젝트를 돌리는 코드를 새로 넣으면 `Refresh`를 부른다. 버퍼를 붙인 렌더러는 정적 · 동적 배칭에서 빠진다(SRP 배처는 유지).
 
+#### BoneSkin
+[Visuals/BoneSkin.cs](../Scripts/Visuals/BoneSkin.cs) · [Data/BoneSkinSet.cs](../Scripts/Data/BoneSkinSet.cs) · [Editor/BoneSkinBaker.cs](../Scripts/Editor/BoneSkinBaker.cs)
+
+- **역할**: 본 베이킹 — 알바 · 역원 · 조 대원을 Animator · 스킨 메시 없이, 미리 구운 뼈 행렬 텍스처로 셰이더(`Shaders/BoneSkin.hlsl`)가 움직인다. 플레이어만 Animator.
+- **굽기**: 메뉴 `APC > Art > Bake Worker Animations`(`BoneSkinBaker`) → `Data/BoneSkinSet.asset`(모델 14종 × 동작 11개, 1.8MB, `GameDatabase.BoneSkins`). 게임 중에는 굽지 않는다.
+- **동작**: `Create`가 모델 아래 `BakedSkin`(`MeshRenderer`)을 만들고, `Play(상태)`가 바뀔 때만 값 4개를 재질 블록에 넣는다. `FollowHead`를 부르면 멈춰 있는 머리뼈를 구운 자리로 매 프레임 옮긴다(대방출 머리띠).
+- **연결**: `SkinnedCombine.Combine(모델, BoneSkins)`이 만들고 Animator를 끈다. `CharacterAnimator`가 상태마다 부름. `ObserveOutline`(탭) · `WallCutout`(가림 제외) · 지게차 지붕 자르기는 이름 `BakedSkin`으로 알아본다.
+- **주의**: 모델 · 애니를 바꾸면 **다시 굽는다** — 안 구우면 옛 동작이 나온다(콘솔 경고 · `BoneSkinTests`가 알림, 뼈 수까지 다르면 에러를 찍고 Animator로 그림). 동작을 더하면 `BoneSkinSet.States`에도. 뼈에 물건을 붙이려면 `FollowHead`처럼 따로 옮겨야 한다. `APC/Toon`에 패스를 더하면 `APC_BONE_SKIN`도 넣는다. 섞는 시간 0.12초 · 30fps는 셰이더와 같은 값. `M_Toon`의 GPU 인스턴싱을 끄면 빌드에서 변형이 빠진다. 비교 = `DebugMenu` `Anim:` 버튼(`BoneSkin.Enabled`, 알바의 지금 모습만).
+
 #### SkinnedCombine
 [Visuals/SkinnedCombine.cs](../Scripts/Visuals/SkinnedCombine.cs)
 
 - **역할**: 알바 스킨 메시 합치기 — 드로 줄이기. 알바 1명 = 스킨 메시 6개 × (툰 + 외곽선 2패스 + PC는 깊이 · 노멀) 드로라 100명이면 배치 2000 가까이 됐다.
+- **본 베이킹**: `Combine(루트, BoneSkins)`이면 합친 메시에 뼈 번호 · 가중치를 uv4 · uv5로 넣고 스킨 렌더러 대신 `BoneSkin`을 만든다. 아래 스킨 렌더러 길은 비교할 때 · 구운 것이 없을 때만.
 - **동작**: 정적 `Combine(코스튬 루트)` — `StaffWorker.Setup`이 고른 코스튬에 부른다(CharacterToon이 이미 재질을 바꾼 뒤). 켜진 SkinnedMeshRenderer들의 정점 · 노멀 · 탄젠트 · UV · 색 · 뼈 가중치를 이어 붙이고(정점은 원래 메시 공간, bindpose 그대로 — 스킨 결과는 렌더러 위치와 무관), 뼈 배열은 부품 순서대로 이어 붙인다(중복 허용). 재질별 서브메시 → 새 자식 `CombinedSkin` 렌더러 하나, 원래 부품은 끈다(남겨 둠). 재질 2~4개가 셰이더 · 값 · 켜진 패스가 같고 텍스처만 다르면(유니폼 피부 · 옷 · 머리) `Graphics.CopyTexture`로 2×2 아틀라스(GPU만, 기기 압축 형식 그대로, 밉은 압축 블록 크기까지) + UV를 칸으로 옮겨 **서브메시 1개 · 공유 재질 1개**. 합친 메시 · 아틀라스는 코스튬(메시 · 재질 묶음)마다 한 번 만들어 캐시.
 - **주의**: 메시 fbx는 Read/Write 켬(`Art/Model/Worker` 알바 fbx 5개, 꺼져 있으면 합치지 않음). UV가 0~1 밖이면 아틀라스가 깨진다(유니폼 0.014~0.987 확인). 플레이어는 합치지 않음. 결과(TycoonTest 알바 100명): PC 기본 화면 배치 2323 → 1376(합치기만), 줌아웃 추정 알바 1명 스킨 드로 8.2 → 3.2(아틀라스 포함), 유니폼 95명 서브메시 1 · 코스튬 5명은 재질 1~2라 그대로. 아틀라스 텍스처 형식(Android 빌드 설정이면 ASTC)을 이 기기가 못 쓰면(`SystemInfo.IsFormatSupported`, PC 에디터) 아틀라스 없이 합친다 (전에는 `new Texture2D` 실패 NRE로 TycoonTest 알바 뽑기가 첫 명에서 멈춤). 텍스처 크기(밉마다)가 압축 블록(ASTC 6×6 등)으로 나누어떨어지지 않으면 아틀라스를 안 만든다 — 512²는 Android에서 아틀라스 없음(깨짐 방지). 합친 뒤 `Animator.Rebind` — 알바 Animator가 CullUpdateTransforms라 묶을 때 본 렌더러(합치며 끈 것)만 알면 늘 안 보임으로 판단해 뼈가 멈춘다.
 
@@ -2732,6 +2760,14 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **동작**: 모델마다 처음 자리 둘레(`featuredRadius` · `othersRadius`)를 걷다 쉰다(idle · walk). 드래그 = 화면 이동, 휠 = 확대 · 축소, O = 외곽선(`OutlinePasses.Enabled`, 게임 기본 = 끔). 왼쪽 위 [상자 들기] 버튼(IMGUI) = 모두 자식 `Box`를 켜고 carry_idle · carry_move — 상자는 게임의 색 상자(`Item_A` ~ `D`의 모델 · 재질), 자리는 `StackAnchor`와 같음. 빛 방향 · 바닥 그림자는 `CameraRig` · `SunShadows`와 같은 값.
 - **주의**: 모델은 씬에 놓인 fbx 인스턴스 — 프리팹에 모델을 더하면 씬에도 `Featured`나 `Others` 자식으로 넣는다(빈 오브젝트 아래 모델 + Animator 컨트롤러 + `M_Char_*` 재질 + 꺼진 `Box`). 컨테이너가 없어 주입에 기대는 기능(직무 링 · 관찰 테두리 · 스트레스)은 안 나온다.
 
+#### StaffMoveBench
+[Debugging/StaffMoveBench.cs](../Scripts/Debugging/StaffMoveBench.cs) · [Staff/StaffMarkers.cs](../Scripts/Staff/StaffMarkers.cs)
+
+- **역할**: 알바 100명 이동 비용 비교. 에디터와 기기에서 같은 코드. DEBUG `Bench 100 workers` 또는 실행 인자 `-staffbench[=초]`(5초 미만 = 동작 확인용 한 바퀴)로 시작한다.
+- **동작**: 최종 형태를 만들고 알바를 100명(전원 유니폼)으로 맞춘 뒤 장면 idle → busy → walk(`StaffWorker.DebugRoam`) → crowd(작업 자리가 가장 몰린 8m 안에서만 걷기) → mixed(〃, 절반은 코스튬 · 절반은 상자 든 자세) → scale100 · 200 · 400(인원을 늘리며 base · managerFlow만), 화면 near · far에서 방식 base · moveOff(`StaffNav.Frozen`) · managerFlow(`StaffNav.Mode`, walk · busy만) · animator(본 베이킹 전 — `StaffWorker.DebugRewear`, 〃) · bodyOff를 차례를 바꿔 가며 잰다. 결과 = `persistentDataPath/StaffBench/시각.csv`, 개발 빌드는 오래 걸린 항목 25개도 `시각-top.csv`.
+- **연결**: 구간 마커 `StaffMarkers`(`Staff.Think` · `Staff.WaitSpot` · `Staff.ChooseStand`), 횟수 `StaffMover.ParkRequests` · `StaffThinkBudget.TotalThinks`.
+- **주의**: 이번 실행은 저장하지 않는다(`DebugBlockSave`). walk로 바꾼 알바는 되돌리지 않으므로 끝나면 다시 켠다. 장면 하나만 = `-staffbench=8:crowd`(이름 앞부분). **NewGame에서 잰다** — Game에서는 알바가 화면에 거의 안 잡힌다(`inView` 열로 확인). NewGame의 idle · busy는 대포 출근이라 그대로 쓰지 않는다. 구간 값은 에디터 · 개발 빌드에만 있고 릴리즈는 NA.
+
 #### OptimizationProbe
 [Debugging/OptimizationProbe.cs](../Scripts/Debugging/OptimizationProbe.cs)
 
@@ -2893,7 +2929,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Editor/PerfCompareBuilds.cs](../Scripts/Editor/PerfCompareBuilds.cs)
 
 - **역할**: 원본(`f887c089`) 대 리팩터링 사본 기기 성능 비교용 Android APK. 메뉴 `APC > Build > Android — 성능 비교 · 릴리즈` · `… · 개발 (GC · 드로우콜 값)`, 명령줄 `-executeMethod APC.EditorTools.PerfCompareBuilds.BatchRelease` · `BatchDevelopment`.
-- **동작**: Game 씬 하나. 패키지 ID + `.refactor`(개발 빌드는 + `.dev`), 이름 `APC Refactor`(` Dev`) — 원본 앱 · 서로와 따로 설치되고 세이브도 따로. 서명은 디버그 키(키스토어 암호 없이), App Bundle 끔. 끝나면 ID · 이름 · 서명 설정을 되돌린다. 결과 `Builds/Android/Perf/APC_Refactor_{Release|Dev}.apk`, 콘솔 `[PerfCompareBuilds]`.
+- **동작**: Game 씬 하나(명령줄에 `-newgame`을 붙이면 NewGame). 패키지 ID + `.refactor`(개발 빌드는 + `.dev`), 이름 `APC Refactor`(` Dev`) — 원본 앱 · 서로와 따로 설치되고 세이브도 따로. 서명은 디버그 키(키스토어 암호 없이), App Bundle 끔. 끝나면 ID · 이름 · 서명 설정을 되돌린다. 결과 `Builds/Android/Perf/APC_Refactor_{Release|Dev}.apk`, 콘솔 `[PerfCompareBuilds]`.
 - **HUD**: 씬에서 꺼져 있는 `PerformanceHUD`를 같은 파일의 `PerfCompareEnableHud`(`IProcessSceneWithReport`)가 이 빌드의 씬 사본에서만 켠다 (`Building` 플래그). `Game.unity` · 다른 빌드는 그대로
 - **연결**: 원본 쪽은 `D:\Git\APC_base`(APC_proto의 `f887c089` git worktree)에 같은 파일을 두고 상수 두 줄만 다름(`.base` · `Base`).
 - **주의**: 디버그 키 서명이라 스토어 배포 불가. 원본 앱(같은 기본 ID)과 서명이 달라 덮어 설치되지 않는다.
@@ -2910,6 +2946,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 | `APC > Module > New Module...` | [ModuleFactory](../Scripts/Editor/ModuleFactory.cs) (`ModuleCreatorWindow`) | 빈 n × m 모듈 틀을 `Assets/Prefabs/Modules/Module_이름.prefab`으로 만든다 |
 | `APC > Art > Build Test Module` | [ArtModuleBuilder](../Scripts/Editor/ArtModuleBuilder.cs) | 아트 시험용 빈 모듈 `Assets/Prefabs/Modules/Test/Module_ArtTest.prefab`: 바닥 `floor1_basic.fbx` 10 × 10장(1장 = 1m, 메시 실제 크기를 재서 맞춤) + 공용 재질 `M_Prop`(`Color_Pallet.png`). 바닥 충돌체는 그대로 두고 큐브 렌더러만 끔. 게임 배치(SiteLayout)에는 안 들어감 |
 | `APC > Art > Apply Character Models` | [CharacterArt](../Scripts/Editor/CharacterArt.cs) | 캐릭터 모델 적용: 애니 idle · walk · carry · pull 반복 켜기, 모델 아바타 생성, 재질 `M_Char_모델`(`*_P.psd`, 없으면 부위별 `M_Char_모델_body · _head` — 메시 top · bottom = `_body.psd` / 나머지 `_head.psd`. 같은 이름 `.tga`는 색 없는 마스크라 안 씀), 컨트롤러 `Ani/Character.controller`. 씬 Player에 모델 + `CharacterAnimator`(임시 몸통 렌더러는 끔, 스택 높이 1.6) → 씬 저장, 알바 프리팹 다시 만들기(`StaffWorkerPrefab`). 플레이어 = `player_SBS2`, 기본 알바(`Workers[0]`, `StaffWorker.models[0]`) = `worker_uniformT2`. 옛 `player` · `player_SBS` · `uniformT` 모델 · 텍스처 · 재질 삭제. **StaffWorker를 덮어쓰므로 쓰지 않는다** (코스튬 macaron2 · oceansunfish · takoyaki가 프리팹에만 있음): 모델만 바꿀 땐 `Model` 아래 해당 자식만 갈아 끼운다 |
+| `APC > Art > Bake Worker Animations` | [BoneSkinBaker](../Scripts/Editor/BoneSkinBaker.cs) | 알바 · 역원 모델 14종의 동작 11개를 `Data/BoneSkinSet.asset`에 굽고 `GameDatabase`에 연결한다 (약 1초). 모델 · 애니를 바꾸면 다시 |
 | `APC > Art > Group Module Children` | [ModuleGrouping](../Scripts/Editor/ModuleGrouping.cs) | 하차 · 상차 · 반품 모듈 프리팹의 `Content` 자식을 기능 묶음(`TruckDock` · `UnloadSpace` · `ReturnShelf` · `RepackOutputArea`) 빈 부모로 모은다 (월드 위치 그대로, 여러 번 실행해도 같음) |
 | `APC > Art > Add Module Floor` | [ModuleFloorEditor](../Scripts/Editor/ModuleFloorEditor.cs) | 모든 모듈 프리팹에 `ModuleFloor`를 붙인다. 바닥은 모듈 프리팹 루트 인스펙터에서 칠한다 (TechStack 참고) |
 | `APC > Art > Build Fur Shells (고른 모델)` | [FurShellBuilder](../Scripts/Editor/FurShellBuilder.cs) | 고른 fbx의 정점 색 G 면으로 털 층 메시 `{이름}_Fur.asset`을 만든다(덮어씀) |
@@ -3013,6 +3050,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 | `CargoMaterialTests` | 상자 모델 재질이 GPU 인스턴싱을 켰는지 |
 | `NumberTextTests` | 문자열 없는 숫자 글자가 `ToString("N0")`와 같은지 |
 | `TickerTests` | `Ticker` 드나들기 · 순서 · 예외 |
+| `FlowFieldTests` | `FlowField` 길이가 A*와 같음 · 막힌 섬 · 닫힌 방, `NavCrowd.SetFlow`가 자기 자리에 정확히 섬 · 벽 뒤면 `Strayed` |
 | `CenterConfigTests` | 새 물류센터 표(`CenterBuilding` · `CenterLevel`) — 오류 0, 열리는 차례, 시작 돈으로 첫 선반까지 |
 | `CenterLayoutTests` | 가득 찬 배치표(`CenterLayout.csv`) — 겹침 · 땅 밖 · 범위 · 기찻길 |
 | `CenterMoveTests` | 땅을 넓힐 때 옮길 자리(`CenterMove`) — 무작위 배치 150개, 겹침 · 땅 밖 · 범위 밖 0 |

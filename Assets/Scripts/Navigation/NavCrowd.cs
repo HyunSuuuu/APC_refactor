@@ -17,9 +17,21 @@ namespace APC.Navigation
             public Vector3 Position;
             public int Next;
             public readonly List<Vector3> Path = new();
+            // Flow를 따라가는 중에만 (자기 자리가 보이면 null → 남은 길은 Path)
+            public FlowField Flow;
+            public NavGrid Grid;
+            public int FlowCell; // 지금 향하는 칸
+            public int EndCell;
+            public Vector3 End;
         }
 
         readonly List<Agent> agents = new();
+        readonly List<int> strayed = new();
+
+        /// <summary>마지막 Tick에서 Flow 끝까지 왔는데 자기 자리가 안 보이는 알바 (목표 = <see cref="FlowEnd"/>) — 부르는 쪽이 길을 찾아 준다.</summary>
+        public IReadOnlyList<int> Strayed => strayed;
+
+        public Vector3 FlowEnd(int agent) => agents[agent].End;
 
         public int Count => agents.Count;
 
@@ -33,15 +45,72 @@ namespace APC.Navigation
         public void SetPath(int agent, List<Vector3> waypoints)
         {
             var a = agents[agent];
+            a.Flow = null;
             a.Path.Clear();
             a.Path.AddRange(waypoints);
             a.Next = Mathf.Min(1, a.Path.Count);
+        }
+
+        /// <summary>
+        /// Flow를 칸마다 따라가다가 자기 자리 to가 보이면 곧장 간다. 출발 · 도착이 막힌 칸이면 snapCells 안 가까운 칸에 붙인다 (A*와 같음).
+        /// 이 Flow로 갈 수 없으면 false (부르는 쪽이 A*로).
+        /// </summary>
+        public bool SetFlow(int agent, FlowField flow, NavGrid grid, Vector3 to, int snapCells)
+        {
+            var a = agents[agent];
+            var from = grid.WorldToCell(a.Position);
+            var toCell = grid.WorldToCell(to);
+            if (!grid.TryNearestWalkable(from.x, from.y, snapCells, out var start) || !grid.TryNearestWalkable(toCell.x, toCell.y, snapCells, out var end)) return false;
+            if (float.IsPositiveInfinity(flow.Distance(start)) || float.IsPositiveInfinity(flow.Distance(end))) return false;
+            a.Flow = flow;
+            a.Grid = grid;
+            a.EndCell = end;
+            a.End = grid.InBounds(toCell.x, toCell.y) && grid.Index(toCell.x, toCell.y) == end ? to : Center(grid, end, a.Position.y);
+            a.Path.Clear();
+            a.Next = 0;
+            var inside = grid.InBounds(from.x, from.y) && grid.Index(from.x, from.y) == start;
+            if (inside) // 칸 가운데로 되돌아가지 않고 바로 다음 칸으로
+            {
+                if (StepFlow(a, start)) return true;
+                a.Flow = null;
+                return false;
+            }
+            a.FlowCell = start;
+            a.Path.Add(Center(grid, start, a.Position.y));
+            return true;
+        }
+
+        /// <summary>cell에 닿음 → 자기 자리가 보이면 곧장, 아니면 다음 칸. 더 갈 칸이 없으면 false.</summary>
+        static bool StepFlow(Agent a, int cell)
+        {
+            a.Path.Clear();
+            a.Next = 0;
+            a.FlowCell = cell;
+            if (a.Grid.LineOfSight(cell, a.EndCell))
+            {
+                a.Flow = null;
+                a.Path.Add(a.End);
+                return true;
+            }
+            var next = a.Flow.Next(cell);
+            if (next < 0) return false;
+            a.FlowCell = next;
+            a.Path.Add(Center(a.Grid, next, a.Position.y));
+            return true;
+        }
+
+        static Vector3 Center(NavGrid grid, int cell, float y)
+        {
+            var center = grid.CellCenter(cell);
+            center.y = y;
+            return center;
         }
 
         /// <summary>순간 이동 — 길을 지우고 그 자리에 둔다 (벨트 설치에 밀려남 등).</summary>
         public void Warp(int agent, Vector3 position)
         {
             var a = agents[agent];
+            a.Flow = null;
             a.Path.Clear();
             a.Next = 0;
             a.Position = position;
@@ -59,6 +128,7 @@ namespace APC.Navigation
         public void Stop(int agent)
         {
             var a = agents[agent];
+            a.Flow = null;
             a.Path.Clear();
             a.Next = 0;
         }
@@ -86,6 +156,7 @@ namespace APC.Navigation
                 total += Vector3.Distance(from, a.Path[i]);
                 from = a.Path[i];
             }
+            if (a.Flow != null) total += a.Flow.Distance(a.FlowCell) + Vector3.Distance(Center(a.Grid, a.Flow.Goal, a.End.y), a.End) + a.Grid.CellSize; // 어림 — 자기 자리가 보이기 전에는 도착이 아니다
             return total;
         }
 
@@ -98,6 +169,7 @@ namespace APC.Navigation
         {
             var a = agents[agent];
             if (a.Next >= a.Path.Count) return false;
+            if (a.Flow != null) return true; // Flow는 격자가 바뀌면 통째로 버린다
             var from = a.Position;
             if (InRooms(grid, from, rooms)) return true;
             var spacing = grid.CellSize * grid.CellsPerTile;
@@ -118,6 +190,7 @@ namespace APC.Navigation
         {
             using (NavMarkers.Move.Auto())
             {
+                strayed.Clear();
                 for (var i = 0; i < agents.Count; i++)
                 {
                     var a = agents[i];
@@ -135,6 +208,7 @@ namespace APC.Navigation
                             position = a.Path[a.Next];
                             budget -= distance;
                             a.Next++;
+                            if (a.Flow != null && !StepFlow(a, a.FlowCell)) strayed.Add(i);
                         }
                         else
                         {

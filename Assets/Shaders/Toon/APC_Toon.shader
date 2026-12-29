@@ -5,7 +5,8 @@
 //   안쪽 선 LOD (2026-12-10): 카메라가 _InnerLineDistance(m)보다 가까우면 OutlineMask를 그리지 않아 같은 그룹 위에도 헐이 그려진다(팔 · 머리 경계 등 안쪽 선),
 //   멀면 마스크가 같은 그룹 사이 선을 지워 바깥 실루엣만 남는다. 거리는 렌더러 원점 기준이라 한 캐릭터 안에서는 함께 바뀐다. 관찰(255)은 늘 마스크를 그린다.
 //   OutlineOuter 패스는 관찰 재질(_StencilGroup 255)에서만 켠다 (Material.SetShaderPassEnabled, CharacterToon · ObserveOutline).
-// 재질은 런타임에 CharacterToon이 URP Lit 사본으로 만든다 (_BaseMap · _BaseColor 이름 유지). 스킨 메시 전용이라 인스턴싱 변형은 넣지 않는다.
+// 재질은 런타임에 CharacterToon이 URP Lit 사본으로 만든다 (_BaseMap · _BaseColor 이름 유지).
+// 본 베이킹(_BONE_SKIN, 2026-12-29): 구운 알바는 MeshRenderer라 인스턴싱으로 묶는다. 정점 계산은 BoneSkin.hlsl — 패스를 더하면 여기도 같이 넣는다.
 Shader "APC/Toon"
 {
     Properties
@@ -26,6 +27,7 @@ Shader "APC/Toon"
         _OuterWidth("Outer Width (관찰 전용, 픽셀)", Float) = 1
         _InnerLineDistance("Inner Line Distance (카메라가 이보다 가까우면 안쪽 선, m)", Float) = 25
         _ClipY("Clip Y (월드 높이, 이 위 꼭짓점은 눌러 숨김 — 지게차 지붕)", Float) = 100000
+        [HideInInspector] _BoneTex("BoneTex (BoneSkinBaker가 구움)", 2D) = "black" {}
     }
 
     SubShader
@@ -50,6 +52,7 @@ Shader "APC/Toon"
             float _ClipY;
             float _InnerLineDistance;
             float _StencilGroup;
+            float4 _BoneTex_TexelSize;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);
@@ -59,6 +62,7 @@ Shader "APC/Toon"
         #define APC_OUTLINE_WS(p) float3((p).x, min((p).y, _ClipY), (p).z)
         #define APC_OUTLINE_INNER_LINE
         #include "../WallCutout.hlsl" // _WALL_CUTOUT — 플레이어를 가린 동물 트럭 (WallCutout.cs가 재질 사본에 켬, 2026-12-28)
+        #include "../BoneSkin.hlsl" // _BONE_SKIN — Outline보다 먼저
         #include "../Outline/APC_Outline.hlsl"
 
         struct Attributes
@@ -66,6 +70,8 @@ Shader "APC/Toon"
             float3 positionOS : POSITION;
             float3 normalOS : NORMAL;
             float2 uv : TEXCOORD0;
+            APC_BONE_ATTRIBUTES
+            UNITY_VERTEX_INPUT_INSTANCE_ID
         };
 
         struct Varyings
@@ -74,11 +80,15 @@ Shader "APC/Toon"
             float2 uv : TEXCOORD0;
             float3 normalWS : TEXCOORD1;
             float3 positionWS : TEXCOORD2;
+            UNITY_VERTEX_INPUT_INSTANCE_ID
         };
 
         Varyings Vert(Attributes input)
         {
             Varyings output;
+            UNITY_SETUP_INSTANCE_ID(input);
+            UNITY_TRANSFER_INSTANCE_ID(input, output);
+            APC_BONE_SKIN(input);
             output.positionWS = APC_OUTLINE_WS(TransformObjectToWorld(input.positionOS));
             output.positionCS = TransformWorldToHClip(output.positionWS);
             output.uv = input.uv; // 그래프처럼 _BaseMap_ST(타일링)는 쓰지 않는다
@@ -89,6 +99,7 @@ Shader "APC/Toon"
         void Cutout(Varyings input)
         {
         #if defined(_WALL_CUTOUT)
+            UNITY_SETUP_INSTANCE_ID(input); // UNITY_MATRIX_M을 읽는다
             WallCutoutClipAt(input.positionWS, input.positionCS.xy, false);
         #endif
         }
@@ -103,6 +114,8 @@ Shader "APC/Toon"
             ZTest LEqual
 
             HLSLPROGRAM
+            #pragma multi_compile_local_vertex _ _BONE_SKIN
+            #pragma multi_compile_instancing
             #pragma vertex Vert
             #pragma multi_compile_local _ _WALL_CUTOUT
             #pragma fragment Frag
@@ -146,6 +159,8 @@ Shader "APC/Toon"
             ColorMask 0
 
             HLSLPROGRAM
+            #pragma multi_compile_local_vertex _ _BONE_SKIN
+            #pragma multi_compile_instancing
             #pragma vertex ShadowVert
             #pragma fragment DepthFrag
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -157,6 +172,8 @@ Shader "APC/Toon"
             // URP ShadowCasterPass.hlsl GetShadowPositionHClip과 같다
             float4 ShadowVert(Attributes input) : SV_POSITION
             {
+                UNITY_SETUP_INSTANCE_ID(input);
+                APC_BONE_SKIN(input);
                 float3 positionWS = APC_OUTLINE_WS(TransformObjectToWorld(input.positionOS));
                 float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
                 #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
@@ -180,6 +197,8 @@ Shader "APC/Toon"
             ColorMask R
 
             HLSLPROGRAM
+            #pragma multi_compile_local_vertex _ _BONE_SKIN
+            #pragma multi_compile_instancing
             #pragma vertex Vert
             #pragma multi_compile_local _ _WALL_CUTOUT
             #pragma fragment DepthOnlyFrag
@@ -196,6 +215,8 @@ Shader "APC/Toon"
             ZWrite On
 
             HLSLPROGRAM
+            #pragma multi_compile_local_vertex _ _BONE_SKIN
+            #pragma multi_compile_instancing
             #pragma vertex Vert
             #pragma multi_compile_local _ _WALL_CUTOUT
             #pragma fragment DepthNormalsFrag
@@ -215,6 +236,8 @@ Shader "APC/Toon"
             Stencil { Ref [_StencilGroup] Comp Always Pass Replace }
 
             HLSLPROGRAM
+            #pragma multi_compile_local_vertex _ _BONE_SKIN
+            #pragma multi_compile_instancing
             #pragma vertex OutlineInnerLineMaskVert // 안쪽 선 LOD (APC_Outline.hlsl)
             #pragma fragment OutlineFrag
             #pragma multi_compile_local _ _WALL_CUTOUT
@@ -231,6 +254,8 @@ Shader "APC/Toon"
             Stencil { Ref [_StencilGroup] ReadMask 127 WriteMask 128 Comp NotEqual Pass Replace }
 
             HLSLPROGRAM
+            #pragma multi_compile_local_vertex _ _BONE_SKIN
+            #pragma multi_compile_instancing
             #pragma vertex OutlineHullVert
             #pragma fragment OutlineFrag
             #pragma multi_compile_local _ _WALL_CUTOUT
@@ -247,6 +272,8 @@ Shader "APC/Toon"
             Stencil { Ref 128 ReadMask 128 Comp NotEqual }
 
             HLSLPROGRAM
+            #pragma multi_compile_local_vertex _ _BONE_SKIN
+            #pragma multi_compile_instancing
             #pragma vertex OutlineOuterVert
             #pragma fragment OutlineOuterFrag
             #pragma multi_compile_local _ _WALL_CUTOUT

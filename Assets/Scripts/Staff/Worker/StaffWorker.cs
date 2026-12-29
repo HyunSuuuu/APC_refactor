@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using APC.Core;
 using APC.Data;
 using APC.Interaction;
@@ -86,6 +87,8 @@ namespace APC.Staff
         internal readonly StaffRestVisit rest = new();
         MaterialPropertyBlock block;
         Visuals.DecalBatch.Decal ring;
+        Transform modelRoot; // 입은 모델의 부모
+        GameObject wardrobe; // 안 입은 모델을 두는 곳 — 알바 밖이라 걸을 때 같이 옮기지 않는다
 
         internal StaffState state = StaffState.Idle;
         internal CargoZone pickZone; // 마지막으로 집은 존 — 나르는 동안에도 그 존의 담당으로 센다 (CountSameRoleAt, M50-7)
@@ -209,10 +212,25 @@ namespace APC.Staff
             }
         }
 
+        /// <summary>일하러 갈 때 따라갈 Flow의 구역 (비교용, 기본은 없음 = A*).</summary>
+        internal Component WorkFlow => StaffNav.Mode == StaffNav.MoveMode.ManagerFlow ? job.Target : null;
+
         float ThinkInterval => rules.ThinkInterval * thinkBudget.ThinkScale;
 
+        /// <summary>측정 전용: 하던 일을 놓고 targets 사이를 쉬지 않고 걷는다. 되돌리지 않는다.</summary>
+        /// <param name="zones">targets와 짝인 구역 — ManagerFlow일 때 그 구역의 Flow를 따라간다.</param>
+        public void DebugRoam(List<Vector3> targets, List<Component> zones = null)
+        {
+            RoamState.Targets = targets;
+            RoamState.Zones = zones;
+            if (state == StaffState.Roam) return;
+            if (!gameObject.activeSelf) SetOffDuty(false); // 성 맵: 대포가 쏘기 전 숨은 알바
+            Abort();
+            Enter(StaffState.Roam);
+        }
+
         /// <summary>HUD 측정용: 할 일이 없어 대기 위치로 가는 중.</summary>
-        internal bool Parking => state == StaffState.ParkTrip;
+        public bool Parking => state == StaffState.ParkTrip;
 
         internal int CrowdId => mover.CrowdId;
 
@@ -230,7 +248,7 @@ namespace APC.Staff
         /// <summary>순간 이동 (벨트 설치에 밀려남, BeltPlacer). 가던 중이면 새 자리에서 같은 목적지로 다시 길을 찾는다.</summary>
         public void Warp(Vector3 position)
         {
-            if (mover.Warp(position) && State == Phase.Moving) mover.SetPath(mover.Destination);
+            if (mover.Warp(position) && State == Phase.Moving) mover.Repath();
         }
 
         bool waitingForTrain;
@@ -256,7 +274,7 @@ namespace APC.Staff
         /// <summary>A* 격자를 다시 구운 뒤 (StaffNav): 같은 목적지로 길을 다시 찾는다.</summary>
         internal void RefreshPath()
         {
-            if (State == Phase.Moving) mover.SetPath(mover.Destination);
+            if (State == Phase.Moving) mover.Repath();
         }
 
         void Awake()
@@ -268,6 +286,7 @@ namespace APC.Staff
             wait = new StaffWaitSpot(this);
             Stress = new StaffStress(this);
             Commute = new StaffCommute(this);
+            if (TryGetComponent<Characters.CharacterAnimator>(out var look)) look.Stride = Random.value; // 걷는 박자
             interactor.RestrictToTarget = true; // 목표 존에서만 상호작용
             interactor.OwnReservation = (at, item) => at != null && at == job.Zone ? job.Reservation.Own(item) : 0; // 존이 내줄 때 더해 볼 자기 예약
             interactor.AllowScan = false; // 하차 알바가 스캔하러 갔을 때만 켠다 (GDD 7.3)
@@ -297,7 +316,7 @@ namespace APC.Staff
             if (!gameObject.activeSelf) return; // 퇴근해 꺼져 있던 알바는 Fire가 바로 지움
             mover.Pause(true);
             var roleColor = rules.GetRoleColor(Role);
-            var bodyTransform = models != null && models.Length > 0 ? models[0].transform.parent : body.transform; // 모델이면 모델째 뛴다
+            var bodyTransform = modelRoot != null ? modelRoot : body.transform; // 모델이면 모델째 뛴다
             DOTween.Sequence()
                 .Append(DOVirtual.Float(0f, 1f, 0.9f, t => SetColor(Color.Lerp(roleColor, angryColor, Mathf.PingPong(t * 6f, 1f)))))
                 .Join(bodyTransform.DOLocalJump(bodyTransform.localPosition, 0.5f, 2, 0.9f))
@@ -324,9 +343,30 @@ namespace APC.Staff
 
         void Wear(int pick)
         {
-            for (var i = 0; i < models.Length; i++) models[i].SetActive(i == pick);
+            if (wardrobe == null)
+            {
+                modelRoot = models[0].transform.parent;
+                wardrobe = new GameObject($"{name} Wardrobe");
+                wardrobe.SetActive(false);
+                wardrobe.transform.SetParent(transform.parent, false);
+            }
+            for (var i = 0; i < models.Length; i++)
+            {
+                models[i].SetActive(i == pick);
+                models[i].transform.SetParent(i == pick ? modelRoot : wardrobe.transform, false);
+            }
             Costume = pick > 0;
-            Visuals.SkinnedCombine.Combine(models[pick]); // 스킨 메시 6개 → 재질별 하나 (드로 절반, 2026-11-27)
+            Visuals.SkinnedCombine.Combine(models[pick], database.BoneSkins); // 스킨 메시 6개 → 재질별 하나 + 구운 애니
+        }
+
+        /// <summary>외형을 골라 입는다 (측정 · 비교).</summary>
+        public void DebugWear(int pick) => Wear(pick % models.Length);
+
+        /// <summary>지금 `BoneSkin.Enabled`대로 다시 입는다 (Animator와 비교할 때만).</summary>
+        public void DebugRewear()
+        {
+            Visuals.SkinnedCombine.Undo(Model);
+            Visuals.SkinnedCombine.Combine(Model, database.BoneSkins);
         }
 
         /// <summary>교육을 마쳐 능력치가 올랐다 (GDD 10.6).</summary>
@@ -459,14 +499,19 @@ namespace APC.Staff
             var stand = job.Stand;
             if (State == Phase.Moving)
             {
-                if ((mover.Destination - stand).sqrMagnitude > 1f) mover.SetPath(stand);
+                if ((mover.Destination - stand).sqrMagnitude > 1f) mover.SetPath(stand, WorkFlow);
             }
             else if (state == StaffState.Work && (transform.position - stand).sqrMagnitude > 1f)
             {
                 interactor.Target = null;
                 Enter(StaffState.WorkTrip);
-                mover.SetPath(stand);
+                mover.SetPath(stand, WorkFlow);
             }
+        }
+
+        void OnDestroy()
+        {
+            if (wardrobe != null) Destroy(wardrobe);
         }
 
         void OnDisable()
@@ -558,6 +603,7 @@ namespace APC.Staff
         /// <summary>할 일 고르기 (GDD 10.4). 고른 일의 상태로 들어간다.</summary>
         internal void Think()
         {
+            using var _ = StaffMarkers.Think.Auto();
             thinkBudget.CountThink();
             if (YardTripState.NeedsYard(this)) // 지게차 타러 · 세우러 (열쇠, 2026-12-10)
             {

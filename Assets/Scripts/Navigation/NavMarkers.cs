@@ -7,6 +7,7 @@ namespace APC.Navigation
     {
         public static readonly ProfilerMarker Path = new("Nav.Path");
         public static readonly ProfilerMarker Move = new("Nav.Move");
+        public static readonly ProfilerMarker Flow = new("Nav.Flow"); // Flow 깔기
         public static readonly ProfilerMarker Bake = new("Nav.Bake");
     }
 }
