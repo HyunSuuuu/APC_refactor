@@ -12,30 +12,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17f179357923cc14ea3ae815d29cc40e, type: 3}
   m_Name: CenterSizeConfig
   m_EditorClassIdentifier: APC.Data::APC.Data.CenterSizeConfig
-  castle: 1
+  castle: 1.2
   office: 1
   storage: 1
-  sorter: 1
-  rest: 1
-  workshop: 1
+  sorter: 0.9
+  rest: 0.75
+  workshop: 0.75
   wrap: 1
-  training: 1
+  training: 0.75
   trainHouse: 1
-  cafe: 1
-  playground: 1
-  workbench: 1
-  crane: 1
-  wrapRack: 1
-  gym: 1
-  counsel: 1
-  shelf: 1
+  cafe: 0.85
+  playground: 0.85
+  workbench: 0.75
+  crane: 0.7
+  wrapRack: 0.85
+  gym: 0.8
+  counsel: 0.8
+  shelf: 1.1
   unloadGate: 1
   loadGate: 1
   railStation: 1
-  cannon: 1
-  cannonPillar: 1
+  cannon: 0.7
+  cannonPillar: 0
   player: 1
   staff: 1
-  unloadTruck: 1
-  loadTruck: 1
+  unloadTruck: 0.8
+  loadTruck: 0.8
   train: 1
