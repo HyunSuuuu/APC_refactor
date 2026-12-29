@@ -8,7 +8,7 @@
 |---|---|
 | 엔진 | Unity **6000.3.26f1** |
 | 렌더 파이프라인 | URP 17.3.0 — 모바일은 `Assets/Settings/Mobile_RPAsset` |
-| 타깃 | Android / iOS, **가로 고정** (현재 Player 설정은 자동 회전 → 변경 필요) |
+| 타깃 | Android / iOS, **세로 고정** (2026-12-29) |
 | 테스트 빌드 | **Windows x64** (Mono), 버전 `0.1.0`, 창 모드 1280 × 720 · 크기 조절 · 백그라운드 실행, 빌드 씬 = `Game.unity`만 (2026-11-17). `DebugMenu`는 Development Build에서만 보인다 |
 | 입력 처리 | Input System 전용 (`Active Input Handling = Input System Package`) |
 | IDE | VS Code (`com.unity.ide.visualstudio`로 csproj 생성) |
@@ -189,7 +189,7 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 
 ### 5.5b 화면 방향 (2026-11-26, M21-1)
 
-- Player 설정 = 자동 회전, 세로 · 가로 왼쪽 · 오른쪽 허용(거꾸로 세로 제외). `ProjectBootstrap`도 같은 값.
+- Player 설정 = 세로 고정(`Portrait`, 2026-12-29 사용자, 옛: 자동 회전). 새 UI는 세로만 만들고 확인한다. 아래 가로 배치 코드(`OrientationRect` · `Body` 등)는 옛것이 남아 있는 것이다.
 - 씬은 `Game` 하나. 가로 · 세로 판정은 `ScreenLayout.IsPortrait`(높이 > 너비)만 쓴다 — UI마다 `Screen.width/height`를 따로 비교하지 않는다.
 - 씬에 놓는 UI 값은 **가로 기준**. 세로 배치는 단순하면 `OrientationRect`(인스펙터), 복잡하면 스크립트에서 `IsPortrait` 구독(예: `ContractPopup.Portrait.cs`). 캔버스 기준 해상도는 `OrientationCanvasScaler`.
 - 에디터 확인: Game 뷰 왼쪽 위 `Game` → `Simulator`, 기기 고른 뒤 Play → `Rotate`. 또는 Game 뷰 해상도를 세로(1080×2340) ↔ 가로(2340×1080)로.

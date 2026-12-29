@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace APC.UI
 {
     /// <summary>
-    /// 미니맵 세 모습을 켜고 끈다 (2026-12-28, UI 문서 17 · 18 · 19). 모두 씬에 놓아 두고 하나만 `SetActive(true)`.
+    /// 미니맵 세 모습을 켜고 끈다 (2026-12-28, UI 문서 17 · 18 · 19). 모두 씬에 놓아 두고 하나만 `SetActive(true)`. 처음엔 [지도] 버튼으로 접혀 있다.
     /// 기본을 누르면 버튼으로 접히고, 아래 [확대]를 누르면 큰 지도. 큰 지도의 축소 = 기본, X = 버튼.
     /// </summary>
     public sealed class MiniMapView : MonoBehaviour
@@ -40,6 +40,10 @@ namespace APC.UI
             expand.onClick.AddListener(() => Show(large));
             shrink.onClick.AddListener(() => Show(basic.gameObject));
             close.onClick.AddListener(() => Show(icon.gameObject));
+            // 씬에서 고치느라 켜 둔 모습과 상관없이 접힌 채 시작
+            icon.gameObject.SetActive(true);
+            basic.gameObject.SetActive(false);
+            large.SetActive(false);
         }
 
         void Show(GameObject shown)
