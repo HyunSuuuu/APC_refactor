@@ -2766,7 +2766,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: 알바 증명사진: 켜진 모델(유니폼 · 코스튬)을 멀리 떨어진 곳에 복제해 정면 상반신을 한 장 찍고 바로 지운다.
 - **연결**: `StaffInfoSheet` · 명부 카드.
-- **주의**: 걷는 중이어도 복제본은 기본(서 있는) 자세다.
+- **주의**: 걷는 중이어도 복제본은 기본(서 있는) 자세다. 찍는 동안만 셰이딩 빛(`_APC_ShadeDir`)을 얼굴 정면으로 돌리고 밤 색(`_DayExteriorShade` · `_DayInteriorShade`)을 끈 뒤 되돌린다 — 게임 빛은 얼굴 뒤쪽이라 그대로 찍으면 온통 그늘이다.
 
 #### PlacementModeToggle
 [UI/PlacementModeToggle.cs](../Scripts/UI/PlacementModeToggle.cs)
