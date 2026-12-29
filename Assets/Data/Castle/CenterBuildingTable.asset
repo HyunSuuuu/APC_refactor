@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: CenterBuildingTable
   m_EditorClassIdentifier: APC.Data::APC.Data.CenterBuildingTable
   importErrors: []
-  importedAt: 2026-12-29 12:24:49
-  sourceHash: 45d185f505210981654d4fb38cb23659
+  importedAt: 2026-12-28 15:17:33
+  sourceHash: 195978bf0d0cf4fab4f73ec07fc448e8
   source: {fileID: 4900000, guid: 96e5c528b6f3e094d91e0aef3d8fa246, type: 3}
   rows:
   - id: LandmarkCastle
