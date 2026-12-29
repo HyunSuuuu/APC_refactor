@@ -206,12 +206,14 @@ GDD상 팝업이 열리면 게임이 멈추고 하루 타이머도 멈춘다.
 | 기본 (본문 — 이력서, 정산 내역, 설명) — **TMP 기본 폰트** | `Fonts/SUITE-Medium SDF` |
 | 숫자 · 제목 (HUD 현금·레벨, MAX, 팝업 제목) | `Fonts/TmoneyRoundWindExtraBold SDF` |
 | 보조 | `Fonts/TmoneyRoundWindRegular SDF` |
-| `NewGame` UI 전체 · 말풍선 프리팹 · `UiKit` (2026-12-29) | `Fonts/Cafe24Ssurround TMP SDF` — 동적 아틀라스. 테두리 있는 제목은 재질 `Cafe24Ssurround TMP SDF Outline`. `Cafe24Ssurround-v2.0 SDF`는 UI Toolkit용이라 TMP에 못 넣는다 |
+| `NewGame` UI 전체 · 말풍선 프리팹 (2026-12-29) | `Fonts/Cafe24Ssurround TMP SDF` — 정적 아틀라스 2048²(45pt, 1,043자). 없는 글자는 대체 글꼴 `Cafe24Ssurround TMP SDF Dynamic`이 그린다. 테두리 있는 제목은 재질 `Cafe24Ssurround TMP SDF Outline`. `Cafe24Ssurround-v2.0 SDF`는 UI Toolkit용이라 TMP에 못 넣는다 |
 
 - 세 에셋 모두 정적 아틀라스라 → **Git LFS로 관리**한다 (`.gitattributes`).
 - **아틀라스 2048²** (2026-12-05, 최적화 2차 M3): 쓰는 두 개(`SUITE-Medium` · `TmoneyRoundWindExtraBold`)는 4096²(각 16MB) → 2048²(각 8MB). 글자 = ASCII + **KS X 1001 한글 2,350자**(cp949 B0A1~C8FE) + 프로젝트(.cs · 프리팹 · 씬 · 에셋)에서 쓰는 그 밖 한글 · 기호. `SUITE-Medium`은 81pt로는 704자만 들어가 **표본 크기 36pt**. `TmoneyRoundWindRegular`는 쓰는 곳이 없어 4096 그대로. KS X 1001 밖 한글을 새로 쓰면(예: 똠 · 펲) 아틀라스에 없어 Fallback으로 간다 → 다시 굽는다.
 - 다시 굽는 법(아틀라스 창 대신 코드, `execute_code`): SerializedObject로 `m_SourceFontFile`(otf) · `m_AtlasWidth/Height` 지정 → `atlasPopulationMode = Dynamic` → `ClearFontAssetData(true)` → `TryAddCharacters(글자)` → `Static` → 원본 폰트 참조를 다시 비움. 표본 크기를 바꾸려면 `FontEngine.LoadFontFace(otf, 크기)` 뒤 `faceInfo = FontEngine.GetFaceInfo()`. 그 폰트를 쓰는 재질(`... SDF Material` · `Outline` · `Outline Overlay` · `M_TruckLabelOverlay`)의 `_TextureWidth/_TextureHeight`도 맞춘다.
 - 정적 아틀라스에 없는 기호(`·`, `→` 등)는 TMP 전역 대체 폰트 `LiberationSans SDF - Fallback`(동적)에서 가져온다 (`TMP Settings`).
+- **Cafe24 다시 굽기** (2026-12-29): 화면 문구에 새 글자가 많이 생기면 메뉴 `APC > Art > Bake UI Font (Cafe24)`. 게임에 나오는 글자를 모아 굽고 외곽선 재질까지 맞춘다. 안 구워도 글자는 보인다(처음 나올 때 그린다).
+- **UI 아틀라스** (2026-12-29): Sprite Packer = Sprite Atlas V2. `Art/UI/Atlas_UI`(창 조각 · HUD 73개) · `Art/Icons/Objects/Atlas_ObjectIcons`(오브젝트 아이콘 48개). 새 UI 그림은 `Atlas_UI`에 넣는다. 큰 창 바탕(`Window_*` · `Panel_White_36`) · 기차 칸 · 타일로 까는 `Rail`은 넣지 않는다(한 장을 넘김 · 타일이 깨짐).
 - 월드 글자에 외곽선이 필요하면 `tmp.outlineWidth`를 코드로 바꾸지 말고 외곽선 재질 에셋(`Fonts/... Outline.mat`)을 `fontSharedMaterial`로 쓴다. 코드로 바꾸면 재질 복사본이 생겨 프리팹에 저장되지 않는다.
 - 처음 받을 때 `git lfs install`이 필요하다.
 

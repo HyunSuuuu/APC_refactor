@@ -1,5 +1,4 @@
 using APC.Core;
-using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 using VContainer;
@@ -21,17 +20,15 @@ namespace APC.UI
         [SerializeField] TMPro.TMP_Text arrowLabel;
         const float ShowSeconds = 2f;    // UI 문서 4
         const float ArrowSeconds = 5f;   // `임시`
-        const float PopSeconds = 0.2f;
 
         Toast current;
         float shownUntil = -1f;
         Vector3 arrowTarget;
         float arrowUntil = -1f;
 
-        /// <summary>씬에 안내 UI가 없으면 처음 들어올 때 프리팹을 불러온다.</summary>
-        public static void Attach(Toasts toasts)
+        /// <summary>씬에 안내 UI(view)가 없으면 처음 들어올 때 프리팹을 불러온다.</summary>
+        public static void Attach(Toasts toasts, ToastQueue view)
         {
-            var view = FindAnyObjectByType<ToastQueue>();
             toasts.Posted += () =>
             {
                 if (view == null) view = Spawn.Instantiate(Resources.Load<ToastQueue>("NoticeUI"));
@@ -60,9 +57,7 @@ namespace APC.UI
             panel.raycastTarget = current.At != null; // 갈 곳이 없으면 뒤의 UI를 막지 않는다
             panel.gameObject.SetActive(true);
             var rect = panel.rectTransform;
-            rect.DOKill();
-            rect.localScale = Vector3.one * 0.9f;
-            rect.DOScale(1f, PopSeconds).SetEase(Ease.OutBack).SetUpdate(true).SetLink(panel.gameObject);
+            UiKit.Pop(rect);
             shownUntil = now + ShowSeconds;
             if (current.At is { } at && !OnScreen(at))
             {

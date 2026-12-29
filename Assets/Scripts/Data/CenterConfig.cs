@@ -24,6 +24,7 @@ namespace APC.Data
 
         [Header("시작 (GDD 4.5 · 8.1)")]
         [SerializeField, Min(0), Tooltip("바닥에 놓인 시작 돈 (₩)")] int startingCash = 1200;
+        [SerializeField, Range(0, 23), Tooltip("첫날이 시작하는 시각 (시, 0 ~ 23) `임시`")] int firstDayHour = 6;
         [SerializeField, Tooltip("바닥에 떨어진 돈 다발 1개 모형 (재질은 GPU Instancing을 켜 둔다)")] GameObject cashBundle;
         [SerializeField, Tooltip("잠긴 구역 위에 떠서 도는 자물쇠 모형")] GameObject lockModel;
         [SerializeField, Min(0), Tooltip("잠긴 구역을 여는 값 (₩, 나눠 낸다)")] int lockedAreaPrice = 400;
@@ -65,6 +66,7 @@ namespace APC.Data
         public int DownloadMegabytes => downloadMegabytes;
         public bool AskDownload => askDownload;
         public int StartingCash => startingCash;
+        public int FirstDayHour => firstDayHour;
         public GameObject CashBundle => cashBundle;
         public GameObject LockModel => lockModel;
         public int LockedAreaPrice => lockedAreaPrice;

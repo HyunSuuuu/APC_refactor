@@ -275,7 +275,6 @@ namespace APC.UI
                 SetLabel(restTab, "하위 건물");
                 if (openDesk == Desk.Hr)
                 {
-                    HeadcountPanel.Replace(rosterPage);
                     tab = (int)Tab.Roster;
                     SetLabel(rosterTab, "알바 수");
                 }

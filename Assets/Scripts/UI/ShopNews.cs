@@ -11,7 +11,7 @@ namespace APC.UI
         {
             var shop = resolver.Resolve<CenterShop>();
             var dialogs = resolver.Resolve<CenterDialogs>();
-            var page = UnityEngine.Object.FindFirstObjectByType<ObjectBuyPage>(UnityEngine.FindObjectsInactive.Include);
+            var page = resolver.Resolve<ObjectBuyPage>();
             resolver.Resolve<SiteExpansion>().Upgraded += level =>
             {
                 var opened = shop.OpenedAt(level);

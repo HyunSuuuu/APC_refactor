@@ -1,5 +1,4 @@
 using System;
-using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,7 +11,6 @@ namespace APC.UI
     /// </summary>
     public sealed class DialogUI : MonoBehaviour
     {
-        const float PopSeconds = 0.2f;
 
         [Header("2 확인창")]
         [SerializeField] GameObject confirmPanel;
@@ -94,9 +92,7 @@ namespace APC.UI
         {
             Serial++;
             panel.SetActive(true);
-            window.DOKill();
-            window.localScale = Vector3.one * 0.9f;
-            window.DOScale(1f, PopSeconds).SetEase(Ease.OutBack).SetUpdate(true).SetLink(panel); // 게임이 멈춘 화면에서도 뜬다
+            UiKit.Pop(window);
         }
     }
 }

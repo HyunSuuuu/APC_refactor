@@ -1,6 +1,5 @@
 using APC.Core;
 using APC.Site;
-using DG.Tweening;
 using R3;
 using TMPro;
 using UnityEngine;
@@ -16,7 +15,6 @@ namespace APC.UI
     /// </summary>
     public sealed class EarningsPopup : MonoBehaviour
     {
-        const float PopSeconds = 0.2f;
 
         [SerializeField, Tooltip("HUD 돈 칸")] Button openButton;
         [SerializeField] GameObject panel;
@@ -46,9 +44,7 @@ namespace APC.UI
             game.OpenPopup(stopTime: false);
             panel.SetActive(true);
             Refresh();
-            window.DOKill();
-            window.localScale = Vector3.one * 0.9f;
-            window.DOScale(1f, PopSeconds).SetEase(Ease.OutBack).SetUpdate(true).SetLink(window.gameObject);
+            UiKit.Pop(window);
         }
 
         public void Close()

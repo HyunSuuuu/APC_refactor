@@ -201,6 +201,7 @@ namespace APC.UI
 
         void Refresh()
         {
+            if (!isActiveAndEnabled) return; // 닫힌 동안은 안 고친다 — 열 때 다시 부른다
             cash.text = wallet.Cash.CurrentValue.ToString("N0");
             foreach (var car in cards)
                 foreach (var card in car) card.Refresh(level.Level.CurrentValue);

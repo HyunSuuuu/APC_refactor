@@ -1392,7 +1392,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### TrainingDesk · TrainingPanel
 [Staff/TrainingDesk.cs](../Scripts/Staff/TrainingDesk.cs) · [UI/TrainingPanel.cs](../Scripts/UI/TrainingPanel.cs)
 
-- **역할**: 새 물류센터의 알바 교육 (GDD 10.6). `TrainingDesk` = 규칙 · 진행, `TrainingPanel` = 걷기 · 운동 · 상담 고르는 창.
+- **역할**: 새 물류센터의 알바 교육 (GDD 10.6). `TrainingDesk` = 규칙 · 진행, `TrainingPanel` = 걷기 · 운동 · 상담 고르는 창(씬 `TrainingUI`, 2026-12-29).
 - **동작**: `StaffDragger`가 교육장에 놓으면 `Ask` → `Asked`(창) → `TryStart`(교육비 · 배치) → 교육장 앞에 서 있는 동안 시간 → `StaffWorker.Train`(능력치 +1) → 대기 + 알림 `msg_trained`. 자리(`Post`)가 바뀌면 교육비를 돌려준다.
 - **연결**: `FullMapLifetimeScope`가 `IsCenter()`일 때만, 다른 씬은 null(`Prototypes`). 수치는 `CenterConfig`(`trainingSeconds` · `trainingPricePerStep`). 서는 자리는 `StaffWaitSpot`(교육장 앞 7m).
 
@@ -1917,7 +1917,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### CenterDialogs · UiKit
 [UI/CenterDialogs.cs](../Scripts/UI/CenterDialogs.cs) · [UI/UiKit.cs](../Scripts/UI/UiKit.cs) · [Core/INotices.cs](../Scripts/Core/INotices.cs)
 
-- **역할**: `CenterDialogs` = 확인창(`Ask`) · 공용 알림창(`Show`)을 하나씩 차례로 띄우는 줄. 창은 씬의 공용 `DialogUI`를 쓴다. `UiKit` = 코드로 짓는 창(교육 창)의 색 · 글꼴 · 조각. `INotices` = 게임 층이 알림창을 부르는 포트.
+- **역할**: `CenterDialogs` = 확인창(`Ask`) · 공용 알림창(`Show`)을 하나씩 차례로 띄우는 줄. 창은 씬의 공용 `DialogUI`를 쓴다. `UiKit.Pop` = 창이 뜰 때 튀어나오는 움직임(확인창 · 수익 · 달력 · 알림이 같이 쓴다). `INotices` = 게임 층이 알림창을 부르는 포트.
 - **연결**: `FullMapLifetimeScope`가 새 물류센터에서만 만든다(다른 씬은 null). `Ticker`에 들어가 창이 닫혔는지 본다(`DialogUI.Serial`).
 - **주의**: 창이 떠 있는 동안 이동 · 상호작용만 막고 시간은 흐른다(`OpenPopup(stopTime: false)`).
 
@@ -2357,7 +2357,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: `NewGame` 인사 책상의 알바 페이지 — 고르기 · 고용 · 관리 · 능력치 · 해고 확인 (UI 문서 37 · 38 · 39 · 42, GDD 13.1).
 - **동작**: 창 네 개 중 하나만 켠다(`Show`). 고용 = `StaffService.TryHire`, 새로고침 = `TryPost`, 해고 = `Fire`. 후보 · 알바 · 돈이 바뀌면 열린 창만 다시 그린다. 얼굴은 `StaffPortrait`로 모델마다 한 번만 찍어 같이 쓴다.
-- **연결**: 씬 `HudTop/Staff`(꺼진 채) — `Desk` · `Hire` · `Manage` · `Stats` · `Confirm`, 알바 줄은 `RowTemplate` 복제. `BossRoomView.staffPage`가 연다. [인원수 조절] = `IDeskScreen.Open(Desk.Hr)` → `HeadcountPanel`.
+- **연결**: 씬 `HudTop/Staff`(꺼진 채) — `Desk` · `Hire` · `Manage` · `Stats` · `Confirm`, 알바 줄은 `RowTemplate` 복제. `BossRoomView.staffPage`가 연다. [인원수 조절] = `IDeskScreen.Open(Desk.Hr)` → `HeadcountPanel`(씬 `ContractPopup/BodyPortrait/…/HeadcountPage`, `ContractPopupView.headcountPage`).
 - **주의**: 성 맵은 스트레스가 쌓이지 않아 관리 창 게이지가 늘 0이다. 대포로 다시 출근하면 알바 모습이 바뀌어 얼굴도 바뀐다.
 
 #### CapsuleFillBar
@@ -3071,6 +3071,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 | `APC > Module > New Module...` | [ModuleFactory](../Scripts/Editor/ModuleFactory.cs) (`ModuleCreatorWindow`) | 빈 n × m 모듈 틀을 `Assets/Prefabs/Modules/Module_이름.prefab`으로 만든다 |
 | `APC > Art > Build Test Module` | [ArtModuleBuilder](../Scripts/Editor/ArtModuleBuilder.cs) | 아트 시험용 빈 모듈 `Assets/Prefabs/Modules/Test/Module_ArtTest.prefab`: 바닥 `floor1_basic.fbx` 10 × 10장(1장 = 1m, 메시 실제 크기를 재서 맞춤) + 공용 재질 `M_Prop`(`Color_Pallet.png`). 바닥 충돌체는 그대로 두고 큐브 렌더러만 끔. 게임 배치(SiteLayout)에는 안 들어감 |
 | `APC > Art > Apply Character Models` | [CharacterArt](../Scripts/Editor/CharacterArt.cs) | 캐릭터 모델 적용: 애니 idle · walk · carry · pull 반복 켜기, 모델 아바타 생성, 재질 `M_Char_모델`(`*_P.psd`, 없으면 부위별 `M_Char_모델_body · _head` — 메시 top · bottom = `_body.psd` / 나머지 `_head.psd`. 같은 이름 `.tga`는 색 없는 마스크라 안 씀), 컨트롤러 `Ani/Character.controller`. 씬 Player에 모델 + `CharacterAnimator`(임시 몸통 렌더러는 끔, 스택 높이 1.6) → 씬 저장, 알바 프리팹 다시 만들기(`StaffWorkerPrefab`). 플레이어 = `player_SBS2`, 기본 알바(`Workers[0]`, `StaffWorker.models[0]`) = `worker_uniformT2`. 옛 `player` · `player_SBS` · `uniformT` 모델 · 텍스처 · 재질 삭제. **StaffWorker를 덮어쓰므로 쓰지 않는다** (코스튬 macaron2 · oceansunfish · takoyaki가 프리팹에만 있음): 모델만 바꿀 땐 `Model` 아래 해당 자식만 갈아 끼운다 |
+| `APC > Art > Bake UI Font (Cafe24)` | [UiFontBaker](../Scripts/Editor/UiFontBaker.cs) | 코드 · 씬 · 프리팹 · 데이터에 나오는 글자를 Cafe24 정적 아틀라스에 굽는다 (TechStack 5.6) |
 | `APC > Art > Bake Worker Animations` | [BoneSkinBaker](../Scripts/Editor/BoneSkinBaker.cs) | 알바 · 역원 모델 14종의 동작 11개를 `Data/BoneSkinSet.asset`에 굽고 `GameDatabase`에 연결한다 (약 1초). 모델 · 애니를 바꾸면 다시 |
 | `APC > Art > Group Module Children` | [ModuleGrouping](../Scripts/Editor/ModuleGrouping.cs) | 하차 · 상차 · 반품 모듈 프리팹의 `Content` 자식을 기능 묶음(`TruckDock` · `UnloadSpace` · `ReturnShelf` · `RepackOutputArea`) 빈 부모로 모은다 (월드 위치 그대로, 여러 번 실행해도 같음) |
 | `APC > Art > Add Module Floor` | [ModuleFloorEditor](../Scripts/Editor/ModuleFloorEditor.cs) | 모든 모듈 프리팹에 `ModuleFloor`를 붙인다. 바닥은 모듈 프리팹 루트 인스펙터에서 칠한다 (TechStack 참고) |

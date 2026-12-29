@@ -76,6 +76,7 @@ namespace APC.App
             var dialog = Find<UI.DialogUI>();
             builder.Register(_ => dialog != null ? dialog : UnityEngine.Object.Instantiate(UnityEngine.Resources.Load<UI.DialogUI>("DialogUI")), Lifetime.Scoped); // 공용 확인창 · 알림창 — NewGame만 씬에 놓여 있다
             Scene<UI.BossRoomView>(builder);
+            Scene<UI.ToastQueue>(builder);
             Scene<UI.SettlementPopup>(builder);
             Scene<Site.StartSequence>(builder);
             // R2-5 Find 제거: 각자 FindFirstObjectByType으로 찾던 씬 하나짜리
@@ -95,7 +96,7 @@ namespace APC.App
             builder.RegisterBuildCallback(resolver =>
             {
                 Spawn.Bind(resolver);
-                UI.ToastQueue.Attach(resolver.Resolve<Toasts>());
+                UI.ToastQueue.Attach(resolver.Resolve<Toasts>(), resolver.Resolve<UI.ToastQueue>());
                 UI.StaffInfoSheet.Attach(resolver.Resolve<Staff.StaffTaps>());
                 foreach (var root in gameObject.scene.GetRootGameObjects()) resolver.InjectGameObject(root);
             });

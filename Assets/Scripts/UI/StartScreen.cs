@@ -41,6 +41,7 @@ namespace APC.UI
         [Inject] GameDatabase database;
         [Inject] PlayerMover player;
         [Inject] SettingsPopup settings;
+        [Inject] FullMapStart start;
 
         const float OpenRadius = 2400f, PeekRadius = 230f; // 화면을 다 드러내는 · 플레이어만 보이는 구멍 반지름
         const float CloseSeconds = 0.5f, PeekSeconds = 0.35f, OpenSeconds = 0.5f; // `임시`
@@ -85,7 +86,6 @@ namespace APC.UI
 
             picture.SetActive(false);
             runner.SetActive(true);
-            var start = FindFirstObjectByType<FullMapStart>();
             for (var time = 0f; ; time += Time.unscaledDeltaTime)
             {
                 var ready = start == null || start.Done;

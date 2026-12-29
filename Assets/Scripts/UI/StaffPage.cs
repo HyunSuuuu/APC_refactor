@@ -126,6 +126,7 @@ namespace APC.UI
 
         void Refresh()
         {
+            if (!isActiveAndEnabled) return; // 닫힌 동안은 안 고친다 — 열 때 다시 부른다
             if (hirePanel.activeSelf) RefreshHire();
             if (managePanel.activeSelf) RefreshRows();
             if (firing == null) return;

@@ -1,7 +1,6 @@
 using System;
 using APC.Core;
 using APC.Economy;
-using DG.Tweening;
 using R3;
 using TMPro;
 using UnityEngine;
@@ -16,7 +15,6 @@ namespace APC.UI
     /// </summary>
     public sealed class CalendarPopup : MonoBehaviour
     {
-        const float PopSeconds = 0.2f;
 
         [SerializeField, Tooltip("HUD 날짜 칸 — 날짜도 여기서 읽는다")] PartDialHud clock;
         [SerializeField] Button openButton, close;
@@ -60,7 +58,7 @@ namespace APC.UI
             HideBubble();
             panel.SetActive(true);
             Refresh();
-            Pop(window);
+            UiKit.Pop(window);
         }
 
         /// <summary>뒤로가기. 말풍선이 떠 있으면 그것만 먼저 닫는다.</summary>
@@ -104,7 +102,7 @@ namespace APC.UI
             picked = cell;
             outside.gameObject.SetActive(true);
             FillBubble();
-            Pop(bubble);
+            UiKit.Pop(bubble);
         }
 
         void HideBubble()
@@ -139,13 +137,6 @@ namespace APC.UI
             var x = Mathf.Clamp(top.x, -sideRoom, sideRoom);
             bubble.localPosition = new Vector3(x, top.y + tail.sizeDelta.y * 0.6f);
             tail.anchoredPosition = new Vector2(top.x - x, tail.anchoredPosition.y);
-        }
-
-        static void Pop(RectTransform target)
-        {
-            target.DOKill();
-            target.localScale = Vector3.one * 0.9f;
-            target.DOScale(1f, PopSeconds).SetEase(Ease.OutBack).SetUpdate(true).SetLink(target.gameObject);
         }
     }
 }

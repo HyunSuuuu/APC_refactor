@@ -146,7 +146,6 @@ namespace APC.Economy
         public SpendLedger Spends { get; } = new();
 
         const int DayMinutes = 24 * 60, ClockStep = 10;
-        const float FirstDayStart = 6f / 24f; // 첫날은 06:00(오전)부터 `임시`
 
         /// <summary>파트 없는 하루의 시계 (분, 10분 단위).</summary>
         public int ClockMinute => CurrentPartLength <= 0f ? 0
@@ -495,7 +494,7 @@ namespace APC.Economy
         {
             Tutorial = false;
             CurrentPartLength = database.Economy.PartLengthSeconds * (Partless ? PartsPerDay : 1);
-            remaining.Value = CurrentPartLength * (Partless && settled == 0 ? 1f - FirstDayStart : 1f);
+            remaining.Value = CurrentPartLength * (Partless && settled == 0 ? 1f - database.Center.FirstDayHour / 24f : 1f);
             part.Value = number;
         }
     }

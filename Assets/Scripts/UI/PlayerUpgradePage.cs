@@ -106,6 +106,7 @@ namespace APC.UI
 
         void Refresh()
         {
+            if (!isActiveAndEnabled) return; // 닫힌 동안은 안 고친다 — 열 때 다시 부른다
             if (pagePanel.activeSelf) for (var i = 0; i < rows.Length; i++) RefreshRow(rows[i], Abilities[i].kind);
             if (abilityPanel.activeSelf) RefreshAbility();
         }

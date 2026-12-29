@@ -213,7 +213,8 @@ namespace APC.UI
         {
             var window = filterBar;
             if (window.TryGetComponent<HorizontalLayoutGroup>(out var old)) DestroyImmediate(old); // 창에 남으면 줄의 폭을 다시 정한다
-            filterBar = UiKit.Node("Chips", window);
+            filterBar = (RectTransform)new GameObject("Chips", typeof(RectTransform)).transform;
+            filterBar.SetParent(window, false);
             filterBar.anchorMin = Vector2.zero;
             filterBar.anchorMax = new Vector2(0f, 1f);
             filterBar.pivot = new Vector2(0f, 0.5f);
