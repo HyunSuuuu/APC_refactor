@@ -6,6 +6,7 @@ using APC.Data;
 using APC.Offline;
 using APC.Rules;
 using NUnit.Framework;
+using R3;
 using UnityEditor;
 using UnityEngine;
 
@@ -44,6 +45,27 @@ namespace APC.Tests
             Assert.That(Pricing.NextPrice(300, 1.35f, 1, 1), Is.EqualTo(300)); // 시작 무료 1개만 가짐 = 첫 값
             Assert.That(Pricing.NextPrice(300, 1.35f, 0, 1), Is.EqualTo(300)); // 무료보다 적게 가져도 음수 지수 없음
             Assert.That(Pricing.NextPrice(60, 1f, 9, 0), Is.EqualTo(60));      // rate 1 = 고정 값
+        }
+
+        // 달력 지출 (UI 문서 22 · 23): 날 · 종류마다 더하고, 환불은 빼되 0 밑으로 안 내려간다
+        [Test]
+        public void SpendLedger_AddsPerDayAndKind()
+        {
+            using var wallet = new Core.Wallet(100);
+            var ledger = new Economy.SpendLedger();
+            var day = 1;
+            using var sub = wallet.Spent.Subscribe(s => ledger.Add(day, s.kind, s.amount));
+            Assert.That(wallet.TrySpend(30, Core.SpendKind.Hire), Is.True);
+            Assert.That(wallet.TrySpend(500, Core.SpendKind.Hire), Is.False); // 못 낸 돈은 안 적힌다
+            wallet.SpendUpTo(20);
+            day = 2;
+            wallet.TrySpend(10, Core.SpendKind.Training);
+            wallet.Refund(10, Core.SpendKind.Training);
+            Assert.That(ledger.Of(1, Core.SpendKind.Hire), Is.EqualTo(30));
+            Assert.That(ledger.Total(1), Is.EqualTo(50));
+            Assert.That(ledger.Total(2), Is.EqualTo(0));
+            wallet.Refund(30, Core.SpendKind.Hire); // 어제 쓴 돈을 오늘 돌려받아도 음수로 안 보인다
+            Assert.That(ledger.Total(2), Is.EqualTo(0));
         }
 
         // G3: 레벨 = 번 돈 누계 표 (SiteLayout.asset)

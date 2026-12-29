@@ -88,7 +88,7 @@ namespace APC.Staff
         /// <summary>[공고 올리기] · [다시 공고]: 가격을 내고 후보 3명을 새로 뽑는다. 돈이 모자라면 false.</summary>
         public bool TryPost()
         {
-            if (!wallet.TrySpend(PostCost)) return false;
+            if (!wallet.TrySpend(PostCost, SpendKind.Hire)) return false;
             postsToday++;
             RefreshCandidates();
             return true;
@@ -229,7 +229,7 @@ namespace APC.Staff
             if (changed) workersChanged.OnNext(Unit.Default);
         }
 
-        /// <summary>성 맵 대포 출퇴근 중 (R15, 원본 정적 CannonShow.Commutes): 출근 · 일당은 대포가 정한다.</summary>
+        /// <summary>성 맵 대포 출퇴근 중 (R15, 원본 정적 CannonShow.Commutes): 출근은 대포가 정한다.</summary>
         bool Commutes => cannonShow != null && cannonShow.Running;
 
         /// <summary>뽑을 수 있는 수 = 알바 자리 수 × 3파트 (대기 명단 포함, M50-4). 부지가 없는 씬은 제한 없음.</summary>
@@ -452,7 +452,7 @@ namespace APC.Staff
             ApplyPart(worker, CurrentPart);
 
             var cost = GetHireCost(candidate);
-            wallet.TrySpend(cost);
+            wallet.TrySpend(cost, SpendKind.Hire);
             candidate.Hired = true;
             toasts.Show(APC.Core.ToastKind.Info, Msg("msg_alba_hired", $"{worker.Number}번")); // M50-15
             metrics.Log(APC.Rules.MetricEvents.Hire, ("role", candidate.Role.ToString()), ("cost", cost));
@@ -691,7 +691,7 @@ namespace APC.Staff
         public bool Fire(StaffWorker worker)
         {
             if (worker == null || !CanFire(worker)) return false;
-            if (worker.Duty.UnpaidWage > 0) wallet.TrySpend(worker.Duty.UnpaidWage);
+            if (worker.Duty.UnpaidWage > 0) wallet.TrySpend(worker.Duty.UnpaidWage, SpendKind.Wage);
             worker.Fire(); // Remove가 명단에서 뺀다
             return true;
         }
@@ -710,7 +710,7 @@ namespace APC.Staff
                 if (workers.Find(IsInReserve) is { } idle && Assign(idle, role)) continue;
                 if (HireFull || wallet.Cash.CurrentValue < BulkHireCost) return;
                 if (Spawn(role, BulkStats, database.Staff.RollCostume()) == null) return;
-                wallet.TrySpend(BulkHireCost);
+                wallet.TrySpend(BulkHireCost, SpendKind.Hire);
             }
             for (var i = workers.Count - 1; i >= 0 && CountRole(role) > count; i--)
                 if (workers[i].Role == role) Fire(workers[i]);
@@ -722,8 +722,7 @@ namespace APC.Staff
 
         /// <summary>오늘 알바비 = 일급 × (오늘 일했으면 1) (M50-3, 옛 M26-4: 파트 수 × 남은 시간 비율). 밀린 일급(`UnpaidWage`)은 따로.</summary>
         public int GetDayWage(StaffWorker worker)
-            => Commutes ? 0 // 출근할 때 일당으로 냈다
-                : Mathf.CeilToInt(database.Staff.GetWage(worker.Stats.Total) * worker.Duty.DayShare - 0.001f);
+            => Mathf.CeilToInt(database.Staff.GetWage(worker.Stats.Total) * worker.Duty.DayShare - 0.001f);
 
         /// <summary>파트가 끝날 때 (PartService): 근무 중인 알바는 이 파트 몫을 오늘 근무에 더한다.</summary>
         public void CountPartWorked()
@@ -736,6 +735,23 @@ namespace APC.Staff
                 }
                 worker.Duty.PartShare = 1f;
             }
+        }
+
+        /// <summary>새 물류센터의 하루 끝 (GDD 8.2): 일한 알바에게 일급(+ 밀린 일급)을 고용 순서로 준다. 다 못 주면 전액 밀림. 못 받은 알바 수를 돌려준다.</summary>
+        public int PayWages()
+        {
+            CountPartWorked();
+            var unpaid = 0;
+            foreach (var worker in workers)
+            {
+                var owed = worker.Duty.UnpaidWage + GetDayWage(worker);
+                var paid = wallet.TrySpend(owed, SpendKind.Wage);
+                worker.Duty.UnpaidWage = paid ? 0 : owed;
+                worker.Duty.UnpaidDays = paid ? 0 : worker.Duty.UnpaidDays + 1;
+                if (!paid) unpaid++;
+            }
+            ResetDay();
+            return unpaid;
         }
 
         /// <summary>영수증 [확인] 뒤: 오늘 근무를 0으로.</summary>

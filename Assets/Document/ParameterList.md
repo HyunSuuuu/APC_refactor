@@ -87,7 +87,7 @@
 
 | 값 | 지금 | 파일 · 항목 |
 |---|---|---|
-| 파트 길이 (하루 = 3파트) | 180초 | `EconomyConfig` `partLengthSeconds` |
+| 파트 길이 (하루 = 3파트. 새 물류센터는 파트 없이 하루 540초) | 180초 | `EconomyConfig` `partLengthSeconds` |
 | 카메라 각도 · 줌 범위 | 인스펙터 | `ControlsConfig` `pitch` · `yaw` · `minDistance` · `maxDistance` (최대 줌아웃 GDD 17 #26) |
 | 튜토리얼 줌인 | 인스펙터 | `ControlsConfig` `spotlight*` |
 

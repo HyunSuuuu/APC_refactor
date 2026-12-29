@@ -41,6 +41,7 @@ namespace APC.UI
         [SerializeField, Tooltip("잠긴 구역 말풍선 (UI 문서 12, NewGame만) — 떠 있으면 뒤로가기가 먼저 닫는다")] LockedAreaPopup lockedArea;
         [SerializeField, Tooltip("주요 건물 원형 메뉴 (UI 문서 13, NewGame만) — 떠 있으면 뒤로가기가 먼저 닫는다")] BuildingMenu buildingMenu;
         [SerializeField, Tooltip("누적 수익 팝업 (UI 문서 24, NewGame만) — 떠 있으면 뒤로가기가 먼저 닫는다")] EarningsPopup earnings;
+        [SerializeField, Tooltip("달력 (UI 문서 22, NewGame만) — 말풍선 → 달력 순서로 닫는다")] CalendarPopup calendar;
         [SerializeField, Tooltip("가로 화면 (Body)")] View landscape = new();
         [SerializeField, Tooltip("세로 화면 (BodyPortrait)")] View portrait = new();
 
@@ -95,6 +96,7 @@ namespace APC.UI
             else if (lockedArea != null && lockedArea.IsOpen) lockedArea.Close();
             else if (buildingMenu != null && buildingMenu.IsOpen) buildingMenu.Close();
             else if (earnings != null && earnings.IsOpen) earnings.Close();
+            else if (calendar != null && calendar.IsOpen) calendar.Back();
             else if (!CanOpen()) return;
             else if (Current.quitButton != null) Open();
             else AskQuit();

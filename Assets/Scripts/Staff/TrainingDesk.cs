@@ -80,7 +80,7 @@ namespace APC.Staff
             if (worker == null || worker.Fired || WhyNot(worker, hall, lesson) != null || worker.Post == hall) return false;
             var price = Price(worker, lesson);
             if (!staff.AssignTo(worker, hall)) return false;
-            wallet.TrySpend(price);
+            wallet.TrySpend(price, SpendKind.Training);
             courses.Add(new Course { Worker = worker, Hall = hall, Lesson = lesson, Paid = price, Label = BuildLabel(hall) });
             return true;
         }
@@ -93,7 +93,7 @@ namespace APC.Staff
                 var worker = course.Worker;
                 if (worker == null || worker.Fired || course.Hall == null || worker.Post != course.Hall)
                 {
-                    wallet.Add(course.Paid);
+                    wallet.Refund(course.Paid, SpendKind.Training);
                     Close(i);
                     continue;
                 }

@@ -749,7 +749,8 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **파산**: `Misses`가 `bankruptMisses`(3)이면 밀린 금액만큼 재화 음수 · 알바 모두 `Quit` · 불 꺼짐은 `DayLighting`이 `Bankrupt`를 보고 실내만 한 번에 (`SetBankrupt`는 상태만, 디버그 public). 파산 중엔 공과금 청구 없음. `Wallet.Cash` ≥ 0이 되면(구독) 불 복구. `Bankrupt` · `Arrears`.
 - **튜토리얼 파트**: `BeginTutorialPart`(파트 0 → 1, `Tutorial`, 시계 안 흐름) · `ShiftTutorial`(1 → 2 + `OnShift`). 1파트 `EndPart` = 교대만, 2파트 `EndPart` = 튜토리얼 영수증(`Day` · 공과금에 안 셈) → [확인] → 1일 오전. `TutorialBoxes` 5(`임시`) → **8**(M46-11 — 튜토리얼 하차 트럭 상자 = 첫 상차 트럭 수), 정적 `TutorialPhase`. M46-11부터 튜토리얼 파트는 안 불림(튜토리얼은 파트 0으로 진행).
 - **연결**: `Part` · `Remaining`(HUD 시계), `OnShift`, `CountShipment`(OutboundBay, 영수증 출고 줄), `LastSettlement` · `PiggyFullAmount`, `CurrentPartLength`(고용한 파트 시급 비율). 수치는 `EconomyConfig` '하루 · 고정지출 · 파산'.
-- **새 물류센터** (N0-2): `Clockless`(= `FullMap.IsCenter()`)면 1파트에 머문다 — 시계 · 교대 · 영수증 · 일급 · 공과금 · 파산 없음, `PartDialHud`도 숨김.
+- **새 물류센터** (GDD 8.2): `Partless`(= `FullMap.IsCenter()`)면 하루가 1파트로 쭉 흐른다(파트 길이 × 3). 끝나면 `EndDay` → `StaffService.PayWages` → 바로 다음 날(`OnNewDay`) — 교대 · 영수증 · 공과금 · 파산 없음. `ClockMinute` = HUD 시각(24시간), `ClockPhase` = 오전 · 오후 · 새벽 그림.
+- **지출 기록**: `Wallet.Spent`를 받아 `Spends`(`SpendLedger`)에 날 · 종류마다 더한다.
 - **주의**: 영수증 대기 중(`IsRunning = false`)엔 시간이 흐르지 않는다. 영수증은 `EndPart`에서 계산하고 [확인] 때 그대로 적용한다. 옛 남은 시간 보너스 · 파트 정산 · 미지급(밀린 시급) 규칙은 M26에서 삭제.
 
 #### PiggyBankView
@@ -763,6 +764,12 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **동작**: `layers`(아래부터 `FillPivot/Layer1~3`, 층마다 `Papper_Money` 30개 → (D2): 층마다 합친 메시 `Bills` 1개, 프리팹 렌더러 94 → 7 — 에디터에서 한 번 합친 것이라 저금통 모델을 다시 가져오면 다시 합친다)가 있으면 단계만큼 층을 켜고 새 층은 팝. 없으면 옛 방식 — `fill`(피벗 바닥)의 y 크기. 유리통 위에 `Piggy_Bank` 모델(`PiggyTop`).
 
 ### 7.3 Contracts — 회사 입고
+
+#### SpendLedger
+[Economy/SpendLedger.cs](../Scripts/Economy/SpendLedger.cs)
+
+- **역할**: 날마다 어디에 돈을 썼는지 (달력 · 지출 말풍선). 종류 = `Core.SpendKind`(시설 · 고용 · 일급 · 교육 · 수리), 보이는 순서 · 이름은 `Kinds` · `Label`.
+- **주의**: 새 지출은 `Wallet.TrySpend(값, SpendKind)`로 종류를 넘긴다(안 넘기면 시설). 돌려줄 때는 `Wallet.Refund`. 세이브에는 없다 — `NewGame`이 저장을 하지 않아서.
 
 #### ContractService
 [Contracts/ContractService.cs](../Scripts/Contracts/ContractService.cs)
@@ -2328,7 +2335,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/PartShiftBanner.cs](../Scripts/UI/PartShiftBanner.cs)
 
 - **역할**: 파트 교대 배너 — 파트 전환(`PartService.OnShift`) 시 게임을 멈추지 않고(CanvasGroup `blocksRaycasts = false`) 화면 상단에 회전 다이얼 패널을 잠깐 띄웠다 사라진다. HUD Canvas `PartShiftBanner`(항상 활성) 아래 `Banner`(평소 비활성). 레벨업 배너가 떠 있으면 끝난 뒤 뜸(`waiting`), 떠 있거나 기다리는 동안 `Busy` = true → 레벨업 배너가 그 뒤로 미룸. 사장실 화면(`BossRoomView.IsOpen`) 동안은 안 뜨고, 떠 있을 때 들어가면 바로 끈다.
-- **PartDialHud** (오른쪽 위 시계 패널): `startMonth` · `startDay`를 넣으면 `n일차` 대신 날짜(1일차부터 하루씩), `panelBg`를 비우면 파트 색을 안 칠한다 (`NewGame`). 튜토리얼 동안(`PartService.TutorialPhase`)은 파트 0(트럭 뒷문 전)이어도 오전 색 · '튜토리얼' · '하차'로 띄워 둔다 — 시간은 안 셈. 파트 0의 튜토리얼 여부는 파트 변경 없이 바뀔 수 있어 `Update`에서 확인.
+- **PartDialHud** (오른쪽 위 시계 패널): 새 물류센터는 날짜 · 시간대 그림 · 흐르는 시각(`partLabel`은 씬에서 비움). 그림 뒤 판 = `iconPlate` · `plateColors`(비우면 없음). `startMonth` · `startDay`를 넣으면 `n일차` 대신 날짜(1일차부터 하루씩), `panelBg`를 비우면 파트 색을 안 칠한다 (`NewGame`). 튜토리얼 동안(`PartService.TutorialPhase`)은 파트 0(트럭 뒷문 전)이어도 오전 색 · '튜토리얼' · '하차'로 띄워 둔다 — 시간은 안 셈. 파트 0의 튜토리얼 여부는 파트 변경 없이 바뀔 수 있어 `Update`에서 확인.
 
 #### LevelUpBanner
 [UI/LevelUpBanner.cs](../Scripts/UI/LevelUpBanner.cs)
@@ -2667,6 +2674,13 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **동작**: `CashHud` 버튼 → `Open`(Playing일 때만, `OpenPopup(stopTime: false)`). 떠 있는 동안 `LevelProgress.Xp` · `Wallet.Cash` · `SiteExpansion.Stage`가 바뀌면 글자를 다시 쓴다.
 - **연결**: 뒤로가기는 `SettingsPopup.earnings`가 닫는다.
 - **주의**: 다음 레벨까지 = `SiteExpansion.UpgradePrice` − 가진 돈. `LevelProgress.NextLevelXp`(옛 장 확장 조건)를 쓰지 않는다.
+
+#### CalendarPopup · CalendarCell
+[UI/CalendarPopup.cs](../Scripts/UI/CalendarPopup.cs) · [UI/CalendarCell.cs](../Scripts/UI/CalendarCell.cs)
+
+- **역할**: 달력 + 지출 말풍선 (UI 문서 22 · 23, GDD 11.4). 씬 `HudTop/Calendar`(스크립트, 늘 켬) 아래 `Panel` · `Panel/Spending`을 SetActive로 켜고 끈다. 날짜 칸은 `Prefabs/UI/CalendarCell` 42개(여섯째 줄은 필요한 달만).
+- **동작**: `PartDialHud/Content/Panel` 버튼 → `Open`(시간은 흐름). 날짜는 `PartDialHud.DateOf`, 지출은 `PartService.Spends`. 떠 있는 동안 지출 · 날이 바뀌면 다시 그린다.
+- **연결**: 뒤로가기는 `SettingsPopup.calendar` → `Back`(말풍선 → 달력 순서).
 
 #### MenuView
 [UI/MenuView.cs](../Scripts/UI/MenuView.cs)

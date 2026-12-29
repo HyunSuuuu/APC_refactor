@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace APC.UI
 {
-    /// <summary>고용 팝업의 지원자 카드 (UI 문서 38): 얼굴 · 이름 · 고용금 · 일급(0이면 숨김 — 새 물류센터는 없음) · [능력치 보기]. 카드를 누르면 고른다.</summary>
+    /// <summary>고용 팝업의 지원자 카드 (UI 문서 38): 얼굴 · 이름 · 고용금 · 일급 · [능력치 보기]. 카드를 누르면 고른다.</summary>
     public sealed class StaffHireCard : MonoBehaviour
     {
         [SerializeField] Button button, stats;
@@ -21,7 +21,7 @@ namespace APC.UI
             face.texture = photo;
             face.enabled = photo != null;
             cost.text = hireCost == 0 ? "고용금 무료" : $"고용금 {hireCost:N0}";
-            wage.text = dayWage > 0 ? $"일급 {dayWage:N0}" : "";
+            wage.text = $"일급 {dayWage:N0}";
             outline.SetActive(picked);
             stamp.gameObject.SetActive(hired);
             button.interactable = !hired;

@@ -451,7 +451,7 @@ namespace APC.Debugging
         static readonly StaffRole[] CenterRoles = { StaffRole.Unload, StaffRole.Scan, StaffRole.Sort, StaffRole.Pick, StaffRole.Repair, StaffRole.Wrap }; // 새 물류센터
         readonly bool[] stressPick = { true, true, true, true, true, true }; // 위 두 목록 중 긴 것과 같은 길이. 하차 · 분류 · 보관 · 상차 (지게차 직무 삭제 M50-1) · 수리 · 랩핑
 
-        /// <summary>파트 테스트: 일차 · 남은 시간 · 밀린 공과금, 파트 즉시 종료 (새벽이면 영수증).</summary>
+        /// <summary>파트 테스트: 일차 · 남은 시간 · 밀린 공과금, 파트 즉시 종료 (새벽이면 영수증, 새 물류센터는 하루 끝).</summary>
         void DrawPart()
         {
             var parts = partService;

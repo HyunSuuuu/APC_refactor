@@ -215,7 +215,6 @@ namespace APC.UI
             codeLabel.text = $"STAFF #{worker.Number:00}";
             roleLabel.text = role is { } named ? database.RoleName(named) + (info.Item3 ? "  <color=#FFD75E>열쇠</color>" : "") : "미분류";
             nameLabel.text = worker.DisplayName;
-            wageChip.gameObject.SetActive(database.Center == null); // 새 물류센터는 일급 없음 (GDD 10.1)
             wageLabel.text = $"일급 ₩{rules.GetWage(worker.Stats.Total):N0}";
             var stressText = $"스트레스 {info.Item6}/{Mathf.RoundToInt(stress.Max)}";
             stateLabel.text = (stress.Full ? $"<color=#C8372D>{stressText}</color>" : stressText)

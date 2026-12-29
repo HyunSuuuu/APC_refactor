@@ -453,7 +453,7 @@ namespace APC.Logistics
         {
             var cost = database.Logistics.RepairCost;
             if (!IsBroken) return;
-            if (!wallet.TrySpend(cost))
+            if (!wallet.TrySpend(cost, SpendKind.Repair))
             {
                 ShowNotice("돈이 모자라요");
                 return;

@@ -151,7 +151,7 @@ namespace APC.UI
                 var candidate = list[i];
                 var title = $"지원자 {i + 1}";
                 var face = FaceOf(staff.ModelOf(candidate));
-                cards[i].Show(title, face, staff.GetHireCost(candidate), database.Center == null ? database.Staff.GetWage(candidate.Stats.Total) : 0, candidate.Hired, candidate == picked,
+                cards[i].Show(title, face, staff.GetHireCost(candidate), database.Staff.GetWage(candidate.Stats.Total), candidate.Hired, candidate == picked,
                     () =>
                     {
                         picked = candidate;

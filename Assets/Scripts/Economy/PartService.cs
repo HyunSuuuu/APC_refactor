@@ -102,6 +102,7 @@ namespace APC.Economy
         readonly ReactiveProperty<float> remaining = new(0f);
         readonly Subject<SettlementResult> settlementReady = new();
         readonly Subject<Unit> shift = new();
+        readonly Subject<Unit> newDay = new();
 
         SettlementResult pending;
         int settled; // 끝낸 하루 수 (튜토리얼 제외)
@@ -132,8 +133,24 @@ namespace APC.Economy
 
         public bool IsRunning => part.Value > 0 && pending == null;
 
-        /// <summary>새 물류센터는 하루가 없다 (GDD 8.2): 1파트에 머물러 교대 · 영수증 · 일급 · 공과금 · 파산이 오지 않는다. 조명도 늘 낮.</summary>
-        public bool Clockless => fullMap.IsCenter();
+        /// <summary>새 물류센터는 파트가 없다 (GDD 8.2): 하루가 1파트로 쭉 흐르고, 끝나면 일급만 나가고 바로 다음 날. 교대 · 영수증 · 공과금 · 파산은 없다. 조명도 늘 낮.</summary>
+        public bool Partless => fullMap.IsCenter();
+
+        /// <summary>파트 없는 하루가 끝나 다음 날이 됐다.</summary>
+        public Observable<Unit> OnNewDay => newDay;
+
+        /// <summary>날마다 쓴 돈 (달력).</summary>
+        public SpendLedger Spends { get; } = new();
+
+        const int DayMinutes = 24 * 60, ClockStep = 10;
+        const float FirstDayStart = 6f / 24f; // 첫날은 06:00(오전)부터 `임시`
+
+        /// <summary>파트 없는 하루의 시계 (분, 10분 단위).</summary>
+        public int ClockMinute => CurrentPartLength <= 0f ? 0
+            : Mathf.Min(DayMinutes - ClockStep, Mathf.FloorToInt((1f - remaining.Value / CurrentPartLength) * DayMinutes / ClockStep) * ClockStep);
+
+        /// <summary>파트 없는 하루의 시간대 — HUD 그림에만 쓴다 (1 오전 06시 · 2 오후 12시 · 3 새벽 0시부터).</summary>
+        public int ClockPhase => ClockMinute < 6 * 60 ? 3 : ClockMinute < 12 * 60 ? 1 : 2;
 
         /// <summary>튜토리얼 파트 중 (시계가 흐르지 않음).</summary>
         public bool Tutorial { get; private set; }
@@ -229,6 +246,7 @@ namespace APC.Economy
                     if ((part.Value == 0 || Tutorial) && Site.StartSequence.OfficeBuilt) BeginPart(1);
                 })
                 .AddTo(this);
+            playerWallet.Spent.Subscribe(s => Spends.Add(Day, s.kind, s.amount)).AddTo(this);
             playerWallet.Earned.Subscribe(amount => dayIncome += amount).AddTo(this);
             // 파산 복구: 재화가 0 이상이 되면 불이 다시 켜진다 (M26-6)
             playerWallet.Cash.Subscribe(cash =>
@@ -249,11 +267,12 @@ namespace APC.Economy
             remaining.Dispose();
             settlementReady.Dispose();
             shift.Dispose();
+            newDay.Dispose();
         }
 
         void Update()
         {
-            if (!IsRunning || Tutorial || AlwaysOpen || Clockless) return; // 타이쿤 시험: 교대하면 1파트 직무만 있는 알바가 모두 퇴근한다
+            if (!IsRunning || Tutorial || AlwaysOpen) return; // 타이쿤 시험: 교대하면 1파트 직무만 있는 알바가 모두 퇴근한다
             remaining.Value = Mathf.Max(0f, remaining.Value - Time.deltaTime);
             if (remaining.Value <= 0f) EndPart();
         }
@@ -261,7 +280,12 @@ namespace APC.Economy
         /// <summary>파트를 지금 끝낸다 (디버그 'End Part'). 새벽(또는 튜토리얼 상차 파트)이면 하루 끝 영수증.</summary>
         public void EndPart()
         {
-            if (!IsRunning || Clockless) return;
+            if (!IsRunning) return;
+            if (Partless)
+            {
+                EndDay();
+                return;
+            }
             if (Tutorial && part.Value == InboundPart)
             {
                 ShiftTutorial(); // 디버그 'End Part'
@@ -276,6 +300,19 @@ namespace APC.Economy
             }
             pending = BuildReceipt();
             settlementReady.OnNext(pending);
+        }
+
+        /// <summary>파트 없는 하루의 끝 (GDD 8.2): 일급을 주고 바로 다음 날. 정산 화면은 아직 없어 알림으로만 알린다.</summary>
+        void EndDay()
+        {
+            var unpaid = staffService != null ? staffService.PayWages() : 0;
+            var wages = Spends.Of(Day, Core.SpendKind.Wage);
+            if (unpaid > 0) toasts.Show(APC.Core.ToastKind.Unpaid, database.AlbaMessage("msg_unpaid", unpaid));
+            else if (wages > 0) toasts.Show(APC.Core.ToastKind.Info, $"하루가 끝났어요 — 일급 ₩{wages:N0}");
+            settled++;
+            dayTrucks = dayBoxes = dayIncome = 0;
+            BeginPart(1);
+            newDay.OnNext(Unit.Default);
         }
 
         /// <summary>
@@ -447,8 +484,8 @@ namespace APC.Economy
         void BeginPart(int number)
         {
             Tutorial = false;
-            CurrentPartLength = database.Economy.PartLengthSeconds;
-            remaining.Value = CurrentPartLength;
+            CurrentPartLength = database.Economy.PartLengthSeconds * (Partless ? PartsPerDay : 1);
+            remaining.Value = CurrentPartLength * (Partless && settled == 0 ? 1f - FirstDayStart : 1f);
             part.Value = number;
         }
     }
