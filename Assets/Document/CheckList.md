@@ -15,6 +15,7 @@
 - **가림 처리 (2026-12-28 사용자)**: 구멍(컷아웃) 대상을 플레이어를 가리는 모든 오브젝트로 넓히고 선반 · 나무 · 쌓인 상자 · 상하차 출구 · 간판 · 기차 · 방(사무실 · 휴게실) 안 오브젝트는 뺌 (GDD 3.3 확정). 핵심 `WallCutout.Occluders.cs`, 동물 트럭용으로 `APC/Toon`에도 구멍. MCP Play(NewGame): 성 · 대포 · 분류장 · 상차장 구멍, 선반 · 나무 · 출구 · 사무실 책상 · 간판 그대로, 대포 타면 꺼짐. EditMode 41/41 · 씬 연기 2/2(NewGame · Teams). **벨트 화면 · Game 씬 · 사람 손 테스트 · 기기 빌드 아직.**
 - **SoftTone 그늘 Hue Shift (2026-12-28 사용자, `feat/softTone-shader-edit`)**: `APC/SoftTone`의 `ShadeColor` · `_HueShift` 0.04, 1 넘는 색 누르기 (GDD 14.1 확정). **바뀜**: 진한 색 소품의 그늘이 밝고 진해짐, 흰색 · 회색은 그대로. 컴파일 0 오류(D3D · Vulkan · GLES3) · EditMode 통과 41 · 건너뜀 7(실패 0) · MCP Play(NewGame) 낮 · 밤색 화면 비교, 에러 0. **기기 성능 · 사람 손 확인 아직.**
 - **SoftTone 최적화 (2026-12-28 사용자, 같은 브랜치)**: 키워드 `_HUE_OFF` · `_EDGE_OFF` · `_RIM`으로 안 쓰는 계산을 빼고, 명암 · 바닥 그라데이션 · 빛 정규화를 정점으로 옮김. 배경 꽃 · 풀은 그림자 끔(`SiteBackground`). **바뀜**: 모서리 데이터 없는 메시(대포 · 도로)에 uv1을 잘못 읽어 생기던 밝은 줄이 사라짐. 픽셀 비용 0.377 → 0.307ms(모서리 끔 0.259), 소품 비교 화면 차이 최대 2/255. **기기 성능 아직.**
+- **파스텔 손그림 셰이더 시안 (2026-12-29 사용자, `feat/pastel-sketch-shader`)**: `Lab/PastelSketch/`에 물체 종류별 셰이더 그래프 8종(`APC/Pastel/…`) · 재질 43개 · 적용 씬 `PastelSketch_Town`. 팔레트 · 그림자는 곱하지 않고 Hue Shift, 바람 · 구름 그늘 · 빛줄기 · 별 반짝임이 셰이더로 움직임. 게임 씬 · 기존 재질은 그대로. 컴파일 0 오류(D3D · Vulkan · GLES3) · MCP Play(시안 씬) 에러 0. **게임 적용 여부 결정 · 기기 성능 · 사람 손 확인 아직.** 자세히는 [README](../Lab/PastelSketch/README.md).
 
 ## 1. 진행 현황
 
