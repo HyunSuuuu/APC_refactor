@@ -209,6 +209,8 @@ namespace APC.Rail
         const float CrossTime = 1.6f;  // 알바가 레일을 건너는 시간 (초)
         const float StepAsideTime = 0.6f;
         const float StepAsideSpeed = 4f;
+        const float AsidePatience = 0.3f; // 돌아가다 스치는 것은 봐준다 — 이만큼 밀리고도 못 지나가면 서서 기다린다 (초) `임시`
+        const float AsideReach = 3f;   // 비켜선 자리로 보는 거리 — 손으로 옮긴 알바는 기다리지 않는다 (m)
         readonly List<float> onRail = new(); // 지금 레일 위에 있는 알바의 레일 거리
 
         void KeepClear(RailLoop loop, float deltaTime)
@@ -224,6 +226,7 @@ namespace APC.Rail
                     var coming = Blocked(at, length, StepAsideTime);
                     workers[i].WaitForTrain(coming);
                     if (!coming || workers[i].CrowdId < 0) continue;
+                    if (!workers[i].BesideTrain || (workers[i].AsideTime += deltaTime) > AsidePatience) workers[i].AsideAt = at;
                     // 레일을 따라 걷던 알바도 가까운 쪽 옆으로 비켜선다
                     loop.Sample(at, out var center, out var rotation);
                     var right = rotation * Vector3.right;
@@ -231,6 +234,19 @@ namespace APC.Rail
                     Staff.StaffNav.Shared.Nudge(workers[i].CrowdId, away * (StepAsideSpeed * deltaTime));
                     continue;
                 }
+                // 비켜섰으면 그 기차가 떠날 때까지 선다 — 길이 레일 위로 이어지면 들어갔다 밀려나기를 되풀이했다 (제자리걸음, 2026-12-30)
+                if (workers[i].AsideAt is { } aside)
+                {
+                    loop.Sample(aside, out var center, out _);
+                    if ((center - t.position).sqrMagnitude < AsideReach * AsideReach && Blocked(aside, length, StepAsideTime))
+                    {
+                        workers[i].WaitForTrain(true);
+                        continue;
+                    }
+                    workers[i].AsideAt = null;
+                    if (workers[i].GoingAround) workers[i].RefreshPath(); // 돌아갈 기차가 없다 → 원래 목적지로
+                }
+                if (!workers[i].BesideTrain) workers[i].AsideTime = 0f;
                 var blocked = !workers[i].BesideTrain && track.Near(t.position + t.forward * LookAhead, out at) && Blocked(at, length, CrossTime);
                 if (blocked && !workers[i].GoingAround && workers[i].Heading is { } goal && TryGoAround(loop, at, t.position, goal, out var near, out var far))
                 {

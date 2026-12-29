@@ -253,6 +253,10 @@ namespace APC.Staff
 
         bool waitingForTrain;
 
+        /// <summary>기차를 피해 비켜선 레일 거리 — 그 기차가 떠날 때까지 서 있는다 (`TrainService.KeepClear`).</summary>
+        internal float? AsideAt;
+        internal float AsideTime; // 기차를 돌아가며 옆으로 밀린 시간 (초)
+
         /// <summary>전체 맵: 기차가 지나갈 때까지 레일 앞에서 멈춘다 (`TrainService.KeepClear`, 원본 R14).</summary>
         internal void WaitForTrain(bool wait)
         {

@@ -45,9 +45,25 @@ namespace APC.Visuals
                     var cut = r.enabled && r.gameObject.activeInHierarchy && Covers(r.bounds);
                     if (cut ? holed.Add(r) : holed.Remove(r)) CutShelf(r, cut);
                 }
+            UpdateCaps();
             if (cargoPool == null) return;
             foreach (var drawn in cargoPool.Drawn) // 벨트 위 상자는 CargoRenderer가 따로 그린다. 쌓인 더미(CargoPile)는 안 뚫음
                 if (drawn is ConveyorBelt belt && belt != null) belt.Holed = Covers(BoundsOf(belt));
+        }
+
+        readonly HashSet<PlacedObject> cutBuildings = new();
+        readonly Dictionary<PlacedObject, MeshRenderer> caps = new(); // 건물 → 단면 판 (없으면 null)
+
+        /// <summary>구멍이 뚫린 건물만 단면 판을 켠다.</summary>
+        void UpdateCaps()
+        {
+            cutBuildings.Clear();
+            foreach (var r in holed)
+                if (r != null && r.GetComponentInParent<PlacedObject>() is { } building) cutBuildings.Add(building);
+            foreach (var building in cutBuildings)
+                if (!caps.ContainsKey(building)) caps[building] = CutoutCap.Create(building, baseHeight);
+            foreach (var (building, cap) in caps)
+                if (cap != null) cap.enabled = cutBuildings.Contains(building);
         }
 
         static Bounds BoundsOf(ConveyorBelt belt)
@@ -88,6 +104,8 @@ namespace APC.Visuals
             }
             foreach (var gone in new List<Transform>(occluders.Keys))
                 if (gone == null) occluders.Remove(gone);
+            foreach (var gone in new List<PlacedObject>(caps.Keys))
+                if (gone == null) caps.Remove(gone);
         }
 
         void Gather(Transform unit)
@@ -111,6 +129,7 @@ namespace APC.Visuals
             if (r.name == BoneSkin.ChildName) return true; // 본 베이킹한 알바
             if (r.GetComponentInParent<Shelf>() != null || r.GetComponentInParent<Cargo>() != null) return true;
             if (r.GetComponentInParent<Rail.TrainService>() != null) return true; // 기관차 · 짐칸 (역 건물은 뚫음)
+            if (r.GetComponentInParent<PlacedObject>() is { Id: CenterMap.Crane or CenterMap.Workbench }) return true; // 2026-12-30 사용자
             for (var t = r.transform.parent; t != null; t = t.parent)
                 if (t.name == "Walls") return true; // 사무실 방 벽 (SiteWalls.ShowOfficeWalls)
             for (var t = r.transform; t != null; t = t.parent)

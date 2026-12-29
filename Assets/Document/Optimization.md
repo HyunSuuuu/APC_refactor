@@ -40,6 +40,7 @@
 | 스킨 합치기 | `SkinnedCombine` | 알바 부품을 메시 1개로 (ASTC 블록이 맞을 때만 아틀라스) |
 | **본 베이킹** | `BoneSkin` · `BoneSkinSet` (메뉴 `APC > Art > Bake Worker Animations`) | 알바 · 역원 · 조 대원이 Animator · 스킨 메시를 안 씀. 휴대폰 100명 **49.1 → 37.2ms** (2.7) |
 | 외곽선 패스는 코드로 | `OutlinePasses` (`beginCameraRendering` → `EnqueuePass`) | 렌더러 피처와 겹쳐 두 번 그리지 않게 |
+| 흰 외곽선 Mask는 고른 동안만 (2026-12-30) | `OutlinePasses.Observed` | 평소 드로우 그대로, 알바를 고른 동안만 +8 ~ 15 (에디터, 가까이 당긴 화면) |
 | 줌아웃 때 글자 숨김 | `CameraRig.HideWhenZoomedOut` | 선반 · 보관함 용량 글자 1개 = 1드로 |
 | 벽 구멍은 이벤트 때만 | `WallCutout` (시작 · 넓히기 · 옮기기 · 레벨) | 0.5초마다 하던 렌더러 전체 스캔 12.7ms 제거 |
 | 벽 밖 오브젝트 구멍은 나눠서 | `WallCutout.Occluders` (2026-12-28): 렌더러 모으기 = 프레임마다 한 덩어리, 가림 확인 = 0.1초마다, 겹칠 때만 재질 사본 | NewGame 시작 배치(후보 90개) 에디터 1회 0.08ms. 기기 · 최종 형태는 안 잼 |

@@ -61,6 +61,8 @@ Shader "APC/Toon"
         // 지게차 탄 알바 (2026-12-10): 지붕 위로 솟은 머리 · 코스튬을 지붕 높이로 눌러 지붕 안에 숨긴다 (CharacterAnimator가 MPB로 넣음, 평소 100000)
         #define APC_OUTLINE_WS(p) float3((p).x, min((p).y, _ClipY), (p).z)
         #define APC_OUTLINE_INNER_LINE
+        // 캐릭터 메시에는 uv3(부드러운 노멀)가 없다. 없는 채널은 0이 아니라 앞 UV가 넘어와 선이 한쪽으로 쏠렸다 (2026-12-30) → 뼈를 따라 돈 원래 노멀만 쓴다
+        #define APC_OUTLINE_NORMAL_WS(input) TransformObjectToWorldNormal((input).normalOS, false)
         #include "../WallCutout.hlsl" // _WALL_CUTOUT — 플레이어를 가린 동물 트럭 (WallCutout.cs가 재질 사본에 켬, 2026-12-28)
         #include "../BoneSkin.hlsl" // _BONE_SKIN — Outline보다 먼저
         #include "../Outline/APC_Outline.hlsl"
@@ -224,7 +226,7 @@ Shader "APC/Toon"
             ENDHLSL
         }
 
-        // 아래 3개는 APC/OutlineStencil과 같다(Mask 정점만 안쪽 선 LOD) — 스텐실 규칙을 바꾸면 둘 다 고친다.
+        // 아래 3개는 APC/OutlineStencil과 같다(Mask 정점만 안쪽 선 LOD, Outer만 양면) — 스텐실 규칙을 바꾸면 둘 다 고친다.
         Pass
         {
             Name "OutlineMask"
@@ -266,7 +268,7 @@ Shader "APC/Toon"
         {
             Name "OutlineOuter"
             Tags { "LightMode" = "OutlineOuter" }
-            Cull Front
+            Cull Off // 치마 밑단처럼 뚫린 메시는 뒷면만으로 선이 안 나온다. 몸 위는 Mask(255)가 막는다
             ZWrite On
             ZTest LEqual
             Stencil { Ref 128 ReadMask 128 Comp NotEqual }

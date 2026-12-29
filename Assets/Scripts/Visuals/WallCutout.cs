@@ -182,6 +182,9 @@ namespace APC.Visuals
         /// <summary>그 재질의 구멍 사본 (뚫지 않는 셰이더 · 컷아웃 없음이면 원본). 인스턴싱으로 그리는 상자용 (R9-2).</summary>
         internal static Material CutoutOf(Material original) => Active != null && Active.cutoutMaterial != null ? Active.CutoutCopy(original) : original;
 
+        /// <summary>구멍을 켜기 전 재질.</summary>
+        internal static Material OriginalOf(Renderer r, int slot) => Active != null && Active.originals.TryGetValue(r, out var materials) ? materials[slot] : r.sharedMaterials[slot];
+
         /// <summary>벽이 아닌 오브젝트에 구멍을 켜고 끈다 (WallCutout.Occluders.cs — 선반은 2026-12-28 뺌). 끄면 원래 재질로. 쌓인 상자는 CargoRenderer가 `CutoutOf`로 (R9-2).</summary>
         public static void CutShelf(Renderer r, bool cut)
         {

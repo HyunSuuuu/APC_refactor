@@ -422,7 +422,7 @@ StaffWorker.OnUpdate (Ticker) → state.Tick
 
 - 존이 자기 예약을 더해서 보므로(`Interactor.Reserved`) 예약을 풀지 않고 확인한다.
 - 오브젝트를 옮기면 그 자리 알바도 새 자리로, 보관함으로 치우면 대기 명단으로 (`StaffSeat`).
-- 전체 맵: 기차가 지나갈 레일 앞에서는 `TrainService.KeepClear`가 멈추게 한다 (`StaffWorker.WaitForTrain`).
+- 전체 맵: 기차가 지나갈 레일 앞에서는 `TrainService.KeepClear`가 멈추게 한다 (`StaffWorker.WaitForTrain`). 기차에 0.3초 넘게 밀리면 비켜선 자리(`AsideAt`)에서 기차가 떠날 때까지 선다 — 옛: 레일로 들어갔다 밀려나기를 되풀이하며 제자리걸음.
 
 ### 3.8 성 맵 한 바퀴 (NewGame, R15)
 
@@ -2033,6 +2033,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 역 (전체 맵): 레일 옆 1m 안에 놓는 승강장. 상자는 쌓아 두지 않는다 — `PlatformZone`(운반 존)에서 기차가 서 있는 동안 사람이 든 상자를 짐칸에 싣고, 이 구역에 내릴 상자를 집는다 (R15, 옛: 싣는 자리 · 내리는 자리 더미 · 역원이 나름).
 - **동작**: 상자가 내릴 곳은 역이 아니라 구역(`District`) — 성 맵은 알바 `WorkZone`, 그 밖은 역마다 하나. `Boards(cargo)` = 이 역에서 태울 상자인가(내릴 구역이 다른 곳). 레일을 바꿔 1m 밖이 되면 쉬는 역. Ticker로 돈다.
+- **건너편 승강장** (2026-12-30): 프리팹 `Across`(`Side`와 같은 발판 · 존). `LookAcross`가 0.5초마다 그 자리가 비었는지 보고 켜고 끈다. 건물 배치를 막지 않는다(`PlacedObject.Unguarded`). 알바는 `StaffTargeting`이 같은 역의 두 존 중 가까운 쪽을 고른다. 보이는 발판(`Side/Art` · `RailStation_Pad_Mesh`)과 존 크기가 다르면 `RailStationTests`가 실패한다.
 - **연결**: `FullMap` · `RailNetwork` · `RailTrack` · `TrainService` 주입. 카탈로그 id = `RailStation.Id`. `PlatformZone`은 `TrainService` 주입, 바닥 표시는 `CargoZone.MarksNear`(성 맵은 6m 안만).
 
 #### RailNetwork
@@ -2096,11 +2097,18 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
  ((2) 사용자 — 컷아웃 다시): ① 검정 = 외곽선 헐 패스(벽 뒷면을 검정으로)가 벽에 붙으면 앞뒤 디더 폭(`depthSoftness`) 안에 걸려 반만 지워져 구멍 안이 검게 보였음 → `WallCutoutClipMode(pos, hull)`, `APC_Outline.hlsl`의 `OutlineCutout`은 hull = true: 기둥 아니면 대상보다 카메라 쪽(`hit < 0`)이면 앞뒤 디더 없이 다 지움 ② 강제 뚫기(FORCE)의 뒤쪽 건너뛰기는 **모서리 조각만**(비트 4 `CornerLayerBit` · hlsl `WALL_CUTOUT_CORNER_BIT`, `Force(renderer, hole, corner)`) — 직선 조각(변 · cap · 문)은 면 축으로 재면 남쪽 변 문틀 옆면(x 면)이 '뒤'로 남아 세로 조각이 떴다 ③ `structurePrefixes`에서 `tree_` 뺌(공장 밖 나무는 안 뚫음 — 4개 씬 값도). MCP Play: 남 · 동 외벽에 붙어도 검정 없음, 서쪽 외벽 위 안 뚫림, 나무 그대로, 사장실 문 앞 · 동쪽 변 세로 조각 · 검정 없음, 북쪽 외벽 구멍 없음.
  (M41-7 — 하차장 회전 뒤 안 뚫림): `Adopt`는 이미 스캔이 본 렌더러도 컷아웃 재질로 바꾼다 — 처음 시점에서 Keep이라 건너뛴 주차장을 `SiteWalls.Build`가 회전으로 제외를 풀 때 넘긴다(스캔은 해금 · 이동 · 레벨업 때만 돌아 회전 뒤엔 다시 안 봄).
 
-- **벽이 아닌 오브젝트** ([WallCutout.Occluders.cs](../Scripts/Visuals/WallCutout.Occluders.cs), 2026-12-28 사용자): `SiteGrid` 자식(칸 · 대포)과 씬 맨 위 오브젝트를 한 프레임에 하나씩 훑어 렌더러를 모으고, 0.1초마다 `Covers`로 가리는 것만 `CutShelf`. 벨트 위 상자는 `ConveyorBelt.Holed`. **빼는 것**(`Excluded`): 선반, 나무(`tree_` 모델), 쌓인 상자(`CargoPile`은 늘 `Cut` false), 상하차 출구(`WallFadeTarget`이 `KeepLayerBit`을 켬), 간판(`sign_` 모델), 기차(`TrainService` 자식 — 기관차 · 짐칸), 방 모듈(`SiteWalls.IsRoom` — 사무실 · 휴게실, 안의 오브젝트 · `RoomSign`까지 통째로), 스킨 모델 중 트럭 아닌 것(캐릭터), `Cargo` 오브젝트, TMP · 스프라이트 · 파티클, 꼭대기가 0.4m 아래, 구멍을 지원하지 않는 셰이더. 덩어리째 빼는 것: 플레이어 · `StaffService` · `CargoPool`. 배경은 이름 스캔이 맡는다. 대포 안(플레이어 크기 0)에서는 대상 0개.
+- **벽이 아닌 오브젝트** ([WallCutout.Occluders.cs](../Scripts/Visuals/WallCutout.Occluders.cs), 2026-12-28 사용자): `SiteGrid` 자식(칸 · 대포)과 씬 맨 위 오브젝트를 한 프레임에 하나씩 훑어 렌더러를 모으고, 0.1초마다 `Covers`로 가리는 것만 `CutShelf`. 벨트 위 상자는 `ConveyorBelt.Holed`. **빼는 것**(`Excluded`): 선반, 나무(`tree_` 모델), 크레인 · 작업대(`PlacedObject.Id`), 쌓인 상자(`CargoPile`은 늘 `Cut` false), 상하차 출구(`WallFadeTarget`이 `KeepLayerBit`을 켬), 간판(`sign_` 모델), 기차(`TrainService` 자식 — 기관차 · 짐칸), 방 모듈(`SiteWalls.IsRoom` — 사무실 · 휴게실, 안의 오브젝트 · `RoomSign`까지 통째로), 스킨 모델 중 트럭 아닌 것(캐릭터), `Cargo` 오브젝트, TMP · 스프라이트 · 파티클, 꼭대기가 0.4m 아래, 구멍을 지원하지 않는 셰이더. 덩어리째 빼는 것: 플레이어 · `StaffService` · `CargoPool`. 배경은 이름 스캔이 맡는다. 대포 안(플레이어 크기 0)에서는 대상 0개.
 - **오브젝트 구멍 판정** (옛 선반 구멍): `Covers(bounds)` = 경계 상자가 구멍 대상(플레이어 · 켜진 발판) 앞에서 구멍과 겹치나(위에서 내려다보는 벨트 설치 화면은 늘 false), `CutShelf(r, on)` = 재질 사본 + 비트 8 `ShelfLayerBit` / 원래대로 — `WallCutout.Occluders`가 부른다. 셰이더는 픽셀의 수평 위치를 x · z 축마다 재서 앞이면 뚫는다(벽처럼 면으로 재면 판 · 옆판 · 상자마다 갈려 조각이 남고, 대각선 하나로 재면 톱니). 외곽선 뒷면은 1m 뒤까지 지움(`SHELF_HULL_MARGIN` — 기둥 속 검은 면). 값 `shelfRadius` 3.4 · `shelfSoftness` 1.2 · `shelfDepthSoftness` 0.3 `임시`(전역 `_WallCutoutShelf`).
 - **동작**: 매 프레임 구멍 대상 배열 `_WallCutoutCenters`(최대 8 = `MaxTargets` = hlsl `WALL_CUTOUT_MAX`, [0] = 플레이어 발 + `height` · `radius`만 씀 — 트럭 대상 `WallCutoutTarget`은 삭제) · `_WallCutoutCount`(= 1) · 디더 폭 · `depthBias`를 전역 셰이더 값으로 (배열로 바뀜). 픽셀마다 대상 수만큼 반복해 가장 많이 버리는 값을 씀. 부지가 바뀔 때만(켜질 때, `SiteGrid.OnUnlocked`, `OnMoved`, 레벨 변경 = 공사 울타리, 전에는 0.5초마다) 그 프레임 LateUpdate에서 씬 렌더러를 한 번 훑어, 이름이 `structurePrefixes`(wall_ · pillar_ · window_ · parking 등, `tree_`는 뺌)로 시작하는 렌더러(또는 부모)와 `extraWalls` 아래 렌더러의 URP Lit 재질을 사본 + 컷아웃 셰이더로 바꿈. 지워진 옛 벽 조각은 그때 목록에서 뺌. 끄면 되돌림.
 - **주의**: `SiteWalls` 반투명(`WallFadeConfig.enabled`)과 같이 켜면 같은 재질을 둘이 바꿔 충돌 — 하나만 켠다. 해금 · 레벨업 신호 없이 구조물을 새로 만드는 코드를 추가하면 그 벽에는 구멍이 안 난다 → 그 코드에서도 신호를 내거나 여기 구독을 더한다.
 - **해금 → 사무실 타일 구매 · 직접 배치로 바뀔 때 (예정)**: ① 권장 — 배치 순간 기존 `SiteGrid` 이벤트를 낸다(새 칸 `OnUnlocked`, 옮김 `OnMoved`). `SiteWalls` · `SiteUnlocker`도 같은 이벤트를 구독하므로 WallCutout은 고칠 것 없음. ② 새 이벤트(예: `OnTilePlaced`)를 만들면 `WallCutout.Start`에 `grid.OnTilePlaced.Subscribe(_ => dirty = true).AddTo(this);` 한 줄 추가(+ `SiteWalls` · `SiteUnlocker`에도). 신호는 배치 연출이 끝나 구조물이 **다 생긴 뒤** 낸다 — 벽 찾기는 신호가 온 프레임 끝에 한 번만 돈다. 드래그 미리보기(고스트)는 훑지 않아 구멍이 안 남(의도). 훑는 시간 · 바꾼 렌더러 수를 정적 `LastScanMs` · `MaxScanMs` · `ScanCount` · `TotalScanMs` · `SwappedCount`로 남김 → `PerformanceHUD`가 표시. 예전 0.5초 방식은 실기기 비교(1회 12.7ms, GC의 절반) 뒤 지움.
+
+#### CutoutCap
+[Visuals/CutoutCap.cs](../Scripts/Visuals/CutoutCap.cs)
+
+- **역할**: 컷아웃으로 잘린 면을 채우는 판. 건물을 밑동 높이(`WallCutout.baseHeight`)에서 수평으로 자른 단면을 가장 긴 벽의 재질로 칠한다.
+- **동작**: `WallCutout.UpdateCaps`가 건물이 처음 뚫릴 때 `Create`로 한 번 만들고 뚫린 동안만 켠다. `Slice`는 0.05m 줄마다 벽을 만난 순서로 안쪽을 찾는다 — 두 방향 중 둘레가 덜 끊긴 쪽, 안 닫힌 줄(한 겹짜리 문틀)은 앞뒤 줄 중 좁은 쪽을 따른다.
+- **주의**: 모델 fbx는 **Read/Write를 켠다** — 꺼진 조각은 단면에서 빠진다. 만든 뒤 밑동 모양이 바뀌어도 다시 만들지 않는다. 테스트 `CutoutCapTests`.
 
 #### DayLighting
 [Visuals/DayLighting.cs](../Scripts/Visuals/DayLighting.cs) · 셰이더 쪽 `Shaders/APC_DayTint.hlsl`(`ApplyDayTint`, `APC/Flat` · `APC/Toon` · `APC/ParticleFlat`이 부름)
@@ -2184,7 +2192,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 캐릭터 툰 + 검정 외곽선. 켜지면 자식 `SkinnedMeshRenderer`(꺼진 코스튬 포함)의 URP Lit 재질을 "원래 재질 사본 + `M_Toon`(`APC/Toon`, `Shaders/Toon/APC_Toon.shader`) 셰이더"로 바꾼다. 외곽선은 같은 셰이더의 Outline 3패스라 슬롯을 붙이지 않는다(2026-11-24부터. 전엔 마지막 슬롯에 `M_Outline`을 붙여 마지막 서브메시에만 선이 생겼고, 지금은 서브메시마다 생김). Lit에 없는 값(그림자 · 외곽선)은 `M_Toon`에서 복사, 사본은 `OutlineOuter` 끔. `outline` 체크를 끄면 외곽선 패스도 끔. 끄면 되돌림. 들고 있는 상자(MeshRenderer)는 건드리지 않음. (버그): 툰 사본은 `OnDestroy`에서만 지운다 — 합친 스킨(SkinnedCombine, 아틀라스 없을 때)이 사본을 직접 들고 있어, 퇴근(꺼짐) 때 지우면 다음 파트에 코스튬이 재질 없음(보라색)이 됐다.
 - **연결**: 씬 `Player` · `StaffWorker` 프리팹 루트 (MCP).
-- **주의**: Shader Graph → HLSL(같은 화면, 픽셀 차이 0). 그래프처럼 라이트 색 · 그림자 받기 · 안개 · `_BaseMap` 타일링은 안 쓰고 SSAO는 곱한다. 패스 = ForwardToon · ShadowCaster · DepthOnly · DepthNormals · OutlineMask · OutlineHull · OutlineOuter, 인스턴싱 변형 없음(스킨 메시 전용). 스텐실 규칙을 바꾸면 `APC_OutlineStencil.shader`와 함께 고친다(함수는 `Shaders/Outline/APC_Outline.hlsl` 공용). APC_Toon은 그림자색 = 채도(원색, `_ShadowSaturation` 0~3, 기본 1) × 명도(`_ShadowBrightness` 0~1, 기본 0.5) × 색조(`_BaseMap` A채널로 `_ShadowWarmColor`(검정) ↔ `_ShadowCoolColor`(흰색) 섞음, 둘 다 기본 흰색), 밝은 쪽 = 원색으로 따로 만든 뒤 빛 경계로 섞는다. 경계는 `smoothstep(0.5 ± _ShadowSoftness, N·L)`(0.001~0.5, 기본 0.1)로 그라데이션. 이 네 값은 Lit 재질에 없어서 사본을 만들 때 `M_Toon` 값을 복사한다. 사본은 켜질 때 만드므로 Play 중에 M_Toon 값을 바꾸면 컴포넌트를 껐다 켜야 반영된다.
+- **주의**: Shader Graph → HLSL(같은 화면, 픽셀 차이 0). 그래프처럼 라이트 색 · 그림자 받기 · 안개 · `_BaseMap` 타일링은 안 쓰고 SSAO는 곱한다. 패스 = ForwardToon · ShadowCaster · DepthOnly · DepthNormals · OutlineMask · OutlineHull · OutlineOuter, 인스턴싱 변형 없음(스킨 메시 전용). 외곽선은 원래 노멀로만 민다 — 캐릭터 메시에는 uv3가 없고, 없는 채널은 0이 아니라 uv0이 읽혀 선이 한쪽으로 쏠리고 끊긴다(2026-12-30). 스텐실 규칙을 바꾸면 `APC_OutlineStencil.shader`와 함께 고친다(함수는 `Shaders/Outline/APC_Outline.hlsl` 공용). APC_Toon은 그림자색 = 채도(원색, `_ShadowSaturation` 0~3, 기본 1) × 명도(`_ShadowBrightness` 0~1, 기본 0.5) × 색조(`_BaseMap` A채널로 `_ShadowWarmColor`(검정) ↔ `_ShadowCoolColor`(흰색) 섞음, 둘 다 기본 흰색), 밝은 쪽 = 원색으로 따로 만든 뒤 빛 경계로 섞는다. 경계는 `smoothstep(0.5 ± _ShadowSoftness, N·L)`(0.001~0.5, 기본 0.1)로 그라데이션. 이 네 값은 Lit 재질에 없어서 사본을 만들 때 `M_Toon` 값을 복사한다. 사본은 켜질 때 만드므로 Play 중에 M_Toon 값을 바꾸면 컴포넌트를 껐다 켜야 반영된다.
 
 #### ObserveOutline · ObserveOutlinePicker
 [Visuals/ObserveOutline.cs](../Scripts/Visuals/ObserveOutline.cs) · [Visuals/ObserveOutlinePicker.cs](../Scripts/Visuals/ObserveOutlinePicker.cs)
@@ -2197,12 +2205,13 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Visuals/OutlinePasses.cs](../Scripts/Visuals/OutlinePasses.cs)
 
 - **역할**: 외곽선 셰이더(`APC/OutlineStencil` · `APC/Toon`)의 LightMode 패스 3개(Mask · Hull · Outer)를 카메라마다 넣는다 — 렌더러 에셋 수정 없음. Play 중에만(편집 화면엔 외곽선 없음).
+- **관찰 외곽선** (2026-12-30): `Enabled`가 꺼져 있어도 흰 외곽선이 켜진 동안(`Observed` > 0, `ObserveOutline`이 셈)은 Mask를 넣는다 — 없으면 팔 · 조끼 안쪽에도 흰 줄이 생긴다. 저사양도 같다. `APC/Toon`의 Outer는 양면으로 그린다 — 치마 밑단처럼 뚫린 메시는 뒷면만으로 선이 안 나온다(몸 위는 Mask가 막음).
 - **주의**: 렌더러 에셋에 같은 LightMode Render Objects 피처를 넣으면 두 번 그려진다. 에디터 `OutlineValidator`가 확인.
 
 #### GraphicsTier
 [Visuals/GraphicsTier.cs](../Scripts/Visuals/GraphicsTier.cs)
 
-- **역할**: 저사양 등급. 기기 RAM 4GB 이하(`LowMemoryMb` `임시`)면 `Low` — 렌더 배율 0.65(`LowRenderScale`), `OutlinePasses`가 Mask를 뺀다.
+- **역할**: 저사양 등급. 기기 RAM 4GB 이하(`LowMemoryMb` `임시`)면 `Low` — 렌더 배율 0.65(`LowRenderScale`), `OutlinePasses`가 Mask를 뺀다(흰 외곽선이 켜진 동안은 넣음).
 - **연결**: `GameManager.Awake`가 `Apply` 한 번. 결과는 로그 `[GraphicsTier] RAM …MB → 저사양/보통`.
 - **주의**: 에디터는 건너뛴다(렌더 에셋 자산 `renderScale`을 고치게 됨). fuffi(2.8GB) = 저사양, 8GB 테스트 기기 = 보통.
 
@@ -2610,7 +2619,8 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: 알바 정보 시트, 보기만 (GDD 10). 이름 · 직무(색) · 열쇠 · 이동 속도 · 정확도 · 힘 · 일급 · 밀린 일급(₩ · 일) · 스트레스(쉬어야 하면 빨강).
 - **동작**: 처음 `Show` 때 오버레이 캔버스(정렬 450)를 코드로 만든다. 화면 아래 가운데 960 × 280 `임시`, 기준 해상도는 화면 방향마다(세로 1080 × 1920 · 가로 1920 × 1080). 게임은 안 멈추고 매 프레임 글 갱신.
-- **주의**: 다음 탭(`PointerInput` Began) · 팝업(`IsGameplayInputBlocked`) · 해고 · 퇴근이면 닫힘. 레이캐스트 안 받음 — 탭은 게임으로 간다.
+- **주의**: 다음 탭(`PointerInput` Began) · 팝업(`IsGameplayInputBlocked`) · 해고 · 퇴근이면 닫힘. 레이캐스트 안 받음 — 탭은 게임으로 간다. 내 캐릭터 가슴이 옆 알바보다 손가락에 가까우면 알바를 고르지 않는다(`StaffDragger.TryBegin`).
+- **화면 밀기** (2026-12-30): 창 윗선 높이를 `CameraRig.Covered`(0 ~ 1)에 넣으면, 지켜보는 동안 카메라가 아래로 밀려 알바가 창 위 빈 곳에 온다. 줌은 안 바꾼다.
 
 #### RosterPanel
 [UI/RosterPanel.cs](../Scripts/UI/RosterPanel.cs)
@@ -2781,7 +2791,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: 알바 증명사진: 켜진 모델(유니폼 · 코스튬)을 멀리 떨어진 곳에 복제해 정면 상반신을 한 장 찍고 바로 지운다.
 - **연결**: `StaffInfoSheet` · 명부 카드.
-- **주의**: 걷는 중이어도 복제본은 기본(서 있는) 자세다.
+- **주의**: 걷는 중이어도 복제본은 기본(서 있는) 자세다. 찍는 동안만 시간대 어둠(`_DayExteriorShade` 등)을 0으로, 명암 빛(`_APC_ShadeDir`)을 정면 위로 둬 밤 · 시점 회전과 상관없이 얼굴이 밝다. 본 베이킹 렌더러는 `localBounds`가 복제되지 않아 `BoneSkin.Play`가 처음 틀 때 다시 넣는다.
 
 #### PlacementModeToggle
 [UI/PlacementModeToggle.cs](../Scripts/UI/PlacementModeToggle.cs)
