@@ -324,20 +324,23 @@ namespace APC.Logistics
         // ── 기계에 넣기 (성 맵 분류기, 2026-12-24 사용자): 바닥에 쌓지 않고 투입구로, 색이 바뀌면 문으로 ──
         const float ChewSeconds = 1.2f; // 넣은 뒤 나오기까지 `임시`
         Vector3? mouth; // 부모(분류기) 로컬
+        float mouthJump;
         System.Func<ItemDefinition, (Vector3 from, Vector3? to)> door;
 
         /// <summary>이 입구에 놓는 상자는 투입구로 날아 들어가 안 보이고, 분류되면 문에서 튀어나온다.</summary>
         /// <param name="doorAt">그 상자가 나오는 자리와 미끄러져 내려갈 끝 (없으면 바로 튄다).</param>
-        internal void FeedMachine(Vector3 mouthAt, System.Func<ItemDefinition, (Vector3 from, Vector3? to)> doorAt)
+        /// <param name="jump">날아 들어가며 솟는 높이.</param>
+        internal void FeedMachine(Vector3 mouthAt, System.Func<ItemDefinition, (Vector3 from, Vector3? to)> doorAt, float jump = 1.5f)
         {
             mouth = mouthAt;
+            mouthJump = jump;
             door = doorAt;
             pile.Swallow = true;
         }
 
         void Put(Cargo cargo, Vector3? slide = null)
         {
-            if (mouth != null) pile.Add(cargo, 1.5f, 0.6f);
+            if (mouth != null) pile.Add(cargo, mouthJump, 0.6f);
             else if (slide != null) pile.Add(cargo, 0.8f, 0.35f, slide);
             else pile.Add(cargo);
             count.Value = pile.Count;

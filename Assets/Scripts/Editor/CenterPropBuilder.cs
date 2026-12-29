@@ -31,13 +31,11 @@ namespace APC.EditorTools
 
         static readonly Prop[] Props =
         {
-            new("Storage", BearJenga, 0f, 0f, 3.4f, 3.4f, 5f, 7.6f),
             new("LandmarkWrap", WrapHall, 0f, 0f, 6.6f, 5f, 4f, 7.6f),
             new("Office", OfficeHouse, 0f, 1.6f, 6f, 4.6f, 3f, 5.6f),
             new("Cafe", CafeHut, 0f, 0f, 5.4f, 5.4f, 3f, 4.2f),
             new("Playground", PlaySlide, 0f, 0f, 5.4f, 5.4f, 3f, 4.2f),
             new("Workbench", ToolBench, 0f, 0f, 3.6f, 2.4f, 1.5f, 2.8f),
-            new("Crane", TowerCrane, 0f, 0f, 4.4f, 4.4f, 3f, 5.8f),
             new("WrapRack", FilmRack, 0f, 0f, 3.6f, 2.2f, 2.4f, 3.3f),
             new("Gym", GymMat, 0f, 0f, 5.4f, 5.4f, 2f, 3.6f),
             new("Counsel", CounselRoom, 0f, 0f, 5.4f, 5.4f, 2f, 3.6f),
@@ -274,24 +272,6 @@ namespace APC.EditorTools
             RBox(new Vector3(0f, 0.08f, 0f), new Vector3(w - 0.4f, 0.1f, d - 0.4f), color, 0.05f);
         }
 
-        /// <summary>곰돌이 젠가: 어긋나게 쌓은 나무 블록 탑 + 꼭대기에 앉은 곰.</summary>
-        static void BearJenga()
-        {
-            Lathe(Vector3.zero, 28, C.Stone, (2.3f, 0f), (2.3f, 0.14f), (0f, 0.16f));
-            Lathe(Vector3.zero, 28, C.Pink, (2.3f, 0f), (2.42f, 0.05f), (2.3f, 0.12f));
-            var tints = new[] { C.Wood, C.Stone, C.Gold, C.Wood, C.Pink, C.Wood, C.TealLight };
-            const float h = 0.56f;
-            for (var row = 0; row < 7; row++)
-                for (var i = 0; i < 3; i++)
-                {
-                    if (row > 1 && i == (row * 2) % 3 && row % 2 == 0) continue; // 빼낸 자리
-                    var slide = (Hash(row * 7 + i) - 0.5f) * 0.6f;
-                    var q = Quaternion.Euler(0f, row % 2 * 90f + (Hash(row * 3 + i) - 0.5f) * 5f, 0f);
-                    RBox(q * new Vector3(slide, 0f, (i - 1) * 1.02f) + Vector3.up * (0.16f + h * (row + 0.5f)), new Vector3(3f, h - 0.03f, 0.96f), tints[(row * 3 + i) % tints.Length], 0.09f, q);
-                }
-            Bear(0f, 0.16f + h * 7f, 0f, 1.25f);
-        }
-
         /// <summary>랩핑 건물: 분홍 지붕 본관 + 옆에 큰 비닐 두루마리 + 리본 선물.</summary>
         static void WrapHall()
         {
@@ -373,22 +353,6 @@ namespace APC.EditorTools
             Disc(new Vector3(1f, 1.8f, 0.62f), 0.3f, 0.06f, C.Gold, Quaternion.identity); // 톱니
             RBox(new Vector3(-1f, 1.2f, 0f), new Vector3(0.5f, 0.35f, 0.4f), C.Blue, 0.06f); // 바이스
             Ball(new Vector3(0f, 1.16f, -0.1f), Vector3.one * 0.13f, C.Gold, 8);
-        }
-
-        static void TowerCrane()
-        {
-            Plate(4.8f, 4.8f, C.Stone, C.Gold);
-            RBox(new Vector3(-1f, 0.45f, 0.8f), new Vector3(1.7f, 0.7f, 1.7f), C.StoneDark, 0.1f);
-            for (var i = 0; i < 8; i++) RBox(new Vector3(-1f, 0.95f + i * 0.45f, 0.8f), new Vector3(0.62f, 0.4f, 0.62f), i % 2 == 0 ? C.Gold : C.Ink, 0.05f); // 줄무늬 기둥
-            RBox(new Vector3(-1f, 4.6f, 0.8f), new Vector3(1f, 0.8f, 1f), C.Red, 0.12f); // 운전석
-            RBox(new Vector3(-1f, 4.7f, 0.3f), new Vector3(0.7f, 0.4f, 0.1f), C.TealLight, 0.04f);
-            var q = Quaternion.Euler(0f, 38f, 0f);
-            RBox(new Vector3(-1f, 5.15f, 0.8f) + q * new Vector3(1.2f, 0f, 0f), new Vector3(4.6f, 0.26f, 0.32f), C.Gold, 0.06f, q); // 팔
-            RBox(new Vector3(-1f, 5.05f, 0.8f) + q * new Vector3(-1.3f, 0f, 0f), new Vector3(0.7f, 0.6f, 0.7f), C.StoneDark, 0.08f, q); // 추
-            var hook = new Vector3(-1f, 0f, 0.8f) + q * new Vector3(3.1f, 0f, 0f);
-            Box(hook + Vector3.up * 3.7f, new Vector3(0.05f, 2.8f, 0.05f), C.Ink, Quaternion.identity);
-            RBox(hook + Vector3.up * 1.75f, Vector3.one * 1.15f, C.Wood, 0.1f, q); // 매단 상자
-            RBox(hook + Vector3.up * 1.75f, new Vector3(1.19f, 0.2f, 1.19f), C.Gold, 0.04f, q);
         }
 
         static void FilmRack()

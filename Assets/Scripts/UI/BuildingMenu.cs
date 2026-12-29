@@ -112,8 +112,8 @@ namespace APC.UI
         {
             if (placed.Id == CenterMap.Sorter)
                 return new List<Item> { works.SorterMaxed ? new Item("업그레이드", "최고 단계", null)
-                    : works.PartWaiting || works.SorterLevel == 0 ? new Item("업그레이드", "부품부터 끼우기", null)
-                    : new Item("업그레이드", $"{works.NextPartName} ₩{works.NextPartPrice:N0}", AskPart) };
+                    : works.PartWaiting || works.SorterLevel == 0 ? new Item("업그레이드", "톱니바퀴부터 끼우기", null)
+                    : new Item("업그레이드", $"₩{works.NextPartPrice:N0}", AskPart) };
             if (placed.Id == CenterMap.Train) return new List<Item> { new Item("기찻길", "그리기", drawing.Begin) };
             if (placed.Id != CenterMap.Castle) return null;
             return new List<Item> { expansion.IsMaxStage ? new Item("업그레이드", "최고 레벨", null) : new Item("업그레이드", $"₩{expansion.UpgradePrice:N0}", AskUpgrade) };
@@ -130,7 +130,7 @@ namespace APC.UI
         void AskPart()
         {
             var lack = works.NextPartPrice - wallet.Cash.CurrentValue;
-            dialogs.Ask("분류기 강화", $"{Korean.Object(works.NextPartName)} 살까요? ₩{works.NextPartPrice:N0}\n분류기 앞에 나오면 들어서 끼우세요.", () => works.TryBuyPart(), lack > 0 ? $"₩{lack:N0} 모자라요" : null);
+            dialogs.Ask("분류기 강화", $"분류기를 더 빠르게 할까요?\n₩{works.NextPartPrice:N0}", () => works.TryBuyPart(), lack > 0 ? $"₩{lack:N0} 모자라요" : null);
         }
 
         void Open(PlacedObject placed)

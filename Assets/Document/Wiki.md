@@ -443,7 +443,7 @@ FullMapStart → CenterArranger.PlaceStart (레벨 1 땅 · 사장실 입구 · 
 - 센터 레벨 = 3 × 3 → 5 × 5 → 7 × 7 → 10 × 10칸. 넓어지면 놓인 것이 가까운 벽을 따라 옮겨진다. 가득 찬 배치는 `CenterLayout.csv`([최종 형태]).
 - 사장실: 입구(`Office`) 발판 → `OfficeTrips`가 화면을 가리고 떨어진 방으로, 방 문 → 입구 앞으로.
 - 기차 = `TrainLandmark`(놓으면 열림 · 정차 지점 2개) → `RailPlacer`로 그리기(1m마다 값) → 상점에서 산 `Train` 수만큼 달림. [최종 형태]는 `CenterArranger.LayRail`(배치표 고리 + 정차 지점 6곳) · `FillTrains`. 상자의 내릴 곳은 구역(`District`)이고 `RailNetwork`가 고른다. 역 앞 더미는 없다 — 사람이 든 채 서 있는 기차에 바로 싣고 내린다.
-- 분류기 부품(`MachinePart`) 단계는 `CastleWorks`에 있다. 첫 톱니바퀴는 분류기를 놓은 뒤 `LandmarkSorter`가 내놓는다.
+- 분류기 강화 단계는 `CastleWorks`에 있다. 첫 톱니바퀴(`MachinePart`)는 분류기를 놓은 뒤 `LandmarkSorter`가 내놓는다.
 - 옛 전체 맵(북 하차 · 남 상차 · 저금통)은 `NewGame_Teams`에 남는다 (`FullMapConfig.Castle` 꺼짐).
 
 ## 4. APC.Rules — 순수 계산 · 포트
@@ -1430,14 +1430,22 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 메인 랜드마크 자동 분류기 (전체 맵): 입구(`intake`, Scan 더미)에 쌓인 갈색 상자를 사람 없이 초당 `PerSecond`개씩 색별 자리로 보낸다.
 - **동작**: Ticker로 돈다. 막힌 색은 건너뛴다(`SharedStorage.SortOne`). 상자는 이 오브젝트 아래에 있어 랜드마크를 옮기면 함께 간다. 분류 속도는 `PlayerUpgrades` × `CastleWorks.SorterScale`. 새 물류센터에서는 0.5초마다 열린 색 자리만 켜고(`CenterShop.ColorOpen`) 첫 톱니바퀴를 내놓는다.
 - **연결**: `Registry<LandmarkSorter>` + 목록을 받는 정적 함수 — `Of(all, branch)`, `PickBranch(fullMap, all)`(하차 트럭 상자의 분류기 고르기, `InboundTruck`이 부름). `RailNetwork` · `LandmarkFeeder` · `AnnexLandmark`.
+- **주의**: `Landmark_Main`에 창고행 자리(`StorageKind.Transfer`)가 없어(2026-12-29 지움) `PickBranch`는 늘 메인을 고른다.
 
 #### SorterMotion
 [Logistics/SorterMotion.cs](../Scripts/Logistics/SorterMotion.cs)
 
-- **역할**: 성 맵 분류기의 덜컹거림 · 나선 회전 · 붙은 부품 그림. 내보낼 자리가 꽉 차면 나선이 멈추고 떤다.
+- **역할**: 성 맵 분류기의 덜컹거림 · 꼭대기 손잡이와 기둥 스프링 회전 · 별 빠르기 · 강화될 때 연기. 내보낼 자리가 꽉 차면 떤다. 도는 것은 한 바퀴(360도)를 마치고 멈춘다.
 - **동작**: 0.2초마다 쉼 · 작동 · 막힘과 `CastleWorks.SorterLevel`을 본다. Ticker로 돈다.
 - **연결**: `LandmarkSorter`가 성 맵일 때 `AddComponent` 뒤 `Spawn.Resolver?.Inject`. `CastleWorks` · `CannonShow`(색) 주입. 상자 드나듦은 `SharedStorage.FeedMachine`(투입구 · 미끄럼틀) + `CargoPile.Swallow`.
-- **주의**: 모델의 `Art` · `Helix001` 이름을 쓴다.
+- **주의**: 모델의 `Art` · `Object001` · `Shape005` · `Spring001` 이름을 쓴다. 건물이 크기 0에서 커지는 중에 시작하므로 부모를 바꿀 때 로컬 값만 쓴다(월드 값을 지키면 크기 0이 굳는다). 색마다 나오는 미끄럼틀은 `LandmarkSorter.Slide`.
+
+#### SorterStars
+[Logistics/SorterStars.cs](../Scripts/Logistics/SorterStars.cs)
+
+- **역할**: 메인 분류기 유리(`Sphere001`) 안을 떠다니는 별. 수 = 입구(`intake.Stored`), 상한 `max` 30 `임시`.
+- **동작**: `ObjectPool`에서 꺼내고 돌려준다. 물리 없이 Ticker 하나가 모두 옮기며 유리 · 바닥 · 기둥에서 튕긴다. `Tempo`는 `SorterMotion`이 정한다.
+- **연결**: `Landmark_Main`의 `Art/Stars`에 붙어 있다. 별 프리팹 `Prefabs/Full/Sorter_Star`(`P6/Star`를 가운데 맞춘 것).
 
 #### BrokenStorages
 [Logistics/BrokenStorages.cs](../Scripts/Logistics/BrokenStorages.cs)
@@ -1486,7 +1494,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### RestSeat
 [Staff/RestSeat.cs](../Scripts/Staff/RestSeat.cs)
 
-- **새 물류센터 휴게실**: `Prefabs/Full/Castle_Rest`에 `RestSeat` 하나 + 자리 `Seat_1~4`(풀 네 방향). 간식 · 쓰레기 · 강화 없음. 카페가 놓여 있으면 `RestState`가 회복 × (1 + `CenterConfig.CafeRecover`).
+- **새 물류센터 휴게실**: `Prefabs/Full/Castle_Rest`에 `RestSeat` 하나 + 자리 `Seat_1~4`(원형 소파 앞, 가운데를 본다). 간식 · 쓰레기 · 강화 없음. 카페가 놓여 있으면 `RestState`가 회복 × (1 + `CenterConfig.CafeRecover`).
 - **역할**: 휴게실 의자 · 자판기 오브젝트의 앉는 자리들(`points`, forward = 앉아서 보는 방향) + 초당 회복(`recoverPerSecond`) (M31-2 3단계). 같은 모듈의 `RestArea`가 모아 쓴다. `vending` = 자판기(`RestVending` 프리팹에서 켬) — 알바가 먼저 와서 뽑는 곳.
 
 #### RestTrash
@@ -1887,7 +1895,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### CastleWorks · CenterArranger
 [Site/CastleWorks.cs](../Scripts/Site/CastleWorks.cs) · [Site/CenterArranger.cs](../Scripts/Site/CenterArranger.cs)
 
-- **역할**: 성 맵 씬 서비스 2개 (R15 — 원본의 정적 단계 · 목록 · `Arrange`를 옮김). `CastleWorks` = 분류기에 끼운 부품 수 · 부품 사기(`TryBuyPart`) · 떨어진 / 든 부품 · 화살표가 가리킬 곳(`Pointing`), `CenterArranger` = 시작 세트 · 가득 찬 배치 · 땅 넓히기 때 실제로 놓고 옮기기(N1-7, 옛 `CastleArranger`). 넓힐 때 갈 자리는 `CenterMove`가 정하고, 자리가 없는 하위 건물은 보관함으로 보내며 토스트로 알린다(N1-2).
+- **역할**: 성 맵 씬 서비스 2개 (R15 — 원본의 정적 단계 · 목록 · `Arrange`를 옮김). `CastleWorks` = 분류기 강화 단계 · 강화 사기(`TryBuyPart`, 바로 오름) · 떨어진 / 든 톱니바퀴 · 화살표가 가리킬 곳(`Pointing`), `CenterArranger` = 시작 세트 · 가득 찬 배치 · 땅 넓히기 때 실제로 놓고 옮기기(N1-7, 옛 `CastleArranger`). 넓힐 때 갈 자리는 `CenterMove`가 정하고, 자리가 없는 하위 건물은 보관함으로 보내며 토스트로 알린다(N1-2).
 - **동작**: `PlaceStart` · `PlaceFull`은 있던 것을 자리로(`IObjectPlacing.MoveTo`), 없는 것은 새로, 남는 것은 보관함으로. `Expand(전, 후)`는 `CenterMap.Follow`로 가까운 벽을 따라 옮긴다(겹침 풀기는 N1-2). 끝나면 구역 선(`Frames`, 본체 + 범위) · 대포 · 벽 · 길찾기를 다시. `LayRail()`은 배치표의 고리와 정차 지점을 놓는다([최종 형태]). `GiveStations` = 첫 기차역의 무료 정차 지점 2개, `StoreStations` = 기찻길에서 벗어난 정차 지점을 보관함으로, `FillTrains` = 기차를 최대까지. `CastleWorks.SorterScale`은 끼운 부품 수에서 계산.
 - **연결**: 둘 다 `FullMapLifetimeScope` 함수 등록, Game · 다른 시안 씬은 `Prototypes.RegisterNoCastle`로 null — 부르는 쪽이 null이면 강화 · 배치 없음. 쓰는 곳 `FullMapStart` · `SiteExpansion` · `TrainLandmark` · `FullMapFinalForm` · `LandmarkSorter` · `UI.BuildingMenu` · `MachinePart` · `UI.GuideArrow`(`Pointing`).
 - **주의**: 게임 층이라 UI를 모른다 — 화살표는 `GuideArrow`가 `Pointing`을 읽는다(원본은 부품이 `GuideArrow.TutorialTarget`을 직접 씀).
@@ -1944,9 +1952,9 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### MachinePart
 [Site/MachinePart.cs](../Scripts/Site/MachinePart.cs)
 
-- **역할**: 플레이어가 들고 가 끼우는 부품(톱니바퀴 · 엔진 · 로켓)과 그 모습.
-- **동작**: `CastleWorks.SpawnPart` → 빈손으로 닿으면 듦(`Interactor`를 꺼 상자 · 발판을 막음) → 기계 5m 안에 2초 서 있으면 끼움. 끼울 기계는 매번 다시 묻고, 처음 나올 때와 기계가 옮겨졌을 때 기계 앞 6m로 간다.
-- **연결**: 단계 · 부품 상태는 `CastleWorks`. 첫 것은 `LandmarkSorter` → `CastleWorks.DropFirstPart`, 다음은 분류기 원형 메뉴 → `TryBuyPart`. 값은 `FullMapConfig_Castle`의 `sorterPartPrices`. 디버그 [최종 형태]는 `CastleWorks.DebugMax`, [구간 건너뛰기]는 `DebugFit(1)`.
+- **역할**: 분류기를 놓은 맨 처음에만 나오는 톱니바퀴와 그 모습. 끼우면 사라진다. `Shape`(단색 도형)는 다른 연출도 쓴다.
+- **동작**: `CastleWorks.DropFirstPart` → 빈손으로 닿으면 듦(`Interactor`를 꺼 상자 · 발판을 막음) → 기계 5m 안에 2초 서 있으면 끼움. 끼울 기계는 매번 다시 묻고, 처음 나올 때와 기계가 옮겨졌을 때 기계 앞 6m로 간다.
+- **연결**: 단계 상태는 `CastleWorks`. `LandmarkSorter` → `DropFirstPart`. 다음 단계는 부품 없이 분류기 원형 메뉴 → `TryBuyPart`. 값은 `FullMapConfig_Castle`의 `sorterPartPrices`. 디버그 [최종 형태]는 `CastleWorks.DebugMax`, [구간 건너뛰기]는 `DebugFit(1)`.
 
 #### MassLaunch
 [Site/MassLaunch.cs](../Scripts/Site/MassLaunch.cs)
@@ -2016,9 +2024,9 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Rail/TrainService.cs](../Scripts/Rail/TrainService.cs)
 
 - **역할**: 레일을 도는 기차 전부 (전체 맵): 기관차 + 짐칸(칸마다 상자 8개), 한 방향.
-- **동작**: 싣거나 내릴 것이 있는 역에만 서고, 그때 나와 있는 상자를 다 싣고 내리거나(`TrainRules`) `StationWait`초가 지나면 떠난다. 역에 **서 있는** 기차가 길을 막으면 알바는 기다리지 않고 가까운 끝으로 돌아간다(`StaffWorker.GoAround`). 짐칸은 `Load` · `Unload`. 알바는 기차가 지나갈 레일 앞에서 멈춰 기다리고(`KeepClear` → `StaffWorker.WaitForTrain` · `StaffNav.Nudge`), 이미 레일 위에 있으면 기차가 멈춰 준다. 앞 기차와 차 길이 + 2m. 물리 · Animator 없이 Update 하나가 모두 옮기고, 차량은 다시 쓴다.
+- **동작**: 싣거나 내릴 것이 있는 역에만 서고, 그때 나와 있는 상자를 다 싣고 내리거나(`TrainRules`) `StationWait`초가 지나면 떠난다. 역에 **서 있는** 기차가 길을 막으면 알바는 기다리지 않고 가까운 끝으로 돌아간다(`StaffWorker.GoAround`). 짐칸은 `Load` · `Unload`. 알바는 기차가 지나갈 레일 앞에서 멈춰 기다리고(`KeepClear` → `StaffWorker.WaitForTrain` · `StaffNav.Nudge`), 이미 레일 위에 있으면 기차가 멈춰 준다. 앞 기차와 차 길이 + 2m. 물리 · Animator 없이 Update 하나가 모두 옮기고, 차량은 다시 쓴다. 실린 상자는 `BoxScale`배로 줄고, 내리면 `CarryStack` · `CargoPile`이 되돌린다.
 - **연결**: `FullMapLifetimeScope`가 `Scene<TrainService>`. `FullMap` · `RailNetwork` · `RailTrack` · `Registry<RailStation>` · `Registry<StaffWorker>` 주입. 점검 메뉴 `APC/Test/기차 상자 수 점검`.
-- **주의**: 플레이어는 대상이 아님. 기다리다 6초가 지나면 지나가므로 드물게 겹칠 수 있다.
+- **주의**: 기관차 · 짐칸 메시(`Prop_6_release/Train_Engine.asset` · `Train_Car.asset`)는 `Train.fbx`를 나눈 사본이라 FBX가 바뀌면 다시 나눠야 한다. 플레이어는 대상이 아님. 기다리다 6초가 지나면 지나가므로 드물게 겹칠 수 있다.
 
 #### TrainLandmark · RailDrawZone · IRailDrawing
 [Rail/TrainLandmark.cs](../Scripts/Rail/TrainLandmark.cs) · [Rail/RailDrawZone.cs](../Scripts/Rail/RailDrawZone.cs) · [Rail/IRailDrawing.cs](../Scripts/Rail/IRailDrawing.cs)
@@ -3034,7 +3042,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### CastleBuilder · CenterPropBuilder · CenterSiteBaker · MiniMapIconBaker · CastleFlowProbe
 [Editor/CastleBuilder.cs](../Scripts/Editor/CastleBuilder.cs) · [Editor/CenterPropBuilder.cs](../Scripts/Editor/CenterPropBuilder.cs) · [Editor/CenterSiteBaker.cs](../Scripts/Editor/CenterSiteBaker.cs) · [Editor/MiniMapIconBaker.cs](../Scripts/Editor/MiniMapIconBaker.cs) · [Editor/CastleFlowProbe.cs](../Scripts/Editor/CastleFlowProbe.cs)
 
-- **역할**: 성 맵 에디터 도구 (R15). `CastleBuilder` = 메뉴 `APC/Art/Build Castle`, 성 모델 3단계를 코드로 만든다(`Art/Castle/` · `Landmark_Castle.prefab`, 크기 `Sizes` · 충돌체 `bodies`). `CenterPropBuilder` = `APC/Art/Build Center Props`, 임시 모형 11종(`Prefabs/Center/`)과 오브젝트 목록 줄을 만든다. `CenterSiteBaker` = `APC/Setup/Bake Center Site`, `CenterLevel.csv`로 `SiteLayout_Castle`을 맞추고 열린 `NewGame`에 레벨 1 땅 · 사장실 방 · 시작 세트를 깐다. `MiniMapIconBaker` = 미니맵 아이콘 굽기. `CastleFlowProbe` = 메뉴 `APC/Test/성 물류 측정 (4배속 5분)` · `성 물류 훑어보기 (4배속 1분)` · `성 물류 적은 인원 (…)` — Play 중 [최종 형태]를 만들고 출고 · 밀림을 잰다.
+- **역할**: 성 맵 에디터 도구 (R15). `CastleBuilder` = 메뉴 `APC/Art/Build Castle`, 성 모델 3단계를 코드로 만든다(`Art/Castle/` · `Landmark_Castle.prefab`, 크기 `Sizes` · 충돌체 `bodies`). `CenterPropBuilder` = `APC/Art/Build Center Props`, 임시 모형(`Prefabs/Center/`, 실제 모델이 온 젠가 · 크레인은 뺌)과 오브젝트 목록 줄을 만든다. `CenterSiteBaker` = `APC/Setup/Bake Center Site`, `CenterLevel.csv`로 `SiteLayout_Castle`을 맞추고 열린 `NewGame`에 레벨 1 땅 · 사장실 방 · 시작 세트를 깐다. `MiniMapIconBaker` = 미니맵 아이콘 굽기. `CastleFlowProbe` = 메뉴 `APC/Test/성 물류 측정 (4배속 5분)` · `성 물류 훑어보기 (4배속 1분)` · `성 물류 적은 인원 (…)` — Play 중 [최종 형태]를 만들고 출고 · 밀림을 잰다.
 - **연결**: 서비스는 `DebugServices.Get<T>()`, 목록은 `Registry<T>`(R15 — 원본 `Instance` · `All`). 상자 수는 `SharedStorage.Stored`.
 - **주의**: 표(`CenterLevel.csv` · `CenterMap.Start`)를 고치면 다시 굽고 `APC/Test/전체 맵 자가 점검`.
 

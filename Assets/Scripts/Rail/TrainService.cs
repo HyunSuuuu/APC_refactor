@@ -32,8 +32,10 @@ namespace APC.Rail
         const float VehicleGap = 0.2f;
         const float SafeGap = 2f;
         const float RideHeight = 0.16f;  // 레일 윗면
-        const float FloorHeight = 0.55f; // 짐칸 바닥
-        const float BoxStep = 0.8f;      // 상자 높이
+        const float FloorHeight = 0.47f; // 짐칸 바닥
+        const float BoxScale = 0.62f;    // 짐칸(안쪽 폭 1.02m)에 두 줄로 들어가게 실린 동안만 줄인다 — 내리면 든 사람 · 쌓는 곳이 되돌린다
+        const float BoxStep = 0.8f * BoxScale; // 상자 높이
+        const float BoxSide = 0.255f, BoxAlong = 0.45f; // 칸 가운데에서 상자까지
 
         sealed class Train
         {
@@ -459,8 +461,9 @@ namespace APC.Rail
             var t = cargo.transform;
             t.DOKill(); // 손으로 뛰어오르던 중이면
             t.SetParent(train.cars[car], true);
-            t.DOLocalJump(new Vector3((place & 1) == 0 ? -0.4f : 0.4f, FloorHeight + place / 4 * BoxStep, (place & 2) == 0 ? 0.5f : -0.5f), 1f, 1, 0.3f);
+            t.DOLocalJump(new Vector3((place & 1) == 0 ? -BoxSide : BoxSide, FloorHeight + place / 4 * BoxStep, (place & 2) == 0 ? BoxAlong : -BoxAlong), 1f, 1, 0.3f);
             t.DOLocalRotateQuaternion(Quaternion.identity, 0.3f);
+            t.DOScale(BoxScale, 0.3f);
         }
 
         /// <summary>서 있는 기차에 이 역 구역에서 내릴 상자가 있는가. who가 알바면 놓을 자리가 지금 있는 것만.</summary>
