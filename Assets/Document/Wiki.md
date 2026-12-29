@@ -2680,11 +2680,19 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **동작**: 씬에 놓아 둔 오브젝트를 0.2초마다 옮기고 켜고 끈다. 따로 Canvas(`Marks`)라 HUD 전체를 다시 묶지 않는다.
 - **주의**: 기차 토막 40개 · 빨간 점 24개까지만 보인다. 더 필요하면 씬에 늘린다.
 
+#### BoxWipe · BoxHole
+[UI/BoxWipe.cs](../Scripts/UI/BoxWipe.cs) · [UI/BoxHole.cs](../Scripts/UI/BoxHole.cs)
+
+- **역할**: 택배 상자 화면 전환 (GDD 11.4). `BoxHole` = 화면을 덮고 상자 윤곽(육각) 구멍을 내는 그래픽.
+- **동작**: `Play(from, to, swap, done)` — from에서 닫고, 다 가려진 순간 `swap`, to에서 열고 `done`. 자리는 매 프레임 읽는다(카메라가 움직여도 플레이어를 따라감). 멈춘 시간에도 돈다.
+- **연결**: 씬 루트 `BoxWipe`(캔버스 463), 도는 동안만 `Cover`를 켠다. `BossRoomView.wipe`가 부른다. 그림 `Art/UI/BoxWipe/Box` · `Box_Tape`. 길이는 인스펙터 `seconds`.
+- **주의**: `BoxHole.Corners`는 `Box.png` 윤곽과 같은 비율이다 — 그림을 바꾸면 같이 고친다.
+
 #### BossRoomView
 [UI/BossRoomView.cs](../Scripts/UI/BossRoomView.cs)
 
 - **역할**: `NewGame` 사장실 화면 (UI 문서 32, GDD 13.1). 들어가면 화면 전체를 덮는다.
-- **동작**: 걷는 중(`Playing`) 플레이어가 사장실 벽 안쪽(`Area.TryRoomRect`)에 들면 `OpenPopup(stopTime: false)` + `Body` · `BossRoomModels` 켜기. 물건 버튼 = `IDeskScreen.Open`, 주문 전화기는 `ObjectBuyPage.Open`, 인사 책상은 `StaffPage.Open`, 컴퓨터는 `PlayerUpgradePage.Open`, 센터 모형 탁자는 화면을 닫고 `ObjectPlacer.Begin`(플레이어가 방 안에 있어 끝나면 다시 뜬다), 창이 없으면 준비 중 알림(`Toasts.Show`). [센터로] = 문 앞(`DoorStep`)으로 나온 뒤 닫기. 방은 `Office` 안의 `SiteModule`에서 찾는다. 열 때 `Follow`가 버튼을 화면에 보이는 물건 자리에 맞춘다. 열린 동안 본 카메라 `cullingMask` 0(가려진 센터를 안 그림), 안내 화살표 끔.
+- **동작**: 걷는 중(`Playing`) 플레이어가 사장실 벽 안쪽(`Area.TryRoomRect`)에 들면 `OpenPopup(stopTime: false)` + `Body` · `BossRoomModels` 켜기. 물건 버튼 = `IDeskScreen.Open`, 주문 전화기는 `ObjectBuyPage.Open`, 인사 책상은 `StaffPage.Open`, 컴퓨터는 `PlayerUpgradePage.Open`, 센터 모형 탁자는 화면을 닫고 `ObjectPlacer.Begin`(플레이어가 방 안에 있어 끝나면 다시 뜬다), 창이 없으면 준비 중 알림(`Toasts.Show`). 문으로 드나들 때는 `BoxWipe`가 다 가린 순간에 화면을 켜고 끈다(`WalkIn` · `WalkOut`, 도는 동안도 `IsOpen`). [센터로] = 전환 뒤 문 앞(`DoorStep`), 기찻길 그리기는 전환 없이 `Leave`, 배치 화면에서 돌아올 때도 바로 뜬다. 방은 `Office` 안의 `SiteModule`에서 찾는다. 열 때 `Follow`가 버튼을 화면에 보이는 물건 자리에 맞춘다. 열린 동안 본 카메라 `cullingMask` 0(가려진 센터를 안 그림), 안내 화살표 끔.
 - **연결**: 씬 `HudTop/BossRoom`(UI)과 루트 `BossRoomModels`(3D 물건 6개 · 방 `Room` · 그림자 판 `FloorShadow` · 원근 카메라 `ModelCamera`). 방 전체를 `Art/Temp/HUD/BossRoom_Models.renderTexture`(1080 × 2400)에 찍고 `Body/Objects`의 `RawImage`가 화면에 꽉 채운다 — 폭은 늘 같고 짧은 화면은 위아래가 잘린다. 닫으면 텍스처를 놓아준다.
 - **크기 고치기**: `BossRoomModels`를 켜고 `<물건>`의 Position · Rotation · Scale을 바꾼다. 버튼과 이름표는 열 때 물건을 따라온다(버튼 크기를 직접 고쳐도 덮어쓴다). 이름표 높이는 `Body/Objects/<물건>/NameTag`의 Pos Y. 켜 둔 채 저장해도 시작할 때 꺼진다.
 - **모델**: `Art/Model/Prop_5/BossRoom/BossRoom_*.fbx` 물건 6개(각 900버텍스 이하)와 방 `BossRoom_Room`, 재질 하나 `M_BossRoom`(`APC/SoftTone`, 21색 팔레트). `Tools/Blender/boss_room_props.py`가 만든다 — 색 · 모양은 스크립트를 고치고 다시 내보낸다: `blender -b --factory-startup -P Tools/Blender/boss_room_props.py -- <프로젝트>/Assets/Art/Model/Prop_5/BossRoom -`. `Prop_5` 아래라 가져올 때 모서리 선 · AO가 구워진다.

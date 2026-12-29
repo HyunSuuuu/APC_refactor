@@ -34,6 +34,7 @@ namespace APC.UI
         [SerializeField, Tooltip("주문 전화기가 여는 구매 페이지")] ObjectBuyPage shop;
         [SerializeField, Tooltip("인사 책상이 여는 알바 페이지")] StaffPage staffPage;
         [SerializeField, Tooltip("컴퓨터가 여는 플레이어 업그레이드 페이지")] PlayerUpgradePage upgradePage;
+        [SerializeField, Tooltip("문으로 드나들 때 도는 택배 상자 전환")] BoxWipe wipe;
         [SerializeField] Item[] items;
 
         [Inject] Areas areas;
@@ -57,9 +58,10 @@ namespace APC.UI
         }
 
         /// <summary>화면이 떠 있는 동안 파트 교대 배너 · 정산 창은 뜨지 않고, 쓴 돈은 빠른 영수증에 모인다.</summary>
-        public bool IsOpen => body.activeSelf;
+        public bool IsOpen => body.activeSelf || wipe.IsPlaying;
 
         int viewMask;
+        bool placing; // 배치 화면에 다녀오는 중 — 돌아올 땐 전환 없이 바로 뜬다
 
         void Awake()
         {
@@ -68,7 +70,7 @@ namespace APC.UI
             upgradePage.gameObject.SetActive(false);
             body.SetActive(false); // 씬에서 고치느라 켜 둔 채 저장해도 닫힌 채 시작
             models.SetActive(false);
-            back.onClick.AddListener(Leave);
+            back.onClick.AddListener(WalkOut);
             foreach (var item in items) item.button.onClick.AddListener(() => Use(item));
         }
 
@@ -78,7 +80,7 @@ namespace APC.UI
             {
                 if (view != null) models.transform.rotation = Quaternion.Euler(0f, view.transform.eulerAngles.y - 315f, 0f); // 셰이딩 빛이 본 카메라를 따라 돈다 — 늘 앞에서 비치게 (배치에서 돌아올 땐 카메라가 아직 돈다)
             }
-            else if (gameManager.State.CurrentValue == GameState.Playing && Inside()) Enter();
+            else if (gameManager.State.CurrentValue == GameState.Playing && Inside()) WalkIn();
         }
 
         bool Inside()
@@ -87,9 +89,35 @@ namespace APC.UI
             return Room() is { IsOpen: true } here && here.Contains(at) && here.TryRoomRect(out var rect) && rect.Contains(new Vector2(at.x, at.z));
         }
 
-        void Enter()
+        void WalkIn()
         {
             gameManager.OpenPopup(stopTime: false);
+            if (placing) Enter();
+            else wipe.Play(PlayerPoint, Middle, () =>
+            {
+                Enter();
+                body.transform.DOScale(1f, 0.4f).From(1.12f).SetDelay(0.15f).SetUpdate(true).SetLink(body);
+            });
+            placing = false;
+        }
+
+        /// <summary>[센터로]: 상자 전환 뒤에 문 앞. 전환이 끝나야 움직일 수 있다.</summary>
+        void WalkOut() => wipe.Play(Middle, PlayerPoint, () =>
+        {
+            StepOut();
+            Hide();
+        }, () =>
+        {
+            gameManager.ClosePopup(stopTime: false);
+            Left?.Invoke();
+        });
+
+        static Vector3 Middle() => new(Screen.width * 0.5f, Screen.height * 0.5f);
+
+        Vector3 PlayerPoint() => Camera.main.WorldToScreenPoint(player.transform.position + Vector3.up);
+
+        void Enter()
+        {
             Show(true);
             view = Camera.main;
             if (view == null) return;
@@ -100,25 +128,35 @@ namespace APC.UI
         /// <summary>문 앞으로 나왔다 (배치 화면으로 잠깐 바뀐 것은 아님).</summary>
         public event System.Action Left;
 
-        /// <summary>[센터로]: 문 앞으로 나온다. 닫혀 있으면 아무 일 없다.</summary>
+        /// <summary>전환 없이 바로 문 앞으로 나온다 (기찻길 그리기). 닫혀 있으면 아무 일 없다.</summary>
         public void Leave()
         {
-            if (!IsOpen) return;
+            if (!body.activeSelf) return;
+            StepOut();
+            Close();
+            Left?.Invoke();
+        }
+
+        void StepOut()
+        {
             if (Room() is { } here)
             {
                 var step = here.Root.TransformPoint(DoorStep);
                 player.Teleport(new Vector3(step.x, player.transform.position.y, step.z), Quaternion.LookRotation(here.Root.TransformDirection(DoorStep)));
             }
-            Close();
-            Left?.Invoke();
         }
 
         void Close()
         {
+            Hide();
+            gameManager.ClosePopup(stopTime: false);
+        }
+
+        void Hide()
+        {
             if (view != null) view.cullingMask = viewMask;
             Show(false);
             modelCamera.targetTexture.Release();
-            gameManager.ClosePopup(stopTime: false);
         }
 
         void Show(bool on)
@@ -168,6 +206,7 @@ namespace APC.UI
             else if (item.desk == Desk.Boss) upgradePage.Open();
             else if (item.desk == Desk.Office) // 센터 모형 탁자 = 배치 페이지 (UI 문서 35). 플레이어는 방 안에 그대로라 닫으면 사장실 화면이 다시 뜬다
             {
+                placing = true;
                 Close();
                 placer.Begin();
             }
