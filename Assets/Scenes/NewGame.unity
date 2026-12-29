@@ -13814,14 +13814,14 @@ Canvas:
   m_PlaneDistance: 100
   m_PixelPerfect: 0
   m_ReceivesEvents: 1
-  m_OverrideSorting: 1
+  m_OverrideSorting: 0
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 1
+  m_SortingOrder: 0
   m_TargetDisplay: 0
 --- !u!1 &143449149
 GameObject:
@@ -70766,6 +70766,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1723208863}
+  - {fileID: 912111562}
   - {fileID: 867499807}
   - {fileID: 1194876924}
   - {fileID: 1639338351}
@@ -70774,7 +70775,6 @@ RectTransform:
   - {fileID: 217035539}
   - {fileID: 130126599}
   - {fileID: 1408549057}
-  - {fileID: 912111562}
   - {fileID: 1760192208}
   - {fileID: 542567130}
   - {fileID: 1962601722}

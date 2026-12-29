@@ -26,7 +26,6 @@ namespace APC.UI
         [SerializeField, Tooltip("짧은 탭을 넘겨준다")] LockedAreaPopup lockedArea;
 
         const float SideReach = 370f, TopReach = 430f, LowReach = 90f; // 묶음 중심에서 버튼 끝까지 + 여백
-        const float HudTop = 120f, JoystickTop = 640f; // 세로 화면 1080 × 1920 기준 (UI 문서 13)
 
         [Inject] GameManager gameManager;
         [Inject] GameDatabase database;
@@ -77,8 +76,8 @@ namespace APC.UI
         void LateUpdate() // 카메라가 움직인 뒤
         {
             if (!ring.gameObject.activeSelf || building == null) return;
-            Place();
             Refresh();
+            Place();
         }
 
         /// <summary>건물이면 연다. 빈 곳이거나 이미 뜬 건물이면 닫는다.</summary>
@@ -173,15 +172,14 @@ namespace APC.UI
                 dialog.Confirm("분류기 강화", $"{Korean.Object(works.NextPartName)} 살까요? 필요 재화 {price:N0}\n분류기 앞에 나오면 들어서 끼우세요.", () => works.TryBuyPart());
         }
 
-        /// <summary>건물 중심에 묶음 중심. 버튼이 화면 옆 · 위, 세로 화면의 조이스틱 자리로 나가지 않게 민다.</summary>
+        /// <summary>묶음 중심을 건물 중심에 둔다. 버튼이 모두 화면 밖으로 나가면 닫는다.</summary>
         void Place()
         {
             var at = Camera.main.WorldToScreenPoint(center);
+            at.z = 0f;
             var scale = ring.lossyScale.x / ring.localScale.x;
-            var side = SideReach * scale;
-            var low = ((ScreenLayout.Portrait ? JoystickTop : 0f) - LowReach) * scale;
-            ring.position = new Vector2(Mathf.Clamp(at.x, side, Mathf.Max(side, Screen.width - side)),
-                Mathf.Clamp(at.y, low, Mathf.Max(low, Screen.height - (HudTop + TopReach) * scale)));
+            ring.position = at;
+            if (at.x < -SideReach * scale || at.x > Screen.width + SideReach * scale || at.y < -TopReach * scale || at.y > Screen.height + LowReach * scale) Hide();
         }
     }
 }

@@ -2704,7 +2704,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **역할**: 주요 건물 원형 메뉴 (UI 문서 13, GDD 11.4).
 - **동작**: `LockedAreaPopup.TappedElsewhere`(잠긴 구역이 아닌 곳의 짧은 탭)를 받아 `Registry<PlacedObject>`의 주요 건물(`CenterRules.IsMain`) 중 광선에 가장 먼저 닿는 것을 연다. 매 `LateUpdate`에 건물 중심으로 옮긴다.
 - **연결**: 정보 = `ObjectInfoPopup.Open`(`ShopItem.Buy` = null이면 정보만), 업그레이드 = `DialogUI.Confirm` → 센터 확장 건물 `SiteExpansion.TryUpgrade`, 분류기 `CastleWorks.TryBuyPart`, 기차역은 바로 `IRailDrawing.Begin`. 뒤로가기 = `SettingsPopup.buildingMenu`.
-- **씬**: `HudTop/BuildingMenu`(늘 켜 둠) → `Ring`(꺼진 채, 자체 캔버스 정렬 1).
+- **씬**: `HudTop/BuildingMenu`(늘 켜 둠, `LoadTags` 바로 다음 = 다른 HUD 뒤) → `Ring`(꺼진 채, 자체 캔버스 — 순서는 안 바꿈). 버튼이 모두 화면 밖이면 `Place`가 닫는다.
 - **주의**: 건물 이름 · 설명 · 그림은 `ObjectCatalog_Castle`. 그림은 `MiniMapIcons`에서 잘라 낸 것이라 모델이 바뀌면 다시 만든다.
 
 #### LoadTags · LoadTag
