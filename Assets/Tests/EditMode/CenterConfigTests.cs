@@ -55,6 +55,31 @@ namespace APC.Tests
             Assert.AreEqual(1, shop.MaxOf(CenterMap.Rest));
         }
 
+        /// <summary>겉모습 크기 (`CenterSizeConfig`): 놓는 건물마다 크기를 바꿀 모델이 있고, 모델 안쪽에 같이 커져 버릴 충돌체가 없다.</summary>
+        [Test]
+        public void Sizes_CoverEveryPlacedBuilding()
+        {
+            Assert.IsNotNull(Config.Sizes);
+            var small = UnityEngine.ScriptableObject.CreateInstance<CenterSizeConfig>();
+            var so = new SerializedObject(small);
+            var each = so.GetIterator();
+            for (var into = true; each.NextVisible(into); into = false)
+                if (each.propertyType == SerializedPropertyType.Float) each.floatValue = 0.5f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            var objects = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset").Objects;
+            foreach (var row in Config.Buildings.Rows)
+            {
+                var prefab = objects.Get(row.id)?.prefab;
+                if (prefab == null) continue; // 기찻길 · 기차
+                Assert.AreEqual(0.5f, small.Of(row.id), row.id);
+                var model = Visuals.SizedModel.ModelOf(prefab.transform);
+                Assert.IsNotNull(model, row.id);
+                Assert.IsNotEmpty(model.GetComponentsInChildren<UnityEngine.Renderer>(true), row.id);
+                Assert.IsTrue(model.GetComponentsInChildren<UnityEngine.Collider>(true).All(c => c.transform == model && c is UnityEngine.BoxCollider), row.id);
+            }
+            UnityEngine.Object.DestroyImmediate(small);
+        }
+
         [Test]
         public void CashPile_GivesBackEveryWon([Values(1, 80, 1200, 4807)] int amount)
         {

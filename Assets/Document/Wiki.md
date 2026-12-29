@@ -511,6 +511,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 | [CompanyDefinition](../Scripts/Data/CompanyDefinition.cs) | `Companies/Company_A` ~ `Company_D` | **입고 시작 레벨**(`unlockLevel`), **가중치**(`weight`, 입고 회사 비율), `isLarge`(D사, 지금은 표시만), 품목 1종, 입고 트럭 적재량, **선반 구역**(`shelfAreaId`, 임시), **단가**(`contractUnitPrice`, 출고 상자 1개당 현금) |
 | [LevelTable](../Scripts/Data/LevelTable.cs) | `LevelTable` | 레벨(= 장)별 해금 메모 `rows`(`LevelTableRow` = level · unlockNote, 같은 파일). 보통 ScriptableObject — 값은 `Assets/Data/Balance/Level.csv`와 양방향([BalanceSync](#balancesync-2026-12-15)) |
 | [CenterConfig](../Scripts/Data/CenterConfig.cs) | `CenterConfig` | 새 물류센터 설정 (N0-4) — 건물 · 레벨 표와 시작 돈 · 잠긴 구역 · 교육 · 랩핑 값. `GameDatabase.Center`(`GameDatabase_Castle`만, 나머지 null) |
+| [CenterSizeConfig](../Scripts/Data/CenterSizeConfig.cs) | `CenterSizeConfig` | 새 물류센터 겉모습 크기 배율 — `CenterConfig.Sizes`. 건물은 `Of(id)`, 대포 · 캐릭터 · 차량은 속성. 인스펙터는 `SizeDrawer`(한국어 이름 · 슬라이더 · 모두 1로) |
 | [CenterBuildingTable](../Scripts/Data/CenterBuildingTable.cs) | `CenterBuildingTable` | 건물 표 — `Assets/Data/Tables/CenterBuilding.csv`(본체 · 범위 · 자리 · parent · 열리는 레벨 · 값). `CenterBuildingKind` = Main · Sub · Gate · Rail |
 | [CenterLevelTable](../Scripts/Data/CenterLevelTable.cs) | `CenterLevelTable` | 센터 레벨 표 — `Assets/Data/Tables/CenterLevel.csv`(땅 칸 · 값) |
 | [CenterLayoutTable](../Scripts/Data/CenterLayoutTable.cs) | `CenterLayoutTable` | 가득 찬 센터 배치표 — `Assets/Data/Tables/CenterLayout.csv`(no · item · 가운데 x · y · yaw, 땅 왼쪽 위가 (0, 0), 기찻길은 모서리 차례대로) |
@@ -2083,6 +2084,14 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **연결**: `PartService.Awake`가 씬에 없으면 붙인다. 디버그 Site 줄 `Auto/AM/PM/Night`(`ForcePart`) · `Bankrupt`.
 - **주의**: 전역 값이 0이면 셰이더는 아무것도 안 바꾼다(DayLighting 없는 씬 · 에디터). 위 동작 설명의 "후처리"는 지금은 각 물체 셰이더. 벽은 경계에 걸쳐 있어 바깥 면 = 실외 색, 안쪽 면 = 실내 색. 하차 · 상차장 모듈도 열린 칸이라 실내.
 
+#### SizedModel
+[Visuals/SizedModel.cs](../Scripts/Visuals/SizedModel.cs)
+
+- **역할**: `CenterSizeConfig` 배율을 모델에만 건다 (새 물류센터, 겉모습만 — 2026-12-29 사용자).
+- **동작**: `Attach(주인, database, 배율 고르기, 모델, 건 뒤, 같이 올릴 것…)`. 모델에 붙은 `BoxCollider` · `NavMeshObstacle`은 거꾸로 나눠 실제 크기를 지키고, 이름표 · 손 자리는 크기는 두고 위치만 옮긴다. 인스펙터에서 값을 바꾸면(`EditorValuesChanged`) 바로 다시 건다.
+- **연결**: `PlacedObject.Start`(건물 · 선반 · 게이트, 모델 = `ModelOf`: `ShelfModel` · `Art` · `Models` · `CatGate` · `Box_Interaction`), `SharedStorage`(하차 통 벽), `StaffWorker.Wear` · `PlayerSetup`(`CarryMaxIndicator.HeadScale`도), `TrainService.Take`. 트럭은 뒷면을 다시 맞춰야 해 `TruckRig.Fit`이, 대포는 기둥 높이와 같이 `CannonShow.FitHeight`가 직접 읽는다.
+- **주의**: `CenterConfig`가 없는 씬(옛 Game · 시안)에서는 붙지 않는다. 크기 연출이 도는 노드에 걸면 연출이 배율을 덮는다 — 분류기는 `SorterMotion`이 `Art` 안의 `Moving`을 흔든다. 새 건물을 넣으면 `CenterSizeConfig.Of`에도 줄을 넣는다(`CenterConfigTests`가 잡음).
+
 #### BlobShadow
 [Visuals/BlobShadow.cs](../Scripts/Visuals/BlobShadow.cs) · 셰이더 `Shaders/BlobShadow.shader`(`APC/BlobShadow`) · 재질 `Resources/M_BlobShadow`
 
@@ -3051,7 +3060,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 | `NumberTextTests` | 문자열 없는 숫자 글자가 `ToString("N0")`와 같은지 |
 | `TickerTests` | `Ticker` 드나들기 · 순서 · 예외 |
 | `FlowFieldTests` | `FlowField` 길이가 A*와 같음 · 막힌 섬 · 닫힌 방, `NavCrowd.SetFlow`가 자기 자리에 정확히 섬 · 벽 뒤면 `Strayed` |
-| `CenterConfigTests` | 새 물류센터 표(`CenterBuilding` · `CenterLevel`) — 오류 0, 열리는 차례, 시작 돈으로 첫 선반까지 |
+| `CenterConfigTests` | 새 물류센터 표(`CenterBuilding` · `CenterLevel`) — 오류 0, 열리는 차례, 시작 돈으로 첫 선반까지. 건물마다 크기 배율 · 모델이 있는지 |
 | `CenterLayoutTests` | 가득 찬 배치표(`CenterLayout.csv`) — 겹침 · 땅 밖 · 범위 · 기찻길 |
 | `CenterMoveTests` | 땅을 넓힐 때 옮길 자리(`CenterMove`) — 무작위 배치 150개, 겹침 · 땅 밖 · 범위 밖 0 |
 | `FinalFormTests` | **Explicit** (Category `FinalForm`) — `NewGame`을 Play로 열어 구간 7 · 9 · 12 · 13 · 14로 건너뛰고 센터 레벨 · 돈 · 배치 규칙 · 알바 자리 · 에러 0, 14는 배치표와 개수까지. 세이브를 안 건드린다 |

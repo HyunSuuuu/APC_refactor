@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17f179357923cc14ea3ae815d29cc40e, type: 3}
+  m_Name: CenterSizeConfig
+  m_EditorClassIdentifier: APC.Data::APC.Data.CenterSizeConfig
+  castle: 1
+  office: 1
+  storage: 1
+  sorter: 1
+  rest: 1
+  workshop: 1
+  wrap: 1
+  training: 1
+  trainHouse: 1
+  cafe: 1
+  playground: 1
+  workbench: 1
+  crane: 1
+  wrapRack: 1
+  gym: 1
+  counsel: 1
+  shelf: 1
+  unloadGate: 1
+  loadGate: 1
+  railStation: 1
+  cannon: 1
+  cannonPillar: 1
+  player: 1
+  staff: 1
+  unloadTruck: 1
+  loadTruck: 1
+  train: 1

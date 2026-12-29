@@ -18,6 +18,9 @@ namespace APC.Logistics
         [SerializeField, Tooltip("화면 오른쪽으로 비키는 거리 (m, 음수면 왼쪽). 0 = 머리 위 그대로 (2026-12-14 사용자)")] float sideOffset;
         [SerializeField, Min(0f), Tooltip("카메라 쪽으로 당기는 거리 (m) — 화면 위치는 거의 그대로, 든 상자보다 앞에 그려져 가리지 않게 (2026-12-14, 2.5 → 5)")] float towardCamera = 5f;
 
+        /// <summary>캐릭터 키 배율 (`CenterSizeConfig`).</summary>
+        public float HeadScale { get; set; } = 1f;
+
         CarryConfig config;
         Camera cam;
         Transform labelTransform;
@@ -56,7 +59,7 @@ namespace APC.Logistics
         void LateUpdate()
         {
             if (!label.gameObject.activeSelf) return;
-            labelTransform.position = transform.position + Vector3.up * headHeight; // 상자 위가 아니라 머리 위 (2026-11-18)
+            labelTransform.position = transform.position + Vector3.up * (headHeight * HeadScale); // 상자 위가 아니라 머리 위 (2026-11-18)
             if (cam == null) return;
             var view = cam.transform;
             labelTransform.position += view.right * sideOffset - view.forward * towardCamera; // 상자에 가려서 화면 옆 · 앞으로 (2026-12-14)

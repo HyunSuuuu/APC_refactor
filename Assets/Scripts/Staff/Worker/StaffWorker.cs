@@ -346,6 +346,7 @@ namespace APC.Staff
             if (wardrobe == null)
             {
                 modelRoot = models[0].transform.parent;
+                Visuals.SizedModel.Attach(gameObject, database, sizes => sizes.Staff, modelRoot, null, stack.Anchor, GetComponentInChildren<StressGauge>(true).transform);
                 wardrobe = new GameObject($"{name} Wardrobe");
                 wardrobe.SetActive(false);
                 wardrobe.transform.SetParent(transform.parent, false);

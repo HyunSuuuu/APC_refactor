@@ -92,6 +92,7 @@
 | **새 물류센터** 땅 크기 · 넓히는 값 | `Tables/CenterLevel.csv` | `cells` · `price`. 고친 뒤 `NewGame`을 열고 `APC/Setup/Bake Center Site` → 씬 저장 |
 | **새 물류센터** 가득 찬 배치([최종 형태]) | `Tables/CenterLayout.csv` | 한 줄 = 하나. x · y = 가운데(m, 땅 왼쪽 위가 0, 0). 고친 뒤 EditMode `CenterLayoutTests`로 겹침 확인 |
 | **새 물류센터** 시작 화면 켜고 끄기 · 시작 돈 · 잠긴 구역 · 판매 비율 · 알바 한도 · 지침 속도 · 카페 · 놀이터 효과 · 작업대 · 크레인 수리 속도 · 교육 · 랩핑 · 잔디 끝 바깥 색 | `Data/Castle/CenterConfig.asset` | 인스펙터 |
+| **새 물류센터** 겉모습 크기 — 건물 · 선반 · 게이트 · 대포 · 사장 · 알바 · 트럭 · 기차 | `Data/Castle/CenterSizeConfig.asset` | 한국어 이름의 배율 슬라이더(1 = 원래 크기). Play 중에 움직이면 바로 보이고 값이 남는다. 부딪히는 크기 · 일하는 자리 · 차지하는 땅은 안 바뀐다 (땅은 위 `CenterBuilding.csv`) |
 
 ## 3. 파일 목록
 
