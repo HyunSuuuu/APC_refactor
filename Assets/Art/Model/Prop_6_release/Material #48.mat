@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: fab3f34b931f0e147a278e7a861c7fe7, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _EDGE_OFF
   m_InvalidKeywords:
   - _EMISSION
   m_LightmapFlags: 2
@@ -93,7 +94,7 @@ Material:
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _EMISSION_WEIGHT: 1
-    - _EdgeOff: 0
+    - _EdgeOff: 1
     - _EdgeStrength: 0.5
     - _EdgeWidth: 0.03
     - _EnvironmentReflections: 1
@@ -104,6 +105,9 @@ Material:
     - _GroundHeight: 1.2
     - _HueOff: 0
     - _HueShift: 0.04
+    - _HueTurn: 0
+    - _HueTurnOn: 0
+    - _HueTurnSaturation: 1
     - _METALNESS: 0
     - _Metallic: 0
     - _Mode: 0
@@ -149,7 +153,7 @@ Material:
     - _LitColor: {r: 1, g: 0.99499995, b: 0.97499996, a: 1}
     - _REFLECTIONS_COLOR: {r: 1, g: 1, b: 1, a: 1}
     - _RimColor: {r: 1, g: 0.95, b: 0.85, a: 1}
-    - _ShadowColor: {r: 0.6, g: 0.58, b: 0.78, a: 1}
+    - _ShadowColor: {r: 0.83245033, g: 0.8244927, b: 0.9056604, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
     - _SurfaceDark: {r: 0.45, g: 0.27999997, b: 0.17999998, a: 1}
     - _SurfaceLight: {r: 0.96, g: 0.78, b: 0.54999995, a: 1}
