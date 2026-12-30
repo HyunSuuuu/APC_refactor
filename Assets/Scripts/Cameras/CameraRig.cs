@@ -92,7 +92,7 @@ namespace APC.Cameras
         public ReadOnlyReactiveProperty<CameraMode> Mode => mode;
 
         /// <summary>카메라 Yaw. 조이스틱 입력을 화면 기준 방향으로 바꿀 때 쓴다.</summary>
-        public float Yaw => config != null ? config.Yaw + yawOffset : transform.eulerAngles.y;
+        public float Yaw => config != null ? BaseYaw + yawOffset : transform.eulerAngles.y;
 
         /// <summary>시점 회전 단계 0~3 (시계 방향 90°씩, M38-1). 다 돈 뒤에 바뀐다 — 셰이딩 · 바깥 벽이 따라 바뀐다.</summary>
         public static ReactiveProperty<int> Quarter { get; } = new(0);
@@ -102,6 +102,11 @@ namespace APC.Cameras
 
         /// <summary>줌아웃해서 `LabelHideDistance`보다 멀다 (용량 글자 숨김, 2026-11-30).</summary>
         public ReadOnlyReactiveProperty<bool> ZoomedOut => zoomedOut;
+
+        /// <summary>곡면 시험의 자체 카메라 (원근 · 각도). 꺼졌으면 null = ControlsConfig 그대로.</summary>
+        CurvedWorldConfig Lens => Application.isPlaying && database != null && database.Center != null && database.Center.Curved is { OwnCamera: true } own ? own : null;
+        float BasePitch => Lens is { } own ? own.Pitch : config.Pitch;
+        float BaseYaw => Lens is { } own ? own.Yaw : config.Yaw;
 
         void Awake()
         {
@@ -366,7 +371,7 @@ namespace APC.Cameras
         public float ZoomToFit(Rect land)
         {
             var across = land.size.magnitude * 1.05f; // 화면 가로로 필요한 m
-            var high = across * Mathf.Sin(config.Pitch * Mathf.Deg2Rad);
+            var high = across * Mathf.Sin(BasePitch * Mathf.Deg2Rad);
             var goal = Mathf.Max(high, across / Mathf.Max(0.1f, cam.aspect)) * 0.5f;
             return goal / (config.Orthographic ? OrthographicPerDistance : Mathf.Tan(config.FieldOfView * 0.5f * Mathf.Deg2Rad)) / config.DefaultDistance;
         }
@@ -579,23 +584,37 @@ namespace APC.Cameras
         // 직교 투영은 거리로 크기가 안 바뀌므로 화면 세로 절반(m) = 거리 × 이 값. 기본 거리로 나누지 않는다 — 나누면 기본 거리를 바꿔도 추적 화면이 그대로다 (2026-12-14)
         const float OrthographicPerDistance = 0.5f;
 
+        const float FlatFov = 6f; // 배치 화면으로 갈 때 이만큼 좁힌 뒤 직교로 바꾼다 — 갑자기 튀지 않게
+
         void ApplyCamera()
         {
-            var rotation = Quaternion.Euler(Mathf.Lerp(config.Pitch, topDownPitch, topDownBlend), Mathf.LerpAngle(config.Yaw + yawOffset, topDownYaw + (topDownTurns ? yawOffset : 0f), topDownBlend), 0f);
-            var position = focus + Vector3.up * config.FocusHeight + rotation * new Vector3(0f, 0f, -distance);
+            var rotation = Quaternion.Euler(Mathf.Lerp(BasePitch, topDownPitch, topDownBlend), Mathf.LerpAngle(BaseYaw + yawOffset, topDownYaw + (topDownTurns ? yawOffset : 0f), topDownBlend), 0f);
+            var lens = topDownBlend < 0.999f ? Lens : null; // 배치 화면은 원래대로 직교
+            var fov = lens != null ? Mathf.Lerp(lens.FieldOfView, FlatFov, topDownBlend) : config.FieldOfView;
+            // 자체 카메라: 화면 가운데 크기가 직교일 때와 같은 거리만큼 물러난다 → 확대 · 강조 거리 값을 그대로 쓴다
+            var boom = lens != null ? distance * OrthographicPerDistance / Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) : distance;
+            var position = focus + Vector3.up * config.FocusHeight + rotation * new Vector3(0f, 0f, -boom);
             if (lift != 0f)
             {
                 // 창 위 빈 곳을 온 화면으로 친 자리로: 초점이 발보다 높아(FocusHeight) 가까이 볼수록 발이 아래에 있다 → 그만큼 더 민다
                 var half = distance * (config.Orthographic ? OrthographicPerDistance : Mathf.Tan(config.FieldOfView * 0.5f * Mathf.Deg2Rad));
-                position -= rotation * Vector3.up * (lift * (half + config.FocusHeight * Mathf.Cos(config.Pitch * Mathf.Deg2Rad)));
+                position -= rotation * Vector3.up * (lift * (half + config.FocusHeight * Mathf.Cos(BasePitch * Mathf.Deg2Rad)));
             }
             var limit = config.LabelHideDistance;
             if (zoomedOut.Value ? distance < limit - LabelShowMargin : distance > limit) zoomedOut.Value = !zoomedOut.Value;
             if (transform.position != position || transform.rotation != rotation)
                 transform.SetPositionAndRotation(position, rotation);
 
-            if (cam.orthographic != config.Orthographic) cam.orthographic = config.Orthographic;
-            if (config.Orthographic)
+            var flat = config.Orthographic && lens == null;
+            if (!flat && cam.nearClipPlane <= 0f) cam.nearClipPlane = 0.3f; // 직교에서만 음수를 쓸 수 있다
+            if (cam.orthographic != flat) cam.orthographic = flat;
+            if (lens != null)
+            {
+                cam.fieldOfView = fov;
+                cam.orthographicSize = distance * OrthographicPerDistance; // 글자 크기 · 곡면 세기가 이 값으로 확대 정도를 잰다
+                cam.nearClipPlane = Mathf.Max(0.3f, boom * 0.2f);
+            }
+            else if (config.Orthographic)
             {
                 var size = distance * OrthographicPerDistance;
                 if (!Mathf.Approximately(cam.orthographicSize, size)) cam.orthographicSize = size;

@@ -101,7 +101,7 @@ Shader "APC/ToyTone"
                 output.positionCS = CurvedHClip(output.positionWS);
                 // 퍼즐 받침 판(네 색이 모두 0.2)은 윗면 1mm 아래라, 휘면 정점 간격 차이만큼 위로 비친다 → 그만큼 뒤로 (m = 세기 × 3, 정점 간격 2.2m 기준)
                 if (_ToyKind < 0.5 && min(min(input.color.r, input.color.g), min(input.color.b, input.color.a)) > 0.1 && input.color.r < 0.5)
-                    output.positionCS.z -= UNITY_MATRIX_P[2][2] * _CurvedCenter.w * 3;
+                    output.positionCS = CurvedPushBack(output.positionCS, output.positionWS, _CurvedCenter.w * 3);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 output.piece = input.color;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);

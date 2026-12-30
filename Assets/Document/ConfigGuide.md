@@ -93,7 +93,7 @@
 | **새 물류센터** 가득 찬 배치([최종 형태]) | `Tables/CenterLayout.csv` | 한 줄 = 하나. x · y = 가운데(m, 땅 왼쪽 위가 0, 0). 고친 뒤 EditMode `CenterLayoutTests`로 겹침 확인 |
 | **새 물류센터** 시작 화면 켜고 끄기 · 다운로드 확인창 켜고 끄기(지금 꺼짐) · 시작 돈 · 첫날 시작 시각 · 잠긴 구역 · 판매 비율 · 알바 한도 · 지침 속도 · 카페 · 놀이터 효과 · 작업대 · 크레인 수리 속도 · 교육 · 랩핑 · 잔디 끝 바깥 색 | `Data/Castle/CenterConfig.asset` | 인스펙터 |
 | **새 물류센터** 겉모습 크기 — 건물 · 선반 · 게이트 · 대포 · 사장 · 알바 · 트럭 · 기차 | `Data/Castle/CenterSizeConfig.asset` | 한국어 이름의 배율 슬라이더(1 = 원래 크기). Play 중에 움직이면 바로 보이고 값이 남는다. 부딪히는 크기 · 일하는 자리 · 차지하는 땅은 안 바뀐다 (땅은 위 `CenterBuilding.csv`) |
-| **새 물류센터** 곡면 렌더링 시험 — 켜기 · 원통 / 공 · 세기 · 확대에 맞추기 | `Data/Castle/CurvedWorldConfig.asset` | 처음 값은 꺼짐. Play 중에 바꾸면 바로 보이고 값이 남는다. 켜면 터치 · 말풍선 · 글자 자리가 어긋난다 (`CurvedWorldCheckList.md`) |
+| **새 물류센터** 곡면 렌더링 시험 — 켜기 · 원통 / 공 · 세기 · 확대에 맞추기 · 하늘색 · 동물의 숲 카메라(내려다보는 각도 · 원근감 · 보는 방향) | `Data/Castle/CurvedWorldConfig.asset` | `feat/curved-world`에서는 켜져 있다. 동물의 숲 카메라가 켜진 동안 `ControlsConfig`의 각도 · 방향은 안 쓴다(거리는 씀). Play 중에 바꾸면 바로 보이고 값이 남는다. 켜면 터치 · 말풍선 · 글자 자리가 어긋난다 (`CurvedWorldCheckList.md`) |
 
 ## 3. 파일 목록
 

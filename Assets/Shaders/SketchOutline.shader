@@ -1,6 +1,6 @@
 // 손그림 외곽선 (2026-12-21, 브랜치 TA): 깊이가 갑자기 멀어지는 곳(윤곽)과 바닥에 닿는 곳에 얇은 선을 곱한다. 화면 전체 1드로.
 // 선은 끊기지 않고 진하기도 고르다 — 손그림처럼 끊기는 것은 내부 구분선(CreaseLine.hlsl)이다.
-// 넣는 곳: Mobile · PC_Renderer의 Full Screen Pass 피처(투명 그리기 전, Depth 요구). 정사영 카메라에서만 그린다.
+// 넣는 곳: Mobile · PC_Renderer의 Full Screen Pass 피처(투명 그리기 전, Depth 요구). 정사영 카메라와 곡면 시험의 원근 카메라(`_CurvedAxis.w`)에서만 그린다.
 Shader "APC/SketchOutline"
 {
     Properties
@@ -33,15 +33,18 @@ Shader "APC/SketchOutline"
                 float _MinDepth;
             CBUFFER_END
 
+            float4 _CurvedAxis; // Visuals/CurvedWorld.cs
+
             float EyeDepth(int2 p)
             {
                 p = clamp(p, 0, int2(_CameraDepthTexture_TexelSize.zw) - 1);
-                return LinearDepthToEyeDepth(LoadSceneDepth(p)); // 정사영
+                float raw = LoadSceneDepth(p);
+                return unity_OrthoParams.w < 0.5 ? LinearEyeDepth(raw, _ZBufferParams) : LinearDepthToEyeDepth(raw);
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
-                if (unity_OrthoParams.w < 0.5) return 1;
+                if (unity_OrthoParams.w < 0.5 && _CurvedAxis.w < 0.5) return 1;
                 float2 size = _CameraDepthTexture_TexelSize.zw;
                 int2 p = int2(input.texcoord * size);
                 int w = max(1, (int)round(_LineWidth * min(size.x, size.y) / 1080.0));
@@ -52,7 +55,7 @@ Shader "APC/SketchOutline"
                 float4 far = n - d;
                 float2 bend = far.xz + far.yw; // 평평한 면은 기울어도 0
 
-                float meters = w * 2.0 * unity_OrthoParams.y / size.y;
+                float meters = w * 2.0 * (unity_OrthoParams.w < 0.5 ? d / abs(unity_CameraProjection._m11) : unity_OrthoParams.y) / size.y;
                 float edge = max(_MinDepth, meters * 5.0);
                 // 윤곽: 한쪽만 멀다. 양쪽 다 멀면 컷아웃 디더 점 · 아주 가는 물체라 뺀다
                 bool2 outline = bend > edge && min(far.xz, far.yw) < edge * 0.5;

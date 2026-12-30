@@ -25,8 +25,10 @@ namespace APC.Visuals
         CurvedWorldConfig config;
         Transform shadow;
         Vector3 shadowScale, shadowAt;
+        Color ground, sky; // 원래 배경색(DayLighting이 넣은 값) · 바꿔 넣은 하늘색
         bool on;
         float nextScan;
+        Color lawnColor;
 
         readonly List<(MeshFilter filter, Mesh flat, Mesh dense)> split = new();
         readonly Dictionary<(Mesh, Vector3), Mesh> denseOf = new(); // 값 null = 나눌 필요 없음
@@ -39,6 +41,7 @@ namespace APC.Visuals
             if (database.Center == null || database.Center.Curved == null) return;
             var world = rig.gameObject.AddComponent<CurvedWorld>();
             (world.rig, world.cam, world.config) = (rig, cam, database.Center.Curved);
+            world.lawnColor = database.Center.LawnColor;
         }
 
         void OnEnable() => RenderPipelineManager.beginCameraRendering += Begin;
@@ -46,7 +49,7 @@ namespace APC.Visuals
         void OnDisable()
         {
             RenderPipelineManager.beginCameraRendering -= Begin;
-            Shader.SetGlobalVector(CenterId, Vector4.zero);
+            Flat();
             if (cam != null) cam.ResetCullingMatrix();
             if (on) Restore();
         }
@@ -61,6 +64,7 @@ namespace APC.Visuals
         {
             if (on && !config.On) Restore();
             if (!config.On) return;
+            PaintSky();
             for (var i = 0; on && i < split.Count; i++) // 확대하면 FloorChecker가 바닥 메시를 가까이용 · 멀리용으로 바꾼다
             {
                 var filter = split[i].filter;
@@ -76,9 +80,9 @@ namespace APC.Visuals
 
         void Begin(ScriptableRenderContext context, Camera rendering)
         {
-            if (rendering != cam || !config.On || !cam.orthographic)
+            if (rendering != cam || !config.On)
             {
-                Shader.SetGlobalVector(CenterId, Vector4.zero);
+                Flat();
                 if (rendering == cam) cam.ResetCullingMatrix();
                 return;
             }
@@ -88,14 +92,49 @@ namespace APC.Visuals
             var strength = config.Strength * (1f - rig.TopDownBlend) * (config.FitZoom ? BaseHeight * 0.5f / half : 1f);
             var center = t.position - forward * (t.position.y / Mathf.Min(forward.y, -0.01f)); // 화면 한가운데의 땅
             var axis = new Vector2(forward.x, forward.z).normalized;
-            Shader.SetGlobalVector(AxisId, new Vector4(axis.x, axis.y, config.Shape == CurvedShape.Sphere ? 1f : 0f, 0f));
+            Shader.SetGlobalVector(AxisId, new Vector4(axis.x, axis.y, config.Shape == CurvedShape.Sphere ? 1f : 0f, cam.orthographic ? 0f : 1f));
             Shader.SetGlobalVector(CenterId, new Vector4(center.x, center.y, center.z, strength));
-            FitCulling(strength, half);
+            if (cam.orthographic) FitCulling(strength, half);
+            else FitPerspective(strength, center);
             if (shadow != null && on)
             {
                 var step = MaxEdge * 2f; // 걸을 때 정점이 땅 위를 미끄러지지 않게 칸 단위로
                 shadow.position = new Vector3(Mathf.Round(center.x / step) * step, shadowAt.y, Mathf.Round(center.z / step) * step);
             }
+        }
+
+        static void Flat()
+        {
+            Shader.SetGlobalVector(CenterId, Vector4.zero);
+            Shader.SetGlobalVector(AxisId, Vector4.zero);
+        }
+
+        /// <summary>지평선 위 배경을 하늘색으로. DayLighting이 넣은 색(잔디색 × 시간대 빛)에서 시간대 빛만 옮겨 온다.</summary>
+        void PaintSky()
+        {
+            if (cam.backgroundColor != sky) ground = cam.backgroundColor;
+            Color now = ground.linear, lawn = lawnColor.linear, to = config.Sky.linear;
+            sky = new Color(to.r * now.r / Mathf.Max(lawn.r, 0.01f), to.g * now.g / Mathf.Max(lawn.g, 0.01f), to.b * now.b / Mathf.Max(lawn.b, 0.01f), 1f).gamma;
+            cam.backgroundColor = sky;
+            sky = cam.backgroundColor;
+        }
+
+        /// <summary>원근: 거르는 범위의 위쪽을 수평선까지 넓히고, 지평선 너머로 완전히 가라앉은 것은 뺀다.</summary>
+        void FitPerspective(float strength, Vector3 center)
+        {
+            if (strength <= 0f)
+            {
+                cam.ResetCullingMatrix();
+                return;
+            }
+            const float tall = 15f; // 가장 높은 물체 (m) — 지평선 뒤에서도 꼭대기가 보인다
+            var t = cam.transform;
+            float near = cam.nearClipPlane, down = Mathf.Asin(-t.forward.y), tan = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            var back = new Vector2(center.x - t.position.x, center.z - t.position.z).magnitude;
+            var reach = Mathf.Sqrt(back * back + t.position.y / strength) + Mathf.Sqrt(tall / strength); // 카메라에서 잰 땅 위 거리
+            var far = Mathf.Min(cam.farClipPlane, reach / Mathf.Cos(down) + tall);
+            float wide = near * tan * cam.aspect, top = near * Mathf.Max(tan, Mathf.Tan(Mathf.Min(down + 0.05f, 1.4f)));
+            cam.cullingMatrix = Matrix4x4.Frustum(-wide, wide, -near * tan, top, near, far) * cam.worldToCameraMatrix;
         }
 
         /// <summary>휘면 화면 위쪽 밖의 물체가 안으로 내려온다 → 거르는 범위를 보이는 땅 끝(지평선)까지 위로 넓힌다.</summary>
@@ -153,6 +192,7 @@ namespace APC.Visuals
         void Restore()
         {
             on = false;
+            if (cam != null && cam.backgroundColor == sky) cam.backgroundColor = ground;
             foreach (var (filter, flat, dense) in split) if (filter != null && filter.sharedMesh == dense) filter.sharedMesh = flat; // 주인이 그새 새 메시로 바꿨으면 둔다
             foreach (var (renderer, flat, curved) in swapped) if (renderer != null && renderer.sharedMaterial == curved) renderer.sharedMaterial = flat;
             seen.Clear();

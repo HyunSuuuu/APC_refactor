@@ -12,7 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 53b340f6e2539424d99e1e682eb399b2, type: 3}
   m_Name: CurvedWorldConfig
   m_EditorClassIdentifier: APC.Data::APC.Data.CurvedWorldConfig
-  on: 0
+  on: 1
   shape: 0
   strength: 0.005
   fitZoom: 1
+  sky: {r: 0.5882353, g: 0.8392157, b: 0.9411765, a: 1}
+  ownCamera: 1
+  pitch: 42
+  fieldOfView: 30
+  yaw: 0

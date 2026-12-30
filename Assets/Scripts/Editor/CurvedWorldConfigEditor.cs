@@ -19,6 +19,15 @@ namespace APC.EditorTools
             Field("shape", "모양");
             Field("strength", "세기");
             Field("fitZoom", "확대에 맞추기");
+            Field("sky", "하늘색");
+            EditorGUILayout.Space();
+            Field("ownCamera", "동물의 숲 카메라");
+            using (new EditorGUI.DisabledScope(!serializedObject.FindProperty("ownCamera").boolValue))
+            {
+                Field("pitch", "내려다보는 각도");
+                Field("fieldOfView", "원근감 (시야각)");
+                Field("yaw", "보는 방향");
+            }
             serializedObject.ApplyModifiedProperties();
         }
 

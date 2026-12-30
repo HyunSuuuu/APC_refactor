@@ -64,10 +64,11 @@ namespace APC.Visuals
         /// <summary>그림자 거리를 화면에 보이는 바닥까지만 — 그림자 지도 한 장을 나눠 쓰므로 짧을수록 또렷하다.</summary>
         void FitDistance(Camera cam)
         {
-            if (cam == null || !cam.orthographic) return;
+            if (cam == null) return;
             var t = cam.transform;
             var down = Mathf.Max(-t.forward.y, 0.1f);
-            var need = t.position.y / down + cam.orthographicSize * Mathf.Sqrt(1f - down * down) / down + DistanceMargin;
+            var need = !cam.orthographic ? t.position.y / Mathf.Sin(Mathf.Max(5f, Mathf.Asin(down) * Mathf.Rad2Deg - cam.fieldOfView * 0.5f) * Mathf.Deg2Rad) + DistanceMargin // 원근: 화면 맨 위가 닿는 땅까지
+                : t.position.y / down + cam.orthographicSize * Mathf.Sqrt(1f - down * down) / down + DistanceMargin;
             if (Mathf.Abs(pipeline.shadowDistance - need) > 0.5f) pipeline.shadowDistance = need;
         }
 
