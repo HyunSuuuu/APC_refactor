@@ -912,7 +912,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
   - **자유 모드**: 한 손가락 드래그로 이동(손가락 아래 바닥 지점이 따라오게), 두 손가락 핀치나 마우스 휠로 줌.
 
-  - 추적으로 돌아갈 때는 0.4초 동안 부드럽게 복귀한다.
+  - 추적으로 돌아갈 때는 0.4초 동안 부드럽게 복귀한다. 알바 지켜보기를 그만두면(`Watch(null)`, 명찰 닫힘) 자유 모드였어도 추적으로 돌아온다.
 
 - **주의**: `[ExecuteAlways]` — Play 전에도 config대로 플레이어를 비춘다. 값이 같으면 Transform을 건드리지 않아 씬이 수정된 것으로 표시되지 않는다. 조이스틱 방향 변환용 `Yaw`를 `PlayerMover`에 제공한다.
 - **가상 빛** (최적화 2차 4.1): 씬 방향광의 색 × 세기(`.linear`) · 방향을 전역 `_APC_LightColor` · `_APC_ShadeDir`로 넣는다(Play 전에도, 시점 회전 `Quarter` 때 방향 다시) — `APC/Flat`(`_LAMBERT`) · `APC/Toon`이 읽는다. Play 중엔 방향광 컴포넌트를 **끈다**(어떤 셰이더도 안 읽음, 씬 파일은 그대로 — `BakedShadows`는 방향만 읽음).
@@ -1448,16 +1448,16 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### SorterMotion
 [Logistics/SorterMotion.cs](../Scripts/Logistics/SorterMotion.cs)
 
-- **역할**: 성 맵 분류기의 덜컹거림 · 꼭대기 손잡이와 기둥 스프링 회전 · 별 빠르기 · 강화될 때 연기. 내보낼 자리가 꽉 차면 떤다. 도는 것은 한 바퀴(360도)를 마치고 멈춘다.
-- **동작**: 0.2초마다 쉼 · 작동 · 막힘과 `CastleWorks.SorterLevel`을 본다. Ticker로 돈다.
+- **역할**: 성 맵 분류기의 꼭대기 손잡이와 기둥 스프링 회전 · 별 빠르기 · 강화될 때 연기. 내보낼 자리가 꽉 차면 멈춘다. 도는 것은 한 바퀴(360도)를 마치고 멈춘다. 몸통은 움직이지 않는다.
+- **동작**: 0.2초마다 일하는 중인지와 `CastleWorks.SorterLevel`을 본다. Ticker로 돈다.
 - **연결**: `LandmarkSorter`가 성 맵일 때 `AddComponent` 뒤 `Spawn.Resolver?.Inject`. `CastleWorks` · `CannonShow`(색) 주입. 상자 드나듦은 `SharedStorage.FeedMachine`(투입구 · 미끄럼틀) + `CargoPile.Swallow`.
 - **주의**: 모델의 `Art` · `Object001` · `Shape005` · `Spring001` 이름을 쓴다. 건물이 크기 0에서 커지는 중에 시작하므로 부모를 바꿀 때 로컬 값만 쓴다(월드 값을 지키면 크기 0이 굳는다). 색마다 나오는 미끄럼틀은 `LandmarkSorter.Slide`.
 
 #### SorterStars
 [Logistics/SorterStars.cs](../Scripts/Logistics/SorterStars.cs)
 
-- **역할**: 메인 분류기 유리(`Sphere001`) 안을 떠다니는 별. 수 = 입구(`intake.Stored`), 상한 `max` 30 `임시`.
-- **동작**: `ObjectPool`에서 꺼내고 돌려준다. 물리 없이 Ticker 하나가 모두 옮기며 유리 · 바닥 · 기둥에서 튕긴다. `Tempo`는 `SorterMotion`이 정한다.
+- **역할**: 메인 분류기 유리(`Sphere001`) 안을 떠다니는 별. 수 · 색 = 입구 상자(`intake.Pile`), 상한 `max` 30 `임시`.
+- **동작**: 색마다 `ObjectPool` · 재질 하나(`APC/SoftTone`의 `_HueTurn` · `_HueTurnSaturation` · `_BaseColor`로 색상 · 채도 · 밝기를 품목 `TapeColor`에 맞춤). 별 그림 색을 `StarColor`에 적어 두고 그 차이만큼 바꾸므로 별 그림을 바꾸면 이 값도 고친다. 물리 없이 Ticker 하나가 모두 옮기며 유리 · 바닥 · 기둥에서 튕긴다. `Tempo`는 `SorterMotion`이 정한다.
 - **연결**: `Landmark_Main`의 `Art/Stars`에 붙어 있다. 별 프리팹 `Prefabs/Full/Sorter_Star`(`P6/Star`를 가운데 맞춘 것).
 
 #### BrokenStorages
@@ -2127,7 +2127,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: `CenterSizeConfig` 배율을 모델에만 건다 (새 물류센터, 겉모습만 — 2026-12-29 사용자).
 - **동작**: `Attach(주인, database, 배율 고르기, 모델, 건 뒤, 같이 올릴 것…)`. 모델에 붙은 `BoxCollider` · `NavMeshObstacle`은 거꾸로 나눠 실제 크기를 지키고, 이름표 · 손 자리는 크기는 두고 위치만 옮긴다. 인스펙터에서 값을 바꾸면(`EditorValuesChanged`) 바로 다시 건다.
 - **연결**: `PlacedObject.Start`(건물 · 선반 · 게이트, 모델 = `ModelOf`: `ShelfModel` · `Art` · `Models` · `CatGate` · `Box_Interaction`), `SharedStorage`(하차 팔레트 — 통 벽에 걸고 `Resize`가 쌓인 상자 · 자리도 같은 배율로), `StaffWorker.Wear` · `PlayerSetup`(`CarryMaxIndicator.HeadScale`도), `TrainService.Take`. 트럭은 뒷면을 다시 맞춰야 해 `TruckRig.Fit`이, 대포는 기둥 높이와 같이 `CannonShow.FitHeight`가 직접 읽는다.
-- **주의**: `CenterConfig`가 없는 씬(옛 Game · 시안)에서는 붙지 않는다. 크기 연출이 도는 노드에 걸면 연출이 배율을 덮는다 — 분류기는 `SorterMotion`이 `Art` 안의 `Moving`을 흔든다. 새 건물을 넣으면 `CenterSizeConfig.Of`에도 줄을 넣는다(`CenterConfigTests`가 잡음).
+- **주의**: `CenterConfig`가 없는 씬(옛 Game · 시안)에서는 붙지 않는다. 크기 연출이 도는 노드에 걸면 연출이 배율을 덮는다 — 연출은 `Art` 안쪽 노드에 건다. 새 건물을 넣으면 `CenterSizeConfig.Of`에도 줄을 넣는다(`CenterConfigTests`가 잡음).
 
 #### BlobShadow
 [Visuals/BlobShadow.cs](../Scripts/Visuals/BlobShadow.cs) · 셰이더 `Shaders/BlobShadow.shader`(`APC/BlobShadow`) · 재질 `Resources/M_BlobShadow`
@@ -2192,7 +2192,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 캐릭터 툰 + 검정 외곽선. 켜지면 자식 `SkinnedMeshRenderer`(꺼진 코스튬 포함)의 URP Lit 재질을 "원래 재질 사본 + `M_Toon`(`APC/Toon`, `Shaders/Toon/APC_Toon.shader`) 셰이더"로 바꾼다. 외곽선은 같은 셰이더의 Outline 3패스라 슬롯을 붙이지 않는다(2026-11-24부터. 전엔 마지막 슬롯에 `M_Outline`을 붙여 마지막 서브메시에만 선이 생겼고, 지금은 서브메시마다 생김). Lit에 없는 값(그림자 · 외곽선)은 `M_Toon`에서 복사, 사본은 `OutlineOuter` 끔. `outline` 체크를 끄면 외곽선 패스도 끔. 끄면 되돌림. 들고 있는 상자(MeshRenderer)는 건드리지 않음. (버그): 툰 사본은 `OnDestroy`에서만 지운다 — 합친 스킨(SkinnedCombine, 아틀라스 없을 때)이 사본을 직접 들고 있어, 퇴근(꺼짐) 때 지우면 다음 파트에 코스튬이 재질 없음(보라색)이 됐다.
 - **연결**: 씬 `Player` · `StaffWorker` 프리팹 루트 (MCP).
-- **주의**: Shader Graph → HLSL(같은 화면, 픽셀 차이 0). 그래프처럼 라이트 색 · 그림자 받기 · 안개 · `_BaseMap` 타일링은 안 쓰고 SSAO는 곱한다. 패스 = ForwardToon · ShadowCaster · DepthOnly · DepthNormals · OutlineMask · OutlineHull · OutlineOuter, 인스턴싱 변형 없음(스킨 메시 전용). 외곽선은 원래 노멀로만 민다 — 캐릭터 메시에는 uv3가 없고, 없는 채널은 0이 아니라 uv0이 읽혀 선이 한쪽으로 쏠리고 끊긴다(2026-12-30). 스텐실 규칙을 바꾸면 `APC_OutlineStencil.shader`와 함께 고친다(함수는 `Shaders/Outline/APC_Outline.hlsl` 공용). APC_Toon은 그림자색 = 채도(원색, `_ShadowSaturation` 0~3, 기본 1) × 명도(`_ShadowBrightness` 0~1, 기본 0.5) × 색조(`_BaseMap` A채널로 `_ShadowWarmColor`(검정) ↔ `_ShadowCoolColor`(흰색) 섞음, 둘 다 기본 흰색), 밝은 쪽 = 원색으로 따로 만든 뒤 빛 경계로 섞는다. 경계는 `smoothstep(0.5 ± _ShadowSoftness, N·L)`(0.001~0.5, 기본 0.1)로 그라데이션. 이 네 값은 Lit 재질에 없어서 사본을 만들 때 `M_Toon` 값을 복사한다. 사본은 켜질 때 만드므로 Play 중에 M_Toon 값을 바꾸면 컴포넌트를 껐다 켜야 반영된다.
+- **주의**: Shader Graph → HLSL(같은 화면, 픽셀 차이 0). 그래프처럼 라이트 색 · 그림자 받기 · 안개 · `_BaseMap` 타일링은 안 쓰고 SSAO는 곱한다. 패스 = ForwardToon · ShadowCaster · DepthOnly · DepthNormals · OutlineMask · OutlineHull · OutlineOuter · OutlineHiddenMask · OutlineHidden, 인스턴싱 변형 없음(스킨 메시 전용). 외곽선은 원래 노멀로만 민다 — 캐릭터 메시에는 uv3가 없고, 없는 채널은 0이 아니라 uv0이 읽혀 선이 한쪽으로 쏠리고 끊긴다(2026-12-30). 스텐실 규칙을 바꾸면 `APC_OutlineStencil.shader`와 함께 고친다(함수는 `Shaders/Outline/APC_Outline.hlsl` 공용). APC_Toon은 그림자색 = 채도(원색, `_ShadowSaturation` 0~3, 기본 1) × 명도(`_ShadowBrightness` 0~1, 기본 0.5) × 색조(`_BaseMap` A채널로 `_ShadowWarmColor`(검정) ↔ `_ShadowCoolColor`(흰색) 섞음, 둘 다 기본 흰색), 밝은 쪽 = 원색으로 따로 만든 뒤 빛 경계로 섞는다. 경계는 `smoothstep(0.5 ± _ShadowSoftness, N·L)`(0.001~0.5, 기본 0.1)로 그라데이션. 이 네 값은 Lit 재질에 없어서 사본을 만들 때 `M_Toon` 값을 복사한다. 사본은 켜질 때 만드므로 Play 중에 M_Toon 값을 바꾸면 컴포넌트를 껐다 켜야 반영된다.
 
 #### ObserveOutline · ObserveOutlinePicker
 [Visuals/ObserveOutline.cs](../Scripts/Visuals/ObserveOutline.cs) · [Visuals/ObserveOutlinePicker.cs](../Scripts/Visuals/ObserveOutlinePicker.cs)
@@ -2204,8 +2204,9 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### OutlinePasses
 [Visuals/OutlinePasses.cs](../Scripts/Visuals/OutlinePasses.cs)
 
-- **역할**: 외곽선 셰이더(`APC/OutlineStencil` · `APC/Toon`)의 LightMode 패스 3개(Mask · Hull · Outer)를 카메라마다 넣는다 — 렌더러 에셋 수정 없음. Play 중에만(편집 화면엔 외곽선 없음).
+- **역할**: 외곽선 셰이더(`APC/OutlineStencil` · `APC/Toon`)의 LightMode 패스 5개(Mask · Hull · Outer · HiddenMask · Hidden)를 카메라마다 넣는다 — 렌더러 에셋 수정 없음. Play 중에만(편집 화면엔 외곽선 없음).
 - **관찰 외곽선** (2026-12-30): `Enabled`가 꺼져 있어도 흰 외곽선이 켜진 동안(`Observed` > 0, `ObserveOutline`이 셈)은 Mask를 넣는다 — 없으면 팔 · 조끼 안쪽에도 흰 줄이 생긴다. 저사양도 같다. `APC/Toon`의 Outer는 양면으로 그린다 — 치마 밑단처럼 뚫린 메시는 뒷면만으로 선이 안 나온다(몸 위는 Mask가 막음).
+- **가려진 알바 외곽선** (2026-12-30): `APC/Toon`의 `OutlineHiddenMask`(몸 자리에 스텐실 128) → `OutlineHidden`(ZTest Greater, 흰색). 본 베이킹한 알바 · 역원 · 조 대원만 그린다(`_BONE_SKIN`). 가까운 가림을 무시하는 거리는 셰이더의 `HIDDEN_GAP`. Outer가 쓴 스텐실 비트를 다시 쓰므로 순서를 바꾸지 않는다. 캐릭터가 아닌 `APC/Toon` 재질(동물 트럭 2 · `M_Station`)은 두 패스를 꺼 둔다 — 새로 만들 때도 끈다(켜 두면 그 모양대로 뒤쪽 알바의 테두리가 지워진다).
 - **주의**: 렌더러 에셋에 같은 LightMode Render Objects 피처를 넣으면 두 번 그려진다. 에디터 `OutlineValidator`가 확인.
 
 #### GraphicsTier
@@ -2876,6 +2877,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **여는 버튼** (큰 버튼 둘이 보관함을 가림): 왼쪽 아래 구석에 작은 톱니 그림 버튼(52px, `GearIcon` — 그림 파일 없이 코드로 그림) 하나. 누르면 오른쪽에 `[DEBUG]` `[CHEAT]`가 펼쳐지고, 다시 누르면 패널까지 닫힌다. F1은 펼치고 DEBUG를 연다.
 - **탭 둘**: `[CHEAT]` = 진행을 바꾸는 것 — 현금 · 현금 존 · 레벨 · 황금 트럭 · 오프라인 지급(+N분 · Claim) · 무료 알바(`+직무` 한 줄 3개, 100명 섞어 생성) · 해금(`Unlock`). `[DEBUG]`(F1) = 진행은 그대로인 도구 — 배속 · 일시정지 · 파트 종료(새 물류센터는 `하루 넘기기` — 눌러 두면 메뉴를 닫을 때 넘어간다, `dayPending`) · 튜토리얼 넘기기 · 끄기 · 오프라인 모드 · 비교 · 서버 시간 · 종료 저장 · 코스튬 100% · Think x4 · 알바 목록 · 시작 건너뛰기 · 제자리 복귀. 한 번에 한 탭만 (`Tab`). 아래 항목 목록은 탭 나누기 전 순서.
 - **Overflow** (`[CHEAT]` 황금 트럭 아래, `DrawOverflowCheats`): 플레이어에게 가장 가까운 고장 안 난 팔레트 · 선반(`StorageOverflow.DebugNearest`)을 — `Pallet fill` · `Shelf fill` = 가득 채움(경고 → 5초 뒤 무너짐 / 터짐, 그사이 알바가 빼 가면 처음부터), `Pallet topple` · `Shelf burst` = 채우고 바로(`DebugOverfill(true)`). 채우는 상자 = 그 보관함에 원래 오는 것: 하차 · 분류 작업대 = 미분류(`MarkUnsorted`, 트럭처럼), 색 라인 = 제 색, 선반 = 제 품목, 상차 = 있는 상자 색(없으면 첫 품목) — 예전엔 더미 첫 상자 색을 베껴 미분류 더미에 색 없는 '분류된' 상자가 생겨 `PlanForShelves` null 키 에러(고침). `Fix all broken` = 고장 전부 바로 고침(돈 안 씀, `StorageRepair.DebugFixAll`). 머리에 고장 수.
+- **Camera** (`[DEBUG]` Pause 아래, `DrawCamera`): `카메라 뷰` = 자유 이동 ↔ `[내 캐릭터로]`(`CameraRig.ToggleMode`), `시점 90° 회전`(`RotateClockwise`). 카메라 뷰 동안 조이스틱을 끄고, 어떻게든 추적으로 돌아오면 다시 켠다. 새 HUD(`NewGame`)에서 카메라 버튼이 빠져서 넣음.
 - **Footprints** (`[DEBUG]` Pause 아래): 발자국 켜고 끄기(`Footprints.enabled`). `Footprints`가 있는 Game 씬에서만 보임, 저장 안 함(시작하면 켜짐).
 - **Rest trash** (`[DEBUG]` Staff 아래, `DrawRestTrash`): 휴게실이 있을 때만. `Fill 30` · `Fill 50` = 모든 휴게실 바닥 쓰레기를 그 수까지 채움(확률 무시, `RestArea.DebugFillTrash`, 이미 많으면 그대로). 머리에 첫 휴게실 `n/50`.
 - **항목**: 상태 · 레벨 · 현금 표시 / 현금 +100 · +1,000 · +10,000 / 레벨업 · XP +10 · **Lv.5**(목표 레벨) / 배속 ×1 · ×2 · ×4 / 일시정지 / **다음 모듈 해금**(해금 레벨이 가장 낮은 잠긴 대표 배치 — 묶인 칸은 같이 열림). **Staff (n)** 절: Auto(빈 역할) / Unload / Sort / Pick / Returns 생성, **스트레스 테스트**: 직무 버튼 여러 개를 켜고 끄고 `Hire 100 mixed (n roles)` = 고른 직무를 돌아가며 100명 생성(`StaffService.Spawn`, 고용금 · 최대 인원 무시, 기본 하차 · 분류 · 피킹), **Costume 100%** 토글(켜면 생성 · 고용 탭 새 후보가 모두 코스튬, `StaffRules.ForceCostume`, Play마다 꺼짐), **성능 A/B** `Think x4`(판단 간격 4배, `StaffWorker.ThinkScale`, 켜지면 성능 패널 `A/B:` 줄, 함께 넣었던 `Anim off`, `Shadow off`, `Res 1/2`는 실기기에서 효과가 없어 지움), 알바별 `이름 spd cap 상태 들고있는수/최대`(앞 12명만, 나머지는 `... +n` — 100줄이면 OnGUI GC가 측정을 흐림). 튜토리얼 중이면 `Tutorial n → next`(단계 건너뛰기) · `Tutorial off`.

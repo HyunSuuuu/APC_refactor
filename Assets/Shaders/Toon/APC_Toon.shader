@@ -5,6 +5,8 @@
 //   안쪽 선 LOD (2026-12-10): 카메라가 _InnerLineDistance(m)보다 가까우면 OutlineMask를 그리지 않아 같은 그룹 위에도 헐이 그려진다(팔 · 머리 경계 등 안쪽 선),
 //   멀면 마스크가 같은 그룹 사이 선을 지워 바깥 실루엣만 남는다. 거리는 렌더러 원점 기준이라 한 캐릭터 안에서는 함께 바뀐다. 관찰(255)은 늘 마스크를 그린다.
 //   OutlineOuter 패스는 관찰 재질(_StencilGroup 255)에서만 켠다 (Material.SetShaderPassEnabled, CharacterToon · ObserveOutline).
+// 가려진 알바 외곽선 (2026-12-30): 맨 아래 OutlineHiddenMask · OutlineHidden. 벽 · 기차 뒤에 있는 구운 알바(_BONE_SKIN)만 흰 테두리를 그린다.
+//   캐릭터가 아닌 재질(트럭 · 역)은 두 패스를 꺼 둔다 — 켜 두면 그 모양대로 뒤쪽 알바의 테두리가 지워진다.
 // 재질은 런타임에 CharacterToon이 URP Lit 사본으로 만든다 (_BaseMap · _BaseColor 이름 유지).
 // 본 베이킹(_BONE_SKIN, 2026-12-29): 구운 알바는 MeshRenderer라 인스턴싱으로 묶는다. 정점 계산은 BoneSkin.hlsl — 패스를 더하면 여기도 같이 넣는다.
 Shader "APC/Toon"
@@ -279,6 +281,61 @@ Shader "APC/Toon"
             #pragma vertex OutlineOuterVert
             #pragma fragment OutlineOuterFrag
             #pragma multi_compile_local _ _WALL_CUTOUT
+            ENDHLSL
+        }
+
+        // 가려졌든 아니든 캐릭터 몸 위에는 가려진 외곽선을 안 그린다. 비트 128은 Outer가 끝난 뒤라 다시 쓴다.
+        Pass
+        {
+            Name "OutlineHiddenMask"
+            Tags { "LightMode" = "OutlineHiddenMask" }
+            Cull Back
+            ZWrite Off
+            ZTest Always
+            ColorMask 0
+            Stencil { Ref 128 WriteMask 128 Comp Always Pass Replace }
+
+            HLSLPROGRAM
+            #pragma multi_compile_local_vertex _ _BONE_SKIN
+            #pragma multi_compile_instancing
+            #pragma vertex OutlineMaskVert
+            #pragma fragment OutlineFrag
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "OutlineHidden"
+            Tags { "LightMode" = "OutlineHidden" }
+            Cull Off
+            ZWrite Off
+            ZTest Greater
+            Stencil { Ref 128 ReadMask 128 Comp NotEqual }
+
+            HLSLPROGRAM
+            #pragma multi_compile_local_vertex _ _BONE_SKIN
+            #pragma multi_compile_instancing
+            #pragma vertex HiddenVert
+            #pragma fragment HiddenFrag
+
+            #define HIDDEN_GAP 1.0 // 임시: 이만큼(m)보다 가까이서 가리는 것은 무시 — 발밑 바닥 · 든 상자에 선이 안 생기게
+            #define HIDDEN_GAP_RIDING 2.5 // 임시: 지게차 탄 동안 — 제 지게차 차체 · 지붕
+
+            OutlineVaryings HiddenVert(OutlineAttributes input)
+            {
+                OutlineVaryings output = OutlineOuterVert(input);
+            #if defined(_BONE_SKIN)
+                // 화면 자리는 그대로 두고 깊이만 카메라 쪽으로 당긴다
+                float gap = _ClipY < 99999.0 ? HIDDEN_GAP_RIDING : HIDDEN_GAP;
+                float2 pull = output.positionCS.zw + float2(UNITY_MATRIX_P[2].z, UNITY_MATRIX_P[3].z) * gap;
+                output.positionCS.z = pull.x / max(pull.y, 0.01) * output.positionCS.w;
+            #else
+                output.positionCS = float4(2, 2, 2, 1); // 플레이어 등 굽지 않은 캐릭터는 그리지 않는다
+            #endif
+                return output;
+            }
+
+            half4 HiddenFrag(OutlineVaryings input) : SV_Target { return 1; }
             ENDHLSL
         }
     }

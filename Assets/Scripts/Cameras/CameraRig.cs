@@ -271,18 +271,17 @@ namespace APC.Cameras
             mode.Value = CameraMode.Free;
         }
 
-        /// <summary>알바 지켜보기 (null = 그만, 플레이어로): 그 알바에게 부드럽게 옮겨 간다. 자유(카메라) 모드면 모드 · 줌은 그대로 위치만 따라가고, 그만두면 그 자리에 남는다 (2026-12-16 사용자).</summary>
+        /// <summary>알바 지켜보기 (null = 그만, 플레이어로): 그 알바에게 부드럽게 옮겨 간다. 자유(카메라) 모드면 모드 · 줌은 그대로 위치만 따라가고, 그만두면 자유 모드여도 플레이어로 돌아온다 (2026-12-30 사용자).</summary>
         public void Watch(Transform who)
         {
             if (who == null) watched = null; // 강조 · 설치 중에 시트가 닫혀도 풀린다
             if (spotlight || topDown) return;
             watched = who;
-            if (mode.Value == CameraMode.Follow)
+            if (who == null || mode.Value == CameraMode.Follow)
             {
                 ReturnToFollow();
                 return;
             }
-            if (who == null) return;
             returnTween?.Kill(); // LookAt 이동 중이면 멈춤
             returnTween = null;
             focusVelocity = Vector3.zero;

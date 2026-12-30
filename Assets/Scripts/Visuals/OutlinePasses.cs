@@ -5,7 +5,7 @@ using UnityEngine.Rendering.Universal;
 namespace APC.Visuals
 {
     /// <summary>
-    /// 외곽선 셰이더(APC/OutlineStencil)의 LightMode 패스 3개를 매 카메라에 넣는다 — 렌더러 에셋(Mobile · PC_Renderer)에
+    /// 외곽선 셰이더(APC/OutlineStencil)의 LightMode 패스 5개를 매 카메라에 넣는다 — 렌더러 에셋(Mobile · PC_Renderer)에
     /// Render Objects 피처를 추가하는 것과 같은 일을 코드로 한다 (에셋 수정 없음).
     /// 렌더러 에셋에 같은 LightMode의 Render Objects 피처를 따로 넣으면 두 번 그려지니 넣지 않는다.
     /// Play 중에만 동작한다 (편집 화면에는 외곽선 없음). 게임 카메라가 줌아웃이면 Mask · Hull을 넣지 않는다 (최적화 3차).
@@ -18,6 +18,8 @@ namespace APC.Visuals
         static readonly RenderObjectsPass Mask = Pass("OutlineMask", RenderPassEvent.AfterRenderingOpaques);
         static readonly RenderObjectsPass Hull = Pass("OutlineHull", RenderPassEvent.BeforeRenderingSkybox);
         static readonly RenderObjectsPass Outer = Pass("OutlineOuter", RenderPassEvent.BeforeRenderingSkybox); // Hull 다음 (같은 이벤트는 넣은 순서)
+        static readonly RenderObjectsPass HiddenMask = Pass("OutlineHiddenMask", RenderPassEvent.BeforeRenderingSkybox); // Outer가 쓴 스텐실 비트를 다시 쓰므로 Outer 다음
+        static readonly RenderObjectsPass Hidden = Pass("OutlineHidden", RenderPassEvent.BeforeRenderingSkybox);
 
         /// <summary>관찰 중인 캐릭터 수 (`ObserveOutline`).</summary>
         internal static int Observed;
@@ -49,6 +51,9 @@ namespace APC.Visuals
             if (Observed > 0 || lines && !GraphicsTier.Low) renderer.EnqueuePass(Mask);
             if (lines) renderer.EnqueuePass(Hull);
             renderer.EnqueuePass(Outer);
+            // 건물 등에 가려진 알바의 흰 테두리 — 고르지 않아도 늘 (2026-12-30 사용자)
+            renderer.EnqueuePass(HiddenMask);
+            renderer.EnqueuePass(Hidden);
         }
     }
 }
