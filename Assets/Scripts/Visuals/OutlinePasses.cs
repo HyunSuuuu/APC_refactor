@@ -15,6 +15,9 @@ namespace APC.Visuals
         /// <summary>외곽선 전체 켜기 (2026-12-18 사용자: 파스텔 톤으로 가며 기본 끔). 관찰 테두리는 남는다. 디버그 메뉴 Site에서 바꾼다.</summary>
         public static bool Enabled { get; set; }
 
+        /// <summary>측정 전용 (`StaffMoveBench` outlineOff): 가려진 알바의 흰 테두리를 그리지 않는다.</summary>
+        public static bool HiddenOff { get; set; }
+
         static readonly RenderObjectsPass Mask = Pass("OutlineMask", RenderPassEvent.AfterRenderingOpaques);
         static readonly RenderObjectsPass Hull = Pass("OutlineHull", RenderPassEvent.BeforeRenderingSkybox);
         static readonly RenderObjectsPass Outer = Pass("OutlineOuter", RenderPassEvent.BeforeRenderingSkybox); // Hull 다음 (같은 이벤트는 넣은 순서)
@@ -34,6 +37,7 @@ namespace APC.Visuals
         static void Register()
         {
             GameZoomedOut = false;
+            HiddenOff = false;
             Observed = 0;
             RenderPipelineManager.beginCameraRendering -= Enqueue; // 도메인 리로드를 끈 Play에서도 한 번만
             RenderPipelineManager.beginCameraRendering += Enqueue;
@@ -52,6 +56,7 @@ namespace APC.Visuals
             if (lines) renderer.EnqueuePass(Hull);
             renderer.EnqueuePass(Outer);
             // 건물 등에 가려진 알바의 흰 테두리 — 고르지 않아도 늘 (2026-12-30 사용자)
+            if (HiddenOff) return;
             renderer.EnqueuePass(HiddenMask);
             renderer.EnqueuePass(Hidden);
         }

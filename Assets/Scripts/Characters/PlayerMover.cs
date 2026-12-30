@@ -5,6 +5,7 @@ using APC.Core;
 using APC.Data;
 using APC.Logistics;
 using APC.Site;
+using Unity.Profiling;
 using UnityEngine;
 using VContainer;
 
@@ -21,6 +22,7 @@ namespace APC.Characters
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         const float GroundedVelocity = -2f;
+        static readonly ProfilerMarker MoveMarker = new("Player.Move");
 
         [SerializeField] FloatingJoystick joystick;
         [SerializeField] CameraRig cameraRig;
@@ -43,6 +45,9 @@ namespace APC.Characters
         /// <summary>못 움직임 (직접 수리 5초, StorageRepair 2026-12-10).</summary>
         public bool Frozen { get; set; }
 
+        /// <summary>측정 전용 (`StaffMoveBench`): 있으면 조이스틱 대신 이 입력으로 걷는다.</summary>
+        public Vector2? DebugInput { get; set; }
+
         void Awake()
         {
             controller = GetComponent<CharacterController>();
@@ -63,7 +68,7 @@ namespace APC.Characters
             var deltaTime = Time.deltaTime;
             if (config == null || deltaTime <= 0f) return;
 
-            var input = joystick != null && !Frozen ? joystick.Value : Vector2.zero;
+            var input = Frozen ? Vector2.zero : DebugInput ?? (joystick != null ? joystick.Value : Vector2.zero);
             MoveAmount = input.magnitude;
 
             var yaw = cameraRig != null ? cameraRig.Yaw : 0f;
@@ -75,7 +80,7 @@ namespace APC.Characters
                 : verticalVelocity + Physics.gravity.y * deltaTime;
 
             var before = transform.position;
-            controller.Move(horizontal + Vector3.up * (verticalVelocity * deltaTime));
+            using (MoveMarker.Auto()) controller.Move(horizontal + Vector3.up * (verticalVelocity * deltaTime));
             KeepOffWalls(before);
 
             if (direction.sqrMagnitude > 0.0001f)

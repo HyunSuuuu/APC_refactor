@@ -4,6 +4,7 @@ using APC.Logistics;
 using APC.Site;
 using APC.Staff;
 using TMPro;
+using Unity.Profiling;
 using UnityEngine;
 using VContainer;
 
@@ -17,6 +18,7 @@ namespace APC.Visuals
     public sealed partial class WallCutout
     {
         const float CheckInterval = 0.1f; // 초, 실제 시간
+        static readonly ProfilerMarker GatherMarker = new("Cutout.Gather"), CheckMarker = new("Cutout.Check");
 
         [Inject] CargoPool cargoPool;
         [Inject] StaffService staffService;
@@ -33,10 +35,14 @@ namespace APC.Visuals
         void UpdateOccluders()
         {
             if (siteGrid == null || cutoutMaterial == null) return;
-            if (nextUnit >= units.Count) ListUnits();
-            if (nextUnit < units.Count) Gather(units[nextUnit++]);
+            using (GatherMarker.Auto())
+            {
+                if (nextUnit >= units.Count) ListUnits();
+                if (nextUnit < units.Count) Gather(units[nextUnit++]);
+            }
             if (Time.unscaledTime < nextCheck) return;
             nextCheck = Time.unscaledTime + CheckInterval;
+            using var _ = CheckMarker.Auto();
 
             foreach (var list in occluders.Values)
                 foreach (var r in list)

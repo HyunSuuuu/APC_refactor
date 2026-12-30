@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Profiling;
 using UnityEngine;
 using VContainer;
 
@@ -47,6 +48,7 @@ namespace APC.Interaction
         // 존 바닥 사각형을 프레임마다 한 번만 계산 — 사람마다 존마다 InverseTransformPoint면 알바 100명 × 존 193개 = 프레임당 5ms (2026-11-25)
         static readonly List<Rect> Rects = new();
         static int rectsFrame = -1;
+        static readonly ProfilerMarker RectsMarker = new("Zone.Rects"), FindMarker = new("Zone.Find");
         static Core.Registry<InteractionZone> rectsOf; // 사각형을 잰 목록 (씬을 다시 열면 새 목록)
         static readonly Core.Registry<InteractionZone> None = new(); // 컨테이너 없는 씬 = 빈 목록
 
@@ -58,11 +60,13 @@ namespace APC.Interaction
             all ??= None;
             if (rectsFrame != Time.frameCount || rectsOf != all)
             {
+                using var _ = RectsMarker.Auto();
                 rectsFrame = Time.frameCount;
                 rectsOf = all;
                 Rects.Clear();
                 foreach (var zone in all) Rects.Add(zone.WorldRect); // = Contains (회전은 90° 단위)
             }
+            using var find = FindMarker.Auto();
             var point = new Vector2(worldPosition.x, worldPosition.z);
             for (var i = 0; i < all.Count; i++)
             {
