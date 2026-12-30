@@ -18,7 +18,9 @@ MonoBehaviour:
   sizes: {fileID: 11400000, guid: bfb4e18881c195944a613b538f5c9fbd, type: 2}
   startScreen: 1
   downloadMegabytes: 120
+  askDownload: 0
   startingCash: 1200
+  firstDayHour: 6
   cashBundle: {fileID: 3304086136639343708, guid: fb1e7fb4a57e4904ab2a6e3a2668e8ef, type: 3}
   lockModel: {fileID: 6177358044422172894, guid: f923fb690a05ea8459726198048a00b4, type: 3}
   lockedAreaPrice: 400
@@ -37,3 +39,4 @@ MonoBehaviour:
   wrapBoxModel: {fileID: 8537500512061624867, guid: 73486be1447976540926acd1b7d4bcae, type: 3}
   wrapDoneMax: 10
   lawnColor: {r: 0.75686276, g: 0.85882354, b: 0.49803922, a: 1}
+  curved: {fileID: 11400000, guid: 6b16ead7b30db9e409813c4472b6c8dd, type: 2}

@@ -57,11 +57,13 @@ namespace APC.Data
 
         [Header("화면")]
         [SerializeField, Tooltip("잔디 바닥(`M_Lawn`) 끝 바깥 색 — 10 × 10을 멀리서 보면 화면 구석에 나온다. 잔디가 화면에 찍히는 색과 같아야 이음매가 안 보인다 `임시`")] Color lawnColor = new Color32(193, 219, 127, 255);
+        [SerializeField, Tooltip("곡면 렌더링 시험 (땅이 둥글게 휘어 보임). 이 에셋을 더블클릭해서 고친다. 비우면 안 씀")] CurvedWorldConfig curved;
 
         public CenterBuildingTable Buildings => buildings;
         public CenterLevelTable Levels => levels;
         public CenterLayoutTable Layout => layout;
         public CenterSizeConfig Sizes => sizes;
+        public CurvedWorldConfig Curved => curved;
         public bool StartScreen => startScreen;
         public int DownloadMegabytes => downloadMegabytes;
         public bool AskDownload => askDownload;
