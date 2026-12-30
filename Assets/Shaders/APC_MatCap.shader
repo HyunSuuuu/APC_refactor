@@ -94,7 +94,7 @@ Shader "APC/MatCap"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
-                output.positionCS = TransformWorldToHClip(output.positionWS);
+                output.positionCS = CurvedHClip(output.positionWS);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 output.normalVS = TransformWorldToViewDir(TransformObjectToWorldNormal(input.normalOS));
                 output.color = input.color.rgb;
@@ -182,7 +182,7 @@ Shader "APC/MatCap"
                 DepthVaryings output;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
-                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.positionCS = CurvedHClip(TransformObjectToWorld(input.positionOS.xyz));
                 return output;
             }
 

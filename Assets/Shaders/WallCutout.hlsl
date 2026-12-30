@@ -5,6 +5,7 @@
 #define APC_WALL_CUTOUT_INCLUDED
 
 #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Random.hlsl"
+#include "CurvedWorld.hlsl"
 
 #define WALL_CUTOUT_MAX 8 // WallCutout.cs MaxTargets와 같아야 한다
 #define WALL_CUTOUT_WHOLE_BIT (1u << 7) // WallCutout.cs WholeLayerBit와 같아야 한다 — 기둥: 물체 피벗 하나로 앞뒤를 정함
@@ -105,7 +106,7 @@ void WallCutoutClipAt(float3 positionWS, float2 pixel, bool hull)
 
 void WallCutoutClipMode(float4 positionCS, bool hull)
 {
-    WallCutoutClipAt(ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(positionCS), positionCS.z, UNITY_MATRIX_I_VP), positionCS.xy, hull);
+    WallCutoutClipAt(CurvedFlatten(ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(positionCS), positionCS.z, UNITY_MATRIX_I_VP)), positionCS.xy, hull);
 }
 
 void WallCutoutClip(float4 positionCS) { WallCutoutClipMode(positionCS, false); }

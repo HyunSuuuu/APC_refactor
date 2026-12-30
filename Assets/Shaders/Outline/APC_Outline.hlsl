@@ -9,6 +9,8 @@
 #ifndef APC_OUTLINE_INCLUDED
 #define APC_OUTLINE_INCLUDED
 
+#include "../CurvedWorld.hlsl"
+
 // 정규화 — 길이가 거의 0 · 너무 크거나 NaN이면 0. SafeNormalize(FLT_MIN 바닥)는 옛 Mali(G71 r20p0)에서 0 벡터에 NaN을 내
 // 헐 정점이 화면 끝까지 튀어 거대한 검은 삼각형이 됐다 (2026-12-15 fuffi, Vulkan · GLES 둘 다). 비교는 NaN이면 거짓 → 0.
 float3 OutlineDir(float3 v)
@@ -58,7 +60,7 @@ OutlineVaryings OutlineMaskVert(OutlineAttributes input)
     UNITY_TRANSFER_INSTANCE_ID(input, output);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
     APC_BONE_SKIN(input);
-    output.positionCS = TransformWorldToHClip(APC_OUTLINE_WS(TransformObjectToWorld(input.positionOS)));
+    output.positionCS = CurvedHClip(APC_OUTLINE_WS(TransformObjectToWorld(input.positionOS)));
     return output;
 }
 
@@ -84,7 +86,7 @@ OutlineVaryings OutlineHullVertWidth(OutlineAttributes input, float width)
     UNITY_TRANSFER_INSTANCE_ID(input, output);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
     APC_BONE_SKIN(input);
-    float3 positionVS = TransformWorldToView(APC_OUTLINE_WS(TransformObjectToWorld(input.positionOS)));
+    float3 positionVS = TransformWorldToView(CurvedBend(APC_OUTLINE_WS(TransformObjectToWorld(input.positionOS))));
     float3 normalVS = TransformWorldToViewDir(APC_OUTLINE_NORMAL_WS(input), false);
     normalVS.z = 0;
     float clipW = mul(UNITY_MATRIX_P, float4(positionVS, 1)).w;

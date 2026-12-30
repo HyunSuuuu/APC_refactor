@@ -169,10 +169,10 @@ Shader "APC/MatCapToon"
             DepthVaryings output;
             UNITY_SETUP_INSTANCE_ID(input);
             UNITY_TRANSFER_INSTANCE_ID(input, output);
-            output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+            output.positionCS = CurvedHClip(TransformObjectToWorld(input.positionOS.xyz));
             output.normalWS = TransformObjectToWorldNormal(input.normalOS);
         #if defined(_FUR)
-            output.positionCS = TransformWorldToHClip(FurPositionWS(input.positionOS.xyz, input.smoothNormalOS, input.color.g, input.color.a));
+            output.positionCS = CurvedHClip(FurPositionWS(input.positionOS.xyz, input.smoothNormalOS, input.color.g, input.color.a));
             output.fur = float3(input.furUV * _FurTile, input.color.a);
         #endif
             return output;
@@ -280,7 +280,7 @@ Shader "APC/MatCapToon"
                 output.normalWS = SafeNormalize(output.normalWS + TransformObjectToWorldNormal(input.smoothNormalOS)); // 부드러운 노멀만 쓰면 등받이 · 앉는 자리 구분이 흐려진다
                 output.fur = float3(input.furUV * _FurTile, input.color.a);
             #endif
-                output.positionCS = TransformWorldToHClip(output.positionWS);
+                output.positionCS = CurvedHClip(output.positionWS);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 output.normalVS = TransformWorldToViewDir(output.normalWS);
                 output.color = input.color.rgb;

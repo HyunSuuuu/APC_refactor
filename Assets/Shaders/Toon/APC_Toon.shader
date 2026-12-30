@@ -94,7 +94,7 @@ Shader "APC/Toon"
             UNITY_TRANSFER_INSTANCE_ID(input, output);
             APC_BONE_SKIN(input);
             output.positionWS = APC_OUTLINE_WS(TransformObjectToWorld(input.positionOS));
-            output.positionCS = TransformWorldToHClip(output.positionWS);
+            output.positionCS = CurvedHClip(output.positionWS);
             output.uv = input.uv; // 그래프처럼 _BaseMap_ST(타일링)는 쓰지 않는다
             output.normalWS = TransformObjectToWorldNormal(input.normalOS);
             return output;

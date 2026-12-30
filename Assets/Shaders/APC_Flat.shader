@@ -105,7 +105,7 @@ Shader "APC/Flat"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
-                output.positionCS = TransformWorldToHClip(output.positionWS);
+                output.positionCS = CurvedHClip(output.positionWS);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
             #if defined(_VERTEX_COLOR)
                 output.color = input.color.rgb;
@@ -195,7 +195,7 @@ Shader "APC/Flat"
                 DepthVaryings output;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
-                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.positionCS = CurvedHClip(TransformObjectToWorld(input.positionOS.xyz));
                 return output;
             }
 

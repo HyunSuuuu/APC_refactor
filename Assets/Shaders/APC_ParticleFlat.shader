@@ -30,6 +30,7 @@ Shader "APC/ParticleFlat"
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "APC_DayTint.hlsl"
+            #include "CurvedWorld.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
@@ -58,7 +59,7 @@ Shader "APC/ParticleFlat"
             {
                 Varyings output;
                 output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
-                output.positionCS = TransformWorldToHClip(output.positionWS);
+                output.positionCS = CurvedHClip(output.positionWS);
                 output.color = input.color;
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 return output;

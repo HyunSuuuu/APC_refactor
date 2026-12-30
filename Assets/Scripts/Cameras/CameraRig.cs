@@ -144,7 +144,11 @@ namespace APC.Cameras
             focus = target != null ? target.position : Vector3.zero;
             Quarter.Value = 0; // 세이브에 안 남김 `임시` — 씬을 다시 열면 처음 방향
             ApplyCamera();
+            Visuals.CurvedWorld.Attach(this, cam, database); // 곡면 렌더링 시험 (2026-12-30)
         }
+
+        /// <summary>0 = 게임 화면, 1 = 위에서 보는 화면 (배치 · 기찻길 그리기).</summary>
+        public float TopDownBlend => topDownBlend;
 
         /// <summary>HUD [↻] 버튼 (M38-1, GDD 3.2): 시계 방향 90°. 빛도 같이 돌고, 다 돈 뒤 Quarter가 바뀐다.</summary>
         public void RotateClockwise()
