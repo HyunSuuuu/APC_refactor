@@ -35,7 +35,8 @@
   - EditMode 통과 88 · 건너뜀 7 · 실패 0, NewGame 구간 14 · `NewGame_Teams` Play 에러 0. 사람 손 · 휴대폰 확인은 아직.
 - **명찰 닫으면 내 캐릭터로 · 분류기 몸통 움직임 없앰 · 별 색 · 디버그 카메라 뷰 (2026-12-30 사용자, GDD 10.3 · 14.3 · 15.3 확정)**: `CameraRig.Watch(null)`이 자유 모드에서도 플레이어로 돌아온다. `SorterMotion`은 손잡이 · 스프링 회전만 남김. `SorterStars`의 별이 입구 상자 색을 따른다(색상 · 채도 · 밝기 모두 품목 `TapeColor`와 같게. `APC/SoftTone`에 `_HueTurn` 0 ~ 360도 · `_HueTurnSaturation`, 키워드 `_HUE_TURN`은 별 재질만). 디버그 메뉴에 카메라 뷰 · 시점 회전(`DrawCamera`).
   - **바뀜**: 자유 카메라로 알바를 보다 닫으면 자유 모드가 풀린다(옛: 그 자리에 남음). 색 자리가 꽉 차면 분류기가 떨지 않고 멈춘다. 별이 모두 분홍이던 것이 상자 색으로.
-  - 분류기 `Box001`만 색을 바꿀 수 있게 전용 재질 `Prop_6_release/Classification_Box001.mat`(텍스처 없이 `Base Color` 하나)로 나눔 — 나머지 부품은 `Material #46`을 같이 쓴다.
+  - 분류기 `Box001`만 색을 바꿀 수 있게 전용 재질 `Prop_6_release/Classification_Box001.mat`(팔레트의 아이보리 칸 × `Base Color`)로 나눔 — 나머지 부품은 `Material #46`을 같이 쓴다.
+  - 학교 · 분류기 색 고침 (2026-12-30 사용자, `art/asset-color-change`): 학교 `Material #48`은 `Edge Off`를 켜고 그늘 색을 밝게(사용자), 분류기 `Box001`은 `AO Strength` 0 · 그늘 색을 따뜻하게 — fbx에 딸려 온 정점 색 (0,0,0,0)을 AO 최대로 읽어 어두웠다. **바뀜**: `Material #48`을 같이 쓰는 기차 색도 바뀜. 화면 확인: 학교는 사용자, 분류기 · 기차는 아직.
   - 스크립트 컴파일 오류 0. **Play · EditMode · 사람 손 확인은 아직** (Unity MCP 연결 안 됨).
 - **main 합침 (2026-12-29, `feat/worker-move-optimization`)**: 새 물류센터(N0 ~ N8-3) 위에서 다시 확인 — EditMode 통과 80 · 실패 0, 씬 연기 5/5, 구간 건너뛰기 1/1. [최종 형태] 알바 66명의 켜진 Animator 0. 새 물류센터의 휴대폰 확인은 아직.
 - **main 병합 (2026-12-29 사용자)**: 센터 레벨 · 크기, 고용금, 무료 새 후보, 추가된 직무, 판매는 main 규칙, 알바 관리 화면과 UI는 `Faet/UI` 것 (GDD 11.4 확정). **바뀜**: 확인창 · 알림창(`CenterDialogs`)이 씬의 `DialogUI`를 쓰고, 원형 메뉴 · 구매 · 배치 페이지가 새 물류센터 규칙(`CenterShop` · `CenterRules`)을 따른다. 아래 UI 항목의 성 단계 · 냉동 창고 · 첫 개 값 50% 판매는 옛 규칙이다. 병합하며 고침: 구매 · 배치 탭은 `CenterShop.IsMain`으로 나눔, 잠긴 카드는 돈 그림 없이 까닭만, 인원수 조절 6줄이 종이에 다 들어오게 줄임, 시작 화면이 `HudTop`까지 가리고 확인창 아래로. EditMode 65/65 · `FinalFormTests` · 자가 점검 2종 통과, 자동 Play(1080 × 1920: 시작 → 사장실 → 구매 → 고용 → 배치 · 판매 → 센터 Lv.2 → 상점 → 완성 구간) 24항목 오류 0. 가로 화면 · **사람 손 테스트 아직.**
