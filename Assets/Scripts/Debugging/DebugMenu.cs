@@ -28,6 +28,7 @@ namespace APC.Debugging
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
+        [Inject] APC.Cameras.CameraRig cameraRig;
         [Inject] APC.UI.TutorialGuide tutorialGuide; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
@@ -54,6 +55,7 @@ namespace APC.Debugging
 
         Tab tab;
         bool dayPending; // [하루 넘기기]를 눌러 두었다 — 정산을 가리지 않게 메뉴를 닫을 때 넘긴다
+        FloatingJoystick heldJoystick; // 카메라 뷰 동안 꺼 둔 조이스틱 — 어떻게 돌아오든 추적이 되면 다시 켠다
         bool expanded; // 톱니 버튼으로 [DEBUG] [CHEAT]를 펼쳤다
         Vector2 scroll;
         Texture2D gearIcon;
@@ -136,6 +138,11 @@ namespace APC.Debugging
             {
                 expanded = true;
                 Toggle(Tab.Debug);
+            }
+            if (heldJoystick != null && cameraRig.Mode.CurrentValue == APC.Cameras.CameraMode.Follow)
+            {
+                heldJoystick.InputEnabled = true;
+                heldJoystick = null;
             }
             if (dayPending && tab == Tab.None && partService.IsRunning && gameManager.State.CurrentValue == GameState.Playing)
             {
@@ -302,6 +309,7 @@ namespace APC.Debugging
                 if (GUILayout.Button(Application.targetFrameRate == fps ? $"[{fps}fps]" : $"{fps}fps", buttonStyle)) FrameLimit.Set(fps);
             GUILayout.EndHorizontal();
             if (GUILayout.Button(gm.IsPaused ? "Resume" : "Pause", buttonStyle)) gm.SetPaused(!gm.IsPaused);
+            DrawCamera();
             DrawPart();
             var footprints = FindAnyObjectByType<APC.Visuals.Footprints>(); // 발자국 켜고 끄기 — Game 씬에만 있음 (2026-12-15)
             if (footprints != null && GUILayout.Button(footprints.enabled ? "[Footprints on]" : "Footprints off", buttonStyle)) footprints.enabled = !footprints.enabled;
@@ -331,6 +339,22 @@ namespace APC.Debugging
             DrawStaff();
             DrawRestTrash();
             DrawSite();
+        }
+
+        /// <summary>카메라 뷰 (2026-12-30 사용자): 새 HUD에서 빠진 자유 카메라(끌기 = 이동, 핀치 · 휠 = 줌)와 시점 회전.</summary>
+        void DrawCamera()
+        {
+            if (cameraRig == null) return;
+            Header("Camera");
+            GUILayout.BeginHorizontal();
+            var free = cameraRig.Mode.CurrentValue == APC.Cameras.CameraMode.Free;
+            if (GUILayout.Button(free ? "[내 캐릭터로]" : "카메라 뷰", buttonStyle))
+            {
+                cameraRig.ToggleMode();
+                if (!free && (heldJoystick = FindAnyObjectByType<FloatingJoystick>()) != null) heldJoystick.InputEnabled = false;
+            }
+            if (GUILayout.Button("시점 90° 회전", buttonStyle)) cameraRig.RotateClockwise();
+            GUILayout.EndHorizontal();
         }
 
         /// <summary>소파 쓰레기 (M49 → M53-6): 모든 소파 앞 쓰레기를 1개 · 최대까지 채움.</summary>

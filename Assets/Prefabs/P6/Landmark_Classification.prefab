@@ -96,6 +96,10 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 8424073627695423409, guid: b498b43c01ecab440876f0e27af92817, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c400f6862a4e4d7185ce3c123e05e8a2, type: 2}
     - target: {fileID: 919132149155446097, guid: b498b43c01ecab440876f0e27af92817, type: 3}
       propertyPath: m_Name
       value: Building Classification
