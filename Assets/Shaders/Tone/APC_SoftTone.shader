@@ -5,7 +5,7 @@
 // 바닥 그라데이션은 월드 높이 · 옆면만: 모델마다 원점 · 배율이 달라 오브젝트 높이를 쓰지 않는다.
 // 모서리 밝은 선 = uv2(CreaseEdges가 구운 모서리 거리), AO = 정점 색 A(1 = 트임, 정점 색이 없는 메시도 1). 데이터가 없는 메시에는 아무 변화가 없다.
 // 장난감 표면(나무 · 플라스틱 · 스펀지 · 골판지) = 키워드 _TOY_SURFACE + _SurfaceKind (SoftSurface.hlsl, 2026-12-24). 끈 재질에는 비용이 없다.
-// 안 쓰는 계산은 재질 키워드로 뺀다 (2026-12-28): _HUE_OFF = 회색 · 윗면만 보이는 바닥, _EDGE_OFF = 모서리 데이터가 없는 메시, _RIM = 림을 쓰는 재질만 켬. 세기 0만으로는 GPU 계산이 남는다.
+// 안 쓰는 계산은 재질 키워드로 뺀다 (2026-12-28): _HUE_OFF = 회색 · 윗면만 보이는 바닥, _EDGE_OFF = 모서리 데이터가 없는 메시, _RIM = 림을 쓰는 재질만 켬, _HUE_TURN = 색상을 돌려 쓰는 재질만 켬(분류기 별). 세기 0만으로는 GPU 계산이 남는다.
 // 빛 방향 · 컷아웃 · 깊이 패스 규칙은 APC/PropTone과 같다 — WallCutout.cs 셰이더 이름 목록에 있어야 한다.
 Shader "APC/SoftTone"
 {
@@ -13,11 +13,14 @@ Shader "APC/SoftTone"
     {
         [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
         [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
+        [Toggle(_HUE_TURN)] _HueTurnOn("Hue Turn", Float) = 0
+        _HueTurn("Hue Turn (degrees)", Range(0, 360)) = 0
+        _HueTurnSaturation("Hue Turn Saturation (x)", Range(0, 3)) = 1
         [Header(Tone)]
         _LitColor("Lit Color", Color) = (1, 0.995, 0.975, 1)
         _ShadowColor("Shadow Color", Color) = (0.60, 0.58, 0.78, 1)
         [Toggle(_HUE_OFF)] _HueOff("Hue Shift Off (gray or flat floor)", Float) = 0
-        _HueShift("Hue Shift toward Shadow Color (0 = off)", Range(0, 0.2)) = 0.04
+        _HueShift("Hue Shift toward Shadow Color (0 = off)", Range(0, 1)) = 0.04
         _RampStart("Ramp Start (Half-Lambert)", Range(0, 1)) = 0.54
         _RampEnd("Ramp End (Half-Lambert)", Range(0, 1)) = 0.90
         _Saturation("Saturation", Range(0, 2)) = 1.06
@@ -58,7 +61,7 @@ Shader "APC/SoftTone"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST, _LightDir;
             half4 _BaseColor, _LitColor, _ShadowColor, _GroundColor, _RimColor, _EdgeColor, _AoColor, _SurfaceLight, _SurfaceDark;
-            half _HueShift, _RampStart, _RampEnd, _Saturation, _RimPower, _RimIntensity, _EdgeStrength, _AoStrength, _SurfaceStrength, _Gloss;
+            half _HueTurn, _HueTurnSaturation, _HueShift, _RampStart, _RampEnd, _Saturation, _RimPower, _RimIntensity, _EdgeStrength, _AoStrength, _SurfaceStrength, _Gloss;
             float _GroundHeight, _EdgeWidth, _SurfaceKind, _SurfaceScale;
         CBUFFER_END
 
@@ -85,6 +88,7 @@ Shader "APC/SoftTone"
             #pragma fragment Frag
             #pragma shader_feature_local _TOY_SURFACE
             #pragma shader_feature_local _HUE_OFF
+            #pragma shader_feature_local _HUE_TURN
             #pragma shader_feature_local _EDGE_OFF
             #pragma shader_feature_local _RIM
             #pragma multi_compile_local _ _WALL_CUTOUT
@@ -184,6 +188,12 @@ Shader "APC/SoftTone"
             #endif
 
                 half3 color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uvOpen.xy).rgb * _BaseColor.rgb;
+            #if defined(_HUE_TURN)
+                float3 turned = RgbToHsv(color);
+                turned.x = frac(turned.x + _HueTurn / 360);
+                turned.y = saturate(turned.y * _HueTurnSaturation);
+                color = HsvToRgb(turned);
+            #endif
             #if defined(_TOY_SURFACE)
                 color = SurfaceColor(color, input.surfacePos, input.surfaceNormal, _SurfaceKind, _SurfaceScale, _SurfaceStrength, _SurfaceLight.rgb, _SurfaceDark.rgb);
             #endif
