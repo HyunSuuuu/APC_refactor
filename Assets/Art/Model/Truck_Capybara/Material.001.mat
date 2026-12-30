@@ -21,6 +21,8 @@ Material:
   disabledShaderPasses:
   - MOTIONVECTORS
   - OutlineOuter
+  - OutlineHiddenMask
+  - OutlineHidden
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
