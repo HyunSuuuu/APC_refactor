@@ -6,7 +6,7 @@ namespace APC.Data
     /// <summary>인스펙터에 한국어 이름 + 배율 슬라이더로 보인다 (`SizeDrawer`).</summary>
     public sealed class SizeAttribute : PropertyAttribute
     {
-        public const float Max = 2f;
+        public const float Max = 5f;
         public readonly string Label;
         public readonly float Min;
         public SizeAttribute(string label, float min = 0.3f) => (Label, Min) = (label, min);
