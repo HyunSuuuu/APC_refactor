@@ -510,6 +510,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 | [LevelTable](../Scripts/Data/LevelTable.cs) | `LevelTable` | 레벨(= 장)별 해금 메모 `rows`(`LevelTableRow` = level · unlockNote, 같은 파일). 보통 ScriptableObject — 값은 `Assets/Data/Balance/Level.csv`와 양방향([BalanceSync](#balancesync-2026-12-15)) |
 | [CenterConfig](../Scripts/Data/CenterConfig.cs) | `CenterConfig` | 새 물류센터 설정 (N0-4) — 건물 · 레벨 표와 시작 돈 · 잠긴 구역 · 교육 · 랩핑 값. `GameDatabase.Center`(`GameDatabase_Castle`만, 나머지 null) |
 | [CenterSizeConfig](../Scripts/Data/CenterSizeConfig.cs) | `CenterSizeConfig` | 새 물류센터 겉모습 크기 배율 — `CenterConfig.Sizes`. 건물은 `Of(id)`(사장실 `Office`는 맵 위의 방이라 없음), 대포 · 캐릭터 · 차량은 속성. 인스펙터는 `SizeDrawer`(한국어 이름 · 슬라이더 · 모두 1로) |
+| [CurvedWorldConfig](../Scripts/Data/CurvedWorldConfig.cs) | `CurvedWorldConfig` | 곡면 렌더링 시험 (`feat/curved-world`) — `CenterConfig.Curved`. 켜기 · 모양(원통 / 공) · 세기 · 확대에 맞추기. 인스펙터는 `CurvedWorldConfigEditor` |
 | [CenterBuildingTable](../Scripts/Data/CenterBuildingTable.cs) | `CenterBuildingTable` | 건물 표 — `Assets/Data/Tables/CenterBuilding.csv`(본체 · 범위 · 자리 · parent · 열리는 레벨 · 값). `CenterBuildingKind` = Main · Sub · Gate · Rail |
 | [CenterLevelTable](../Scripts/Data/CenterLevelTable.cs) | `CenterLevelTable` | 센터 레벨 표 — `Assets/Data/Tables/CenterLevel.csv`(땅 칸 · 값) |
 | [CenterLayoutTable](../Scripts/Data/CenterLayoutTable.cs) | `CenterLayoutTable` | 가득 찬 센터 배치표 — `Assets/Data/Tables/CenterLayout.csv`(no · item · 가운데 x · y · yaw, 땅 왼쪽 위가 (0, 0), 기찻길은 모서리 차례대로) |
@@ -2128,6 +2129,14 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **동작**: `Attach(주인, database, 배율 고르기, 모델, 건 뒤, 같이 올릴 것…)`. 모델에 붙은 `BoxCollider` · `NavMeshObstacle`은 거꾸로 나눠 실제 크기를 지키고, 이름표 · 손 자리는 크기는 두고 위치만 옮긴다. 인스펙터에서 값을 바꾸면(`EditorValuesChanged`) 바로 다시 건다.
 - **연결**: `PlacedObject.Start`(건물 · 선반 · 게이트, 모델 = `ModelOf`: `ShelfModel` · `Art` · `Models` · `CatGate` · `Box_Interaction`), `SharedStorage`(하차 팔레트 — 통 벽에 걸고 `Resize`가 쌓인 상자 · 자리도 같은 배율로), `StaffWorker.Wear` · `PlayerSetup`(`CarryMaxIndicator.HeadScale`도), `TrainService.Take`. 트럭은 뒷면을 다시 맞춰야 해 `TruckRig.Fit`이, 대포는 기둥 높이와 같이 `CannonShow.FitHeight`가 직접 읽는다.
 - **주의**: `CenterConfig`가 없는 씬(옛 Game · 시안)에서는 붙지 않는다. 크기 연출이 도는 노드에 걸면 연출이 배율을 덮는다 — 연출은 `Art` 안쪽 노드에 건다. 새 건물을 넣으면 `CenterSizeConfig.Of`에도 줄을 넣는다(`CenterConfigTests`가 잡음).
+
+#### CurvedWorld
+[Visuals/CurvedWorld.cs](../Scripts/Visuals/CurvedWorld.cs) · 셰이더 함수 `Shaders/CurvedWorld.hlsl`
+
+- **역할**: 땅이 둥글게 휘어 보이게 한다 (시험, 기본 꺼짐 — 2026-12-30). 그림만 휘고 물리 · 길찾기 · 배치는 평평한 그대로.
+- **동작**: 메인 카메라를 그리는 동안만 전역 값 `_CurvedCenter` · `_CurvedAxis`를 넣고, 셰이더의 `CurvedHClip`이 화면 자리만 `세기 × 거리²`만큼 내린다. 켠 동안 정점이 드문 메시는 촘촘한 것으로, Unity 기본 셰이더 재질은 휘는 것으로 바꿔 끼우고 끄면 되돌린다. 배치 화면에서는 세기 0.
+- **연결**: `CameraRig.Start`가 `CenterConfig.Curved`가 있을 때만 붙인다.
+- **주의**: 터치 · 화면 위 UI · 월드 글자 · 스프라이트는 아직 평평한 자리를 쓴다 ([CurvedWorldCheckList.md](CurvedWorldCheckList.md) C2). 땅 위 물체에 쓸 새 셰이더는 모든 화면 패스에서 `TransformWorldToHClip` 대신 `CurvedHClip`을 부른다(ShadowCaster 빼고).
 
 #### BlobShadow
 [Visuals/BlobShadow.cs](../Scripts/Visuals/BlobShadow.cs) · 셰이더 `Shaders/BlobShadow.shader`(`APC/BlobShadow`) · 재질 `Resources/M_BlobShadow`
