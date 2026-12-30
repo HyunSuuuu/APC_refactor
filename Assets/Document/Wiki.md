@@ -2126,7 +2126,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: `CenterSizeConfig` 배율을 모델에만 건다 (새 물류센터, 겉모습만 — 2026-12-29 사용자).
 - **동작**: `Attach(주인, database, 배율 고르기, 모델, 건 뒤, 같이 올릴 것…)`. 모델에 붙은 `BoxCollider` · `NavMeshObstacle`은 거꾸로 나눠 실제 크기를 지키고, 이름표 · 손 자리는 크기는 두고 위치만 옮긴다. 인스펙터에서 값을 바꾸면(`EditorValuesChanged`) 바로 다시 건다.
-- **연결**: `PlacedObject.Start`(건물 · 선반 · 게이트, 모델 = `ModelOf`: `ShelfModel` · `Art` · `Models` · `CatGate` · `Box_Interaction`), `SharedStorage`(하차 통 벽), `StaffWorker.Wear` · `PlayerSetup`(`CarryMaxIndicator.HeadScale`도), `TrainService.Take`. 트럭은 뒷면을 다시 맞춰야 해 `TruckRig.Fit`이, 대포는 기둥 높이와 같이 `CannonShow.FitHeight`가 직접 읽는다.
+- **연결**: `PlacedObject.Start`(건물 · 선반 · 게이트, 모델 = `ModelOf`: `ShelfModel` · `Art` · `Models` · `CatGate` · `Box_Interaction`), `SharedStorage`(하차 팔레트 — 통 벽에 걸고 `Resize`가 쌓인 상자 · 자리도 같은 배율로), `StaffWorker.Wear` · `PlayerSetup`(`CarryMaxIndicator.HeadScale`도), `TrainService.Take`. 트럭은 뒷면을 다시 맞춰야 해 `TruckRig.Fit`이, 대포는 기둥 높이와 같이 `CannonShow.FitHeight`가 직접 읽는다.
 - **주의**: `CenterConfig`가 없는 씬(옛 Game · 시안)에서는 붙지 않는다. 크기 연출이 도는 노드에 걸면 연출이 배율을 덮는다 — 분류기는 `SorterMotion`이 `Art` 안의 `Moving`을 흔든다. 새 건물을 넣으면 `CenterSizeConfig.Of`에도 줄을 넣는다(`CenterConfigTests`가 잡음).
 
 #### BlobShadow

@@ -53,7 +53,7 @@ namespace APC.UI
             var warn = database.Logistics.OverflowWarnRatio;
             foreach (var storage in storages)
                 if (storage.Kind == StorageKind.Pallet && storage.Capacity > 0)
-                    Put(pallets, ref usedPallets, storage, storage.Center + Vector3.up * Mathf.Lerp(PalletTop, PileTop, (float)storage.Stored / storage.Capacity), storage.Stored, storage.Capacity, null, storage.Stored >= storage.Capacity * warn);
+                    Put(pallets, ref usedPallets, storage, storage.Center + Vector3.up * (Mathf.Lerp(PalletTop, PileTop, (float)storage.Stored / storage.Capacity) * storage.Size), storage.Stored, storage.Capacity, null, storage.Stored >= storage.Capacity * warn);
         }
 
         void Put(LoadTag[] tags, ref int used, Component owner, Vector3 at, int loaded, int max, Color? tint, bool warn)
