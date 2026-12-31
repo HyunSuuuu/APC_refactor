@@ -13,15 +13,12 @@ namespace MyCSVSystem
     public abstract class CsvImportedAsset : ScriptableObject
     {
         [SerializeField, HideInInspector] private List<string> importErrors = new List<string>();
-        [SerializeField, HideInInspector] private string importedAt;
         [SerializeField, HideInInspector] private string sourceHash;
 
         /// <summary>마지막 임포트에서 나온 오류. 비어 있으면 정상.</summary>
         public IReadOnlyList<string> ImportErrors => importErrors;
         public bool HasImportErrors => importErrors != null && importErrors.Count > 0;
-        /// <summary>데이터가 마지막으로 바뀐 임포트 시각 (비어 있으면 한 번도 임포트하지 않음)</summary>
-        public string ImportedAt => importedAt;
-        /// <summary>마지막 임포트 때 Sources 내용의 해시</summary>
+        /// <summary>마지막 임포트 때 Sources 내용의 해시 (비어 있으면 한 번도 임포트하지 않음)</summary>
         public string SourceHash => sourceHash;
 
         /// <summary>이 에셋이 읽는 CSV. 하나라도 바뀌면 다시 임포트합니다.</summary>
@@ -29,7 +26,7 @@ namespace MyCSVSystem
 
         /// <summary>
         /// CSV를 읽어 필드를 다시 채웁니다. 오류는 context에 모이고 ImportErrors에 저장됩니다.
-        /// 시각 기록과 "오류 시 이전 데이터 유지"는 에디터 임포터(CsvImporter)가 맡습니다.
+        /// "오류 시 이전 데이터 유지"는 에디터 임포터(CsvImporter)가 맡습니다.
         /// </summary>
         public void Import(CsvImportContext context)
         {
@@ -52,17 +49,17 @@ namespace MyCSVSystem
             OnDataChanged();
         }
 
-        /// <summary>데이터가 바뀐 성공 임포트의 시각을 기록합니다.</summary>
-        public void StampImportTime(DateTime time) => importedAt = time.ToString("yyyy-MM-dd HH:mm:ss");
-
-        /// <summary>현재 Sources(이름 + 내용)의 해시. 에디터에서 CSV와 에셋이 어긋났는지 확인할 때 씁니다.</summary>
+        /// <summary>
+        /// 현재 Sources(이름 + 내용)의 해시. 에디터에서 CSV와 에셋이 어긋났는지 확인할 때 씁니다.
+        /// 줄바꿈은 맞춰서 셉니다 — git이 컴퓨터마다 CRLF · LF로 다르게 풀어도 같은 해시여야 에셋이 서로 겹치지 않습니다.
+        /// </summary>
         public string ComputeSourceHash()
         {
             var builder = new StringBuilder();
             foreach (TextAsset source in Sources)
             {
                 if (source == null) continue;
-                builder.Append(source.name).Append(':').Append(Hash128.Compute(source.text).ToString()).Append(';');
+                builder.Append(source.name).Append(':').Append(Hash128.Compute(source.text.Replace("\r\n", "\n")).ToString()).Append(';');
             }
             return Hash128.Compute(builder.ToString()).ToString();
         }

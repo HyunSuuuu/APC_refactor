@@ -18,11 +18,11 @@ namespace MyCSVSystem.Editor
             }
 
             if (asset.HasImportErrors)
-                EditorGUILayout.HelpBox($"CSV에 오류 {asset.ImportErrors.Count}개 — 아래 데이터는 마지막 정상 임포트({(string.IsNullOrEmpty(asset.ImportedAt) ? "없음" : asset.ImportedAt)}) 값입니다.\n- " + string.Join("\n- ", asset.ImportErrors), MessageType.Error);
-            else if (string.IsNullOrEmpty(asset.ImportedAt))
+                EditorGUILayout.HelpBox($"CSV에 오류 {asset.ImportErrors.Count}개 — 아래 데이터는 마지막 정상 임포트 값입니다.\n- " + string.Join("\n- ", asset.ImportErrors), MessageType.Error);
+            else if (string.IsNullOrEmpty(asset.SourceHash))
                 EditorGUILayout.HelpBox("아직 임포트하지 않았습니다. CSV를 연결하고 위 버튼을 누르세요.", MessageType.Warning);
             else
-                EditorGUILayout.HelpBox($"마지막 데이터 변경 {asset.ImportedAt}: 정상", MessageType.Info);
+                EditorGUILayout.HelpBox("정상", MessageType.Info);
 
             EditorGUILayout.Space();
             DrawDefaultInspector();

@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: CenterBuildingTable
   m_EditorClassIdentifier: APC.Data::APC.Data.CenterBuildingTable
   importErrors: []
-  importedAt: 2026-12-30 08:53:44
   sourceHash: f8c86632b0ae26c9e9254aef27b62fb9
   source: {fileID: 4900000, guid: 96e5c528b6f3e094d91e0aef3d8fa246, type: 3}
   rows:

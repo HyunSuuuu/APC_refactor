@@ -84,11 +84,7 @@ namespace MyCSVSystem.Editor
             }
 
             bool changed = EditorJsonUtility.ToJson(asset) != before;
-            if (changed)
-            {
-                if (!failed) asset.StampImportTime(DateTime.Now);
-                EditorUtility.SetDirty(asset);
-            }
+            if (changed) EditorUtility.SetDirty(asset);
 
             string sources = string.Join(", ", asset.Sources.Where(source => source != null).Select(source => source.name));
             if (!failed)

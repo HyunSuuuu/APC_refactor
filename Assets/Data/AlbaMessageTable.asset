@@ -13,8 +13,7 @@ MonoBehaviour:
   m_Name: AlbaMessageTable
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.AlbaMessageTable
   importErrors: []
-  importedAt: 2026-12-28 23:42:05
-  sourceHash: 1e93cb72d68c4a53fafa3a3eef5320be
+  sourceHash: 2a2359ccfb78fa9a2048034581661b82
   source: {fileID: 4900000, guid: 445d6c0db023644429c9bc21c7a716db, type: 3}
   rows:
   - key: msg_alba_hired

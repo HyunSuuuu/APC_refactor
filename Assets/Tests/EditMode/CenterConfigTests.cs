@@ -1,6 +1,7 @@
 using System.Linq;
 using APC.Data;
 using APC.Site;
+using APC.UI;
 using NUnit.Framework;
 using UnityEditor;
 
@@ -53,6 +54,14 @@ namespace APC.Tests
             }
             Assert.AreEqual(int.MaxValue, shop.MaxOf("ShelfBrown"), "선반은 제한 없음");
             Assert.AreEqual(1, shop.MaxOf(CenterMap.Rest));
+        }
+
+        /// <summary>건물마다 미니맵 그림 칸이 있다 — 빠뜨리면 오류 없이 지도에서만 사라진다. 문 · 기찻길은 그림 대신 선으로 그린다.</summary>
+        [Test]
+        public void MiniMap_HasIconForEveryBuilding()
+        {
+            var missing = Config.Buildings.Rows.Where(r => r.kind is CenterBuildingKind.Main or CenterBuildingKind.Sub && !MiniMap.Icons.ContainsKey(r.id)).Select(r => $"{r.id} ({r.name})");
+            Assert.That(missing, Is.Empty, "`MiniMap.Icons`에 그림 칸을 적고 APC > UI > Bake MiniMap Icons");
         }
 
         /// <summary>겉모습 크기 (`CenterSizeConfig`): 놓는 건물마다 크기를 바꿀 모델이 있고, 모델 안쪽에 같이 커져 버릴 충돌체가 없다.</summary>
