@@ -25,6 +25,7 @@ namespace APC.Visuals
         const string CutoutKeyword = "_WALL_CUTOUT";
         const string MatCapToonShader = "APC/MatCapToon"; // _WALL_CUTOUT이 multi_compile이라 빌드 변형은 재질 참조 없이도 들어간다
         const string MatteShader = "APC/Matte"; // 품목 상자 M_BoxMatte (셰이더 그래프, 2026-12-18)
+        const string PropShaderPrefix = "APC/APC"; // 재질별 소품 APCClay · APCMetal · APCFur · APCWood · APCPlush (셰이더 그래프, 2026-12-31)
         const string ToyToneShader = "APC/ToyTone"; // 전체 맵 장난감 재질
         const string PropToneShader = "APC/PropTone"; // 옛 소품 언릿 3톤
         const string FlatShader = "APC/Flat"; // 간판 · 유리 통 (2026-12-28)
@@ -311,7 +312,7 @@ namespace APC.Visuals
         Material CutoutCopy(Material original)
         {
             if (original == null || original.IsKeywordEnabled(CutoutKeyword)) return original;
-            var boxShader = original.shader.name is MatCapToonShader or MatteShader or ToyToneShader or PropToneShader or SoftToneShader;
+            var boxShader = original.shader.name is MatCapToonShader or MatteShader or ToyToneShader or PropToneShader or SoftToneShader || original.shader.name.StartsWith(PropShaderPrefix, StringComparison.Ordinal);
             if (original.shader != cutoutMaterial.shader && !boxShader && original.shader.name is not (FlatShader or ToonShader)) return original;
             if (copies.TryGetValue(original, out var copy)) return copy;
             copy = new Material(original) { name = original.name + " (Cutout)" };

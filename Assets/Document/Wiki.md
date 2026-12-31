@@ -2192,7 +2192,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 캐릭터 툰 + 검정 외곽선. 켜지면 자식 `SkinnedMeshRenderer`(꺼진 코스튬 포함)의 URP Lit 재질을 "원래 재질 사본 + `M_Toon`(`APC/Toon`, `Shaders/Toon/APC_Toon.shader`) 셰이더"로 바꾼다. 외곽선은 같은 셰이더의 Outline 3패스라 슬롯을 붙이지 않는다(2026-11-24부터. 전엔 마지막 슬롯에 `M_Outline`을 붙여 마지막 서브메시에만 선이 생겼고, 지금은 서브메시마다 생김). Lit에 없는 값(그림자 · 외곽선)은 `M_Toon`에서 복사, 사본은 `OutlineOuter` 끔. `outline` 체크를 끄면 외곽선 패스도 끔. 끄면 되돌림. 들고 있는 상자(MeshRenderer)는 건드리지 않음. (버그): 툰 사본은 `OnDestroy`에서만 지운다 — 합친 스킨(SkinnedCombine, 아틀라스 없을 때)이 사본을 직접 들고 있어, 퇴근(꺼짐) 때 지우면 다음 파트에 코스튬이 재질 없음(보라색)이 됐다.
 - **연결**: 씬 `Player` · `StaffWorker` 프리팹 루트 (MCP).
-- **주의**: Shader Graph → HLSL(같은 화면, 픽셀 차이 0). 그래프처럼 라이트 색 · 그림자 받기 · 안개 · `_BaseMap` 타일링은 안 쓰고 SSAO는 곱한다. 패스 = ForwardToon · ShadowCaster · DepthOnly · DepthNormals · OutlineMask · OutlineHull · OutlineOuter · OutlineHiddenMask · OutlineHidden, 인스턴싱 변형 없음(스킨 메시 전용). 외곽선은 원래 노멀로만 민다 — 캐릭터 메시에는 uv3가 없고, 없는 채널은 0이 아니라 uv0이 읽혀 선이 한쪽으로 쏠리고 끊긴다(2026-12-30). 스텐실 규칙을 바꾸면 `APC_OutlineStencil.shader`와 함께 고친다(함수는 `Shaders/Outline/APC_Outline.hlsl` 공용). APC_Toon은 그림자색 = 채도(원색, `_ShadowSaturation` 0~3, 기본 1) × 명도(`_ShadowBrightness` 0~1, 기본 0.5) × 색조(`_BaseMap` A채널로 `_ShadowWarmColor`(검정) ↔ `_ShadowCoolColor`(흰색) 섞음, 둘 다 기본 흰색), 밝은 쪽 = 원색으로 따로 만든 뒤 빛 경계로 섞는다. 경계는 `smoothstep(0.5 ± _ShadowSoftness, N·L)`(0.001~0.5, 기본 0.1)로 그라데이션. 이 네 값은 Lit 재질에 없어서 사본을 만들 때 `M_Toon` 값을 복사한다. 사본은 켜질 때 만드므로 Play 중에 M_Toon 값을 바꾸면 컴포넌트를 껐다 켜야 반영된다.
+- **주의**: Shader Graph → HLSL(같은 화면, 픽셀 차이 0). 그래프처럼 라이트 색 · 그림자 받기 · 안개 · `_BaseMap` 타일링은 안 쓰고 SSAO는 곱한다. 패스 = ForwardToon · ShadowCaster · DepthOnly · DepthNormals · OutlineMask · OutlineHull · OutlineOuter · OutlineHiddenMask · OutlineHidden, 인스턴싱 변형 없음(스킨 메시 전용). 외곽선은 원래 노멀로만 민다 — 캐릭터 메시에는 uv3가 없고, 없는 채널은 0이 아니라 uv0이 읽혀 선이 한쪽으로 쏠리고 끊긴다(2026-12-30). 스텐실 규칙을 바꾸면 `APC_OutlineStencil.shader`와 함께 고친다(함수는 `Shaders/Outline/APC_Outline.hlsl` 공용). APC_Toon은 그림자색 = 채도(원색, `_ShadowSaturation` 0~3, 기본 1) × 명도(`_ShadowBrightness` 0~1, 기본 0.5) × 색조(`_BaseMap` A채널로 `_ShadowWarmColor`(검정) ↔ `_ShadowCoolColor`(흰색) 섞음, 둘 다 기본 흰색. 알파 0인 곳의 그늘은 `_WarmShadeStrength`만큼만), 밝은 쪽 = 원색으로 따로 만든 뒤 빛 경계로 섞는다. 경계는 `smoothstep(0.5 ± _ShadowSoftness, N·L)`(0.001~0.5, 기본 0.1)로 그라데이션. 이 네 값은 Lit 재질에 없어서 사본을 만들 때 `M_Toon` 값을 복사한다. 사본은 켜질 때 만드므로 Play 중에 M_Toon 값을 바꾸면 컴포넌트를 껐다 켜야 반영된다. 마지막에 가장자리 잔털 빛을 섞는다(`_FuzzColor` · `_FuzzPower`, `_FuzzStrength` 0 = 끔이고 계산도 건너뜀 — 지금은 캐릭터도 모두 0, 2026-12-31).
 
 #### ObserveOutline · ObserveOutlinePicker
 [Visuals/ObserveOutline.cs](../Scripts/Visuals/ObserveOutline.cs) · [Visuals/ObserveOutlinePicker.cs](../Scripts/Visuals/ObserveOutlinePicker.cs)
@@ -3035,6 +3035,14 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 
 - **역할**: 방 이름 3D 안내판(4.9 RoomSign)을 모듈 바로 아래 `RoomSign`으로 만든다 — 천장 고정쇠 + 와이어 2줄 + 금색 리벳(구), 판 = 진한 몸통(두께 0.18m) + 왼쪽 방 색 띠 · 크림 앞판(0.04m 튀어나옴) · 아이콘 칸(`Art/Icons/Objects` HrDesk · OfficeComputer · BossComputer · Sofa) · 이름(TMP 3D 4.4) · 영문(2.2) — 판 내용은 `Board/Front`에 묶고 180° 돌린 복사본 `Board/Back`(복사 뒤 자식 위치를 앞면에서 다시 넣음 — TMP 위치가 (0,0)으로 풀리는 일 있음). 루트 yaw = `Controls.Yaw` − 45°(런타임 `RoomSign.Start`가 모듈 회전을 빼고 다시 맞춤). 재질 = 색마다 `Art/Materials/RoomSign/M_RoomSign_{색}.mat`(APC/Flat + `_LAMBERT` — 면마다 밝기가 달라 입체, 시간대 색 받음), 그림자 안 드리움. 방 색: 인사 담당실 #C86D44 · 사무실 #D49B35 · 사장실 #4A3728 · 휴게실 #6F825A. 판 아래끝 = 방 가운데, 벽 윗면(벽 메시 가장 높은 곳) + `Lift` 0.6m, 치수 모두 `임시`.
 - **연결**: `OfficeWalls.BuildRoom`이 방을 세울 때 부름. 메뉴 `APC/UI/Build Room Signs` = 세 방(1칸 사장실 제외) 프리팹의 안내판만 다시 만듦(벽 메시 안 건드림, 옛 TMP 글자면 그 자리에서 바꿈).
+
+#### CharacterShadeMask
+[Editor/CharacterShadeMask.cs](../Scripts/Editor/CharacterShadeMask.cs)
+
+- **역할**: 캐릭터 그늘 마스크(텍스처 알파)가 PSD에 없고 같은 이름 TGA에만 있을 때, PSD를 가져오면서 TGA 알파를 옮겨 담는다. `Art/Model/Worker`만.
+- **동작**: 알파 있는 압축 형식을 고르게 `alphaSource`를 바꾸고(PSD `.meta`에 남음) `OnPostprocessTexture`에서 값을 덮는다. TGA가 바뀌면 PSD도 다시 가져온다. 못 읽는 TGA면 알파를 모두 1로 두고 경고.
+- **연결**: `APC/Toon`이 알파를 읽는다(CharacterToon 항목). 테스트 `CharacterShadeMaskTests`.
+- **주의**: 압축 안 한 32비트 TGA만 읽는다. `GetVersion`을 넣거나 올리면 프로젝트의 모든 텍스처를 다시 가져온다.
 
 #### FlatMaterialImport
 [Editor/FlatMaterialImport.cs](../Scripts/Editor/FlatMaterialImport.cs)

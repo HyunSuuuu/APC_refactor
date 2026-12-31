@@ -1,6 +1,7 @@
 // 캐릭터 툰 + 스텐실 외곽선 (2026-11-24, Shader Graph APC_Toon을 옮김).
 // 색: 텍스처 × _BaseColor. 가상 빛(_APC_ShadeDir, 게임 Light 아님 — 최적화 2차 4.1) N·L을 0.5 ± _ShadowSoftness smoothstep으로 가르고, 그늘 쪽은 채도(_ShadowSaturation) ·
-//     명도(_ShadowBrightness) · 텍스처 알파로 섞은 웜/쿨 색을 곱한다. 라이트 색 · 그림자 받기 · 안개는 쓰지 않는다 (그래프와 같음). SSAO는 곱한다. 끝에 시간대 색(APC_DayTint.hlsl).
+//     명도(_ShadowBrightness) · 텍스처 알파로 섞은 웜/쿨 색을 곱한다. 알파 = 모델러가 칠한 그늘 구역(0 = 따뜻한 그늘 — 얼굴 · 피부는 늘 여기, 1 = 차가운 그늘), 0인 곳은 _WarmShadeStrength만큼만 그늘진다.
+//     가장자리 잔털 빛 _Fuzz* (2026-12-31, 0 = 끔 — 캐릭터도 매끈하게 0, 재질에서 켠다). 라이트 색 · 그림자 받기 · 안개는 쓰지 않는다 (그래프와 같음). SSAO는 곱한다. 끝에 시간대 색(APC_DayTint.hlsl).
 // 외곽선: APC/OutlineStencil과 같은 3패스(함수는 Outline/APC_Outline.hlsl). Visuals/OutlinePasses.cs가 LightMode로 그린다.
 //   안쪽 선 LOD (2026-12-10): 카메라가 _InnerLineDistance(m)보다 가까우면 OutlineMask를 그리지 않아 같은 그룹 위에도 헐이 그려진다(팔 · 머리 경계 등 안쪽 선),
 //   멀면 마스크가 같은 그룹 사이 선을 지워 바깥 실루엣만 남는다. 거리는 렌더러 원점 기준이라 한 캐릭터 안에서는 함께 바뀐다. 관찰(255)은 늘 마스크를 그린다.
@@ -18,8 +19,14 @@ Shader "APC/Toon"
         _ShadowSoftness("ShadowSoftness", Float) = 0.142
         _ShadowSaturation("ShadowSaturation", Float) = 2.5
         _ShadowBrightness("ShadowBrightness", Float) = 0.8
-        _ShadowWarmColor("ShadowWarmColor (텍스처 알파 0)", Color) = (0.9137255, 0.772549, 0.7843137, 1)
+        _ShadowWarmColor("ShadowWarmColor (텍스처 알파 0 = 얼굴 · 피부 등)", Color) = (0.9137255, 0.772549, 0.7843137, 1)
         _ShadowCoolColor("ShadowCoolColor (텍스처 알파 1)", Color) = (0.9137255, 0.772549, 0.7843137, 1)
+        _WarmShadeStrength("Warm Shade Strength (텍스처 알파 0의 그늘 세기, 1 = 알파 1과 같게)", Range(0, 1)) = 1
+
+        [Header(Felt)]
+        _FuzzColor("Fuzz Color (가장자리 잔털 빛)", Color) = (1, 0.96, 0.88, 1)
+        _FuzzStrength("Fuzz Strength (0 = 끔)", Range(0, 1)) = 0
+        _FuzzPower("Fuzz Power (클수록 얇게)", Range(0.5, 8)) = 2.5
 
         [Header(Outline)]
         _OutlineColor("OutlineColor", Color) = (0, 0, 0, 1)
@@ -47,6 +54,10 @@ Shader "APC/Toon"
             float _ShadowBrightness;
             half4 _ShadowWarmColor;
             half4 _ShadowCoolColor;
+            half4 _FuzzColor;
+            float _WarmShadeStrength;
+            float _FuzzStrength;
+            float _FuzzPower;
             half4 _OutlineColor;
             float _OutlineWidth;
             half4 _OuterColor;
@@ -137,13 +148,20 @@ Shader "APC/Toon"
 
                 // 전역이 안 들어온 씬(0)이면 고정 방향
                 float3 lightDir = any(_APC_ShadeDir.xyz) ? _APC_ShadeDir.xyz : normalize(float3(0.3, 0.8, -0.5));
-                float ndl = saturate(dot(normalize(input.normalWS), lightDir));
+                float3 normalWS = normalize(input.normalWS);
+                float ndl = saturate(dot(normalWS, lightDir));
                 float lit = smoothstep(0.5 - _ShadowSoftness, 0.5 + _ShadowSoftness, ndl);
 
                 float luma = dot(albedo, float3(0.2126729, 0.7151522, 0.0721750));
                 float3 shade = (luma + _ShadowSaturation * (albedo - luma)) * _ShadowBrightness
                     * lerp(_ShadowWarmColor.rgb, _ShadowCoolColor.rgb, tex.a);
-                float3 color = lerp(shade, albedo, lit);
+                float3 color = lerp(albedo, shade, (1 - lit) * lerp(_WarmShadeStrength, 1, tex.a));
+
+                UNITY_BRANCH if (_FuzzStrength > 0)
+                {
+                    float fuzz = pow(1 - saturate(dot(normalWS, GetWorldSpaceNormalizeViewDir(input.positionWS))), _FuzzPower);
+                    color = lerp(color, _FuzzColor.rgb, fuzz * _FuzzStrength * Max3(albedo.r, albedo.g, albedo.b)); // 검은 옷은 하얗게 뜨지 않게
+                }
 
                 #if defined(_SCREEN_SPACE_OCCLUSION)
                 color *= GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(input.positionCS)).directAmbientOcclusion;
