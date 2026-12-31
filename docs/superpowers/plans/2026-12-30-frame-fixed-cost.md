@@ -1,6 +1,6 @@
 # 프레임 고정비 최적화 계획
 
-> **상태: 0단계 끝, 다음은 사용자 결정 대기 (2026-12-31).** 이어서 할 때는 0절(결과)과 0.1절(이어서 하기)부터 읽는다. 게임 동작은 아직 바꾸지 않았다(측정 도구와 구간 표시만 넣음).
+> **상태: 흰 테두리 몸 가리기 패스 없애기와 0절 새 순서의 2(드로어 끄기)까지 끝 (2026-12-31, `Optimization.md` 2.11).** 최대 줌아웃 40.7 → 35.4ms, 기본 거리 33.4 → 27.4ms. 줌아웃 때 흰 테두리도 끔(사용자 결정, 약 32.6ms). 남은 후보는 0절 새 순서의 3 · 4. 이어서 할 때는 0절(결과)과 0.1절(이어서 하기)부터 읽는다. 0 ~ 0.1절의 수치는 고치기 전 값이다.
 > **실행하는 에이전트에게:** 승인 뒤 superpowers:executing-plans로 단계 순서대로 진행한다. 끝난 것은 체크박스로 표시한다.
 
 **목표:** 휴대폰(NAV X1) · NewGame 최종 형태 · 알바 100명 · 최대 줌아웃에서 메인 스레드를 **37.2ms → 33ms 아래**(30fps)로.
@@ -47,6 +47,8 @@ NAV X1 · NewGame · 릴리즈 · 켜진 알바 100명 제자리 · 최대 줌�
 
 1과 2를 더하면 약 32.4ms로 33ms 아래지만, 제자리에 선 장면이라 걷기 비용이 더 붙는다. 여유가 거의 없다.
 
+**추가 측정 (2026-12-31, `Optimization.md` 2.10):** 흰 테두리는 최대 줌아웃 −6.4ms(선 패스 4.2 · 몸 가리기 2.5), **기본 거리에서도 −5.6ms**. 아래 "다음 작업 1"(줌아웃 때만 끄기)로는 기본 거리의 몫이 남는다.
+
 ### 0.1 이어서 하기 (다른 PC · 원격 세션용)
 
 **지금 어디까지:** 0단계만 끝났다. 승인받은 구현도 0단계까지다. 9절 1번의 답을 받기 전에는 게임 모습을 바꾸지 않는다.
@@ -55,23 +57,23 @@ NAV X1 · NewGame · 릴리즈 · 켜진 알바 100명 제자리 · 최대 줌�
 
 **다음 작업 1 — 줌아웃 때 가려진 알바 흰 테두리 끄기** (사용자가 끄라고 하면)
 
-- [ ] `OutlinePasses.Enqueue`: `if (HiddenOff) return;`에 "게임 카메라이고 `GameZoomedOut`"을 더한다. 바로 위 `lines`의 조건과 같은 모양. `GameZoomedOut`은 `CameraRig`가 넣는다(40m 넘으면 참, 돌아올 때는 여유를 둠)
-- [ ] 관찰 테두리(`Outer`)는 줌아웃에서도 그대로 남아야 한다. 클래스 요약 주석도 맞춘다
+- [x] `OutlinePasses.Enqueue`: `if (HiddenOff) return;`에 "게임 카메라이고 `GameZoomedOut`"을 더한다. 바로 위 `lines`의 조건과 같은 모양. `GameZoomedOut`은 `CameraRig`가 넣는다(40m 넘으면 참, 돌아올 때는 여유를 둠)
+- [x] 관찰 테두리(`Outer`)는 줌아웃에서도 그대로 남아야 한다. 클래스 요약 주석도 맞춘다
 - [ ] `StaffMoveBench`의 fixed 장면은 최대 줌아웃만 잰다. 넣은 뒤에는 `base`가 이미 꺼진 상태라 `outlineOff`와 차이가 없어야 맞다
 - [ ] Play(NewGame): 가까이서 건물 뒤 알바에 테두리 있음 → 줌아웃하면 없어짐 → 다시 당기면 돌아옴
-- [ ] GDD 3.3 근처의 "가려진 **알바**는 … 흰 테두리(고르지 않아도 늘)" `확정` 문장을 새 결정으로 고친다
+- [x] GDD 3.3 근처의 "가려진 **알바**는 … 흰 테두리(고르지 않아도 늘)" `확정` 문장을 새 결정으로 고친다
 
 유지하기로 하면 1을 건너뛰고 2로 간다. 그때는 GPU Resident Drawer만으로 약 36.7ms라 33ms에 못 닿는다.
 
 **다음 작업 2 — 저사양 등급에서 GPU Resident Drawer 끄기**
 
-- [ ] 먼저 기본 거리에서도 켬/끔을 잰다. 지금 fixed 장면은 최대 줌아웃만 재므로 가까운 화면을 더해야 한다
-- [ ] 두 거리 모두 손해가 없으면 `GraphicsTier.SetLow`에서 끈다. 끄는 코드는 `StaffMoveBench`의 `grdOff`와 같다(`gpuResidentDrawerMode = Disabled`)
+- [x] 먼저 기본 거리에서도 켬/끔을 잰다 (`-staffbench=8:outline`)
+- [x] 두 거리 모두 손해가 없으면 `GraphicsTier.SetLow`에서 끈다. 끄는 코드는 `StaffMoveBench`의 `grdOff`와 같다(`gpuResidentDrawerMode = Disabled`)
 - NAV X1은 저사양 등급이다(RAM 2.8GB, 이번 릴리즈 측정 3회 모두 `저사양 True`). 그래서 이 방법이 이 폰에 적용된다
 
 **휴대폰에서 재는 법** (한 번에 약 10분, Unity 6000.3.26f1, Unity 창을 닫고 시작)
 
-1. 빌드: `Unity -batchmode -quit -projectPath <폴더> -buildTarget Android -executeMethod APC.EditorTools.PerfCompareBuilds.BatchRelease -newgame -logFile <로그>`. 구간별 값이 필요하면 `BatchDevelopment`. **`-newgame`을 빼면 옛 Game 씬이 들어간다**
+1. 빌드(설치된 앱과 다른 PC에서 빌드하면 서명이 달라 `-r` 설치가 거부된다. 앱을 지우지 말고 `PerfCompareBuilds.IdSuffix`를 잠깐 바꿔 따로 설치): `Unity -batchmode -quit -projectPath <폴더> -buildTarget Android -executeMethod APC.EditorTools.PerfCompareBuilds.BatchRelease -newgame -logFile <로그>`. 구간별 값이 필요하면 `BatchDevelopment`. **`-newgame`을 빼면 옛 Game 씬이 들어간다**
 2. 설치: `adb install -r Builds/Android/Perf/APC_Refactor_Release.apk` (개발은 `_Dev`). `adb`는 Unity의 `AndroidPlayer/SDK/platform-tools`에 있다. 앱을 지우지 말고 `-r`로 덮는다
 3. 실행: `adb shell am start -n <앱ID>/com.unity3d.player.UnityPlayerGameActivity -e unity -staffbench=8:fixed,empty`. 앱ID = `com.UnityTechnologies.com.unity.template.urpblank.refactor` (개발은 끝에 `.dev`). 화면이 꺼지지 않게 둔다
 4. 끝: 로그 `[StaffBench] 끝`. 결과 = `/sdcard/Android/data/<앱ID>/files/StaffBench/시각.csv`를 `adb pull`
@@ -366,7 +368,7 @@ NAV X1 · NewGame · 릴리즈 · 켜진 알바 100명 제자리 · 최대 줌�
 
 ## 9. 결정이 필요한 것
 
-1. **줌아웃 때 가려진 알바 흰 테두리를 끌지** (약 6ms, 0절)
+1. ~~줌아웃 때 가려진 알바 흰 테두리를 끌지~~ → 끔 (2026-12-31 사용자)
 2. 0절의 새 순서대로 할지
 3. 두 브랜치를 여기에 합쳐도 되는지: `origin/main`(2커밋, 충돌 없음) · `origin/perf/remove-navmesh-obstacle`(2단계)
 4. 출시 빌드에서 디버그 메뉴를 끌지. 지금은 릴리즈에서도 매 프레임 돈다 (비용은 재지 않음)

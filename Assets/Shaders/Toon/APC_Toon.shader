@@ -5,8 +5,8 @@
 //   안쪽 선 LOD (2026-12-10): 카메라가 _InnerLineDistance(m)보다 가까우면 OutlineMask를 그리지 않아 같은 그룹 위에도 헐이 그려진다(팔 · 머리 경계 등 안쪽 선),
 //   멀면 마스크가 같은 그룹 사이 선을 지워 바깥 실루엣만 남는다. 거리는 렌더러 원점 기준이라 한 캐릭터 안에서는 함께 바뀐다. 관찰(255)은 늘 마스크를 그린다.
 //   OutlineOuter 패스는 관찰 재질(_StencilGroup 255)에서만 켠다 (Material.SetShaderPassEnabled, CharacterToon · ObserveOutline).
-// 가려진 알바 외곽선 (2026-12-30): 맨 아래 OutlineHiddenMask · OutlineHidden. 벽 · 기차 뒤에 있는 구운 알바(_BONE_SKIN)만 흰 테두리를 그린다.
-//   캐릭터가 아닌 재질(트럭 · 역)은 두 패스를 꺼 둔다 — 켜 두면 그 모양대로 뒤쪽 알바의 테두리가 지워진다.
+// 가려진 알바 외곽선 (2026-12-30): 맨 아래 OutlineHidden. 벽 · 기차 뒤에 있는 구운 알바(_BONE_SKIN)만 흰 테두리를 그린다.
+//   캐릭터가 아닌 재질(트럭 · 역)은 _BodyBit 0 — 몸 표시를 남기면 그 모양대로 뒤쪽 알바의 테두리가 지워진다.
 // 재질은 런타임에 CharacterToon이 URP Lit 사본으로 만든다 (_BaseMap · _BaseColor 이름 유지).
 // 본 베이킹(_BONE_SKIN, 2026-12-29): 구운 알바는 MeshRenderer라 인스턴싱으로 묶는다. 정점 계산은 BoneSkin.hlsl — 패스를 더하면 여기도 같이 넣는다.
 Shader "APC/Toon"
@@ -29,6 +29,7 @@ Shader "APC/Toon"
         _OuterWidth("Outer Width (관찰 전용, 픽셀)", Float) = 1
         _InnerLineDistance("Inner Line Distance (카메라가 이보다 가까우면 안쪽 선, m)", Float) = 25
         _ClipY("Clip Y (월드 높이, 이 위 꼭짓점은 눌러 숨김 — 지게차 지붕)", Float) = 100000
+        [HideInInspector] _BodyBit("Body Bit (캐릭터 32, 트럭 · 역 0)", Float) = 32
         [HideInInspector] _BoneTex("BoneTex (BoneSkinBaker가 구움)", 2D) = "black" {}
     }
 
@@ -116,6 +117,7 @@ Shader "APC/Toon"
             Cull Back
             ZWrite On
             ZTest LEqual
+            Stencil { Ref 32 WriteMask [_BodyBit] Comp Always Pass Replace ZFail Replace } // 가려진 픽셀에도 몸 표시를 남긴다 → OutlineHidden이 몸 위를 피한다
 
             HLSLPROGRAM
             #pragma multi_compile_local_vertex _ _BONE_SKIN
@@ -237,7 +239,7 @@ Shader "APC/Toon"
             ZWrite Off
             ZTest LEqual
             ColorMask 0
-            Stencil { Ref [_StencilGroup] Comp Always Pass Replace }
+            Stencil { Ref [_StencilGroup] WriteMask 223 Comp Always Pass Replace } // 비트 32 = 캐릭터 몸 (APC/Toon ForwardToon)
 
             HLSLPROGRAM
             #pragma multi_compile_local_vertex _ _BONE_SKIN
@@ -255,7 +257,7 @@ Shader "APC/Toon"
             Cull Front
             ZWrite On
             ZTest LEqual
-            Stencil { Ref [_StencilGroup] ReadMask 127 WriteMask 128 Comp NotEqual Pass Replace }
+            Stencil { Ref [_StencilGroup] ReadMask 95 WriteMask 128 Comp NotEqual Pass Replace }
 
             HLSLPROGRAM
             #pragma multi_compile_local_vertex _ _BONE_SKIN
@@ -284,25 +286,7 @@ Shader "APC/Toon"
             ENDHLSL
         }
 
-        // 가려졌든 아니든 캐릭터 몸 위에는 가려진 외곽선을 안 그린다. 비트 128은 Outer가 끝난 뒤라 다시 쓴다.
-        Pass
-        {
-            Name "OutlineHiddenMask"
-            Tags { "LightMode" = "OutlineHiddenMask" }
-            Cull Back
-            ZWrite Off
-            ZTest Always
-            ColorMask 0
-            Stencil { Ref 128 WriteMask 128 Comp Always Pass Replace }
-
-            HLSLPROGRAM
-            #pragma multi_compile_local_vertex _ _BONE_SKIN
-            #pragma multi_compile_instancing
-            #pragma vertex OutlineMaskVert
-            #pragma fragment OutlineFrag
-            ENDHLSL
-        }
-
+        // 캐릭터 몸(비트 32, ForwardToon이 가려진 곳까지 남긴다) 위에는 안 그린다.
         Pass
         {
             Name "OutlineHidden"
@@ -310,7 +294,7 @@ Shader "APC/Toon"
             Cull Off
             ZWrite Off
             ZTest Greater
-            Stencil { Ref 128 ReadMask 128 Comp NotEqual }
+            Stencil { Ref 32 ReadMask 32 Comp NotEqual }
 
             HLSLPROGRAM
             #pragma multi_compile_local_vertex _ _BONE_SKIN
