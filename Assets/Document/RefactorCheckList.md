@@ -148,8 +148,8 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 | R13 출시 점검 | 3 | 0 |
 | R14 원본 따라잡기 | 6 | 5 |
 | R15 원본 따라잡기 2 (PR #85) | 4 | 3 |
-| R16 작은 함정 · NewGame만 남기기 | 5 | 1 |
-| **합계** | **64** | **47** |
+| R16 작은 함정 · NewGame만 남기기 | 5 | 2 |
+| **합계** | **64** | **48** |
 
 ---
 
@@ -449,7 +449,9 @@ R9 저사양 (상자 · 틱) ─▶ R10 글자 · 로그 ─▶ R11 원격 콘�
 
 - [x] **R16-1 작은 함정 4개** — EditMode 89/89 (새 검사 1개 포함)
   - ① 직무를 더하면 칸이 모자라 터지던 배열 `StaffTargeting.RoleZones` → 직무 enum에서 크기를 센다 ② CSV를 다시 읽을 때마다 표 에셋이 바뀌던 것 → 읽은 시각 삭제 · 줄바꿈을 맞춘 해시(`CsvImportedAsset`) ③ 씬 병합 도구 연결 → `.gitattributes` + 메뉴 `APC/Setup/Scene Merge Tool`(`SceneMergeSetup`, 컴퓨터마다 한 번) ④ 새 건물의 미니맵 그림을 빠뜨리면 알려 주는 검사 `CenterConfigTests.MiniMap_HasIconForEveryBuilding`
-- [ ] **R16-2 씬 · 빌드 메뉴** — 씬 12개 삭제, 빌드 목록 = `NewGame` 하나, 없어진 씬을 쓰던 메뉴 · 테스트 정리
+- [x] **R16-2 씬 · 빌드 메뉴** — 씬 12개(+ git 밖의 복구 씬 2개) 삭제, 빌드 목록 = `NewGame` 하나. 컴파일 오류 0 · EditMode 89/89 · 씬 연기 테스트 1/1
+  - 지운 씬: `Game` · `NewGame_Teams` · `RenderingTest` · `TycoonTest` · `Worker` · `Lab`의 4개 · DOTween 예제 3개. `_Recovery`의 옛 Game 복구 파일 2개는 휴지통으로
+  - 그 씬만 쓰던 것도 삭제: `TycoonTest`(+ 만드는 메뉴) · 길찾기 비교 측정 `NavBenchmark` 묶음 · 알바 모아 보기 `WorkerShowcase` · 재질 톤 비교 씬 만들기 · `OldGameSaveTests`. **바뀜**: 빌드 메뉴 = `Android — NewGame (APK)` · `NewGame GLES3` · `Windows — NewGame (세로 창)`, 성능 비교 빌드도 늘 `NewGame`(`-newgame`은 있어도 없어도 같음), `SceneSmokeTests`는 `NewGame`만(세이브를 건드리지 않음)
 - [ ] **R16-3 옛 기능 코드** — 시안 · 벨트 · 지게차 · 3파트 · 공과금 · 파산 · 레벨 15와 '옛 게임이면' 갈래
 - [ ] **R16-4 씬 · 프리팹 · 설정 에셋** — `NewGame`에 남은 옛 부품, 스크립트가 없어져 깨지는 프리팹 · 설정 파일
 - [ ] **R16-5 문서 · 보고서** — GDD · Wiki · TechStack · ParameterList · ConfigGuide, HTML 보고서

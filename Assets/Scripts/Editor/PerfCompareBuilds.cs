@@ -12,7 +12,7 @@ namespace APC.EditorTools
     /// 패키지 ID 끝에 접미사를 붙여 원본 앱 · 서로와 따로 설치되고 세이브도 따로 쓴다. 개발 빌드는 ".dev"를 더 붙인다.
     /// 서명은 디버그 키(키스토어 암호 없이 빌드) — 비교용이라 스토어 배포 불가. 빌드 뒤 ID · 이름 · 서명 설정은 원래대로 돌린다.
     /// 결과: Builds/Android/Perf/APC_{Label}_{Release|Dev}.apk, 로그 "[PerfCompareBuilds]".
-    /// 씬에서 꺼져 있는 PerformanceHUD를 이 빌드에서만 켠다 (2026-12-23, 빌드용 씬 사본만 고침 — Game.unity 파일은 그대로).
+    /// 씬에서 꺼져 있는 PerformanceHUD를 이 빌드에서만 켠다 (2026-12-23, 빌드용 씬 사본만 고침 — 씬 파일은 그대로).
     /// </summary>
     public static class PerfCompareBuilds
     {
@@ -29,7 +29,7 @@ namespace APC.EditorTools
         [MenuItem("APC/Build/Android — 성능 비교 · 개발 (GC · 드로우콜 값)")]
         static void BuildDevelopment() => EditorApplication.delayCall += () => Run(true);
 
-        /// <summary>명령줄 빌드: Unity.exe -batchmode -quit -projectPath … -buildTarget Android -executeMethod APC.EditorTools.PerfCompareBuilds.BatchRelease (NewGame 씬은 뒤에 -newgame)</summary>
+        /// <summary>명령줄 빌드: Unity.exe -batchmode -quit -projectPath … -buildTarget Android -executeMethod APC.EditorTools.PerfCompareBuilds.BatchRelease (2026-12-31부터 늘 NewGame 씬 — 옛 명령의 -newgame은 있어도 없어도 같다)</summary>
         public static void BatchRelease() => Run(false);
         public static void BatchDevelopment() => Run(true);
 
@@ -52,7 +52,7 @@ namespace APC.EditorTools
                 Building = true;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
-                    scenes = new[] { System.Environment.CommandLine.Contains("-newgame") ? "Assets/Scenes/NewGame.unity" : "Assets/Scenes/Game.unity" },
+                    scenes = new[] { AndroidBuilds.GameScene },
                     locationPathName = path,
                     target = BuildTarget.Android,
                     targetGroup = BuildTargetGroup.Android,

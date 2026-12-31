@@ -6,11 +6,8 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/Game.unity
-    guid: 4c1b1af0eb2cf8b49aa218d0bc400245
-  - enabled: 0
-    path: Assets/Scenes/TycoonTest.unity
-    guid: f6ad1b173c2200c409bed2c621fbf837
+    path: Assets/Scenes/NewGame.unity
+    guid: 86cad2749aa439242ac4eeb60467e764
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0
