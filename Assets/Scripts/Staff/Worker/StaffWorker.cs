@@ -253,6 +253,10 @@ namespace APC.Staff
 
         bool waitingForTrain;
 
+        /// <summary>기차를 피해 비켜선 레일 거리 — 그 기차가 떠날 때까지 서 있는다 (`TrainService.KeepClear`).</summary>
+        internal float? AsideAt;
+        internal float AsideTime; // 기차를 돌아가며 옆으로 밀린 시간 (초)
+
         /// <summary>전체 맵: 기차가 지나갈 때까지 레일 앞에서 멈춘다 (`TrainService.KeepClear`, 원본 R14).</summary>
         internal void WaitForTrain(bool wait)
         {
@@ -684,7 +688,7 @@ namespace APC.Staff
                 WorkTripState.Go(this, pickTarget, drop: false);
                 return;
             }
-            if (state == StaffState.Parked || state == StaffState.ParkTrip)
+            if (state == StaffState.ParkTrip || state == StaffState.Parked && !wait.VisitOver)
             {
                 IdleBackoff(); // 이미 기다리는 중 — 일이 없으니 판단을 늦춘다
                 return;
@@ -748,6 +752,7 @@ namespace APC.Staff
             job.Reservation.Release(siteWarehouse, orderService);
             job.Clear();
             wait.Has = false;
+            wait.EndVisit();
             if (state.Released != null) state = state.Released;
             if (interactor != null)
             {

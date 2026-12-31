@@ -33,8 +33,10 @@ namespace APC.Rail
         const float VehicleGap = 0.2f;
         const float SafeGap = 2f;
         const float RideHeight = 0.16f;  // 레일 윗면
-        const float FloorHeight = 0.55f; // 짐칸 바닥
-        const float BoxStep = 0.8f;      // 상자 높이
+        const float FloorHeight = 0.47f; // 짐칸 바닥
+        const float BoxScale = 0.62f;    // 짐칸(안쪽 폭 1.02m)에 두 줄로 들어가게 실린 동안만 줄인다 — 내리면 든 사람 · 쌓는 곳이 되돌린다
+        const float BoxStep = 0.8f * BoxScale; // 상자 높이
+        const float BoxSide = 0.255f, BoxAlong = 0.45f; // 칸 가운데에서 상자까지
 
         sealed class Train
         {
@@ -207,6 +209,8 @@ namespace APC.Rail
         const float CrossTime = 1.6f;  // 알바가 레일을 건너는 시간 (초)
         const float StepAsideTime = 0.6f;
         const float StepAsideSpeed = 4f;
+        const float AsidePatience = 0.3f; // 돌아가다 스치는 것은 봐준다 — 이만큼 밀리고도 못 지나가면 서서 기다린다 (초) `임시`
+        const float AsideReach = 3f;   // 비켜선 자리로 보는 거리 — 손으로 옮긴 알바는 기다리지 않는다 (m)
         readonly List<float> onRail = new(); // 지금 레일 위에 있는 알바의 레일 거리
 
         void KeepClear(RailLoop loop, float deltaTime)
@@ -222,6 +226,7 @@ namespace APC.Rail
                     var coming = Blocked(at, length, StepAsideTime);
                     workers[i].WaitForTrain(coming);
                     if (!coming || workers[i].CrowdId < 0) continue;
+                    if (!workers[i].BesideTrain || (workers[i].AsideTime += deltaTime) > AsidePatience) workers[i].AsideAt = at;
                     // 레일을 따라 걷던 알바도 가까운 쪽 옆으로 비켜선다
                     loop.Sample(at, out var center, out var rotation);
                     var right = rotation * Vector3.right;
@@ -229,6 +234,19 @@ namespace APC.Rail
                     Staff.StaffNav.Shared.Nudge(workers[i].CrowdId, away * (StepAsideSpeed * deltaTime));
                     continue;
                 }
+                // 비켜섰으면 그 기차가 떠날 때까지 선다 — 길이 레일 위로 이어지면 들어갔다 밀려나기를 되풀이했다 (제자리걸음, 2026-12-30)
+                if (workers[i].AsideAt is { } aside)
+                {
+                    loop.Sample(aside, out var center, out _);
+                    if ((center - t.position).sqrMagnitude < AsideReach * AsideReach && Blocked(aside, length, StepAsideTime))
+                    {
+                        workers[i].WaitForTrain(true);
+                        continue;
+                    }
+                    workers[i].AsideAt = null;
+                    if (workers[i].GoingAround) workers[i].RefreshPath(); // 돌아갈 기차가 없다 → 원래 목적지로
+                }
+                if (!workers[i].BesideTrain) workers[i].AsideTime = 0f;
                 var blocked = !workers[i].BesideTrain && track.Near(t.position + t.forward * LookAhead, out at) && Blocked(at, length, CrossTime);
                 if (blocked && !workers[i].GoingAround && workers[i].Heading is { } goal && TryGoAround(loop, at, t.position, goal, out var near, out var far))
                 {
@@ -461,8 +479,9 @@ namespace APC.Rail
             var t = cargo.transform;
             t.DOKill(); // 손으로 뛰어오르던 중이면
             t.SetParent(train.cars[car], true);
-            t.DOLocalJump(new Vector3((place & 1) == 0 ? -0.4f : 0.4f, FloorHeight + place / 4 * BoxStep, (place & 2) == 0 ? 0.5f : -0.5f), 1f, 1, 0.3f);
+            t.DOLocalJump(new Vector3((place & 1) == 0 ? -BoxSide : BoxSide, FloorHeight + place / 4 * BoxStep, (place & 2) == 0 ? BoxAlong : -BoxAlong), 1f, 1, 0.3f);
             t.DOLocalRotateQuaternion(Quaternion.identity, 0.3f);
+            t.DOScale(BoxScale, 0.3f);
         }
 
         /// <summary>서 있는 기차에 이 역 구역에서 내릴 상자가 있는가. who가 알바면 놓을 자리가 지금 있는 것만.</summary>

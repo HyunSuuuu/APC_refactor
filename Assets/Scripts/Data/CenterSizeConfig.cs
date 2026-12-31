@@ -6,7 +6,7 @@ namespace APC.Data
     /// <summary>인스펙터에 한국어 이름 + 배율 슬라이더로 보인다 (`SizeDrawer`).</summary>
     public sealed class SizeAttribute : PropertyAttribute
     {
-        public const float Max = 2f;
+        public const float Max = 5f;
         public readonly string Label;
         public readonly float Min;
         public SizeAttribute(string label, float min = 0.3f) => (Label, Min) = (label, min);
@@ -40,7 +40,7 @@ namespace APC.Data
 
         [Header("선반 · 게이트 · 정차 지점")]
         [SerializeField, Size("선반"), Tooltip("네 가지 색 선반에 모두 적용됩니다. 상자는 크기는 그대로이고 선반 판 위로 자리만 따라갑니다. 줄이면 상자끼리 겹치고, 키우면 옆 선반과 겹칠 수 있습니다.")] float shelf = 1f;
-        [SerializeField, Size("하차 게이트"), Tooltip("하차한 상자를 받는 통입니다. 쌓이는 상자 크기와 벽에 난 문은 그대로라, 줄이면 상자가 통 밖으로 나와 보입니다.")] float unloadGate = 1f;
+        [SerializeField, Size("하차 팔레트"), Tooltip("하차한 상자를 받는 투명한 통입니다. 안에 쌓인 상자와 쌓이는 높이도 같은 비율로 바뀝니다. 상자를 집어 들면 원래 크기로 돌아옵니다. 담을 수 있는 개수, 알바가 서는 자리, 벽에 난 문은 그대로입니다.")] float unloadGate = 1f;
         [SerializeField, Size("상차 게이트"), Tooltip("고양이 모양 상차 문입니다. 네 가지 색에 모두 적용됩니다. 벽에 난 문틀은 그대로라, 크기를 바꾸면 고양이가 문틀과 어긋나 보일 수 있습니다.")] float loadGate = 1f;
         [SerializeField, Size("정차 지점"), Tooltip("기차가 서는 승강장 발판입니다. 알바가 서는 자리는 그대로입니다.")] float railStation = 1f;
 

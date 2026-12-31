@@ -28,7 +28,7 @@ MonoBehaviour:
   gym: 0.8
   counsel: 0.8
   shelf: 1.1
-  unloadGate: 1
+  unloadGate: 0.9
   loadGate: 1
   railStation: 1
   cannon: 0.7

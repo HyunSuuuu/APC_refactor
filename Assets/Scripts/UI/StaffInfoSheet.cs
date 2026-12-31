@@ -98,6 +98,7 @@ namespace APC.UI
                 }
             }
             Refresh();
+            if (cameraRig != null) cameraRig.Covered = (Bottom + card.sizeDelta.y) / ((RectTransform)transform).rect.height;
         }
 
         // ── 열기 · 닫기 ──

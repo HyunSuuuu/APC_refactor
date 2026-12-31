@@ -30,6 +30,7 @@ namespace APC.Controls
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
+        [Inject] APC.Characters.PlayerMover playerMover;
         [Inject] APC.Core.Registry<SharedStorage> sharedStorages; // 분류 테이블이 있으면 팔레트 = 스캔 (M58)
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 바닥 표시를 맨 아래로
         [Inject] APC.Core.Registry<PlacedObject> placedObjects; // 새 물류센터의 건물 (GDD 10.3)
@@ -324,6 +325,8 @@ namespace APC.Controls
                 if (pointer.Phase != TouchPhase.Began || UiHitTest.IsOverUi(pointer.Position)) continue;
                 StaffWorker best = null;
                 var bestDistance = PickRadiusPx;
+                if (playerMover != null) // 내 캐릭터가 더 가까우면 알바를 고르지 않는다 (정보 시트를 닫으려고 누름, 2026-12-30 사용자)
+                    bestDistance = Mathf.Min(bestDistance, Vector2.Distance(camera.WorldToScreenPoint(playerMover.transform.position + Vector3.up), pointer.Position));
                 foreach (var worker in staff.Workers)
                 {
                     if (worker == null || worker.Fired || worker.OffDuty || worker.Commute.Flying) continue; // 퇴근한 알바는 못 잡음 (M26-2)

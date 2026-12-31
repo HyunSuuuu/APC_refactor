@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using APC.Characters;
 using APC.Data;
 using APC.Interaction;
 using APC.Logistics;
+using APC.Site;
 using UnityEngine;
 
 namespace APC.Staff
@@ -32,6 +34,67 @@ namespace APC.Staff
 
         internal StaffWaitSpot(StaffWorker worker) => w = worker;
 
+        // ── 정비 알바 (2026-12-29 사용자): 고칠 것이 없으면 수리소 앞 · 크레인 · 작업대를 오가며 일하는 척한다. 고장이 나면 바로 간다 ──
+        const float VisitMin = 4f, VisitMax = 7f; // 한 곳에 머무는 시간 (초) `임시`
+        const float VisitSnap = 1.5f; // 서는 자리에서 걸을 수 있는 바닥까지 (m)
+        static readonly List<PlacedObject> Machines = new();
+        PlacedObject visiting;
+        float visitUntil; // 0 = 일하는 중이 아님
+        CharacterAnimator pose; // 일하는 자세를 켠 동안만
+
+        /// <summary>한 곳에서 다 일했다 — 다음 곳으로.</summary>
+        public bool VisitOver => visitUntil > 0f && Time.time >= visitUntil;
+
+        /// <summary>다음에 들를 곳과 그 앞에 설 자리. 수리소 앞에서는 기계로, 기계에서는 반반으로 수리소 앞 · 다른 기계로.</summary>
+        bool TryNextVisit(StaffNav nav, out Vector3 stand)
+        {
+            Machines.Clear();
+            foreach (var placed in w.placedObjects)
+                if (placed != visiting && placed.Id is CenterMap.Crane or CenterMap.Workbench && !VisitedByOther(placed)) Machines.Add(placed);
+            var toMachine = Machines.Count > 0 && (visiting == w.Post || Random.value < 0.5f);
+            visiting = toMachine ? Machines[Random.Range(0, Machines.Count)] : w.Post;
+            var front = visiting.Id switch { CenterMap.Crane => new Vector3(1.6f, 0f, 0.3f), CenterMap.Workbench => new Vector3(0f, 0f, -1.5f), _ => new Vector3(Random.Range(-1.5f, 1.5f), 0f, -2.8f) }; // 크레인은 팔 밑을 피해 옆에
+            if (nav.TrySnap(visiting.transform.position + visiting.transform.rotation * front, out stand, VisitSnap)) return true;
+            visiting = w.Post; // 둘레가 막힌 기계 — 수리소 옆에서
+            return false;
+        }
+
+        bool VisitedByOther(PlacedObject machine)
+        {
+            foreach (var other in w.Workers)
+                if (other != w && other.wait.Has && other.wait.visiting == machine) return true;
+            return false;
+        }
+
+        /// <summary>들를 곳에 닿았다: 일하는 자세. 수리소 앞이면 셔터가 열리고, 작업대면 망치질이 시작된다.</summary>
+        public void BeginVisit()
+        {
+            if (w.Role != StaffRole.Repair || visiting == null) return;
+            var seconds = Random.Range(VisitMin, VisitMax);
+            visitUntil = Time.time + seconds;
+            if (w.TryGetComponent(out pose)) pose.UsePacking = true;
+            if (visiting.TryGetComponent<WorkshopDoor>(out var door)) door.Open(seconds);
+            if (visiting.TryGetComponent<WorkbenchMotion>(out var bench)) bench.Work();
+        }
+
+        /// <summary>머무는 동안 그쪽을 본다 — 이동이 방향을 다시 잡아 프레임마다 (교육 · 휴게 자리와 같음).</summary>
+        public void FaceVisit()
+        {
+            if (visitUntil <= 0f || visiting == null) return;
+            var look = visiting.transform.position - w.transform.position;
+            look.y = 0f;
+            w.transform.rotation = Quaternion.LookRotation(look);
+        }
+
+        /// <summary>일이 생겼거나 다음 곳으로 간다 (ReleaseAll).</summary>
+        public void EndVisit()
+        {
+            if (visitUntil > 0f && visiting != null && visiting.TryGetComponent<WorkbenchMotion>(out var bench)) bench.Stop();
+            visitUntil = 0f;
+            if (pose != null) pose.UsePacking = false;
+            pose = null;
+        }
+
         public bool TryChoose(out Vector3 point)
         {
             using var _ = StaffMarkers.WaitSpot.Auto();
@@ -50,7 +113,7 @@ namespace APC.Staff
             Zone = null; // 작업 구역이 없거나 둘레가 꽉 참 → 생성 지점 근처, 배치 안 한 알바 → 센터 확장 건물 옆
             var spawn = StaffSpawnPoint.Current;
             var center = w.Unplaced && w.cannonShow.Running ? w.cannonShow.WaitPoint : spawn != null ? spawn.transform.position : w.transform.position;
-            if (w.WaitsAtPost && StaffNav.Ensure(w.siteGrid) is { } nav && nav.TrySnap(w.Role == StaffRole.Train ? w.Post.transform.TransformPoint(0f, 0f, -ClassFront) : w.Post.transform.position, out var beside, PostRadius)) center = beside; // 수리소 · 교육장 옆 (GDD 10.3)
+            if (w.WaitsAtPost && StaffNav.Ensure(w.siteGrid) is { } nav && (w.Role == StaffRole.Repair && TryNextVisit(nav, out var beside) || nav.TrySnap(w.Role == StaffRole.Train ? w.Post.transform.TransformPoint(0f, 0f, -ClassFront) : w.Post.transform.position, out beside, PostRadius))) center = beside; // 수리소 · 교육장 옆 (GDD 10.3)
             WaitCandidates.Clear();
             WaitCandidates.Add(center);
             for (var ring = 1; ring <= 4; ring++)

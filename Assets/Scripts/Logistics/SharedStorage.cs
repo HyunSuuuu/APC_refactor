@@ -164,15 +164,28 @@ namespace APC.Logistics
         Vector3 PitSlot(int index)
         {
             if (pitSlots == null) BuildPit(); // Start 전에 들어와도
-            return index < pitSlots.Length
+            return Size * (index < pitSlots.Length
                 ? pitSlots[index]
-                : pitSlots[^1] + Vector3.up * (pitLayerHeight * (index - pitSlots.Length + 1));
+                : pitSlots[^1] + Vector3.up * (pitLayerHeight * (index - pitSlots.Length + 1)));
         }
 
         Quaternion PitRotation(int index)
         {
             if (pitSlots == null) BuildPit();
             return pitRotations[Mathf.Min(index, pitRotations.Length - 1)];
+        }
+
+        /// <summary>겉모습 크기 배율 (새 물류센터의 하차 팔레트, `CenterSizeConfig`). 통 · 쌓인 상자 · 쌓이는 자리가 같이 바뀐다. 그 밖은 늘 1.</summary>
+        public float Size { get; private set; } = 1f;
+
+        float pitPivot; // 캡슐 바닥(기준점) ~ 가운데 — 배율을 걸기 전
+
+        void Resize(float size)
+        {
+            Size = size;
+            pile.Scale = size;
+            pile.RollRadius = pitPivot * size;
+            pile.Relayout();
         }
 
         float pitLayerHeight; // 자리를 넘을 때 한 개씩 올리는 높이 = 캡슐 지름(키)
@@ -220,7 +233,8 @@ namespace APC.Logistics
             float r = size.x * pitPacking * 0.5f, ry = size.y * pitPacking * 0.5f, pivotDrop = size.y * 0.5f; // 기준점 = 모델 바닥 → 가운데에서 반 키 아래
             var wallsBuilt = pitLayerHeight > 0f; // 배율이 바뀌어 자리만 다시 정할 때
             pitLayerHeight = ry * 2f;
-            pile.RollRadius = pivotDrop; // 굴러갈 때 도는 양 = 굴러간 거리 ÷ 반지름
+            pitPivot = pivotDrop;
+            pile.RollRadius = pivotDrop * Size; // 굴러갈 때 도는 양 = 굴러간 거리 ÷ 반지름
             float limitX = Mathf.Max(0f, hx - r), limitZ = Mathf.Max(0f, hz - r), spread = Mathf.Min(hx, hz) * pitSpread;
             // 같은 설정이면 같은 자리 — 처음 계산한 하차장 것을 모두 같이 쓴다 (읽기만, 하차장마다 다시 계산하지 않음)
             var key = (pitSize, pitPacking, pitSpread, pitTries, size);
@@ -281,7 +295,7 @@ namespace APC.Logistics
             Part(new Vector3(0f, bottom + pitDepth * 0.5f, -hz - wall * 0.5f), new Vector3(hx * 2f, pitDepth, wall), side);
             Part(new Vector3(0f, bottom + pitDepth * 0.5f, hz + wall * 0.5f), new Vector3(hx * 2f, pitDepth, wall), side);
             pileRoot.localPosition = new Vector3(center.x, bottom, center.z);
-            Visuals.SizedModel.Attach(gameObject, database, sizes => sizes.UnloadGate, walls);
+            Visuals.SizedModel.Attach(gameObject, database, sizes => sizes.UnloadGate, walls, Resize);
 
             void Part(Vector3 localCenter, Vector3 scale, Material material)
             {
@@ -327,22 +341,26 @@ namespace APC.Logistics
         // ── 기계에 넣기 (성 맵 분류기, 2026-12-24 사용자): 바닥에 쌓지 않고 투입구로, 색이 바뀌면 문으로 ──
         const float ChewSeconds = 1.2f; // 넣은 뒤 나오기까지 `임시`
         Vector3? mouth; // 부모(분류기) 로컬
+        float mouthJump;
         System.Func<ItemDefinition, (Vector3 from, Vector3? to)> door;
 
         /// <summary>이 입구에 놓는 상자는 투입구로 날아 들어가 안 보이고, 분류되면 문에서 튀어나온다.</summary>
         /// <param name="doorAt">그 상자가 나오는 자리와 미끄러져 내려갈 끝 (없으면 바로 튄다).</param>
-        internal void FeedMachine(Vector3 mouthAt, System.Func<ItemDefinition, (Vector3 from, Vector3? to)> doorAt)
+        /// <param name="jump">날아 들어가며 솟는 높이.</param>
+        internal void FeedMachine(Vector3 mouthAt, System.Func<ItemDefinition, (Vector3 from, Vector3? to)> doorAt, float jump = 1.5f)
         {
             mouth = mouthAt;
+            mouthJump = jump;
             door = doorAt;
             pile.Swallow = true;
         }
 
         void Put(Cargo cargo, Vector3? slide = null)
         {
-            if (mouth != null) pile.Add(cargo, 1.5f, 0.6f);
+            if (mouth != null) pile.Add(cargo, mouthJump, 0.6f);
             else if (slide != null) pile.Add(cargo, 0.8f, 0.35f, slide);
             else pile.Add(cargo);
+            if (Size != 1f) cargo.transform.DOScale(Size, database.Carry.FlyDuration);
             count.Value = pile.Count;
         }
 

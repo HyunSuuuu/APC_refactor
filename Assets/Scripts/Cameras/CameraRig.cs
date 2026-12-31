@@ -40,6 +40,11 @@ namespace APC.Cameras
         Transform Followed => watched != null && watched.gameObject.activeInHierarchy ? watched : target;
         public Transform Watching => watched;
 
+        /// <summary>지켜보는 동안 화면 아래를 덮는 창의 윗선 높이 (0 ~ 1). 그 위 빈 곳에 알바가 오게 화면을 민다 (2026-12-30).</summary>
+        public float Covered { get; set; }
+        float lift, liftVelocity;
+        const float LiftDamping = 0.12f; // `임시`
+
         const float LabelShowMargin = 2f; // 숨김 거리 근처에서 깜빡이지 않게: 이만큼 더 가까워져야 다시 보임
         const float VfxScreenMargin = 0.1f; // `임시` 화면 밖이라도 이만큼(뷰포트 비율) 안이면 이펙트를 터뜨린다 — 큰 연기는 가장자리에서 퍼져 들어옴
 
@@ -218,6 +223,7 @@ namespace APC.Cameras
                 if (Followed != null) focus = Vector3.SmoothDamp(focus, Followed.position, ref focusVelocity, Riding ? RideDamping : config.FollowDamping);
             }
 
+            lift = Mathf.SmoothDamp(lift, watched != null && !spotlight && !topDown ? Covered : 0f, ref liftVelocity, LiftDamping, Mathf.Infinity, Time.unscaledDeltaTime);
             ApplyCamera();
         }
 
@@ -265,18 +271,17 @@ namespace APC.Cameras
             mode.Value = CameraMode.Free;
         }
 
-        /// <summary>알바 지켜보기 (null = 그만, 플레이어로): 그 알바에게 부드럽게 옮겨 간다. 자유(카메라) 모드면 모드 · 줌은 그대로 위치만 따라가고, 그만두면 그 자리에 남는다 (2026-12-16 사용자).</summary>
+        /// <summary>알바 지켜보기 (null = 그만, 플레이어로): 그 알바에게 부드럽게 옮겨 간다. 자유(카메라) 모드면 모드 · 줌은 그대로 위치만 따라가고, 그만두면 자유 모드여도 플레이어로 돌아온다 (2026-12-30 사용자).</summary>
         public void Watch(Transform who)
         {
             if (who == null) watched = null; // 강조 · 설치 중에 시트가 닫혀도 풀린다
             if (spotlight || topDown) return;
             watched = who;
-            if (mode.Value == CameraMode.Follow)
+            if (who == null || mode.Value == CameraMode.Follow)
             {
                 ReturnToFollow();
                 return;
             }
-            if (who == null) return;
             returnTween?.Kill(); // LookAt 이동 중이면 멈춤
             returnTween = null;
             focusVelocity = Vector3.zero;
@@ -574,6 +579,12 @@ namespace APC.Cameras
         {
             var rotation = Quaternion.Euler(Mathf.Lerp(config.Pitch, topDownPitch, topDownBlend), Mathf.LerpAngle(config.Yaw + yawOffset, topDownYaw + (topDownTurns ? yawOffset : 0f), topDownBlend), 0f);
             var position = focus + Vector3.up * config.FocusHeight + rotation * new Vector3(0f, 0f, -distance);
+            if (lift != 0f)
+            {
+                // 창 위 빈 곳을 온 화면으로 친 자리로: 초점이 발보다 높아(FocusHeight) 가까이 볼수록 발이 아래에 있다 → 그만큼 더 민다
+                var half = distance * (config.Orthographic ? OrthographicPerDistance : Mathf.Tan(config.FieldOfView * 0.5f * Mathf.Deg2Rad));
+                position -= rotation * Vector3.up * (lift * (half + config.FocusHeight * Mathf.Cos(config.Pitch * Mathf.Deg2Rad)));
+            }
             var limit = config.LabelHideDistance;
             if (zoomedOut.Value ? distance < limit - LabelShowMargin : distance > limit) zoomedOut.Value = !zoomedOut.Value;
             if (transform.position != position || transform.rotation != rotation)

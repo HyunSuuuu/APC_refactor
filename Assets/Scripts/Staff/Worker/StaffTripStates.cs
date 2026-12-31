@@ -54,6 +54,7 @@ namespace APC.Staff
             }
             if (fellShort) w.wait.Point = w.transform.position;
             w.Enter(Parked);
+            w.wait.BeginVisit();
         }
     }
 

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: CenterLevelTable
   m_EditorClassIdentifier: APC.Data::APC.Data.CenterLevelTable
   importErrors: []
-  importedAt: 2026-12-28 14:08:31
+  importedAt: 2026-12-30 09:03:23
   sourceHash: 29049efbdbd6ab0b584ea03fb56323ec
   source: {fileID: 4900000, guid: ddedd4e18be2a9e42bf28c074fcca78a, type: 3}
   rows:

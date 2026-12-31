@@ -55,7 +55,7 @@ namespace APC.Staff
             {
                 var cargoZone = candidates[i];
                 if (!IsSettled(cargoZone)) continue;
-                if (drop && cargoZone is Rail.PlatformZone != (ride != null) || ride != null && cargoZone != ride) continue; // 기차를 탈 상자면 그 승강장만, 아니면 승강장은 빼고
+                if (drop && cargoZone is Rail.PlatformZone != (ride != null) || ride != null && ((Rail.PlatformZone)cargoZone).Station != ride) continue; // 기차를 탈 상자면 그 역 승강장(양쪽)만, 아니면 승강장은 빼고
                 var ok = drop ? cargoZone.CanReceiveAny(w.interactor)
                     : Wants(cargoZone) && cargoZone.HasCargoFor(w.interactor); // 하차 칸 빈자리 · 선반 빈자리 · 수요는 존 규칙에 이미 들어 있다
                 if (!ok) continue;
@@ -73,8 +73,8 @@ namespace APC.Staff
             return bestZone != null;
         }
 
-        /// <summary>든 상자를 기차에 태울 승강장 (전체 맵). 걸어갈 상자면 null. 하차 알바는 분류기보다 충분히 가까울 때만 (`TrainRules.Rides`).</summary>
-        Rail.PlatformZone RideFrom(Vector3 from)
+        /// <summary>든 상자를 기차에 태울 역 (전체 맵). 걸어갈 상자면 null. 하차 알바는 분류기보다 충분히 가까울 때만 (`TrainRules.Rides`).</summary>
+        Rail.RailStation RideFrom(Vector3 from)
         {
             if (w.network == null || w.onFoot || w.interactor.PutsBack) return null;
             foreach (var cargo in w.stack.Items)
@@ -86,7 +86,7 @@ namespace APC.Staff
                 }
                 else if (cargo.Origin == CargoOrigin.Unscanned && LandmarkSorter.Of(w.sorters, CargoBranch.Main) is { } main
                     && !Rail.TrainRules.Rides(FlatDistance(from, main.transform.position), FlatDistance(from, station.transform.position))) continue;
-                return station.Platform;
+                return station;
             }
             return null;
         }

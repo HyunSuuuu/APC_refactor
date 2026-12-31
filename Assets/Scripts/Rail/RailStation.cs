@@ -30,7 +30,7 @@ namespace APC.Rail
         [Inject] IPlacementSpace space;
 
         [SerializeField, Tooltip("사람이 서는 자리 — 레일 반대쪽으로 돌린다")] PlatformZone platform;
-        [SerializeField, Tooltip("승강장 모형 — 새 물류센터에서 사람이 서는 자리와 같이 옮긴다")] Transform art;
+        [SerializeField, Tooltip("기찻길 건너편에서 사람이 서는 자리 — 새 물류센터에서 자리가 비어 있는 동안만 켠다")] PlatformZone across;
 
         /// <summary>레일과 이만큼(m) 안이어야 한다.</summary>
         public const float RailReach = 1f;
@@ -52,6 +52,9 @@ namespace APC.Rail
 
         Vector3 placedAt;
         RailLoop placedOn;
+        Vector3 railAt, away; // 승강장을 세운 기찻길 점 · 거기서 바깥쪽
+        float nextLook;
+        const float LookInterval = 0.5f; // 건너편이 비었는지 다시 보는 간격 (초)
         StationCrew crew;
         int number;
         float side = 1f; // 레일이 가는 방향의 오른쪽(+1) · 왼쪽(−1)에 역이 있다
@@ -88,6 +91,26 @@ namespace APC.Rail
         public void OnUpdate()
         {
             if (track != null && track.Loop != null && (placedOn != track.Loop || placedAt != transform.position)) Locate(); // 배치 화면에서 옮기는 중(멈춘 시간)에도
+            if (across == null || track == null || track.Loop == null || !OnRail || !fullMap.IsCenter() || Time.unscaledTime < nextLook) return;
+            nextLook = Time.unscaledTime + LookInterval;
+            LookAcross();
+        }
+
+        /// <summary>
+        /// 건너편 승강장 (2026-12-30 사용자: 양쪽에서 싣고 내린다): 그 자리가 비어 있는 동안만 연다.
+        /// 건물 배치를 막지 않고(`PlacedObject.Unguarded`), 건물이 들어오면 닫힌다.
+        /// </summary>
+        void LookAcross()
+        {
+            var strip = PlatformRect(railAt, -away, across.Size);
+            var open = !RailTrack.Covers(track.Samples, strip, 0f) && !Blocked(strip);
+            if (open)
+            {
+                Stand(across, -away);
+                across.transform.parent.Find("Art").localScale = platform.transform.parent.Find("Art").localScale; // 크기 설정(`SizedModel`)은 이쪽 모형에만 걸린다
+            }
+            var root = across.transform.parent.gameObject;
+            if (root.activeSelf != open) root.SetActive(open);
         }
 
         /// <summary>지금 레일에 닿아 있는가.</summary>
@@ -133,21 +156,27 @@ namespace APC.Rail
         {
             var best = Sides[0];
             var bestScore = float.MaxValue;
-            foreach (var away in Sides)
+            foreach (var outward in Sides)
             {
-                var strip = PlatformRect(rail, away, platform.Size);
+                var strip = PlatformRect(rail, outward, platform.Size);
                 if (RailTrack.Covers(track.Samples, strip, 0f)) continue; // 기찻길과 나란한 쪽만
                 var center = new Vector3(strip.center.x, 0f, strip.center.y);
-                var blocked = space.BodyOverlapping(strip, GetComponent<PlacedObject>(), 0.05f) != null || !space.IsOpen(new Vector3(strip.xMin, 0f, strip.yMin)) || !space.IsOpen(new Vector3(strip.xMax, 0f, strip.yMax));
-                var score = (center - goal).magnitude + (blocked ? 1000f : 0f);
+                var score = (center - goal).magnitude + (Blocked(strip) ? 1000f : 0f);
                 if (score >= bestScore) continue;
                 bestScore = score;
-                best = away;
+                best = outward;
             }
-            var rotation = Quaternion.LookRotation(-best); // 사람이 서는 쪽(−z) = 기찻길 바깥
-            platform.transform.parent.SetPositionAndRotation(rail + best * PlatformOffset, rotation);
-            art.SetPositionAndRotation(rail + best * PlatformOffset, rotation);
+            (railAt, away) = (rail, best);
+            nextLook = 0f;
+            Stand(platform, best);
         }
+
+        /// <summary>그 바닥에 다른 건물이 있거나 땅이 안 열렸다.</summary>
+        bool Blocked(Rect strip) => space.BodyOverlapping(strip, GetComponent<PlacedObject>(), 0.05f) != null
+            || !space.IsOpen(new Vector3(strip.xMin, 0f, strip.yMin)) || !space.IsOpen(new Vector3(strip.xMax, 0f, strip.yMax));
+
+        /// <summary>승강장(모형 · 사람이 서는 자리)을 기찻길의 그 옆에. 사람이 서는 쪽(−z) = 기찻길 바깥.</summary>
+        void Stand(PlatformZone zone, Vector3 outward) => zone.transform.parent.SetPositionAndRotation(railAt + outward * PlatformOffset, Quaternion.LookRotation(-outward));
 
         /// <summary>사람이 서는 자리의 바닥 사각형. away = 기찻길에서 바깥쪽.</summary>
         public static Rect PlatformRect(Vector3 rail, Vector3 away, Vector2 size)
@@ -206,14 +235,20 @@ namespace APC.Rail
                     foreach (var one in network.LastRooms) if (one.district != District) room += Mathf.Max(0, one.room);
                     AddWaiting(BoxKind.Of(item, origin), Mathf.Min(line.Pile.Count, room));
                 }
-            var people = platform.Occupants;
+            AddCarried(platform);
+            if (across != null && across.isActiveAndEnabled) AddCarried(across);
+            return waiting;
+        }
+
+        void AddCarried(PlatformZone zone)
+        {
+            var people = zone.Occupants;
             for (var i = 0; i < people.Count; i++)
             {
                 var who = people[i];
-                if (who.Stack == null || who.RestrictToTarget && (who.Target != platform || !who.AllowDrop)) continue; // 지나가는 알바의 짐을 기다리면 기차와 알바가 서로를 막는다
+                if (who.Stack == null || who.RestrictToTarget && (who.Target != zone || !who.AllowDrop)) continue; // 지나가는 알바의 짐을 기다리면 기차와 알바가 서로를 막는다
                 foreach (var cargo in who.Stack.Items) if (Boards(cargo)) AddWaiting(BoxKind.Of(cargo.Item, cargo.Origin), 1);
             }
-            return waiting;
         }
 
         void AddWaiting(BoxKind kind, int count)
