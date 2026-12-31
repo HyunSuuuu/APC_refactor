@@ -1,6 +1,6 @@
 # 프레임 고정비 최적화 계획
 
-> **상태: 승인 대기 (2026-12-30).** 조사와 검증이 끝났고 사용자가 준 목록도 반영했다(3절). 게임 코드는 아직 바꾸지 않았다.
+> **상태: 0단계 끝, 다음은 사용자 결정 대기 (2026-12-31).** 이어서 할 때는 0절(결과)과 0.1절(이어서 하기)부터 읽는다. 게임 동작은 아직 바꾸지 않았다(측정 도구와 구간 표시만 넣음).
 > **실행하는 에이전트에게:** 승인 뒤 superpowers:executing-plans로 단계 순서대로 진행한다. 끝난 것은 체크박스로 표시한다.
 
 **목표:** 휴대폰(NAV X1) · NewGame 최종 형태 · 알바 100명 · 최대 줌아웃에서 메인 스레드를 **37.2ms → 33ms 아래**(30fps)로.
@@ -46,6 +46,42 @@ NAV X1 · NewGame · 릴리즈 · 켜진 알바 100명 제자리 · 최대 줌�
 | 4 | 머리 위 표시 줄이기, 구역 찾기(3단계), 가림 검사(4단계), 물리(2단계) | 단독 −1.2 이하 또는 안 보임 | 33ms를 못 넘길 때만 |
 
 1과 2를 더하면 약 32.4ms로 33ms 아래지만, 제자리에 선 장면이라 걷기 비용이 더 붙는다. 여유가 거의 없다.
+
+### 0.1 이어서 하기 (다른 PC · 원격 세션용)
+
+**지금 어디까지:** 0단계만 끝났다. 승인받은 구현도 0단계까지다. 9절 1번의 답을 받기 전에는 게임 모습을 바꾸지 않는다.
+
+**휴대폰이 없는 곳에서:** 코드 수정과 문서는 할 수 있다. ms 이득은 휴대폰에서만 판정하므로 "휴대폰 확인 아직"으로 남긴다. Unity가 없으면 컴파일 · 테스트도 "아직"으로 적는다.
+
+**다음 작업 1 — 줌아웃 때 가려진 알바 흰 테두리 끄기** (사용자가 끄라고 하면)
+
+- [ ] `OutlinePasses.Enqueue`: `if (HiddenOff) return;`에 "게임 카메라이고 `GameZoomedOut`"을 더한다. 바로 위 `lines`의 조건과 같은 모양. `GameZoomedOut`은 `CameraRig`가 넣는다(40m 넘으면 참, 돌아올 때는 여유를 둠)
+- [ ] 관찰 테두리(`Outer`)는 줌아웃에서도 그대로 남아야 한다. 클래스 요약 주석도 맞춘다
+- [ ] `StaffMoveBench`의 fixed 장면은 최대 줌아웃만 잰다. 넣은 뒤에는 `base`가 이미 꺼진 상태라 `outlineOff`와 차이가 없어야 맞다
+- [ ] Play(NewGame): 가까이서 건물 뒤 알바에 테두리 있음 → 줌아웃하면 없어짐 → 다시 당기면 돌아옴
+- [ ] GDD 3.3 근처의 "가려진 **알바**는 … 흰 테두리(고르지 않아도 늘)" `확정` 문장을 새 결정으로 고친다
+
+유지하기로 하면 1을 건너뛰고 2로 간다. 그때는 GPU Resident Drawer만으로 약 36.7ms라 33ms에 못 닿는다.
+
+**다음 작업 2 — 저사양 등급에서 GPU Resident Drawer 끄기**
+
+- [ ] 먼저 기본 거리에서도 켬/끔을 잰다. 지금 fixed 장면은 최대 줌아웃만 재므로 가까운 화면을 더해야 한다
+- [ ] 두 거리 모두 손해가 없으면 `GraphicsTier.SetLow`에서 끈다. 끄는 코드는 `StaffMoveBench`의 `grdOff`와 같다(`gpuResidentDrawerMode = Disabled`)
+- NAV X1은 저사양 등급이다(RAM 2.8GB, 이번 릴리즈 측정 3회 모두 `저사양 True`). 그래서 이 방법이 이 폰에 적용된다
+
+**휴대폰에서 재는 법** (한 번에 약 10분, Unity 6000.3.26f1, Unity 창을 닫고 시작)
+
+1. 빌드: `Unity -batchmode -quit -projectPath <폴더> -buildTarget Android -executeMethod APC.EditorTools.PerfCompareBuilds.BatchRelease -newgame -logFile <로그>`. 구간별 값이 필요하면 `BatchDevelopment`. **`-newgame`을 빼면 옛 Game 씬이 들어간다**
+2. 설치: `adb install -r Builds/Android/Perf/APC_Refactor_Release.apk` (개발은 `_Dev`). `adb`는 Unity의 `AndroidPlayer/SDK/platform-tools`에 있다. 앱을 지우지 말고 `-r`로 덮는다
+3. 실행: `adb shell am start -n <앱ID>/com.unity3d.player.UnityPlayerGameActivity -e unity -staffbench=8:fixed,empty`. 앱ID = `com.UnityTechnologies.com.unity.template.urpblank.refactor` (개발은 끝에 `.dev`). 화면이 꺼지지 않게 둔다
+4. 끝: 로그 `[StaffBench] 끝`. 결과 = `/sdcard/Android/data/<앱ID>/files/StaffBench/시각.csv`를 `adb pull`
+5. 읽기: 첫 줄은 기기 정보, 둘째 줄이 열 이름. `active`가 `workers`보다 작은 줄은 버린다. `variant`별 `mainMs` 평균에서 같은 실행의 `base` 평균을 뺀다. 앱을 3번 실행해 평균 낸다. **다른 날 · 다른 실행의 ms를 바로 비교하지 않는다**
+
+**빌드 · 테스트가 바꾸는 파일 (커밋하지 말고 되돌린다):** `Assets/Fonts/Cafe24Ssurround-v2.0 SDF.asset`, `Assets/TextMesh Pro/…/LiberationSans SDF - Fallback.asset`, `Assets/Resources/PerformanceTestRun*.json`, `Assets/Settings/Mobile_RPAsset.asset`, `ProjectSettings/AndroidResolverDependencies.xml`, `ProjectSettings/ProjectSettings.asset`. 되돌리기 전에 내가 일부러 고친 것이 없는지 본다.
+
+**테스트:** EditMode에서 `SceneSmokeTests` · `FinalFormTests` · `OldGameSaveTests`는 뺀다(세이브를 덮는다). 기준은 통과 88 · 실패 0.
+
+**브랜치:** `origin/main`에 이 브랜치에 없는 커밋이 2개 있다(학교 · 분류기 색). 합칠지는 9절 3번.
 
 ## 1. 한눈에 보기 (남에게 설명할 때는 이 절만)
 
