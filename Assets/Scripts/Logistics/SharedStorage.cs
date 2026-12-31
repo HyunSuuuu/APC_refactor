@@ -43,10 +43,8 @@ namespace APC.Logistics
         [Inject] void BindRegistry(APC.Core.Registry<SharedStorage> registry) => registration.Bind(registry, this);
         [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Data.GameDatabase database; // R2-5
-        [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] Warehouse warehouse; // R2-5
         [Inject] CarriedIndex carried; // R3-1
-        [Inject] Visuals.LabelSpread labelSpread; // 옛 Billboard 정적 목록 (남김 다시 고치기)
         [Inject] APC.Site.Areas areas; // R4-1
         [Inject] CargoPool cargoPool; // R9-1: 더미에서 꺼낼 때 GameObject로 되살림
         [Inject] APC.Site.FullMap fullMap; // 전체 맵 프로토타입 씬에만 (R14)
@@ -487,16 +485,6 @@ namespace APC.Logistics
             return null;
         }
 
-        /// <summary>랜드마크 뽑기 기계 (M57-11): 맨 위 상자 1개를 꺼낸다 (분류 전이어도). 없으면 null.</summary>
-        public Cargo TakeTop()
-        {
-            if (pile.Count == 0) return null;
-            var cargo = Take(pile.Count - 1);
-            cargo.Origin = OriginOnTake(cargo.Info);
-            count.Value = pile.Count;
-            return cargo;
-        }
-
         /// <summary>벨트 끝 자리에서 GameObject로 만들어 더미로 날린다 (R9-1).</summary>
         public void ReceiveFromBelt(ConveyorBelt from, in CargoInfo cargo) => Store(from.Spawn(in cargo, from.Length));
 
@@ -618,20 +606,6 @@ namespace APC.Logistics
         }
 
         // ── 하차 스캔 (GDD 7.3, M17-4) ─────────────────────────────
-
-        /// <summary>미분류 상자 수.</summary>
-        public int UnsortedCount
-        {
-            get
-            {
-                var n = 0;
-                for (var i = 0; i < pile.Count; i++)
-                {
-                    if (pile[i].Unsorted) n++;
-                }
-                return n;
-            }
-        }
 
         /// <summary>분류 테이블(임시 보관함)이 놓였나 (M45-3, M54-1 분류 작업대). 없으면(Lv.1 · 작업대 전) 운반 알바가 하차 칸 → 선반 바로.</summary>
         public static bool HasSortTable(Core.Registry<SharedStorage> all) // R3-1: 목록을 인자로
@@ -783,23 +757,6 @@ namespace APC.Logistics
             }
             MoveRevealedToSorted();
             return 1;
-        }
-
-        /// <summary>
-        /// 분류 시작 (M54-2): 다음 상자 1개를 임시 보관함에서 작업대 판 위(`bench`)로 옮겨 둔다 — 분류가 끝나면 그 상자가 색 라인으로 간다.
-        /// 더미 목록에는 남는다(개수 · 넘침 그대로). 판 위에 이미 분류할 상자가 있거나 `bench`가 없으면 그대로.
-        /// </summary>
-        public void BeginSort()
-        {
-            if (bench == null || BenchIndex() >= 0) return;
-            var i = NextSortable();
-            if (i < 0) return;
-            onBench = pile.Detach(i); // 더미에 남긴 채 GameObject로 (보이는 수를 넘어 숨은 상자였어도)
-            var carry = database.Carry;
-            var t = onBench.transform;
-            t.DOKill();
-            t.DOJump(bench.position, carry.JumpPower, 1, carry.FlyDuration);
-            t.DORotateQuaternion(bench.rotation, carry.FlyDuration);
         }
 
         /// <summary>판 위 상자의 더미 번호 — 아직 더미에 있고 분류할 수 있을 때만, 아니면 −1.</summary>

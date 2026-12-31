@@ -20,7 +20,6 @@ namespace APC.Staff
         [Inject] APC.Core.Registry<APC.Staff.StaffWorker> staffWorkers; // R3-1
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.Areas areas; // R4-1
-        [Inject] APC.Site.CapsuleMap capsuleMap; // 캡슐 맵에만 (R14, 원본 CapsuleMap.Instance) — 2층 격자 · 엘리베이터
         APC.Site.SiteGrid siteGrid; // R2-5: 만들 때 넘김 (Awake가 바로 씀)
         internal static StaffNav Shared { get; private set; }
 
@@ -29,12 +28,6 @@ namespace APC.Staff
         readonly List<string> unlockedIds = new();
         readonly List<int> changedRooms = new();
         SiteNavGrid site;
-        SiteNavGrid upper; // 캡슐 맵 2층 (CapsuleMap 없으면 null)
-        // 캡슐 맵: 층이 다른 목적지 = 엘리베이터 정거장까지 걷고(legs) → 타고(riding) → 내려서 목적지로
-        readonly Dictionary<int, (Vector3 to, float speed)> legs = new();
-        readonly HashSet<int> riding = new();
-        readonly Dictionary<int, Transform> bodies = new();
-        readonly List<int> arrived = new();
         Tween pending;
         bool rebuildAll;
         readonly Dictionary<Component, FlowField> flows = new(); // 구역마다 하나, 격자가 바뀌면 전부 버린다
@@ -83,7 +76,6 @@ namespace APC.Staff
         void Awake()
         {
             site = Build();
-            upper = BuildUpper();
             var grid = siteGrid;
             grid.OnUnlocked.Subscribe(id => Schedule(id)).AddTo(this);
             grid.OnMoved.Subscribe(_ => Schedule(null)).AddTo(this);
@@ -102,7 +94,7 @@ namespace APC.Staff
         internal bool TrySnap(Vector3 point, out Vector3 snapped, float radius = 0f)
         {
             snapped = point;
-            var grid = GridFor(point).World.Grid;
+            var grid = site.World.Grid;
             var cell = grid.WorldToCell(point);
             if (!grid.TryNearestWalkable(cell.x, cell.y, radius > 0f ? Mathf.CeilToInt(radius / database.NavGrid.CellSize) : database.NavGrid.SnapCells, out var index)) return false;
             var center = grid.CellCenter(index);
@@ -110,57 +102,20 @@ namespace APC.Staff
             return true;
         }
 
-        SiteNavGrid Build() => new(siteGrid, siteGrid.transform, database.Site.CellSize, database.NavGrid,
-            null);
-
-        /// <summary>캡슐 맵 2층 격자 (원본 R14). 캡슐 맵이 아니면 null.</summary>
-        SiteNavGrid BuildUpper() => null;
-
-        /// <summary>점이 있는 층의 격자.</summary>
-        SiteNavGrid GridFor(Vector3 point) => upper != null && capsuleMap.IsUpper(point) ? upper : site;
+        SiteNavGrid Build() => new(siteGrid, siteGrid.transform, database.Site.CellSize, database.NavGrid);
 
         void Update()
         {
             if (Frozen) return;
             crowd.Tick(Time.deltaTime);
             foreach (var id in crowd.Strayed) Walk(id, crowd.Position(id), crowd.FlowEnd(id)); // Flow 끝에서 자기 자리가 안 보임 → 남은 길만 A*
-            if (legs.Count == 0) return;
-            arrived.Clear();
-            foreach (var pair in legs)
-            {
-                if (!riding.Contains(pair.Key) && !crowd.IsMoving(pair.Key)) arrived.Add(pair.Key);
-            }
-            foreach (var id in arrived) StartRide(id);
         }
 
-        /// <summary>정거장에 닿음 → 엘리베이터로 다른 층 정거장 → 남은 목적지로 다시 길찾기.</summary>
-        void StartRide(int id)
-        {
-            var map = capsuleMap;
-            legs.Remove(id);
-        }
+        internal int Register(Transform body, float speed) => crowd.Add(body, speed);
 
-        internal int Register(Transform body, float speed)
-        {
-            var id = crowd.Add(body, speed);
-            bodies[id] = body;
-            return id;
-        }
+        internal void Release(int id) => crowd.Remove(id);
 
-        internal void Release(int id)
-        {
-            bodies.Remove(id);
-            legs.Remove(id);
-            riding.Remove(id);
-            crowd.Remove(id);
-        }
-
-        internal void Warp(int id, Vector3 position)
-        {
-            if (riding.Contains(id)) return; // 내리면서 제자리로 간다
-            legs.Remove(id);
-            crowd.Warp(id, position);
-        }
+        internal void Warp(int id, Vector3 position) => crowd.Warp(id, position);
 
         /// <summary>
         /// 벨트를 놓거나 철거했을 때 (ConveyorBelt, 2026-11-26 — 예전 NavMeshObstacle carving 대신): 경로 둘레 타일만 다시 굽고
@@ -178,7 +133,6 @@ namespace APC.Staff
             }
             var config = Shared.database.NavGrid;
             var pad = width + config.AgentRadius + config.TileSize; // 키운 장애물이 이웃 타일까지 번진다
-            if (Shared.upper != null) Shared.upper = Shared.BuildUpper(); // 2층은 3칸뿐 — 통째로
             var world = Shared.site.World;
             world.RebuildTiles(Rect.MinMaxRect(min.x - pad, min.z - pad, max.x + pad, max.z + pad));
             Shared.flows.Clear();
@@ -187,29 +141,18 @@ namespace APC.Staff
                 if (worker.CrowdId >= 0 && Shared.crowd.IsMoving(worker.CrowdId) && Shared.crowd.PathTouchesRooms(worker.CrowdId, world.Grid, world.ChangedRooms)) worker.RefreshPath();
             }
         }
-        internal void Nudge(int id, Vector3 offset)
-        {
-            if (!riding.Contains(id)) crowd.Nudge(id, offset);
-        }
+        internal void Nudge(int id, Vector3 offset) => crowd.Nudge(id, offset);
 
-        internal void Stop(int id)
-        {
-            legs.Remove(id);
-            if (!riding.Contains(id)) crowd.Stop(id);
-        }
+        internal void Stop(int id) => crowd.Stop(id);
 
-        internal void Pause(int id, bool paused)
-        {
-            if (!riding.Contains(id)) crowd.SetPaused(id, paused);
-        }
+        internal void Pause(int id, bool paused) => crowd.SetPaused(id, paused);
 
-        /// <summary>남은 길이. 엘리베이터를 거치는 중이면 아직 멀었다고 (도착 판정 안 되게).</summary>
-        internal float Remaining(int id) => legs.ContainsKey(id) || riding.Contains(id) ? 999f : crowd.RemainingDistance(id);
+        internal float Remaining(int id) => crowd.RemainingDistance(id);
 
-        /// <summary>구역 zone 옆 자기 자리 to로: 깔린 Flow가 있으면 따라가고, 없으면(= 매니저) A*로 가면서 깐다. zone이 없거나 캡슐 맵이면 A*.</summary>
+        /// <summary>구역 zone 옆 자기 자리 to로: 깔린 Flow가 있으면 따라가고, 없으면(= 매니저) A*로 가면서 깐다. zone이 없으면 A*.</summary>
         internal bool SetPath(int id, Vector3 to, float speed, Component zone)
         {
-            if (zone == null || upper != null) return SetPath(id, to, speed);
+            if (zone == null) return SetPath(id, to, speed);
             var grid = site.World.Grid;
             var snap = database.NavGrid.SnapCells;
             if (flows.TryGetValue(zone, out var flow))
@@ -229,33 +172,22 @@ namespace APC.Staff
             return true;
         }
 
-        /// <summary>지금 위치 → to 길을 찾아 걷게 한다. 못 찾으면 멈추고 false. 캡슐 맵에서 층이 다르면 엘리베이터를 거친다.</summary>
+        /// <summary>지금 위치 → to 길을 찾아 걷게 한다. 못 찾으면 멈추고 false.</summary>
         internal bool SetPath(int id, Vector3 to, float speed)
         {
             crowd.SetSpeed(id, speed * NavLanes.Pace(id, database.NavGrid.PaceSpread));
-            if (riding.Contains(id))
-            {
-                legs[id] = (to, speed); // 내리면 이 목적지로
-                return true;
-            }
-            legs.Remove(id);
-            var from = crowd.Position(id);
-            var map = capsuleMap;
-            if (upper == null || map.IsUpper(from) == map.IsUpper(to)) return Walk(id, from, to);
-            if (!Walk(id, from, map.StopOn(map.IsUpper(from)))) return false;
-            legs[id] = (to, speed);
-            return true;
+            return Walk(id, crowd.Position(id), to);
         }
 
         bool Walk(int id, Vector3 from, Vector3 to)
         {
-            var found = GridFor(from).World.Pathfinder.FindPath(from, to, database.NavGrid.SnapCells, waypoints) == PathStatus.Ok;
+            var found = site.World.Pathfinder.FindPath(from, to, database.NavGrid.SnapCells, waypoints) == PathStatus.Ok;
             if (!found)
             {
                 crowd.Stop(id);
                 return false;
             }
-            NavLanes.Spread(GridFor(from).World.Grid, waypoints, NavLanes.Of(id), database.NavGrid.LaneOffset);
+            NavLanes.Spread(site.World.Grid, waypoints, NavLanes.Of(id), database.NavGrid.LaneOffset);
             crowd.SetPath(id, waypoints);
             return true;
         }
@@ -291,7 +223,6 @@ namespace APC.Staff
             }
             foreach (var cell in grid.OpenedCells)
             {
-                if (site.OpenCell != null && !site.OpenCell(cell)) continue; // 2층 칸은 1층 격자에서 닫아 둔다
                 var room = site.RoomOf(cell);
                 if (world.Grid.IsRoomOpen(room)) continue;
                 world.SetRoomOpen(room, true);
@@ -311,7 +242,6 @@ namespace APC.Staff
         /// <summary>다시 구운 방을 지나던 A* 알바만 지금 목적지로 길을 다시 찾는다 (all = 전부).</summary>
         void Finish(bool all)
         {
-            if (upper != null) upper = BuildUpper();
             flows.Clear();
             unlockedIds.Clear();
             rebuildAll = false;
@@ -338,7 +268,7 @@ namespace APC.Staff
             var reached = Reachable(grid, seed);
             foreach (var worker in staffWorkers)
             {
-                if (worker.CrowdId < 0 || riding.Contains(worker.CrowdId)) continue;
+                if (worker.CrowdId < 0) continue;
                 var position = crowd.Position(worker.CrowdId);
                 var cell = grid.WorldToCell(position);
                 // 선반 옆 작업 자리는 키운 장애물에 덮여 막힌 칸일 수 있다 → 길찾기처럼 붙인 칸으로 판단

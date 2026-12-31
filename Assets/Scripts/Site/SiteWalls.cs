@@ -23,7 +23,6 @@ namespace APC.Site
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] APC.Site.Areas areas; // R4-1
-        [Inject] APC.Site.FullMap fullMap; // 성 맵에만 (R15, 원본 FullMap.Instance) — 방을 칸에 맞게 늘림
         static readonly Vector2Int[] Directions = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
 
         [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("highWall"), Tooltip("직선 벽 조각 (P4 Wall, 길이 1m — 구간 길이만큼 늘림)")] GameObject wall;
@@ -500,7 +499,6 @@ namespace APC.Site
 
         const float CellFit = 1.28f; // 방 벽 바깥 면 4.65m → 칸 경계 6m
         const float CapEnd = 5.8f;   // 늘림 조각이 닿는 바깥 벽 자리 (m)
-        bool FitsCell => true;
         const float OfficeShift = 1f; // 바닥 타일 한 줄 (m) — 방이 바깥 벽까지 늘어나며 더 보이는 줄 수 (벽 안쪽 면 4.3 → 바깥 벽 안쪽 면 5.65m)
         readonly Dictionary<Transform, (Vector3 position, Vector3 scale)> officeBase = new(); // 옮기기 전 자리 — ShowOfficeWalls가 컷이 바뀔 때마다 불려 누적되지 않게
 

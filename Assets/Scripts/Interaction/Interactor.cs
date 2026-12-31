@@ -35,9 +35,6 @@ namespace APC.Interaction
         /// <summary>이번 프레임에 멈춰 있는가.</summary>
         public bool IsStill => stillTime > 0f;
 
-        /// <summary>존 안팎 상관없이 멈춰 있은 시간 (초). 하차 스캔 시작 대기 (GDD 7.3).</summary>
-        public float StillTime => stillTime;
-
         /// <summary>하차 칸 공간에서 스캔할 수 있는가 (GDD 7.3). 플레이어 = true, 알바는 하차 알바가 스캔하러 갔을 때만 켠다.</summary>
         public bool AllowScan { get; set; } = true;
 
@@ -135,12 +132,6 @@ namespace APC.Interaction
 
         /// <summary>일을 했다 (상자 1개 집기 · 내려놓기 · 분류 = 1, M27-2). 알바가 스트레스로 받는다.</summary>
         public event System.Action<int> Worked;
-
-        /// <summary>분류 자리가 부른다 (상자 n개).</summary>
-        public void NotifyWork(int boxes)
-        {
-            if (boxes > 0) Worked?.Invoke(boxes);
-        }
 
         /// <summary>작업 고정: 이 출처의 화물을 더 집어도 되는가.</summary>
         internal bool CanPickOrigin(CargoOrigin origin)

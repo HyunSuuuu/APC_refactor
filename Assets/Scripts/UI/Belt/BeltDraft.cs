@@ -124,13 +124,6 @@ namespace APC.UI
             router.Forget();
         }
 
-        /// <summary>[최종 형태]: 그 출구를 누를 자리로 (화살표를 누른 것과 같게).</summary>
-        public void Hover(BeltExit exit)
-        {
-            hoverExit = exit;
-            hoverZone = exit.Zone;
-        }
-
         // ── 끌어 그리기 (M50-11) ─────────────────────────────
 
         /// <summary>누른 채 움직이기 시작: 벨트 시작 자리나 그리던 끝(reach m 안)을 잡았으면 그리기 시작.</summary>

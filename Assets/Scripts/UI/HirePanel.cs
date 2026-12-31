@@ -23,7 +23,6 @@ namespace APC.UI
         [Inject] APC.Rules.IAds adService; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
-        [Inject] APC.Site.FullMap fullMap; // 새 물류센터 — 하루가 없어 공고 대신 [새 후보 보기]
         [SerializeField] HireCard[] cards;
         [SerializeField, Tooltip("알바 n/최대 · 보유 재화 (분리 패널이 없을 때)")] TMP_Text headerLabel;
         [SerializeField] TMP_Text staffCountLabel;

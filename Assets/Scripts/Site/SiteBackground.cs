@@ -24,7 +24,6 @@ namespace APC.Site
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
-        [Inject] FullMap fullMap; // 전체 맵에만 (R14) — 북 · 남 첫 줄이 주차장
         [Header("장 확장 둘레 (M28-1)")]
         [SerializeField, Tooltip("주차장 바닥 (Module_BgParking_1)")] GameObject parking;
         [SerializeField, Tooltip("가로 직선 도로 (Module_BgRoad_1)")] GameObject road;

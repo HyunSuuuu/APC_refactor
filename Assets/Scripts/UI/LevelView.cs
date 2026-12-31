@@ -12,7 +12,6 @@ namespace APC.UI
     public sealed class LevelView : MonoBehaviour
     {
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
-        [Inject] Site.FullMap fullMap; // 성 맵에만 (R15, 원본 FullMap.Instance)
         [Inject] Data.GameDatabase database;
         [Inject] Site.SiteExpansion siteExpansion; // R15: 원본 SiteExpansion.Instance
         [SerializeField] TMP_Text levelLabel;

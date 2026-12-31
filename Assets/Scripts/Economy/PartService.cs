@@ -86,16 +86,13 @@ namespace APC.Economy
     /// </summary>
     public sealed class PartService : MonoBehaviour
     {
-        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Visuals.DayLighting dayLighting; // R2-5
         [Inject] APC.Core.Toasts toasts; // R5-2: 옛 정적 UI.ToastQueue
         [Inject] APC.Rules.IMetrics metrics; // R5-2
         [Inject] APC.Core.Wallet playerWallet; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
-        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] Contracts.ContractService contracts; // R2-5
-        [Inject] Site.FullMap fullMap; // 새 물류센터에만 (N0-2) — 파트 시계가 멈춰 있다
         /// <summary>하루 파트 수 (오전 · 오후 · 새벽).</summary>
         public const int PartsPerDay = 3;
 
@@ -136,9 +133,6 @@ namespace APC.Economy
 
         public bool IsRunning => part.Value > 0 && pending == null;
 
-        /// <summary>새 물류센터는 파트가 없다 (GDD 8.2): 하루가 1파트로 쭉 흐르고, 끝나면 일급만 나가고 바로 다음 날. 교대 · 공과금 · 파산은 없다. 조명도 늘 낮.</summary>
-        public bool Partless => true;
-
         /// <summary>파트 없는 하루가 끝나 다음 날이 됐다.</summary>
         public Observable<Unit> OnNewDay => newDay;
 
@@ -176,14 +170,6 @@ namespace APC.Economy
             Tutorial = true;
             remaining.Value = 0f;
             part.Value = InboundPart;
-        }
-
-        /// <summary>튜토리얼: 하차 파트 → 상차 파트 (파트 교대 배너).</summary>
-        public void ShiftTutorial()
-        {
-            if (!Tutorial || part.Value != InboundPart) return;
-            part.Value = OutboundPart;
-            shift.OnNext(Unit.Default);
         }
 
         /// <summary>알바가 스트레스로 도망갔다 (M27-3): 영수증에 탈주처럼 벌금 · 딱지.</summary>
@@ -304,78 +290,6 @@ namespace APC.Economy
             BeginPart(1);
             newDay.OnNext(Unit.Default);
             settlementReady.OnNext(result);
-        }
-
-        /// <summary>
-        /// 영수증 계산 (M26-5, 순서 바뀜 2026-11-30): 쓸 수 있는 돈 = 보유 재화. (밀린 금액 + 이자) + 오늘 공과금을 먼저 한 번에 내고
-        /// (모자라면 전액 미납), 남은 돈으로 알바비를 고용 순서로 낸다(못 받은 알바 = 탈주 + 벌금). 벌금은 마지막, 모자라면 미납에 더한다. 상태는 Confirm 전엔 바꾸지 않는다.
-        /// </summary>
-        SettlementResult BuildReceipt()
-        {
-            var economy = database.Economy;
-            var wallet = playerWallet;
-            var staff = staffService;
-            var result = new SettlementResult
-            {
-                Day = Day,
-                Tutorial = Tutorial,
-                Income = dayIncome,
-                Trucks = dayTrucks,
-                Boxes = dayBoxes,
-            };
-            var pool = wallet.Cash.CurrentValue; // 주운 돈은 이미 지갑에 (M28-1)
-
-            // 공과금 먼저 (2026-11-30): (밀린 금액 + 이자) + 오늘 공과금을 한 번에 — 모자라면 전액 미납
-            var utilityDay = !Tutorial && !Bankrupt && Day % economy.UtilityIntervalDays == 0;
-            if (utilityDay)
-            {
-                result.Land = UtilityLand(database.Economy, siteGrid);
-                result.Electricity = UtilityElectricity(database.Economy, conveyorBelts);
-                result.Water = UtilityWater(database.Economy, staffService); // 공과금이 먼저라 오늘 탈주할 알바도 수도 낸다
-            }
-            var interest = Mathf.CeilToInt(arrears * economy.ArrearsInterest);
-            var utilityCharge = arrears + interest + result.UtilityToday;
-            var utilityPaid = utilityCharge <= Mathf.Max(0, pool);
-            if (utilityPaid) pool -= utilityCharge;
-
-            // 남은 돈으로 알바비 (고용 순서): 밀린 일급 + 오늘을 전부 낼 수 있을 때만 (M50-11)
-            if (staff != null)
-            {
-                foreach (var worker in staff.Workers)
-                {
-                    var owed = worker.Duty.UnpaidWage + staff.GetDayWage(worker);
-                    if (owed <= 0) continue;
-                    if (owed <= Mathf.Max(0, pool))
-                    {
-                        pool -= owed;
-                        result.Wages += owed;
-                    }
-                    else result.Unpaid.Add((worker, owed));
-                }
-            }
-            result.Charge = utilityCharge;
-            result.ChargePaid = utilityPaid;
-            result.Arrears = utilityPaid ? 0 : utilityCharge;
-            result.Misses = utilityPaid ? 0 : misses + (utilityDay ? 1 : 0);
-
-            result.GoBankrupt = !Bankrupt && result.Misses >= economy.BankruptMisses;
-            if (result.GoBankrupt)
-            {
-                pool -= result.Arrears; // 밀린 금액만큼 재화가 음수로 (M26-6)
-                result.Arrears = 0;
-                result.Misses = 0;
-            }
-            result.Bankrupt = Bankrupt || result.GoBankrupt;
-            result.CashAfter = pool;
-            result.Total = pool - wallet.Cash.CurrentValue;
-
-            var interval = economy.UtilityIntervalDays;
-            result.NextUtilityDays = interval - Day % interval;
-            var staffLeft = result.GoBankrupt || staff == null ? 0 : staff.Workers.Count; // 미납 알바도 남는다 (M44-2)
-            result.NextUtilityAmount = UtilityLand(database.Economy, siteGrid) + UtilityElectricity(database.Economy, conveyorBelts) + staffLeft * economy.WaterPerStaff;
-            if (result.Arrears > 0)
-                result.DaysToBankrupt = (economy.BankruptMisses - result.Misses - 1) * interval + result.NextUtilityDays;
-            return result;
         }
 
         static int UtilityLand(Data.EconomyConfig economy, Site.SiteGrid siteGrid)

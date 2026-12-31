@@ -39,15 +39,6 @@ namespace APC.UI
         /// <summary>지금 열림 안내를 돌리는 중인가 (디버그 메뉴 표시).</summary>
         public string CurrentUnlock => currentUnlock;
 
-        bool SeenBefore(string id)
-        {
-            foreach (var key in progress.Done)
-            {
-                if (key == id || key.StartsWith(id + "@")) return true;
-            }
-            return false;
-        }
-
         IEnumerator RunUnlocks()
         {
             yield break; // 전체 맵 프로토타입은 안내 없음

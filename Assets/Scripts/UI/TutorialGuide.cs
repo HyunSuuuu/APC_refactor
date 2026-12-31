@@ -53,7 +53,6 @@ namespace APC.UI
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
         [Inject] APC.Core.GameManager gameMgr; // R2-5
         [Inject] APC.Site.ObjectInventory objectInventory; // R2-5
-        [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 열림 안내 없음
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5

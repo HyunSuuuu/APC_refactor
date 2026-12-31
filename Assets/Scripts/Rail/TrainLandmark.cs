@@ -13,13 +13,9 @@ namespace APC.Rail
     public sealed class TrainLandmark : LockedLandmark
     {
         [Inject] TrainService trains;
-        [Inject] RailTrack track;
-        [Inject] IObjectPlacing placing;
-        [Inject] IRailDrawing drawing;
         [Inject] ObjectInventory inventory;
         [Inject] Site.CenterArranger center; // 새 물류센터에만
 
-        bool InCenter => true;
         protected override bool OpensFree => true;
 
         protected override string Title => "기차 열기";
@@ -48,31 +44,6 @@ namespace APC.Rail
         {
             center.LayRail();
             center.FillTrains();
-        }
-
-        void NextCar(int bought)
-        {
-            if (bought >= Config.CarPrices.Length) return;
-            SpawnPad(0, $"짐칸 +1 ({trains.Cars} → {trains.Cars + 1})", Config.CarPrices[bought], () =>
-            {
-                trains.Configure(trains.Owned, trains.Cars + 1, trains.Speed);
-                NextCar(bought + 1);
-            });
-        }
-
-        void NextTrain(int bought)
-        {
-            if (bought >= Config.TrainPrices.Length) return;
-            SpawnPad(1, $"기차 +1 ({trains.Owned} → {trains.Owned + 1})", Config.TrainPrices[bought], () =>
-            {
-                trains.Configure(trains.Owned + 1, trains.Cars, trains.Speed);
-                NextTrain(bought + 1);
-            });
-        }
-
-        void NextSpeed(int bought)
-        {
-            return; // 새 물류센터는 기차 부품 강화가 없다 (GDD 7.8)
         }
     }
 }

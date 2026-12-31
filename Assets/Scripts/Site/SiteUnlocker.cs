@@ -37,7 +37,6 @@ namespace APC.Site
         SiteGrid grid;
         SiteLayout layout;
 
-        public ConstructionFence FencePrefab => fencePrefab;
         public ExpansionPad PadPrefab => padPrefab;
 
         void Start()

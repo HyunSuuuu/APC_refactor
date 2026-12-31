@@ -138,9 +138,6 @@ namespace APC.Data
         public int CandidateCount => candidateCount;
         public float CandidateRefreshSeconds => candidateRefreshSeconds;
 
-        /// <summary>이번 자동 교체 주기에 수동 새로고침을 count번 했을 때 다음 가격.</summary>
-        public int GetManualRefreshCost(int count) => manualRefreshCost + manualRefreshCostStep * count;
-        public int StatMin => statMin;
         public int StatMax => statMax;
         public float PickInterval => pickInterval;
         public float InteractionDelay => interactionDelay;

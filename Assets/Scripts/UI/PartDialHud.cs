@@ -34,9 +34,6 @@ namespace APC.UI
         [SerializeField, Tooltip("판 색: 오전 · 오후 · 새벽")] Color[] plateColors = { new(0.55f, 0.82f, 0.97f), new(0.93f, 0.45f, 0.33f), new(0.23f, 0.25f, 0.5f) };
 
         [Header("텍스트 색")]
-        [SerializeField] Color warningColor = new(1f, 0.35f, 0.28f, 1f);
-        [SerializeField, Min(0f)] float warningSeconds = 10f;
-
         int shownPart, shownIcon;
         int shownTimeNumber = -1, shownSeconds = -1; // RefreshTime이 보인 값 (R10-1)
         bool shownTimeTutorial, shownWarning;

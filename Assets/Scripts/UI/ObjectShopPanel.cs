@@ -37,7 +37,6 @@ namespace APC.UI
         [SerializeField, Tooltip("한 줄 열 수 (가로 3, 세로 2)")] int columns = 3;
         [SerializeField, Tooltip("카드 크기 (px)")] Vector2 cardSize = new(430f, 340f);
         [SerializeField, Tooltip("카드 간격 (px)")] Vector2 cardSpacing = new(24f, 20f);
-        [SerializeField, Tooltip("잠긴 카드 아이콘 색")] Color lockedTint = new(0.55f, 0.55f, 0.55f, 1f);
 
         [SerializeField, HideInInspector] Button functionTab;
         [SerializeField, HideInInspector] Button decorTab;
@@ -99,7 +98,6 @@ namespace APC.UI
 
         static ObjectKind KindOf(Category c) => c == Category.Decor ? ObjectKind.Decor : ObjectKind.Function;
 
-        static bool IsRest(ObjectDefinition d) => d.zones != ObjectZone.All && (d.zones & ObjectZone.Rest) != 0;
         string zoneFilter; // null = 전체
         Sprite pillSprite;
         TMP_FontAsset uiFont;
@@ -669,48 +667,6 @@ namespace APC.UI
                     };
                 }
             }
-        }
-
-        static int ZoneSortOrder(ObjectZone zones)
-        {
-            if (zones == ObjectZone.Storage) return 0;
-            if (zones == ObjectZone.Scan) return 1;
-            if (zones == ObjectZone.Rest) return 2;
-            if (zones == ObjectZone.Inbound) return 3;
-            if (zones == ObjectZone.Outbound) return 4;
-            if (zones == ObjectZone.Office) return 5;
-            if (zones == ObjectZone.Forklift) return 6;
-            if (zones == ObjectZone.Empty) return 7;
-            if (zones == ObjectZone.All) return 8;
-            return 9;
-        }
-
-        static Color ZoneColor(ObjectZone zones)
-        {
-            if (zones == ObjectZone.All) return new(0.43f, 0.58f, 0.38f);
-            if ((zones & ObjectZone.Storage) != 0) return new(0.76f, 0.50f, 0.24f);
-            if ((zones & ObjectZone.Scan) != 0) return new(0.26f, 0.60f, 0.49f);
-            if ((zones & ObjectZone.Rest) != 0) return new(0.84f, 0.44f, 0.37f);
-            if ((zones & ObjectZone.Office) != 0) return new(0.36f, 0.47f, 0.74f);
-            if ((zones & ObjectZone.Inbound) != 0) return new(0.85f, 0.58f, 0.24f);
-            if ((zones & ObjectZone.Outbound) != 0) return new(0.42f, 0.52f, 0.76f);
-            if ((zones & ObjectZone.Forklift) != 0) return new(0.56f, 0.44f, 0.75f);
-            return new(0.62f, 0.55f, 0.46f);
-        }
-
-        static string ZoneText(ObjectZone zones)
-        {
-            if (zones == ObjectZone.All) return "어디든";
-            var names = new List<string>(2);
-            if ((zones & ObjectZone.Inbound) != 0) names.Add("하차");
-            if ((zones & ObjectZone.Outbound) != 0) names.Add("상차");
-            if ((zones & ObjectZone.Scan) != 0) names.Add("분류");
-            if ((zones & ObjectZone.Storage) != 0) names.Add("보관");
-            if ((zones & ObjectZone.Office) != 0) names.Add("사무실");
-            if ((zones & ObjectZone.Rest) != 0) names.Add("휴게실");
-            if ((zones & ObjectZone.Forklift) != 0) names.Add("지게차");
-            if ((zones & ObjectZone.Empty) != 0) names.Add("빈 칸");
-            return string.Join(" · ", names) + " 구역";
         }
     }
 }

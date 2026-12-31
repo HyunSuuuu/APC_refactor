@@ -14,21 +14,14 @@ namespace APC.Site
         struct Placement
         {
             public string id;
-            public Vector3 at;
-            public float yaw;
         }
-
-        [SerializeField, Tooltip("처음 놓이는 것 (위에서부터 차례로)")] Placement[] placements;
-        [SerializeField] Vector3 playerStart = new(66f, 0.1f, -44f);
 
         [VContainer.Inject] SiteGrid siteGrid;
         [VContainer.Inject] LevelProgress level;
         [VContainer.Inject] PlayerUpgrades upgrades;
         [VContainer.Inject] TutorialProgress tutorial;
         [VContainer.Inject] Economy.PartService parts;
-        [VContainer.Inject] IObjectPlacing placing;
         [VContainer.Inject] Characters.PlayerMover player;
-        [VContainer.Inject] FullMap fullMap;
         [VContainer.Inject] CannonShow cannonShow; // 대포 출퇴근이 있는 씬에만
         [VContainer.Inject] CenterArranger center; // 새 물류센터에만
         [VContainer.Inject] Logistics.DroppedCash dropped; // 새 물류센터에만

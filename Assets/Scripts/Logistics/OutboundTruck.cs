@@ -10,15 +10,13 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 출고 트럭 1대 (GDD 7.5). 주문 1건을 맡고, 위에 주문 카드(품목별 실은 수 / 필요 수)를 띄운다.
+    /// 출고 트럭 1대 (GDD 7.5). 주문 1건을 맡는다. 실은 수 / 필요 수 말풍선은 `UI.LoadTags`.
     /// 이동은 OutboundBay가 한다.
     /// </summary>
     public sealed class OutboundTruck : MonoBehaviour, IPooledTruck
     {
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
-        [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
-        [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 별관 보너스 · 아이콘 말풍선
         APC.Core.Registration<OutboundTruck> registration; // 켜진 동안 Registry<OutboundTruck>에 (적재량 말풍선)
         [Inject] void BindRegistry(APC.Core.Registry<OutboundTruck> registry) => registration.Bind(registry, this);
@@ -26,7 +24,6 @@ namespace APC.Logistics
         [SerializeField] TMP_Text orderLabel;
         [SerializeField, Tooltip("모델 갈아 끼우기 · 문 · 바퀴 (M36-2). 상차 트럭 = 무작위 색 × 트럭 단계")] TruckRig rig;
 
-        OrderBubble bubble; // 시안 A 말풍선 (2026-12-11) — orderLabel 자리에 코드로 만든다, 옛 글자는 끔
         System.IDisposable orderSubscription; // 풀에서 다시 쓰므로 AddTo(this) 대신 직접 푼다
 
         public Order Order { get; private set; }
@@ -37,8 +34,6 @@ namespace APC.Logistics
 
         /// <summary>적재량 말풍선(`UI.LoadTags`)이 붙는 자리.</summary>
         public Vector3 TagPoint => rig.Top;
-
-        bool Tagged => true; // 새 물류센터는 말풍선을 씬의 `UI.LoadTags`가 띄운다
 
         void OnEnable() => registration.Enable(this);
         void OnDisable() => registration.Disable(this);
@@ -56,7 +51,6 @@ namespace APC.Logistics
             nextLoadAt = 0f;
             orderSubscription = order.Changed.Subscribe(_ => Refresh());
             Refresh();
-            var gm = gameManager;
             var company = order.Lines[0].Company;
             stage = playerUpgrades.LoadStage; // 모든 상차 트럭 같은 단계 (M56-5)
             if (rig != null) rig.SetModel(company.GetTruckModel(Mathf.Clamp(stage - 1, 0, 3))); // 주문 색 트럭 (M46-5), 단계마다 모델 (M47-5)
@@ -70,21 +64,7 @@ namespace APC.Logistics
             Order = null;
         }
 
-        OrderBubble Bubble
-        {
-            get
-            {
-                if (bubble != null) return bubble;
-                bubble = OrderBubble.Create(orderLabel.transform.parent, orderLabel.transform.localPosition, orderLabel.font, true);
-                orderLabel.gameObject.SetActive(false);
-                return bubble;
-            }
-        }
-
-        void Start()
-        {
-            orderLabel.gameObject.SetActive(false); // 줌아웃하면 주문 말풍선 숨김 (2026-11-30)
-        }
+        void Start() => orderLabel.gameObject.SetActive(false); // 적재량은 씬의 `UI.LoadTags`가 띄운다
 
         void OnDestroy() => orderSubscription?.Dispose();
 
@@ -98,8 +78,7 @@ namespace APC.Logistics
         public void Receive(Cargo cargo)
         {
             LoadedCount += cargo.Boxes;
-            var gm = gameManager;
-            nextLoadAt = Time.time + gm.Database.Logistics.GetOutboundLoadSeconds(stage);
+            nextLoadAt = Time.time + database.Logistics.GetOutboundLoadSeconds(stage);
             if (!Order.TryLoad(cargo.Item, cargo.Premium ? fullMap.Config.AnnexBonus : 0f, cargo.Boxes))
             {
                 GameLog.Warn($"[OutboundTruck] 주문 #{Order.Number}에 필요 없는 {cargo.Item.Id}가 들어왔습니다.", this);
@@ -115,21 +94,15 @@ namespace APC.Logistics
 
         }
 
-        /// <summary>주문 말풍선 (GDD 11.2): 모든 줄 합 `실은 / 필요` + 막대. 색 = 아직 덜 실은 첫 줄의 테이프 색, 다 실으면 초록.</summary>
+        /// <summary>적재량 말풍선(`UI.LoadTags`)이 읽는 합.</summary>
         void Refresh()
         {
-            int loaded = 0, total = 0;
-            var color = Color.white;
-            var colored = false;
+            Loaded = Needed = 0;
             foreach (var line in Order.Lines)
             {
-                loaded += line.Loaded;
-                total += line.Quantity;
-                if (colored || line.Remaining <= 0) continue;
-                color = line.Item.TapeColor;
-                colored = true;
+                Loaded += line.Loaded;
+                Needed += line.Quantity;
             }
-            (Loaded, Needed) = (loaded, total);
         }
     }
 }

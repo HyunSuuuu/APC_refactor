@@ -19,15 +19,11 @@ namespace APC.Debugging
     public sealed class DebugMenu : MonoBehaviour
     {
         [Inject] APC.Core.Registry<APC.Staff.RestArea> restAreas; // R3-1
-        [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
-        [Inject] APC.Core.Registry<APC.Logistics.BeltJunction> beltJunctions; // R3-1
-        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Characters.PlayerMover playerMover; // R2-5
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
-        [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig;
         [Inject] APC.UI.TutorialGuide tutorialGuide; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
@@ -35,7 +31,6 @@ namespace APC.Debugging
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
-        [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 최종 형태가 따로
         [Inject] APC.Site.CenterShop centerShop; // 새 물류센터에만
         const float ReferenceHeight = 1080f;
         const float PanelWidth = 460f;
@@ -466,7 +461,6 @@ namespace APC.Debugging
         }
 
         const int RowSize = 3;
-        static readonly StaffRole[] StressRoles = { StaffRole.Unload, StaffRole.Scan, StaffRole.Sort, StaffRole.Pick };
         static readonly StaffRole[] CenterRoles = { StaffRole.Unload, StaffRole.Scan, StaffRole.Sort, StaffRole.Pick, StaffRole.Repair, StaffRole.Wrap }; // 새 물류센터
         readonly bool[] stressPick = { true, true, true, true, true, true }; // 위 두 목록 중 긴 것과 같은 길이. 하차 · 분류 · 보관 · 상차 (지게차 직무 삭제 M50-1) · 수리 · 랩핑
 
@@ -503,35 +497,6 @@ namespace APC.Debugging
             var parts = partService;
             if (parts != null && GUILayout.Button(parts.Bankrupt ? "[Bankrupt]" : "Bankrupt", buttonStyle)) parts.SetBankrupt(!parts.Bankrupt);
             GUILayout.EndHorizontal();
-        }
-
-        /// <summary>모듈 해금 (치트). 해금 레벨이 낮은 잠긴 모듈부터 연다.</summary>
-        void DrawUnlock(GameManager gm)
-        {
-            var grid = siteGrid;
-            if (grid == null) return;
-
-            string next = null;
-            var nextLevel = int.MaxValue;
-            foreach (var placement in gm.Database.Site.Modules)
-            {
-                // 묶인 배치는 대표와 같이 열리므로 따로 고르지 않는다
-                if (placement.IsLinked || grid.IsUnlocked(placement.id) || placement.unlockLevel >= nextLevel) continue;
-                next = placement.id;
-                nextLevel = placement.unlockLevel;
-            }
-
-            Header("Unlock");
-            var expansion = siteExpansion; // 장 확장 (M28-1)
-            if (expansion != null)
-            {
-                GUI.enabled = !expansion.IsMaxStage;
-                if (GUILayout.Button(expansion.IsMaxStage ? $"Stage {expansion.Stage.CurrentValue} (max)" : $"Expand → stage {expansion.Stage.CurrentValue + 1}", buttonStyle)) expansion.Expand();
-                GUI.enabled = true;
-            }
-            GUI.enabled = next != null;
-            if (GUILayout.Button(next != null ? $"Unlock {next} (Lv.{nextLevel})" : "All unlocked", buttonStyle)) grid.Unlock(next);
-            GUI.enabled = true;
         }
 
         /// <summary>
@@ -571,151 +536,6 @@ namespace APC.Debugging
                 while (shelf.Stage < maxStage) warehouse.RaiseShelfStage(shelf);
             }
             return (shelves.Length, maxStage);
-        }
-
-        // [최종 형태] 엑셀 자리 표(FinalFormLayout)에 없는 것 — 지게차 4 `임시`, 분류 작업대 9 = 엑셀 Lv.15 수(하차 팔레트 옆, PlaceSortStations)
-        static readonly (string id, int count)[] FinalObjects =
-        {
-            ("Forklift", 4), (APC.Staff.StaffService.SortStationId, 9),
-        };
-
-        // 하차 팔레트 중심 → 분류 작업대(10 × 10m) 중심 거리 = 팔레트 존 반 2.5 + 벨트 곧은 끝 1.5 + 작업대 반 5
-        const float SortStationDistance = 9f;
-        const float SortStationShare = 5f; // 팔레트와 작업대의 벽 방향 거리가 이만큼 안이면 새로 놓지 않고 그 작업대에 이음
-        static readonly float[] Shifts = { 0f, -1f, 1f, -2f, 2f, -3f, 3f, -4f, 4f, -5f, 5f };
-
-        /// <summary>
-        /// M54: 하차 팔레트를 위에서부터 — 가까운 분류 작업대(벽 방향 5m 안)가 있으면 그 보관함에 벨트를 잇고, 없으면 바깥(입구 반대)으로 새 작업대를 놓고 잇는다.
-        /// 작업대는 보관함 −x(왼쪽 틈)가 팔레트를 보게 돌리고, 열린 바닥 밖 · 다른 작업대 존과 겹치면 벽 따라 옮겨 본다. 다른 작업대를 가로지르는 벨트가 안 생기게 팔레트 2개에 1개.
-        /// </summary>
-        (int stations, int belts) PlaceSortStations()
-        {
-            var pallets = new List<APC.Logistics.SharedStorage>();
-            foreach (var storage in sharedStorages)
-            {
-                if (storage.Kind == APC.Logistics.StorageKind.Pallet && storage.isActiveAndEnabled) pallets.Add(storage);
-            }
-            pallets.Sort((a, b) => b.Center.z.CompareTo(a.Center.z));
-            var max = 0;
-            foreach (var (id, count) in FinalObjects)
-            {
-                if (id == APC.Staff.StaffService.SortStationId) max = count;
-            }
-            var placer = DebugServices.Get<APC.UI.BeltPlacer>();
-            var buffers = new List<APC.Logistics.SharedStorage>();
-            var belts = 0;
-            foreach (var pallet in pallets)
-            {
-                var p = pallet.transform;
-                APC.Logistics.SharedStorage target = null;
-                foreach (var buffer in buffers)
-                {
-                    if (Mathf.Abs(Vector3.Dot(buffer.transform.position - pallet.Center, p.forward)) <= SortStationShare && APC.Logistics.ConveyorBelt.CanTakeBelt(conveyorBelts, buffer)) target = buffer;
-                }
-                if (target == null && buffers.Count < max) target = PlaceSortStation(pallet);
-                if (target == null) continue;
-                if (!buffers.Contains(target)) buffers.Add(target);
-                if (placer != null && placer.DebugConnect(pallet, target)) belts++;
-            }
-            return (buffers.Count, belts);
-        }
-
-        APC.Logistics.SharedStorage PlaceSortStation(APC.Logistics.SharedStorage pallet)
-        {
-            var outward = pallet.transform.right; // 하차 팔레트 −x = 벽(입구)
-            var yaw = Quaternion.LookRotation(outward).eulerAngles.y - 90f; // 작업대 −x = 팔레트 쪽
-            foreach (var shift in Shifts)
-            {
-                var station = objectPlacer.DebugPlaceAt(APC.Staff.StaffService.SortStationId, pallet.Center + outward * SortStationDistance + pallet.transform.forward * shift, yaw);
-                if (station == null) continue;
-                foreach (var storage in station.GetComponentsInChildren<APC.Logistics.SharedStorage>(true))
-                {
-                    if (storage.Kind == APC.Logistics.StorageKind.Scan) return storage;
-                }
-            }
-            return null;
-        }
-
-        // [최종 형태] 구역 자리 (5 × 5, 맨 위 = 행 1, M52-4 오른쪽 · 아래로 넓어짐) — 맨 위 줄 = 3 × 1 사무실(고정, 안 옮김) · 휴게실 2, 왼쪽 벽 상차 · 오른쪽 벽 하차 (M46-2) · 가운데 보관과 분류. "" = 빈 공간(가운데 통로)
-        static readonly string[,] FinalLayout =
-        {
-            { "BossRoom", "BossRoom", "BossRoom", "", "" }, // 휴게실 모듈 삭제 (M53-3)
-            { "", "", "", "", "" }, // 분류 모듈 삭제 (M54-1 — 분류 작업대 오브젝트)
-            { "", "", "", "", "" },
-            { "", "", "", "", "" },
-            { "", "", "", "", "" }, // 보관 · 지게차 구역 모듈 삭제 (M53-4), 하차 · 상차 모듈 삭제 (M53-7 · 8 — 왼쪽 · 오른쪽 벽 오브젝트)
-        };
-
-        Vector2Int FinalCell(int row, int col) => new(col + 1, row + 1);
-
-        /// <summary>지은 구역을 FinalLayout 자리로 옮긴다 (남는 빈 공간 타일은 "" 칸으로). 벨트는 자리가 어긋나므로 먼저 전액 환불, 플레이어는 사장실 문 앞으로.</summary>
-        void ArrangeFinal(GameManager gm, SiteGrid grid)
-        {
-            var belts = new List<APC.Logistics.ConveyorBelt>();
-            var junctions = new List<APC.Logistics.BeltJunction>();
-            APC.Logistics.ConveyorBelt.CollectRemoval(conveyorBelts, beltJunctions, new List<APC.Logistics.ConveyorBelt>(conveyorBelts), belts, junctions);
-            wallet.Add(APC.Logistics.ConveyorBelt.Remove(belts, junctions, 1f));
-
-            var modules = new Dictionary<string, SiteModule>();
-            var empties = new Queue<SiteModule>();
-            foreach (var entry in grid.Entries)
-            {
-                if (entry.instance == null || !entry.instance.gameObject.activeSelf) continue;
-                if (entry.instance.Kind == SiteModule.ModuleKind.Empty) empties.Enqueue(entry.instance);
-                else modules[entry.id] = entry.instance;
-            }
-            var arrangement = new Dictionary<SiteModule, (Vector2Int cell, int yaw)>();
-            for (var row = 0; row < FinalLayout.GetLength(0); row++)
-            for (var col = 0; col < FinalLayout.GetLength(1); col++)
-            {
-                var id = FinalLayout[row, col];
-                var cell = FinalCell(row, col);
-                if (modules.TryGetValue(id, out var module))
-                {
-                    if (module.Size != Vector2Int.one) continue; // 3 × 1 사무실은 고정 (M52-3)
-                    arrangement[module] = (cell, id.StartsWith("In") ? 180 : 0); // 하차는 오른쪽 바깥, 방 문은 아래(회전 0)
-                }
-                else if (empties.Count > 0) arrangement[empties.Dequeue()] = (cell, 0);
-                else GameLog.Warn($"[DebugMenu] 최종 형태: '{id}' 구역이 없습니다.");
-            }
-            grid.ApplyArrangement(arrangement);
-            MovePlayer(grid.CellCenter(FinalCell(1, 1))); // 사무실 문 앞
-        }
-
-        const int CrewPerPart = 20; // 40은 S20에서 너무 무겁다 (2026-12-03)
-        // 파트마다 직무 인원 `임시` — 하차 4곳 · 분류 작업대 · 상차 4곳 기준. 남는 인원(20 − 지게차 − 이 합)은 운반(분류)
-        static readonly (StaffRole role, int count)[] CrewPerRole = { (StaffRole.Unload, 4), (StaffRole.Scan, 3), (StaffRole.Pick, 4) };
-
-        /// <summary>
-        /// [최종 형태] 알바: 지금 알바를 모두 내보내고 파트(교대)마다 20명. 지게차 알바는 지게차 대수만큼 세 파트 모두 근무
-        /// (지게차 알바 수 ≤ 지게차 대수 — 파트를 안 가림), 나머지는 그 파트만 근무. 고용금 · 최대 인원 없음 (StaffService.Spawn).
-        /// </summary>
-        void HireFinalCrew(APC.Staff.StaffService staff, int forklifts)
-        {
-            foreach (var worker in new List<APC.Staff.StaffWorker>(staff.Workers)) staff.Fire(worker);
-            const int parts = APC.Economy.PartService.PartsPerDay;
-            APC.Staff.StaffWorker Hire(StaffRole role, int shifts)
-            {
-                var worker = staff.Spawn(role);
-                if (worker == null) return null;
-                for (var p = 1; p <= parts; p++) staff.SetShift(worker, p, (shifts & (1 << (p - 1))) != 0);
-                return worker;
-            }
-            for (var i = 0; i < forklifts; i++) // 열쇠 받은 보관 알바 (M50-1, 옛 지게차 직무)
-            {
-                var keyed = Hire(StaffRole.Sort, (1 << parts) - 1);
-                if (keyed != null) staff.GiveKeyAllParts(keyed);
-            }
-            for (var part = 1; part <= parts; part++)
-            {
-                var sort = CrewPerPart - forklifts;
-                foreach (var (role, count) in CrewPerRole)
-                {
-                    for (var i = 0; i < count; i++) Hire(role, 1 << (part - 1));
-                    sort -= count;
-                }
-                for (var i = 0; i < sort; i++) Hire(StaffRole.Sort, 1 << (part - 1));
-            }
         }
 
         /// <summary>플레이어를 가장 가까운 열린 칸 가운데로 순간이동 (CharacterController는 잠깐 꺼야 위치가 안 되돌아감).</summary>

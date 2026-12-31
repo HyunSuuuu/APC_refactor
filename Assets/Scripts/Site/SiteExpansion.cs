@@ -24,13 +24,11 @@ namespace APC.Site
     public sealed class SiteExpansion : MonoBehaviour
     {
         [Inject] APC.Staff.ForkliftYards forkliftYards; // R3-1
-        [Inject] APC.Site.Areas areas; // R4-1
         [Inject] APC.Core.Registry<Economy.PiggyBankView> piggyBanks; // 옛 Find (남김 다시 고치기)
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] Core.GameSave save; // R2-5
-        [Inject] FullMap fullMap; // 전체 맵에만 (R14) — 상하차가 오브젝트라 가장자리 맞바꿈 없음
         [Inject] CenterArranger center; // 새 물류센터에만
         [Inject] INotices notices; // 새 물류센터에만 — 공용 알림창
         [Inject] Wallet wallet;
@@ -81,19 +79,6 @@ namespace APC.Site
 
         /// <summary>산 구역 · 보관함이 바뀌었다 (배치 화면이 다시 그린다).</summary>
         public Observable<Unit> OnShopChanged => shopChanged;
-
-        /// <summary>파는 구역 = 시작 세트 · 빈 공간이 아닌 배치 (PPT 레벨표 항목, 각각 한 번).</summary>
-        public IEnumerable<SiteLayout.ModulePlacement> Catalog
-        {
-            get
-            {
-                foreach (var placement in layout.Modules)
-                {
-                    if (placement.isStartArea || placement.IsLinked || placement.module == null || placement.module.Kind == SiteModule.ModuleKind.Empty) continue;
-                    yield return placement;
-                }
-            }
-        }
 
         /// <summary>샀는가 (보관함에 있거나 이미 놓음).</summary>
         public bool Owns(string id) => owned.Contains(id) || grid.IsUnlocked(id);

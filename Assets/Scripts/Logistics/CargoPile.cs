@@ -252,25 +252,6 @@ namespace APC.Logistics
             return cargo;
         }
 
-        /// <summary>
-        /// 상자를 더미에 남긴 채 GameObject로 꺼내 둔다 (분류 작업대 판 위, M54-2). 개수 · 넘침은 그대로, 칸으로 당기지 않는다.
-        /// `RemoveAt`하면 이 GameObject가 나온다.
-        /// </summary>
-        public Cargo Detach(int index)
-        {
-            ref var e = ref entries[index];
-            if (e.Body == null)
-            {
-                e.Body = pool().Spawn(e.Info.Item, e.Info.State, root, Current(in e));
-                e.Body.Become(in e.Info);
-                e.Body.transform.localScale = Vector3.one * scale;
-                e.Body.transform.localRotation = CurrentRotation(in e);
-            }
-            e.Parked = true;
-            Changed();
-            return e.Body;
-        }
-
         public int IndexOfBody(Cargo cargo)
         {
             for (var i = 0; i < count; i++)

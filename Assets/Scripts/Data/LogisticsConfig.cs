@@ -76,16 +76,11 @@ namespace APC.Data
         [SerializeField, Min(0.05f), Tooltip("상차 트럭 상자 1개 싣는 시간 (초) [0] 1단계 ~ [3] 4단계 — 누가 넣든 트럭이 이 간격마다 1개만 받음 (M46-6 엑셀 1 · 0.8 · 0.6 · 0.4 → 2026-12-12 사용자 0.2초씩 빠르게 `임시`)")] float[] outboundLoadSeconds = { 0.8f, 0.6f, 0.4f, 0.2f };
         [SerializeField, Tooltip("하차 트럭 모델 [0] (M47-5: 흰색 `Prop_2/Truck_White_Level2`, 하차 트럭은 단계 없음). [1] · [2]는 안 씀")] GameObject[] normalTruckModels = new GameObject[3];
         [SerializeField, Range(0f, 1f), Tooltip("하차 트럭이 노랑(D) 색 트럭일 확률 (옛 큰 상자 — 지금 안 씀) — D보관을 지은 뒤만 (GDD 6.2 임시)")] float largeTruckChance = 0.1f;
-        [SerializeField, Min(0f), Tooltip("하차 팔레트 둘레 존에 멈추고 스캔 게이지가 차기 시작하기까지 (초, GDD 7.3 임시)")] float scanStartDelay = 0.25f;
-        [SerializeField, Min(0.05f), Tooltip("분류 1개 시간 (초). 1개씩 분류 (M45-2). 플레이어 · 알바 같음, 같이 하면 사람 수만큼 빨라짐 (GDD 7.3 임시)")] float scanSecondsPerBox = 1f;
-        [SerializeField, Min(1), Tooltip("분류 작업대 한 칸에 같이 스캔하는 최대 인원. 사람 수만큼 빨라짐 (2명 = 2배, 2026-12-02 임시)")] int maxScanners = 3;
         [SerializeField, Min(0f), Tooltip("스캔 완료 때 상자마다 색 테이프가 붙는 연출 간격 (초, GDD 7.3 임시)")] float scanRevealInterval = 0.05f;
         [SerializeField, Tooltip("미분류 상자 모델 (무지 골판지, Prop/Box 임시)")] GameObject unsortedBoxModel;
         [SerializeField, Min(0.1f), Tooltip("미분류 상자 모델 크기 배율")] float unsortedBoxScale = 1.667f;
         [SerializeField, Tooltip("미분류 상자 윗면 '?' 표시 · 스캔 말풍선 글꼴 (한글)")] TMPro.TMP_FontAsset scanFont;
-        [SerializeField, Tooltip("스캔 원형 게이지 원 스프라이트 (UI/Skin/Knob)")] Sprite scanRingSprite;
         [SerializeField, Tooltip("스캔 말풍선 배경 스프라이트")] Sprite scanBubbleSprite;
-        [SerializeField, Tooltip("스캔 말풍선 글자")] string scanBubbleText = "스캔 중";
         [SerializeField, Min(0f), Tooltip("스캔 게이지 · 말풍선 높이 (캐릭터 발 기준 m)")] float scanIndicatorHeight = 2.8f;
 
         public int GetNormalTruckCapacity(int truckStep) => normalTruckCapacity != null && normalTruckCapacity.Length > 0 ? normalTruckCapacity[Mathf.Clamp(truckStep, 0, normalTruckCapacity.Length - 1)] : 10;
@@ -93,10 +88,7 @@ namespace APC.Data
         public float GetOutboundLoadSeconds(int stage) => outboundLoadSeconds[Mathf.Clamp(stage - 1, 0, outboundLoadSeconds.Length - 1)];
         public GameObject GetNormalTruckModel(int truckStep) => normalTruckModels != null && truckStep < normalTruckModels.Length ? normalTruckModels[truckStep] : null;
         public float LargeTruckChance => largeTruckChance;
-        public float ScanStartDelay => scanStartDelay;
         public int GetShelfStageCapacity(int stage) => shelfStageCapacities[Mathf.Clamp(stage - 1, 0, shelfStageCapacities.Length - 1)];
-        public float ScanSecondsPerBox => scanSecondsPerBox;
-        public int MaxScanners => maxScanners;
         public float ScanRevealInterval => scanRevealInterval;
         public GameObject UnsortedBoxModel => unsortedBoxModel;
 
@@ -104,9 +96,7 @@ namespace APC.Data
         public Material LegacyPropMaterial => legacyPropMaterial;
         public float UnsortedBoxScale => unsortedBoxScale;
         public TMPro.TMP_FontAsset ScanFont => scanFont;
-        public Sprite ScanRingSprite => scanRingSprite;
         public Sprite ScanBubbleSprite => scanBubbleSprite;
-        public string ScanBubbleText => scanBubbleText;
         public float ScanIndicatorHeight => scanIndicatorHeight;
         public int ScanPalletCapacity => scanPalletCapacity;
         public int ScanTableVisibleMax => scanTableVisibleMax;

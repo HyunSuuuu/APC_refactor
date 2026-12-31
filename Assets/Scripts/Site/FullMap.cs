@@ -27,14 +27,4 @@ namespace APC.Site
             Camera.main.GetUniversalAdditionalCameraData().SetRenderer(LightRenderer);
         }
     }
-
-    /// <summary>`FullMap`을 함께 쓰는 두 씬을 가른다 (N0-2, GDD v0.5). null = Game (둘 다 false).</summary>
-    public static class FullMapKind
-    {
-        /// <summary>새 물류센터 (`NewGame`): 스트레스 · 넘침 · 고장 · 용량 글자가 있고, 파트 · 일급 · 공과금이 없다.</summary>
-        public static bool IsCenter(this FullMap map) => true;
-
-        /// <summary>발표 시안 (`NewGame_Teams`): 모습만 — 스트레스 · 고장 · 글자 없음.</summary>
-        public static bool IsPreview(this FullMap map) => false;
-    }
 }

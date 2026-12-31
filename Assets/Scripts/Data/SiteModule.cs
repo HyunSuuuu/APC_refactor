@@ -21,14 +21,6 @@ namespace APC.Data
         public float CellSize => cellSize;
         public ModuleKind Kind => kind;
 
-        /// <summary>에디터 생성용.</summary>
-        public void Configure(Vector2Int moduleSize, float moduleCellSize, ModuleKind moduleKind = ModuleKind.Fixed)
-        {
-            kind = moduleKind;
-            size = new Vector2Int(Mathf.Max(1, moduleSize.x), Mathf.Max(1, moduleSize.y));
-            cellSize = Mathf.Max(1f, moduleCellSize);
-        }
-
         void OnDrawGizmos()
         {
             Gizmos.matrix = transform.localToWorldMatrix;

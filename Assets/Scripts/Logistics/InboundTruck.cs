@@ -18,7 +18,6 @@ namespace APC.Logistics
         [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] Warehouse warehouse; // R2-5
-        [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Site.FullMap fullMap; // 전체 맵 프로토타입 씬에만 (R14)
         [Inject] CargoPool cargoPool; // R2-5
         [Inject] APC.Core.Registry<LandmarkSorter> sorters; // R14: 전체 맵 분류기 (냉동 · 온실 상자 섞기)

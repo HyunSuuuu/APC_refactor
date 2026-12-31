@@ -25,7 +25,6 @@ namespace APC.UI
         [VContainer.Inject] CameraRig rig;
         [VContainer.Inject] GameManager gameManager;
         [VContainer.Inject] SiteGrid grid;
-        [VContainer.Inject] FullMap fullMap;
         [VContainer.Inject] CenterArranger arranger;
         [VContainer.Inject] Wallet wallet;
 

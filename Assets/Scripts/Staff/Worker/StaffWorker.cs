@@ -49,10 +49,7 @@ namespace APC.Staff
         [Inject] internal Site.SiteGrid siteGrid; // R2-5
         [Inject] internal Site.IPlacementSpace space; // R4-3
         [Inject] internal BrokenStorages brokenStorages; // 옛 StorageRepair 정적 목록
-        [Inject] internal Site.FullMap fullMap; // 전체 맵에만 (R14) — 스트레스 없음 · 창고 알바 작업 범위
-        [Inject] internal Site.CapsuleMap capsuleMap; // 캡슐 맵에만 (R14) — 구 캡슐은 2개씩
         [Inject] internal Rail.RailTrack railTrack; // 전체 맵에만 (R14) — 레일 위에 서지 않음
-        [Inject] internal Registry<LandmarkSorter> sorters; // R14: 원본 LandmarkSorter.Of
         [Inject] internal Site.CannonShow cannonShow; // 성 맵에만 (R15) — 대포 출퇴근
         [Inject] internal Rail.RailNetwork network; // 전체 맵에만 (R15) — 기차에 태울 승강장
         [Inject] internal Rail.TrainService trains; // 전체 맵에만 (R15)

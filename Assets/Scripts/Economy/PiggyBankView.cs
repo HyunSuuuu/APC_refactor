@@ -19,10 +19,8 @@ namespace APC.Economy
         [Inject] void BindRegistry(APC.Core.Registry<PiggyBankView> registry) => registration.Bind(registry, this);
 
         [Inject] APC.Characters.PlayerMover playerMover; // R2-5
-        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
-        [Inject] APC.Site.FullMap fullMap; // 전체 맵 프로토타입 씬에만 (R14, 옛 FullMap.Instance)
         [SerializeField, Tooltip("동전 층 (y 크기로 높이 조절, 피벗은 바닥). layers가 있으면 쓰지 않는다")] Transform fill;
         [SerializeField, Tooltip("지폐 층 (아래부터, 단계 수만큼). 있으면 단계만큼 켠다 (모델이 찌그러지지 않게)")] GameObject[] layers;
         [SerializeField, Tooltip("튀는 대상 (유리 통)")] Transform jar;

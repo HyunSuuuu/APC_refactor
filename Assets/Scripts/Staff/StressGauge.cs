@@ -13,10 +13,6 @@ namespace APC.Staff
     {
         APC.Core.TickSlot tick; // R9-5: Unity LateUpdate 대신 Ticker, 카메라 방향은 Billboards 한 곳에서
         [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
-        [Inject] Visuals.Billboards billboards;
-        [Inject] APC.Core.Registry<APC.Staff.RestSeat> restSeats; // R3-1
-        [Inject] APC.Core.Registry<APC.Staff.RestArea> restAreas; // R3-1
-        [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         const float Width = 0.8f;
         const float Height = 0.1f;
@@ -28,10 +24,6 @@ namespace APC.Staff
         Transform fill;
         SpriteRenderer fillRenderer;
         GameObject back;
-        float shown = -1f;
-        bool visible = true; // 막대 둘이 켜져 있나 (만들 때 켜짐)
-        TMPro.TextMeshPro angry; // `화남 n초` (M50-10) · `₩ n일` (M50-11)
-        int shownSeconds = -1;   // 보이는 글자 키: 화남 = 초, 밀린 일급 = 1000 + 날 수, 없음 = −1
 
         public static StressGauge Attach(StaffWorker worker)
         {
@@ -69,34 +61,6 @@ namespace APC.Staff
         void APC.Core.ILateUpdate.OnLateUpdate()
         {
             gameObject.SetActive(false);
-        }
-
-        void UpdateAngry()
-        {
-            var remaining = worker.Stress.RunawayRemaining;
-            var seconds = remaining >= 0f ? Mathf.CeilToInt(remaining) : worker.Duty.UnpaidDays > 0 ? 1000 + worker.Duty.UnpaidDays : -1;
-            if (seconds == shownSeconds) return;
-            shownSeconds = seconds;
-            if (angry == null)
-            {
-                if (seconds < 0) return;
-                angry = new GameObject("Angry").AddComponent<TMPro.TextMeshPro>();
-                angry.transform.SetParent(transform, false);
-                angry.transform.localPosition = new Vector3(0f, 0.3f, 0f);
-                var font = gameManager != null ? database.Logistics.ScanFont : null;
-                if (font != null) angry.font = font;
-                angry.fontSize = 3f;
-                angry.fontStyle = TMPro.FontStyles.Bold;
-                angry.alignment = TMPro.TextAlignmentOptions.Center;
-                angry.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
-                angry.outlineWidth = 0.25f;
-                angry.outlineColor = Color.black;
-            }
-            angry.gameObject.SetActive(seconds >= 0);
-            if (seconds < 0) return;
-            var unpaid = seconds >= 1000;
-            angry.color = unpaid ? new Color(1f, 0.6f, 0.1f) : new Color(0.95f, 0.2f, 0.15f);
-            angry.text = unpaid ? $"₩ {seconds - 1000}일" : $"화남 {seconds}초";
         }
     }
 }

@@ -31,19 +31,6 @@ namespace APC.Staff
         public int FreeCount => Mathf.Max(0, all.Count - StaffWorker.CountRiding(workers));
 
         /// <summary>
-        /// 알바를 주차 지게차 위에 놓음 (M38-3, GDD 5.1): ground 가까이 서 있는 지게차를 찾아 그 자리를 돌려준다.
-        /// 그 자리가 서 있는 것 중 마지막이 되게 맞바꾼다 — 지게차 알바가 늘면 Update가 바로 그것을 끈다.
-        /// </summary>
-        public bool TryBoard(Vector3 ground, out Transform spot)
-        {
-            spot = null;
-            var index = Nearest(ground, ForkliftYard.BoardRadius * ForkliftYard.BoardRadius);
-            if (index < 0) return false;
-            spot = SwapToLastShown(index);
-            return true;
-        }
-
-        /// <summary>
         /// 알바가 갈 주차 자리: board = from에서 가장 가까이 서 있는 지게차(없으면 **돌아올 지게차가 설 자리**에서 기다림 — 세울 자리와 같음, M56-8), 아니면 세울 빈 자리(서 있는 것 다음).
         /// 자리가 없으면 false.
         /// </summary>
@@ -88,29 +75,6 @@ namespace APC.Staff
                 index = i;
             }
             return index;
-        }
-
-        /// <summary>알바를 놓으면 탈 수 있는 주차 지게차마다 바닥 사각형 (StaffDragger 표시) — 판정 원(BoardRadius)에 꼭 들어가는 크기라 안쪽은 늘 탄다.</summary>
-        public IEnumerable<Rect> BoardRects()
-        {
-            var side = ForkliftYard.BoardRadius * Mathf.Sqrt(2f);
-            for (var i = 0; i < Mathf.Min(FreeCount, all.Count); i++)
-            {
-                var p = all[i].Spot.position;
-                yield return new Rect(p.x - side * 0.5f, p.z - side * 0.5f, side, side);
-            }
-        }
-
-        /// <summary>ground 가까이 주차 지게차가 있는가 (StaffDragger 표시용 — TryBoard와 달리 아무것도 안 바꾼다).</summary>
-        public bool CanBoard(Vector3 ground) => Nearest(ground, ForkliftYard.BoardRadius * ForkliftYard.BoardRadius) >= 0;
-
-        int Nearest(Vector3 ground, float maxSqr)
-        {
-            var index = NearestShown(ground, Mathf.Min(FreeCount, all.Count));
-            if (index < 0) return -1;
-            var d = all[index].Spot.position - ground;
-            d.y = 0f;
-            return d.sqrMagnitude < maxSqr ? index : -1;
         }
     }
 }

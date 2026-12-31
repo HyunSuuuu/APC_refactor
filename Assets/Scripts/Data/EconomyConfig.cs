@@ -8,8 +8,6 @@ namespace APC.Data
     {
         [Header("시작")]
         [SerializeField, Min(0), Tooltip("시작 보유 재화 (GDD 8.1)")] int startingCash;
-        [SerializeField, Tooltip("시작 순서 발판 비용 [건물, 하차 1, 스캔 구역, A보관, 상차 1, 사무실] (옛 GDD 9.6 임시). 앞 다섯 합 = 시작 보유 재화")]
-        int[] startBuildCosts = { 20, 10, 10, 10, 10, 100 };
 
         [Header("구매 패드")]
         [SerializeField, Min(0.1f), Tooltip("금액과 관계없이 전액이 들어가는 시간 (초)")] float padFillDuration = 1.5f;
@@ -55,8 +53,6 @@ namespace APC.Data
 
         public int StartingCash => startingCash;
 
-        /// <summary>시작 순서 발판 i번째 비용 (0 건물 · 1 하차 1 · 2 A보관 · 3 상차 1 · 4 사무실). 없으면 0.</summary>
-        public int StartBuildCost(int index) => startBuildCosts != null && index < startBuildCosts.Length ? startBuildCosts[index] : 0;
         public float PadFillDuration => padFillDuration;
         public int[] PlayerCarryUpgradeCosts => playerCarryUpgradeCosts;
         public int[] PlayerSpeedUpgradeCosts => playerSpeedUpgradeCosts;
@@ -79,7 +75,6 @@ namespace APC.Data
         public float BeltTileLength => beltTileLength;
         public int WaterPerStaff => waterPerStaff;
         public float ArrearsInterest => arrearsInterest;
-        public int BankruptMisses => bankruptMisses;
         public float BankruptLight => bankruptLight;
         public float OfflineMaxHours => offlineMaxHours;
         public float OfflineMinSeconds => offlineMinSeconds;

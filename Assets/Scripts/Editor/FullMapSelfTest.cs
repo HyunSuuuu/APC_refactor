@@ -34,29 +34,8 @@ namespace APC.EditorTools
             Check(!FullMapConfig.StraddlesZone(new Rect(62f, -64f, 2f, 2f), zone), "구역 안 오브젝트는 함께 옮겨짐");
             Check(!FullMapConfig.StraddlesZone(new Rect(72f, -60f, 4f, 4f), zone), "맞닿기만 한 것은 안 막음");
             Object.DestroyImmediate(config);
-            CheckFan();
             CheckCenter();
             if (failed == 0) Debug.Log("[전체 맵] 자가 점검 통과");
-        }
-
-        /// <summary>부채꼴 구역 (`FanSectors`): 구역마다 건물과 고른 자리가 제 구역 · 부지 안에 있다.</summary>
-        static void CheckFan()
-        {
-            var at = new[] { new Vector3(48f, 0f, -48f), new Vector3(72f, 0f, -48f), new Vector3(72f, 0f, -39f), new Vector3(72f, 0f, -60f), new Vector3(48f, 0f, -60f), new Vector3(60f, 0f, -57f), new Vector3(48f, 0f, -39f) };
-            var fan = new Site.FanSectors(new Vector3(60f, 0f, -48f), at);
-            var sum = 0f;
-            for (var i = 0; i < at.Length; i++)
-            {
-                sum += fan.Angle(i, 1f) - fan.Angle(i, 0f);
-                Check(fan.ZoneAt(at[i]) == i, $"구역 {i}의 건물이 제 부채꼴 안");
-                for (var u = 0f; u <= 1f; u += 0.25f)
-                    for (var v = 0f; v <= 1f; v += 0.5f)
-                    {
-                        var spot = fan.Spot(i, u, v, 8.5f, 3f);
-                        Check(fan.ZoneAt(spot) == i && Site.FanSectors.Site.Contains(new Vector2(spot.x, spot.z)), $"구역 {i}의 자리 {spot}가 제 부채꼴 · 부지 안");
-                    }
-            }
-            Check(Mathf.Abs(sum - Mathf.PI * 2f) < 0.001f, "부채꼴을 모두 더하면 한 바퀴");
         }
 
         /// <summary>새 물류센터 설정. 배치 · 겹침 · 막힌 자리는 EditMode 테스트 `CenterLayoutTests`가 본다.</summary>

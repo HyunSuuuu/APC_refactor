@@ -257,27 +257,6 @@ namespace APC.Site
             return best < float.MaxValue;
         }
 
-        /// <summary>
-        /// 모듈 재배치 적용 — 부르는 곳: 넓히기(`SiteExpansion`) · [최종 형태]. 모듈 → 새 칸. 보관 · 반품 · 빈 공간 모듈의 자리 맞바꿈이라 열린 칸은 그대로다.
-        /// 모듈 통째로 옮기므로 선반 · 상자 · 작업 지점 · 주차한 트럭이 같이 간다. 옮기거나 돌린 모듈은 팝 연출, 하나라도 바뀌었으면 OnMoved.
-        /// yaw = Y 회전 (0 / 90 / 180 / 270, M20-3 [회전]).
-        /// </summary>
-        public void ApplyArrangement(IReadOnlyDictionary<SiteModule, (Vector2Int cell, int yaw)> arrangement)
-        {
-            var moved = false;
-            foreach (var pair in arrangement)
-            {
-                if (pair.Key == null) continue;
-                var t = pair.Key.transform;
-                if (WorldToCell(t.position) == pair.Value.cell && YawOf(pair.Key) == pair.Value.yaw) continue;
-                t.SetPositionAndRotation(CellCenter(pair.Value.cell), Quaternion.Euler(0f, pair.Value.yaw, 0f));
-                Visuals.PaletteShade.Refresh(t);
-                if (pair.Key.Kind != SiteModule.ModuleKind.Empty) FacilityPop.Play(pair.Key.transform, database.Logistics.FacilityPopDuration);
-                moved = true;
-            }
-            if (moved) movedSubject.OnNext(Unit.Default);
-        }
-
         // 방 문(모듈 로컬 −z)이 회전 0/90/180/270에서 가리키는 칸 방향
         static readonly Vector2Int[] DoorSide = { Vector2Int.up, Vector2Int.left, Vector2Int.down, Vector2Int.right };
 
@@ -318,25 +297,6 @@ namespace APC.Site
             return openCells.Contains(cell) || extraWalkable.Contains(cell);
         }
 
-        /// <summary>
-        /// 시작 순서(StartSequence, 옛 GDD 9.6): 씬에 놓인 모듈을 꺼서 잠근다 — 나중에 Unlock하면 새로 만들지 않고 이것을 켠다.
-        /// SiteGrid.Awake보다 먼저 불러야 칸이 열리지 않는다.
-        /// </summary>
-        public void Park(string id)
-        {
-            var entry = Find(id);
-            if (entry?.instance == null) return;
-            entry.instance.gameObject.SetActive(false);
-            parked[id] = entry.instance;
-            entry.instance = null;
-        }
-
-        /// <summary>모듈 없이 칸만 연다 (시작 건물: 아직 안 지은 하차 · 보관 · 상차 · 사무실 칸). OnUnlocked는 빈 id로 보낸다.</summary>
-        public void OpenCell(Vector2Int cell)
-        {
-            if (openCells.Add(cell)) unlocked.OnNext(string.Empty);
-        }
-
         /// <summary>열린 칸이 아니어도 걸을 수 있는 칸 (시작 전 빈 땅 · 입구). 빈 목록이면 끈다.</summary>
         public void SetExtraWalkable(IEnumerable<Vector2Int> cells)
         {
@@ -351,9 +311,6 @@ namespace APC.Site
                && IsWalkable(center + new Vector3(-radius, 0f, radius))
                && IsWalkable(center + new Vector3(-radius, 0f, -radius));
 
-        /// <summary>에디터 Build Site 전용.</summary>
-        public void SetEntries(List<Entry> baked) => entries = baked;
-
         /// <summary>칸 (x = 열, y = 행)이 열려 있는가.</summary>
         public bool IsCellOpen(Vector2Int cell) => openCells.Contains(cell);
 
@@ -362,15 +319,6 @@ namespace APC.Site
 
         /// <summary>디버그 [최종 형태]로 잘라 낸 부지 (x = 열, y = 행). 자르지 않았으면 null.</summary>
         public RectInt? Crop { get; private set; }
-
-        /// <summary>디버그: cells 밖의 칸을 닫고 그 구역을 끈다. 부른 뒤 `NotifyMoved`.</summary>
-        public void DebugCrop(RectInt cells)
-        {
-            Crop = cells;
-            openCells.RemoveWhere(cell => !cells.Contains(cell));
-            foreach (var entry in entries)
-                if (entry.instance != null && !cells.Contains(WorldToCell(entry.instance.transform.position))) entry.instance.gameObject.SetActive(false);
-        }
 
         void OpenCells(SiteLayout.ModulePlacement placement)
         {

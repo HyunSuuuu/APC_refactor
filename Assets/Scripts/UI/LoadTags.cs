@@ -21,7 +21,6 @@ namespace APC.UI
         const float Edge = 160f; // 화면 밖 여유 (px)
         const float PalletTop = 1.5f, PileTop = 5.2f; // 빈 팔레트 · 가득 쌓인 더미 위 (m) `임시`
 
-        [Inject] FullMap fullMap;
         [Inject] GameDatabase database;
         [Inject] ObjectPlacer placer;
         [Inject] Registry<InboundTruck> inbound;

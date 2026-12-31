@@ -19,10 +19,8 @@ namespace APC.Orders
     {
         [Inject] APC.Core.Registry<APC.Logistics.OutboundBay> outboundBays; // R3-1
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
-        [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] Contracts.ContractService contractService; // R2-5
-        [Inject] APC.Site.FullMap fullMap; // 새 물류센터: 선반보다 상차 트럭이 먼저 온다 (N2-1)
         readonly List<Order> orders = new(); // 상차 칸에 붙은 주문
         [Inject] GameDatabase database;
         readonly Dictionary<ItemDefinition, int> reserved = new();

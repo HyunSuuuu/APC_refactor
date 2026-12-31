@@ -64,16 +64,6 @@ namespace APC.UI
             return blocked != null;
         }
 
-        /// <summary>전에 닿던 존이나 added의 존 중 이제 못 가는 것이 있나.</summary>
-        public bool LosesZone(HashSet<InteractionZone> before, HashSet<InteractionZone> after, Transform added)
-        {
-            foreach (var zone in interactionZones)
-            {
-                if (Counts(zone) && !after.Contains(zone) && (before.Contains(zone) || zone.transform.IsChildOf(added))) return true;
-            }
-            return false;
-        }
-
         /// <summary>사람이 설 수 있는 가장 큰 덩어리에 닿는 작업 존.</summary>
         public HashSet<InteractionZone> ReachableZones()
         {

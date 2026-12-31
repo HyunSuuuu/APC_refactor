@@ -44,7 +44,7 @@ namespace APC.UI
         [Serializable]
         struct TruckCard
         {
-            public string name, description;
+            public string name;
             public Sprite icon;
         }
 
@@ -57,7 +57,6 @@ namespace APC.UI
         [SerializeField, Tooltip("칸마다 하나씩 (탭 순서)")] ScrollRect[] scrolls;
         [SerializeField, Tooltip("카드 원본 (꺼진 채)")] ObjectBuyCard cardTemplate;
         [SerializeField] ObjectInfoPopup info;
-        [SerializeField] TruckCard unloadTruck, loadTruck;
 
         [Inject] GameDatabase database;
         [Inject] ObjectInventory inventory;

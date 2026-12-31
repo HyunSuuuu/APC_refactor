@@ -68,10 +68,8 @@ static class GogoSkinPreview
         born = 0f;
 
         SkinHud(hud.transform);
-        SkinSettings(settings.Landscape);
-        SkinSettings(settings.Portrait);
+        SkinSettings(settings.transform.Find("Body").gameObject);
         GogoPopupSkin.Begin(hud.transform);
-        settings.onOpenChanged.AddListener(open => { if (open) PanelPop(settings.Current.root.transform.Find("Popup")); });
     }
 
     // ------------------------------------------------------------------ HUD
@@ -113,30 +111,21 @@ static class GogoSkinPreview
 
     // ------------------------------------------------------------------ 설정 창
 
-    static void SkinSettings(SettingsPopup.View view)
+    static void SkinSettings(GameObject root)
     {
-        if (view.root == null) return;
-        foreach (var shape in view.root.GetComponentsInChildren<UIShape>(true)) RecolorShape(shape);
-        foreach (var text in view.root.GetComponentsInChildren<TMP_Text>(true))
+        foreach (var shape in root.GetComponentsInChildren<UIShape>(true)) RecolorShape(shape);
+        foreach (var text in root.GetComponentsInChildren<TMP_Text>(true))
         {
             var sub = Hex(text) == "8A7058";
             text.font = text.name == "Title" ? black : bold;
             text.color = sub ? new Color(Ink.r, Ink.g, Ink.b, 0.7f) : Ink;
         }
-        foreach (var image in view.root.GetComponentsInChildren<Image>(true))
+        foreach (var image in root.GetComponentsInChildren<Image>(true))
         {
             if (image.name == "Hazard") image.transform.parent.gameObject.SetActive(false); // 노랑 · 검정 줄무늬 틀
         }
 
-        // 켜질 때 스크립트가 다시 칠하는 색
-        Set(view.shadow, ("trackOn", Mint), ("trackOff", Disabled), ("trackOutline", Clear), ("iconOn", new Color(0.3f, 0.65f, 0.45f)), ("iconOff", Pinky));
-        Set(view.fps, ("selectedColor", Ink), ("normalColor", new Color(Ink.r, Ink.g, Ink.b, 0.6f)));
-
-        Face(view.resumeButton, Mint);
-        Face(view.quitButton, Pinky);
-        Face(view.closeButton, new Color(1f, 0.93f, 0.78f));
-
-        Ribbon((RectTransform)view.root.transform.Find("Popup"), 0.64f);
+        Ribbon((RectTransform)root.transform.Find("Popup"), 0.64f);
     }
 
     /// <summary>창 위 가운데 보라 리본.</summary>
@@ -178,11 +167,6 @@ static class GogoSkinPreview
             case "Face": Shape(shape.transform, Cream, 44f); return;
             case "InsetShade": shape.enabled = false; return;
         }
-    }
-
-    static void Face(Button button, Color color)
-    {
-        if (button != null) Shape(button.transform.Find("Face"), color, 44f);
     }
 
     // ------------------------------------------------------------------ 도우미
@@ -234,14 +218,6 @@ static class GogoSkinPreview
         shape.SetColors(fill, Clear);
     }
 
-    static void Set(Component target, params (string name, Color value)[] colors)
-    {
-        if (target == null) return;
-        var so = new SerializedObject(target);
-        foreach (var (name, value) in colors) so.FindProperty(name).colorValue = value;
-        so.ApplyModifiedPropertiesWithoutUndo();
-    }
-
     static Sprite MakeRound()
     {
         const int size = 64;
@@ -259,14 +235,6 @@ static class GogoSkinPreview
     }
 
     // ------------------------------------------------------------------ 움직임
-
-    /// <summary>창 열기: 감쇠 스프링 1 − 0.38·e^(−13t)·cos(21t).</summary>
-    static void PanelPop(Transform popup)
-    {
-        popup.DOKill();
-        DOVirtual.Float(0f, 0.4f, 0.4f, t => popup.localScale = Vector3.one * (t >= 0.4f ? 1f : 1f - 0.38f * Mathf.Exp(-13f * t) * Mathf.Cos(21f * t)))
-            .SetEase(Ease.Linear).SetUpdate(true).SetTarget(popup).SetLink(popup.gameObject);
-    }
 
     /// <summary>버튼: 처음 뿅(0.2 → 1.18 → 0.94 → 1, 차례로), 누르면 꾹(0.82) → 떼면 통.</summary>
     static void Juice(Transform button)

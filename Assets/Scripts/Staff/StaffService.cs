@@ -44,15 +44,12 @@ namespace APC.Staff
         [Inject] APC.Staff.ForkliftYards forkliftYards; // R3-1
         [Inject] APC.Core.Toasts toasts; // R5-2: 옛 정적 UI.ToastQueue
         [Inject] APC.Rules.IMetrics metrics; // R5-2
-        [Inject] APC.Core.Registry<StaffSeat> staffSeats; // R3-3
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
-        [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 교대 없음 · 창고별 알바 수
-        [Inject] APC.Core.Registry<Logistics.LandmarkSorter> sorters; // R14: 원본 LandmarkSorter.Of
         [Inject] APC.Site.CannonShow cannonShow; // 성 맵 대포 출퇴근에만 (R15)
         [Inject] APC.Core.Registry<Site.PlacedObject> placedObjects;
         [Inject] StaffZones zones; // 성 맵 구역 담당제에만 (R15, 원본 정적 StaffZones)
@@ -133,9 +130,6 @@ namespace APC.Staff
         }
 
         // ── 모듈별 알바 자리 (M50-2, 알바 기획서 v1.7 4.2): 파트마다 자리 1명. 일 범위는 같은 직무 존 어디서나 (자리 = 인원 한도) ──
-
-        /// <summary>분류 작업대 오브젝트 id (M54-1, `ObjectCatalog`).</summary>
-        public const string SortStationId = "SortStation";
 
         /// <summary>그 직무의 자리 수 (한 파트) = 켜진 `StaffSeat` 합 (R3-3). 하차 칸(M53-7) · 분류 작업대(M54-1) · 선반(M53-4) · 상차 칸(M53-8)이 1개씩 준다. 부지가 없는 씬은 제한 없음.</summary>
         public int SlotCount(StaffRole role)
@@ -239,8 +233,6 @@ namespace APC.Staff
 
         /// <summary>그 파트에 그 직무 빈자리가 있는가.</summary>
         public bool HasSlot(StaffRole role, int part) => CountRoleForPart(role, part) < SlotCount(role);
-
-        static readonly StaffRole[] SlotRoles = { StaffRole.Unload, StaffRole.Scan, StaffRole.Sort, StaffRole.Pick };
 
         /// <summary>자리보다 많이 놓인 직무는 뒤에 뽑은 알바부터 그 파트에서 뺀다 (모듈 · 선반을 치움 · 분류 자리가 줄어듦). 열쇠도 지게차 수까지.</summary>
         void EnforceSlots()
@@ -468,16 +460,6 @@ namespace APC.Staff
             workersChanged.OnNext(Unit.Default);
             return true;
         }
-
-        /// <summary>디버그 [최종 형태]: 세 파트 모두 열쇠 (빈 열쇠 확인 없음).</summary>
-        public void GiveKeyAllParts(StaffWorker worker)
-        {
-            for (var p = 1; p <= PartService.PartsPerDay; p++) worker.Duty.SetKeyForPart(p, true);
-            worker.KeyChanged();
-        }
-
-        /// <summary>지금 파트에 줄 수 있는 빈 열쇠가 있는가.</summary>
-        public bool HasFreeForklift => KeysOpen && FreeKeys > 0;
 
         public int CountRole(StaffRole role)
         {

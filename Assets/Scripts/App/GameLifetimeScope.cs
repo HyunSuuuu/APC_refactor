@@ -6,21 +6,44 @@ using VContainer.Unity;
 namespace APC.App
 {
     /// <summary>
-    /// Game 씬 컨테이너 (R2-1). 부모 = `ProjectLifetimeScope`(루트). 상태 서비스(R2-2) 등록, 씬 서비스는 R2-3에서 하나씩 여기로 옮긴다.
-    /// R14: 프로토타입 씬(전체 맵 · 발표 시안 · 캡슐)은 이것을 물려받은 씬별 스코프(`FullMapLifetimeScope` 등)가 `ConfigurePrototypes`에서 자기 기능만 등록한다.
-    /// Game 씬은 프로토타입 기능을 모르고 빈 자리(null)만 둔다 — 게임 코드의 `[Inject] FullMap fullMap` 등이 null이면 옛 규칙.
+    /// `NewGame` 씬 컨테이너 (R2-1 · R14). 부모 = `ProjectLifetimeScope`(루트). 상태 서비스(R2-2)는 여기서 만들고, 씬 서비스(R2-3)는 이 씬에 놓인 것을 찾아 등록한다.
+    /// 미니맵 · 건물 원형 메뉴는 씬에 놓아 둔다 (`HudTop`).
     /// </summary>
-    public class GameLifetimeScope : LifetimeScope
+    public sealed class GameLifetimeScope : LifetimeScope
     {
-        /// <summary>세이브 · 부재중 정산이 있는 씬인가 (프로토타입은 없음 — 원본 전체 맵).</summary>
-        protected virtual bool Saves => true;
-
-        /// <summary>프로토타입 기능 등록. Game = 모두 빈 자리.</summary>
-        protected virtual void ConfigurePrototypes(IContainerBuilder builder) => Prototypes.RegisterNone(builder);
-
         protected override void Configure(IContainerBuilder builder)
         {
-            ConfigurePrototypes(builder);
+            Scene<Site.FullMap>(builder);
+            Scene<Site.CannonShow>(builder);
+            Scene<Rail.RailTrack>(builder);
+            Scene<Rail.TrainService>(builder);
+            // 함수 등록: 생성자로 받으면 VContainer 순환 검사가 Warehouse.rail(→ RailNetwork)과 고리로 본다 (앞서 Game 씬을 돌아 형 분석이 캐시된 뒤에만 드러남)
+            builder.Register(r => new Rail.RailNetwork(r.Resolve<Core.Registry<Rail.RailStation>>(), r.Resolve<Core.Registry<Logistics.LandmarkSorter>>(),
+                r.Resolve<Core.Registry<Interaction.Interactor>>(), r.Resolve<Logistics.Warehouse>(), r.Resolve<Rail.TrainService>(), r.Resolve<Site.FullMap>()), Lifetime.Scoped);
+            // 성 맵 (R15, 분류기 부품 = CastleWorks · StaffZones · 배치 = CenterArranger) — 같은 까닭으로 함수 등록. 성이 아닌 전체 맵에서는 상태만 있고 쓰이지 않는다
+            builder.Register(r => new Site.CastleWorks(r.Resolve<Site.FullMap>(), r.Resolve<Core.Registry<Logistics.LandmarkSorter>>(), r.Resolve<Core.Wallet>()), Lifetime.Scoped);
+            builder.Register(r => new Staff.StaffZones(r.Resolve<Site.FullMap>(), r.Resolve<Rail.RailTrack>(), r.Resolve<Rail.RailNetwork>(), r.Resolve<Rail.TrainService>(),
+                r.Resolve<Core.Registry<Logistics.LandmarkSorter>>(), r.Resolve<Core.Registry<Rail.RailStation>>()), Lifetime.Scoped);
+            builder.Register(r => new Site.CenterArranger(r.Resolve<Site.SiteGrid>(), r.Resolve<Data.GameDatabase>(), r.Resolve<Site.ObjectInventory>(), r.Resolve<Site.FullMap>(),
+                r.Resolve<Core.Registry<Site.PlacedObject>>(), r.Resolve<Site.IObjectPlacing>(), r.Resolve<Rail.RailTrack>(), r.Resolve<Site.CannonShow>(),
+                r.Resolve<Core.Registry<Staff.StaffWorker>>(), r.Resolve<Characters.PlayerMover>(), r.Resolve<Core.Toasts>()), Lifetime.Scoped);
+            // 새 물류센터의 확인창 · 공용 알림창 (N1-1) — 시안 씬은 null
+            builder.Register(r => new UI.CenterDialogs(r.Resolve<UI.DialogUI>(), r.Resolve<Core.GameManager>(), r.Resolve<Core.Ticker>()), Lifetime.Scoped);
+            builder.Register<Core.INotices>(r => r.Resolve<UI.CenterDialogs>(), Lifetime.Scoped);
+            builder.Register(r => new Site.CenterShop(r.Resolve<Data.GameDatabase>(), r.Resolve<Site.SiteExpansion>(), r.Resolve<Core.Registry<Site.PlacedObject>>()), Lifetime.Scoped);
+            builder.Register(r => Logistics.DroppedCash.Create(r), Lifetime.Scoped); // 떨어진 돈 (N2-2)
+            builder.Register(r => Staff.TrainingDesk.Create(r), Lifetime.Scoped); // 교육 (N6)
+            Scene<UI.StartScreen>(builder);
+            Scene<Site.FullMapStart>(builder);
+            Scene<UI.ObjectBuyPage>(builder);
+            Scene<UI.RailPlacer>(builder);
+            builder.Register<Rail.IRailDrawing>(r => r.Resolve<UI.RailPlacer>(), Lifetime.Scoped);
+            builder.RegisterBuildCallback(resolver =>
+            {
+                Site.LockedArea.Create(resolver); // 잠긴 구역 (N2-3)
+                UI.ShopNews.Attach(resolver);
+                if (resolver.Resolve<UI.StartScreen>() is { } start && resolver.Resolve<Data.GameDatabase>().Center.StartScreen) start.gameObject.SetActive(true);
+            });
             // 씬 설정: 이 씬 GameManager의 GameDatabase가 루트 기본값을 덮는다 (R14: 전체 맵 · 캡슐 · 타이쿤 씬은 자기 설정 — 원본은 늘 GameManager.Database를 읽음)
             if (Find<GameManager>() is { Database: { } sceneDatabase }) builder.RegisterInstance(sceneDatabase);
             // 상태 서비스 (R2-2): 컨테이너가 만들고 씬이 닫힐 때 Dispose한다. 설정은 루트의 GameDatabase에서
@@ -84,8 +107,8 @@ namespace APC.App
             Scene<UI.LevelUpBanner>(builder);
             Scene<Site.SiteWalls>(builder);
             Scene<Visuals.DayLighting>(builder); // 씬에 따로 두면 그쪽 값 — 없으면 PartService가 붙인다
-            // 오프라인 수익 (R2-5): 세이브 있는 게임 씬에만 만들어 등록, 아니면 null
-            if (Offline.OfflineRewardService.Enabled && Has<GameManager>() && Has<GameSave>() && Saves) // 프로토타입은 세이브 · 부재중 정산 없음 (원본 전체 맵)
+            // 오프라인 수익 (R2-5): 세이브를 쓰는 씬에만 만들어 등록, 아니면 null — NewGame은 저장이 없어 꺼져 있다 (GDD 15.1)
+            if (Offline.OfflineRewardService.Enabled && Find<GameSave>() is { Saves: true })
             {
                 var offline = Offline.OfflineRewardService.CreateFor(gameObject.scene);
                 builder.Register(_ => offline, Lifetime.Scoped);
@@ -110,13 +133,11 @@ namespace APC.App
         }
 
         /// <summary>이 씬에서 T를 찾아 등록, 없으면 null로 등록 (VContainer에는 선택 주입이 없어서).</summary>
-        protected void Scene<T>(IContainerBuilder builder) where T : UnityEngine.Component
+        void Scene<T>(IContainerBuilder builder) where T : UnityEngine.Component
         {
             var found = Find<T>();
             builder.Register<T>(_ => found, Lifetime.Scoped); // 함수 등록: 서로 [Inject] 필드로 가리켜도 순환 검사에 안 걸림 (주입은 빌드 콜백이 따로)
         }
-
-        protected bool Has<T>() where T : UnityEngine.Component => Find<T>() != null;
 
         T Find<T>() where T : UnityEngine.Component
         {

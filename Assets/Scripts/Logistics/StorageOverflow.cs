@@ -47,7 +47,6 @@ namespace APC.Logistics
         [Inject] APC.Core.TutorialProgress tutorial; // R5-2: 옛 UI.TutorialGuide
         [Inject] CargoPool cargoPool; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R14: 게이지 줌아웃 (옛 StorageGauge 안 CameraRig.Instance)
-        [Inject] APC.Site.FullMap fullMap; // 전체 맵 프로토타입 씬에만 (R14)
         const float VanishDelay = 1.6f; // 흩어진 상자가 사라지기 시작할 때 (초)
         const float VanishTime = 0.3f;
         const float SmokeEmitTime = 1.2f;

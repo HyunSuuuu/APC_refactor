@@ -180,59 +180,6 @@ namespace APC.UI
             save?.PlacementSaved("belt");
         }
 
-        /// <summary>
-        /// [최종 형태] (M54): from 하차 팔레트의 출구(to에 가까운 것부터)에서 to 보관함까지 벨트 1줄 — 설치 화면의 그리기 · 길 찾기를 그대로 쓰고 값은 돌려준다.
-        /// to에 벨트가 이미 있으면 그 벨트에 합류(7.10a) — 작업대 여러 면으로 벨트를 넣으면 작업대 안이 벨트에 둘러싸여 알바가 못 들어간다.
-        /// </summary>
-        public bool DebugConnect(SharedStorage from, SharedStorage to)
-        {
-            var opened = !IsActive;
-            if (opened) Begin();
-            if (!IsActive) return false;
-            map.CollectExits();
-            var candidates = map.Exits.FindAll(e => ReferenceEquals(BeltSiteMap.AsStart(e.Zone), from));
-            var targets = new List<Vector3>();
-            foreach (var belt in conveyorBelts)
-            {
-                if (!ReferenceEquals(belt.End, to)) continue;
-                for (var i = 1; i < belt.Points.Count; i++) // 합류 자리 = 깔린 벨트 1m마다 (시작 · 끝 2m는 빼고)
-                {
-                    var a = belt.Points[i - 1];
-                    var b = belt.Points[i];
-                    for (var t = 0f; t <= Vector3.Distance(a, b); t += 1f) targets.Add(Vector3.MoveTowards(a, b, t));
-                }
-                var first = belt.Points[0];
-                var last = belt.Points[^1];
-                targets.RemoveAll(p => Vector3.Distance(p, first) < 2f || Vector3.Distance(p, last) < 2f);
-            }
-            if (targets.Count == 0) targets.Add(to.transform.position);
-            var home = from.Center; // 몸체 가운데 (원본 R14: 피트 · 공 더미는 transform이 가장자리)
-            targets.Sort((a, b) => (a - home).sqrMagnitude.CompareTo((b - home).sqrMagnitude));
-            var aim = targets[0];
-            candidates.Sort((a, b) => (a.Edge - aim).sqrMagnitude.CompareTo((b.Edge - aim).sqrMagnitude));
-            var linked = false;
-            foreach (var target in targets)
-            {
-                foreach (var exit in candidates)
-                {
-                    ResetDrawing();
-                    draft.Hover(exit);
-                    draft.Click();
-                    draft.UpdatePreview(target);
-                    draft.Click();
-                    if (!draft.Done) continue;
-                    wallet.Add(draft.Cost);
-                    Save();
-                    linked = true;
-                    break;
-                }
-                if (linked) break;
-            }
-            ResetDrawing();
-            if (opened) Finish();
-            return linked;
-        }
-
         void ResetDrawing()
         {
             draft.Reset();

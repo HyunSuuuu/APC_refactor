@@ -69,9 +69,6 @@ namespace APC.Site
             return rx < 0 || rz < 0 || rx >= grid.RoomsX || rz >= grid.RoomsZ ? -1 : grid.RoomIndex(rx, rz);
         }
 
-        /// <summary>방 번호 → SiteGrid 칸 (열, 행).</summary>
-        public Vector2Int SiteCellOf(int room) => new(room % World.Grid.RoomsX + minColumn, maxRow - room / World.Grid.RoomsX);
-
         /// <summary>월드 위치의 방. 격자 밖이면 −1.</summary>
         public int RoomAt(Vector3 world)
         {

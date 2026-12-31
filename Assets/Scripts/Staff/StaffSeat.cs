@@ -11,13 +11,9 @@ namespace APC.Staff
     public sealed class StaffSeat : MonoBehaviour
     {
         [SerializeField, Tooltip("자리를 주는 직무")] StaffRole role;
-        [SerializeField, Min(1), Tooltip("파트마다 자리 수")] int count = 1;
 
         APC.Core.Registration<StaffSeat> registration;
         [Inject] void BindRegistry(APC.Core.Registry<StaffSeat> registry) => registration.Bind(registry, this);
-
-        public StaffRole Role => role;
-        public int Count => count;
 
         void OnEnable() => registration.Enable(this);
         void OnDisable() => registration.Disable(this);

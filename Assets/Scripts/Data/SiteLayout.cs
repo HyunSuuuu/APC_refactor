@@ -197,12 +197,6 @@ namespace APC.Data
         // Lv.1 빈 공간 7칸 (행, 열) — 처음부터 열림. id = Empty_R{행}C{열}. (3,2)는 옛 분류 작업대 자리
         static readonly Vector2Int[] EmptyRowColumns = { new(1, 1), new(1, 2), new(1, 3), new(2, 2), new(2, 3), new(3, 4), new(4, 3), new(4, 4) }; // (1,3) = 옛 쓰레기장 (M23-1)
 
-        /// <summary>빈 공간 배치 id (기본 모듈 배정용).</summary>
-        public static IEnumerable<string> EmptyCells
-        {
-            get { foreach (var rc in EmptyRowColumns) yield return $"Empty_R{rc.x}C{rc.y}"; }
-        }
-
         // 6 × 4 (GDD 4.1, 2026-11-14). 행 1~4 (위 → 아래) · 열 1~6 (왼쪽 → 오른쪽). 회전은 StandardModules.DefaultAssignments가 채운다.
         // 빈 공간 칸에 놓이는 해금 모듈(B보관 · A보관 2)은 그 칸의 빈 공간과 같은 칸을 쓴다 — 해금되면 빈 공간이 꺼진다 (SiteGrid).
         static List<ModulePlacement> DefaultModules()

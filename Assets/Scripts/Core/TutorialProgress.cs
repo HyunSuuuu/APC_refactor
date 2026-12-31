@@ -13,9 +13,6 @@ namespace APC.Core
         Func<bool> guiding;
         Action skipAll;
 
-        /// <summary>끝낸 열림 안내 키 (예: E10@2).</summary>
-        public IEnumerable<string> Done => done;
-
         public bool Contains(string key) => done.Contains(key);
 
         public bool Add(string key) => done.Add(key);

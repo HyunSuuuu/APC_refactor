@@ -32,10 +32,8 @@ namespace APC.Logistics
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Orders.OrderService orderService; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
-        [Inject] Visuals.CashFlyEffect cashFly; // R2-5
         [Inject] DroppedCash dropped; // 새 물류센터에만 (N2-2) — 돈을 게이트 앞 바닥에
         [Inject] APC.Site.Areas areas; // R4-1
-        [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 대기 트럭을 아이콘 줄로
         [Inject] APC.Site.CannonShow cannonShow; // 성 맵에만 (R15) — 출하를 대방출 게이지에 · 큰 주문
         APC.Orders.BigOrder BigOrder => cannonShow.BigOrder; // 대포를 세울 때 생긴다 (원본 정적 BigOrder.Instance)
         const float AppearDuration = 0.25f;
@@ -154,23 +152,6 @@ namespace APC.Logistics
         {
             if (queueIcons == null) queueIcons = Visuals.StorageGauge.Row(transform, spawnPoint.localPosition + Vector3.up * 4f, Visuals.StorageGauge.Icon.Truck, 5);
             Visuals.StorageGauge.SetRow(queueIcons, Waiting);
-        }
-
-        TMPro.TextMeshPro BuildQueueLabel()
-        {
-            var text = new GameObject("QueueLabel").AddComponent<TMPro.TextMeshPro>();
-            text.transform.SetParent(transform, false);
-            text.transform.localPosition = spawnPoint.localPosition + Vector3.up * 4f;
-            var font = database.Logistics.ScanFont;
-            if (font != null) text.font = font;
-            text.fontSize = 6f;
-            text.fontStyle = TMPro.FontStyles.Bold;
-            text.alignment = TMPro.TextAlignmentOptions.Center;
-            text.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
-            text.outlineWidth = 0.2f;
-            text.outlineColor = Color.black;
-            Visuals.Billboard.AddTo(text.gameObject); // R9-5: 주입까지 (Billboards 목록)
-            return text;
         }
 
         IEnumerator Start()

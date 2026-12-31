@@ -45,8 +45,6 @@ namespace APC.Rail
 
         public Registry<RailStation> Stations => stations;
 
-        bool Castle => true;
-
         /// <summary>역 구역 번호 = 놓인 차례 (원본 정적 lastNumber — 이 씬 서비스가 지니므로 씬마다 1부터).</summary>
         internal int NextStationNumber() => ++lastStation;
 
@@ -55,15 +53,6 @@ namespace APC.Rail
         {
             routes.Clear();
             trains.Rebind();
-        }
-
-        /// <summary>그 레일을 깔면 서는 역이 하나도 없는가 (실린 상자를 돌려놓을 곳이 없어진다).</summary>
-        public bool NoneBeside(RailLoop loop)
-        {
-            if (stations.Count == 0) return false; // 처음 깔 때
-            var samples = RailTrack.Points(loop);
-            foreach (var station in stations) if (station.Reaches(samples)) return false;
-            return true;
         }
 
         // ── 내릴 구역 ─────────────────────────────────────────

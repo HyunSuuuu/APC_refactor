@@ -25,8 +25,6 @@ namespace APC.Rail
         [Inject] void BindTicker(Ticker ticker) => tick.Bind(ticker, this);
         [Inject] RailNetwork network;
         [Inject] RailTrack track;
-        [Inject] TrainService trains;
-        [Inject] FullMap fullMap;
         [Inject] IPlacementSpace space;
 
         [SerializeField, Tooltip("사람이 서는 자리 — 레일 반대쪽으로 돌린다")] PlatformZone platform;
@@ -35,7 +33,7 @@ namespace APC.Rail
         /// <summary>레일과 이만큼(m) 안이어야 한다.</summary>
         public const float RailReach = 1f;
         const float CrewOffset = 1.25f; // 레일 가운데에서 역원이 서는 줄까지 (m)
-        static readonly Vector2 HalfSize = new(2f, 1f), StopHalf = new(2f, 2f); // 레일 옆 승강장 · 기찻길 위 정차 지점
+        static readonly Vector2 HalfSize = new(2f, 1f); // 레일 옆 승강장 · 기찻길 위 정차 지점
         const float PlatformOffset = 2f; // 기찻길 가운데에서 승강장 모형까지 (m)
         static readonly Vector3[] Sides = { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };
 
@@ -75,17 +73,6 @@ namespace APC.Rail
             network.StationsMoved();
             if (crew != null) Destroy(crew.gameObject);
             crew = null;
-        }
-
-        internal Rect Body
-        {
-            get
-            {
-                var size = StopHalf;
-                var half = Mathf.RoundToInt(transform.eulerAngles.y / 90f) % 2 == 0 ? size : new Vector2(size.y, size.x);
-                var p = transform.position;
-                return new Rect(p.x - half.x, p.z - half.y, half.x * 2f, half.y * 2f);
-            }
         }
 
         public void OnUpdate()

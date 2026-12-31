@@ -45,8 +45,10 @@ namespace APC.Core
         // 세이브 버전 = SaveMigrations.Current (R8 · R14, 2). 옛 개발 버전 12(M58)는 변환 사슬이 2로 받고, 1 · 4 ~ 11은 새로 시작 (옛 기록은 git `GameSave.cs` 원본)
 
         [SerializeField, Tooltip("끄면 시작할 때 불러오지 않는다 (저장은 그대로)")] bool loadOnStart = true;
-        [SerializeField, Tooltip("끄면 저장하지 않는다 — 시험 씬(NewGame 캡슐토이, M57)이 Game 세이브를 덮지 않게")] bool writeSave = true;
+        [SerializeField, Tooltip("끄면 저장하지 않는다 (NewGame은 저장 없음, GDD 15.1)")] bool writeSave = true;
 
+        /// <summary>이 씬이 세이브를 쓰는가 (부재중 정산도 이때만).</summary>
+        public bool Saves => writeSave;
 
         /// <summary>이번 실행에서 세이브를 불러왔나.</summary>
         public bool Loaded { get; private set; }

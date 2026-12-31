@@ -16,7 +16,6 @@ namespace APC.Rail
     /// </summary>
     public sealed class RailTrack : MonoBehaviour
     {
-        [Inject] RailNetwork network;
         [Inject] FullMap fullMap;
         [Inject] Registry<PlacedObject> placedObjects;
         [Inject] IPlacementSpace space;
@@ -55,18 +54,6 @@ namespace APC.Rail
             BuildView();
             Changed?.Invoke();
             return true;
-        }
-
-        /// <summary>디버그: 레일을 걷는다. 달리던 기차도 사라진다.</summary>
-        public void Clear()
-        {
-            if (Loop == null) return;
-            Changing?.Invoke();
-            Loop = null;
-            samples.Clear();
-            near.Clear();
-            Destroy(view);
-            Changed?.Invoke();
         }
 
         /// <summary>고리를 0.25m마다 찍은 점.</summary>

@@ -24,7 +24,6 @@ namespace APC.Navigation
         public int Width { get; }
         public int Height { get; }
         public int RoomCount => RoomsX * RoomsZ;
-        public int MemoryBytes => walkable.Length + roomOpen.Length;
 
         public NavGrid(Vector2 origin, int roomsX, int roomsZ, float cellSize, int cellsPerRoom, int cellsPerTile)
         {

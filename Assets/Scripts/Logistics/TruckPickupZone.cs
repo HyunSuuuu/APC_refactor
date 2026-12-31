@@ -23,8 +23,6 @@ namespace APC.Logistics
         [Inject] CarriedIndex carried; // R3-1
         [Inject] APC.Core.Registry<Interactor> interactors; // R3-1
         [Inject] CargoPool cargoPool; // R9-1: 쌓인 금은 데이터 — 흡수할 때 GameObject로
-        [Inject] APC.Core.Registry<InboundBay> bays; // R14: 원본 InboundBay.All
-        [Inject] APC.Core.Registry<LandmarkSorter> sorters; // R14: 원본 LandmarkSorter.Of 정적 목록
         [SerializeField] InboundBay bay;
         CargoPile gold;
         float nextDump;
@@ -33,9 +31,6 @@ namespace APC.Logistics
         float absorbReadyTime;
 
         protected override CargoOrigin GiveOrigin => CargoOrigin.Truck;
-
-        /// <summary>발표 시안: 하차 팔레트 없이 꺼낸 상자를 바로 분류기 입구로 나른다. 새 물류센터는 늘 하차 팔레트를 거친다 (N2-1, GDD 7.2).</summary>
-        bool FullMap => false;
 
         public InboundBay Bay => bay;
 
@@ -49,18 +44,6 @@ namespace APC.Logistics
                 var reserved = bay.DockedTruck != null ? bay.DockedTruck.Reserved : 0;
                 return storage.Limit - storage.Count.CurrentValue - CountHeadingTo(storage) - reserved; // 1.5배까지 (2026-12-12)
             }
-        }
-
-        /// <summary>분류기 입구에 더 보낼 수 있는 수 = 빈자리 − 들고 가는 상자 − 모든 트럭에 걸린 예약.</summary>
-        int SorterRoom()
-        {
-            if (LandmarkSorter.Of(sorters, CargoBranch.Main) is not { } sorter) return 0; // 분류기 없는 전체 맵 = 보낼 곳 없음
-            var room = sorter.Intake.ScanAllowance(); // 같은 목록(Registry<SharedStorage>)을 본다 — 어느 더미에서 불러도 같은 값
-            foreach (var other in bays)
-            {
-                if (other.DockedTruck != null) room -= other.DockedTruck.Reserved;
-            }
-            return room;
         }
 
         /// <summary>그 사람이 지금 더 꺼낼 수 있는 수 = 팔레트 자리 · 트럭에 남은 것 중 적은 쪽 (알바는 남의 예약을 빼고, 플레이어는 자기가 든 것을 뺌).</summary>

@@ -67577,22 +67577,8 @@ MonoBehaviour:
   buildingMenu: {fileID: 912111561}
   earnings: {fileID: 1417195538}
   calendar: {fileID: 792710994}
-  landscape:
-    root: {fileID: 690473855}
-    closeButton: {fileID: 1838525227}
-    fps: {fileID: 0}
-    shadow: {fileID: 0}
-    account: {fileID: 0}
-    resumeButton: {fileID: 0}
-    quitButton: {fileID: 0}
-  portrait:
-    root: {fileID: 0}
-    closeButton: {fileID: 0}
-    fps: {fileID: 0}
-    shadow: {fileID: 0}
-    account: {fileID: 0}
-    resumeButton: {fileID: 0}
-    quitButton: {fileID: 0}
+  window: {fileID: 690473855}
+  closeButton: {fileID: 1838525227}
   onFpsChanged:
     m_PersistentCalls:
       m_Calls: []

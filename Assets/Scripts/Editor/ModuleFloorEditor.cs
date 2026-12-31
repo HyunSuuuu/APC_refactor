@@ -250,7 +250,7 @@ namespace APC.EditorTools
         static void AddToAllModules()
         {
             var added = 0;
-            foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { ModuleFactory.ModuleFolder }))
+            foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Modules" }))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
                 if (path.Contains("/Test/")) continue;

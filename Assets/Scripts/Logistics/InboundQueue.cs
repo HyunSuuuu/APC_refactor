@@ -27,8 +27,6 @@ namespace APC.Logistics
         [Inject] APC.Core.PlayerUpgrades upgrades; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Economy.PartService partService; // R2-5
-        [Inject] Warehouse warehouse; // R2-5
-        [Inject] Site.FullMap fullMap; // 새 물류센터: 게이트마다 1대 · 첫 하차 알바를 놓으면 시작 (N2-1)
         [Inject] Staff.StaffService staff;
         const float AppearDuration = 0.25f;
 
@@ -137,15 +135,6 @@ namespace APC.Logistics
 
         /// <summary>트럭이 올 때가 됐나: 새 물류센터 = 첫 알바를 하차 게이트에 놓은 뒤 (GDD 7.1), 그 밖 = 선반이 하나라도 있을 때.</summary>
         bool Ready() => started = started || staff.CountRole(StaffRole.Unload) > 0;
-
-        bool AnyShelf()
-        {
-            foreach (var c in database.Companies)
-            {
-                if (!c.IsLarge && warehouse.HasShelf(c.Items[0])) return true;
-            }
-            return false;
-        }
 
         InboundTruck Arrive(InboundBay target, LogisticsConfig config)
         {

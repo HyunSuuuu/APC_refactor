@@ -12,8 +12,6 @@ namespace APC.Staff
     /// </summary>
     public sealed class ForkliftYard : MonoBehaviour, APC.Core.IUpdate
     {
-        APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
-        [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         [Inject] APC.Data.GameDatabase database; // R2-5
         [SerializeField, Tooltip("주차 자리 (지게차가 서는 곳 · 방향)")] Transform[] spots;
         [SerializeField, Tooltip("서 있는 지게차 모델 (Prop Forklift)")] GameObject forkliftModel;
@@ -22,17 +20,10 @@ namespace APC.Staff
         GameObject parked; // 서 있는 지게차 모델 (자리 하나)
 
         internal const float ShadowSize = 2.4f; // 지게차 블롭 그림자 지름 (m) — 탄 알바와 같게
-        internal const float BoardRadius = 2f; // 놓은 곳이 주차 지게차에서 이만큼 안 (m) `임시`
 
         internal Transform Spot => spots != null && spots.Length > 0 ? spots[0] : transform;
 
-        APC.Core.Registration<ForkliftYard> registration; // 켜진 동안 Registry<ForkliftYard>에 (R3-1, 옛 정적 목록 — 질의는 ForkliftYards)
-        [Inject] void BindRegistry(APC.Core.Registry<ForkliftYard> registry) => registration.Bind(registry, this);
         [Inject] ForkliftYards yards; // R3-1
-
-        void OnEnable() { registration.Enable(this); tick.Start(this); }
-
-        void OnDisable() { registration.Disable(this); tick.Stop(this); }
 
         void APC.Core.IUpdate.OnUpdate()
         {

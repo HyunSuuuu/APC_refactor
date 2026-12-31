@@ -11,9 +11,6 @@ namespace APC.Data
         /// <summary>전체 맵의 레벨 (해금은 땅 단계와 돈으로만 — 옛 15레벨 것이 모두 열린 상태).</summary>
         public const int Level = 15;
 
-        [SerializeField, Tooltip("성이 땅을 키우는 맵 (NewGame, 2026-12-23): 3 × 3 → 5 × 5 → 7 × 7 → 10 × 10 (`CenterLevel.csv`). 끄면 옛 6 × 6 시작 (NewGame_Teams)")] bool castle;
-        public bool Castle => castle;
-
         [SerializeField, Tooltip("하차 최대 개수 (땅 단계마다)")] int[] unloadCaps = { 2, 4, 6 };
         [SerializeField, Tooltip("상차 최대 개수 — 4색 합 (땅 단계마다)")] int[] loadCaps = { 4, 6, 8 };
 
@@ -34,59 +31,29 @@ namespace APC.Data
         public GameObject TrainEngine => trainEngine;
         public GameObject TrainCar => trainCar;
 
-        [SerializeField, Tooltip("[최종 형태] 적재함 가운데 랜드마크 (모습과 충돌체만): 원점 = 가운데 바닥")] GameObject shelfLandmark;
-
-        public GameObject ShelfLandmark => shelfLandmark;
-
         [SerializeField, Tooltip("성 팔레트 재질 (구역 테두리 띠도 이 색을 쓴다)")] Material paletteMaterial;
         public Material PaletteMaterial => paletteMaterial;
-
-        /// <summary>기차가 열릴 때 놓이는 역 자리.</summary>
-        [System.Serializable]
-        public struct StationSpot
-        {
-            public Vector3 at;
-            public float yaw;
-        }
 
         [Header("기차 `임시`")]
         [SerializeField] int trainUnlockPrice = 2000;
         [SerializeField, Tooltip("처음 짐칸 수 (칸마다 상자 8개)")] int trainCars = 4;
         [SerializeField, Tooltip("처음 속도 (m/s)")] float trainSpeed = 8f;
         [SerializeField, Min(1f), Tooltip("사람이 싣고 내리는 동안 기차가 기다려 주는 최대 시간 (초)")] float stationWait = 20f;
-        [SerializeField, Tooltip("역원 프리팹 (깃발)")] GameObject stationCrew;
-        [SerializeField, Min(1), Tooltip("알바가 한 번에 드는 최대 상자 수 (지게차 제외)")] int staffCarry = 5;
-        [SerializeField, Tooltip("짐칸 +1 값 (최대 6칸)")] int[] carPrices = { 500, 900 };
-        [SerializeField, Tooltip("기차 +1 값 (최대 4대)")] int[] trainPrices = { 1500, 3000, 5000 };
-        [SerializeField, Tooltip("속도 +1m/s 값 (최대 11)")] int[] speedPrices = { 600, 1000, 1600 };
-        [SerializeField, Tooltip("열릴 때 깔리는 고리 모서리 (x, z)")] Vector2Int[] defaultRail = { new(40, -28), new(75, -28), new(75, -65), new(82, -65), new(82, -80), new(46, -80), new(46, -72), new(40, -72) };
-        [SerializeField, Tooltip("열릴 때 놓이는 역 (북 · 분류기 · 남)")] StationSpot[] defaultStations;
 
         public int TrainUnlockPrice => trainUnlockPrice;
         public int TrainCars => trainCars;
         public float TrainSpeed => trainSpeed;
         public float StationWait => stationWait;
-        public GameObject StationCrew => stationCrew;
-        /// <summary>알바가 한 번에 드는 수. 성 맵은 교육 단계(trained)만큼 는다.</summary>
-        public int StaffCarryAt(int trained) => castle ? Mathf.Min(staffCarry, untrainedCarry + trained) : staffCarry;
-        public int[] CarPrices => carPrices;
 
         [Header("분류기 부품 · 알바 `임시`")]
         [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("zonePrices"), Tooltip("분류기 강화 값 — 톱니바퀴(새 물류센터는 공짜) · 2단계 · 3단계")] int[] sorterPartPrices = { 400, 900, 1800 };
-        [SerializeField, Min(1), Tooltip("교육 전 알바가 한 번에 드는 수 (교육 1단계마다 +1)")] int untrainedCarry = 2;
         public int[] SorterPartPrices => sorterPartPrices;
         [SerializeField, Tooltip("성 맵: 분류기 속도 배율 — 부품 0 · 1 · 2 · 3개 (`LandmarkSorter.perSecond`에 곱함)")] float[] sorterSteps = { 0.15f, 0.35f, 0.85f, 2f };
         [SerializeField, Tooltip("기차 부품 1개마다 속도 (m/s)")] float trainSpeedStep = 1f;
         public float[] SorterSteps => sorterSteps;
         public float TrainSpeedStep => trainSpeedStep;
-        public int[] TrainPrices => trainPrices;
-        public int[] SpeedPrices => speedPrices;
-        public Vector2Int[] DefaultRail => defaultRail;
-        public StationSpot[] DefaultStations => defaultStations;
 
         [Header("냉동 · 온실 창고 `임시`")]
-        [SerializeField] int coldPrice = 6000;
-        [SerializeField] int greenPrice = 12000;
         [SerializeField, Range(0f, 0.5f), Tooltip("열린 창고마다 그 상자가 나오는 비율")] float annexShare = 0.2f;
         [SerializeField, Tooltip("창고를 거친 상자에 더 받는 비율")] float annexBonus = 0.5f;
         [SerializeField, Tooltip("냉동 상자 (분류 전, 파란 띠)")] GameObject coldBox;
@@ -103,7 +70,6 @@ namespace APC.Data
         }
 
         public float AnnexBonus => annexBonus;
-        public int AnnexPrice(CargoBranch branch) => branch == CargoBranch.Cold ? coldPrice : greenPrice;
         public GameObject BoxModel(CargoBranch branch) => branch == CargoBranch.Cold ? coldBox : greenBox;
 
         /// <summary>분류 전 상자가 갈 분류기 (roll 0 ~ 1). 안 열린 창고 몫은 메인.</summary>

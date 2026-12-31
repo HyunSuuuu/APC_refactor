@@ -34,22 +34,6 @@ namespace APC.Navigation
         /// <summary>마지막 공개 호출에서 만든 문 지도 수 (다익스트라 횟수).</summary>
         public int LastMapsBuilt { get; private set; }
 
-        public int MemoryBytes
-        {
-            get
-            {
-                var bytes = 0;
-                foreach (var maps in dist)
-                {
-                    foreach (var map in maps)
-                    {
-                        if (map != null) bytes += map.Length * 3; // ushort 거리 + byte 방향
-                    }
-                }
-                return bytes + gateCount.Length * MaxGatesPerRoom * 12;
-            }
-        }
-
         public RoomGates(NavGrid grid)
         {
             this.grid = grid;

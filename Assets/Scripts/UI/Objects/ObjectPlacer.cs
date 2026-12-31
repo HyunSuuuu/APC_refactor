@@ -41,7 +41,6 @@ namespace APC.UI
         [Inject] APC.Staff.StaffService staffService; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] Core.GameSave save; // R2-5
-        [Inject] SettingsPopup settings; // R2-5
         [Inject] Wallet wallet; // [판매]
         [Inject] APC.Rail.RailTrack railTrack; // 전체 맵에만 (R14) — 레일 위 · 역 자리 판정
         [Inject] APC.Core.Registry<APC.Rail.RailStation> railStations; // R14: 원본 RailStation.All
@@ -112,7 +111,6 @@ namespace APC.UI
         CameraRig rig;
         readonly List<RectTransform> cards = new();
         readonly List<bool> hiddenWasActive = new();
-        GameObject hiddenSettings; // 배치 화면이 끈 설정 버튼 (켜져 있던 때만)
         System.IDisposable inventorySub;
         System.Action afterEnd; // BeginWith: 닫은 뒤 (전화기로 돌아가기)
         Image hintArrow;
@@ -161,15 +159,6 @@ namespace APC.UI
             if (!edits.HasChanges) End();
             else if (Page) dialog.Confirm("배치 저장", "저장하지 않은 배치가 있어요\n저장하지 않고 나갈까요?", End);
             else dialog.Confirm("배치", "적용하지 않은 배치 변경을 버릴까요?", End);
-        }
-
-        /// <summary>배치 화면을 열고 보관함의 id 하나를 바로 꺼낸다 (튜토리얼 전화기 카드, M56-12). 닫으면 onEnd.</summary>
-        public void BeginWith(string id, System.Action onEnd)
-        {
-            Begin();
-            if (!IsActive) return;
-            afterEnd = onEnd;
-            editor.PickCard(id, 1);
         }
 
         void UpdateHintArrow()
@@ -265,9 +254,6 @@ namespace APC.UI
                 go.SetActive(false);
             }
             // 설정 버튼도 숨김 (2026-12-13 사용자) — 씬마다 hideWhileActive에 넣지 않게 코드로
-            hiddenSettings = settings != null ? settings.OpenButton : null;
-            if (hiddenSettings != null && hiddenSettings.activeSelf) hiddenSettings.SetActive(false);
-            else hiddenSettings = null;
 
             var config = gameDatabase.PlacementCamera;
             rig.ScreenToGround(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var center);
@@ -304,8 +290,6 @@ namespace APC.UI
             HideToast();
             ui.SetActive(false);
             for (var i = 0; i < hideWhileActive.Length; i++) hideWhileActive[i].SetActive(hiddenWasActive[i]);
-            if (hiddenSettings != null) hiddenSettings.SetActive(true);
-            hiddenSettings = null;
             rig.EndTopDown();
             gameMgr.ClosePopup();
             wallPusher.Schedule(); // 벽에 박히게 놓은 것은 배치 화면을 나간 뒤 안쪽 격자로 (ObjectWallPusher)
@@ -435,23 +419,6 @@ namespace APC.UI
         }
 
         // ── 디버그 [최종 형태] (2026-12-03) ─────────────────────
-
-        /// <summary>
-        /// 디버그 [최종 형태]: 열린 칸(빈 바닥 포함, M53-10)마다 1m 칸을 훑으며 ids를 돌아가며 놓는다 (id마다 counts개까지, 돈 없음 · 보관함에 있으면 거기서 꺼냄).
-        /// 판정은 배치 화면과 같고 놓을 때마다 동선 검사 (`ObjectAutoFill`). only = 그 구역에만. 놓은 수.
-        /// </summary>
-        public int DebugFill(IReadOnlyList<string> ids, IReadOnlyList<int> counts, Area only = null, bool fromEnd = false)
-        {
-            EnsureParts();
-            return autoFill.Fill(ids, counts, only, fromEnd);
-        }
-
-        /// <summary>[최종 형태] 정해진 자리에 하나 (M54 분류 작업대): 못 놓으면 null. 동선 검사는 뒤에 오는 DebugFill이 한다.</summary>
-        public GameObject DebugPlaceAt(string id, Vector3 point, float yaw)
-        {
-            EnsureParts();
-            return autoFill.PlaceAt(id, point, yaw);
-        }
 
         GameObject APC.Site.IObjectPlacing.PlaceAt(string id, Vector3 point, float yaw, out string why)
         {

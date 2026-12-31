@@ -29,7 +29,6 @@ namespace APC.UI
         [Inject] APC.UI.ObjectPlacer objectPlacer; // R2-5
         [Inject] BeltPlacer beltPlacer; // R2-5
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R6-4 — [배치] 탭 손짓
-        [Inject] APC.Site.FullMap fullMap; // 성 맵(R15): 배치가 정해져 있어 탭이 적다
         [SerializeField, Tooltip("가로 화면 한 벌 (판 · 탭 · 페이지, 2026-11-27). 화면 참조는 모두 여기에")] ContractPopupView landscapeView;
         [SerializeField, Tooltip("세로 화면 한 벌 (모양은 씬에서 따로). 비우면 세로에서도 가로 화면을 그대로 쓴다")] ContractPopupView portraitView;
         [SerializeField, Min(0.5f), Tooltip("닫기(X) 버튼 배율 (씬 크기 × 이 값, 2026-11-26 1.5배 → 다시 × 1.25)")] float closeButtonScale = 1.875f;
