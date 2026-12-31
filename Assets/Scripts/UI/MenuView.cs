@@ -25,7 +25,6 @@ namespace APC.UI
         [SerializeField, Tooltip("버튼 6개의 부모 (꺼진 채)")] RectTransform items;
         [SerializeField] Button quit;
         [SerializeField, Tooltip("아직 창이 없는 것: 미션 · 도감 · 공지 · 버그 리포트")] Soon[] soon;
-        [SerializeField, Tooltip("펼친 동안 숨기는 것 — 버튼과 자리가 겹치는 날짜 칸")] GameObject covered;
 
         const float BottomMargin = 30f;
 
@@ -68,7 +67,6 @@ namespace APC.UI
             items.gameObject.SetActive(on);
             menuIcon.SetActive(!on);
             closeIcon.SetActive(on);
-            covered.SetActive(!on);
             if (!on) return;
             Fit();
             for (var i = 0; i < items.childCount; i++)
