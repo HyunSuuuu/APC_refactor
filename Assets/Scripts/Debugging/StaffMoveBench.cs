@@ -23,8 +23,8 @@ namespace APC.Debugging
     /// 알바 이동 방식 비교 (2026-12-28): 최종 형태 맵 · 알바 100명에서 방식을 번갈아 켜며 잰다. 에디터와 기기에서 같은 코드.
     /// 시작 = 디버그 메뉴 버튼, 또는 실행 인자 `-staffbench`(측정 초를 바꾸려면 `-staffbench=20`, 5보다 짧으면 1분짜리 동작 확인. 장면을 고르려면 `-staffbench=8:fixed,empty`).
     /// 기기: `adb shell am start -n 앱ID/액티비티 -e unity -staffbench`.
-    /// 장면 = idle(트럭이 없어 할 일 없음) → busy(트럭 최대) → walk(100명이 맵 전체를 쉬지 않고 걷기) → crowd(한곳에 모여 걷기 — 알바가 화면에 많이 잡혀 그리는 비용까지 보임) → fixed(100명이 한곳에 제자리 — `Toggles`를 하나씩 끄며 잼) → empty(알바 0명. fixed − empty = 서 있는 알바 몫) → mixed → scale100 · 200 · 400(알바를 늘리며 A*와 Flow만, 줌아웃만), 화면 = near(기본 거리) · far(최대 줌아웃).
-    /// 이동에 드는 몫 = walk 장면의 base − moveOff. fixed · empty는 최대 줌아웃만, 플레이어는 건물 옆을 계속 걷는다.
+    /// 장면 = idle(트럭이 없어 할 일 없음) → busy(트럭 최대) → walk(100명이 맵 전체를 쉬지 않고 걷기) → crowd(한곳에 모여 걷기 — 알바가 화면에 많이 잡혀 그리는 비용까지 보임) → fixed(100명이 한곳에 제자리 — `Toggles`를 하나씩 끄며 잼) → outline(〃, 가려진 알바 흰 테두리만 나눠서) → empty(알바 0명. fixed − empty = 서 있는 알바 몫) → mixed → scale100 · 200 · 400(알바를 늘리며 A*와 Flow만, 줌아웃만), 화면 = near(기본 거리) · far(최대 줌아웃).
+    /// 이동에 드는 몫 = walk 장면의 base − moveOff. fixed · outline · empty는 최대 줌아웃만, 플레이어는 건물 옆을 계속 걷는다.
     /// `active` 열(실제로 켜진 알바)이 `workers`와 다르면 그 줄은 버린다.
     /// 개발 빌드는 메인 스레드에서 오래 걸린 항목 25개도 `시각-top.csv`에 (묶음이 겹치므로 더하지 않는다).
     /// 결과 = `persistentDataPath/StaffBench/시각.csv`와 로그 `[StaffBench]`. 이번 실행은 저장하지 않는다.
@@ -101,6 +101,17 @@ namespace APC.Debugging
             ("halfRes", _ => HalfResolution()),
             ("outline+scripts", b => HiddenOutlineOff() + DecalsOff() + b.PhysicsOff() + Hide<Visuals.WallCutout>(c => c.enabled, (c, on) => c.enabled = on)),
             ("outline+grd", _ => HiddenOutlineOff() + DrawerOff()),
+        };
+
+        /// <summary>outline 장면: 가려진 알바 흰 테두리 비용을 나눠 잰다.</summary>
+        static readonly (string name, Func<StaffMoveBench, Action> off)[] OutlineToggles =
+        {
+            ("base", null),
+            ("outlineOff", _ => HiddenOutlineOff()),
+            ("maskOnly", _ => HiddenOutline(Visuals.OutlinePasses.HiddenDraw.MaskOnly)),
+            ("lineOnly", _ => HiddenOutline(Visuals.OutlinePasses.HiddenDraw.LineOnly)),
+            ("empty", _ => HiddenOutline(Visuals.OutlinePasses.HiddenDraw.Empty)), // 패스를 넣는 것만으로 드는 값
+            ("quarter", b => b.OutlineQuarter()), // 넷 중 한 명만 = 가려진 알바만 그릴 때의 어림값
         };
 
         static readonly ProfilerMarker SyncMarker = new("Bench.SyncTransforms");
@@ -203,15 +214,15 @@ namespace APC.Debugging
             }
             var crowdTargets = new List<Vector3>(targets);
             var crowdZones = new List<Component>(zones);
-            foreach (var scene in new[] { "idle", "busy", "walk", "crowd", "fixed", "empty", "mixed", "scale100", "scale200", "scale400" })
+            foreach (var scene in new[] { "idle", "busy", "walk", "crowd", "fixed", "outline", "empty", "mixed", "scale100", "scale200", "scale400" })
             {
                 if (!Array.Exists(onlyScene.Split(','), s => scene.StartsWith(s, StringComparison.Ordinal))) continue; // 빈 글자 = 전부
                 var scale = scene.StartsWith("scale", StringComparison.Ordinal);
-                var still = scene is "fixed" or "empty";
+                var still = scene is "fixed" or "outline" or "empty";
                 crew = scale ? int.Parse(scene.Substring(5)) : scene == "empty" ? 0 : Workers;
                 if (crew == 0) yield return Dismiss();
                 yield return Fill();
-                var gathered = scene is "crowd" or "mixed" or "fixed" or "empty";
+                var gathered = still || scene is "crowd" or "mixed";
                 var roam = scale || gathered || scene == "walk";
                 if (gathered) KeepDensest(crowdTargets, crowdZones);
                 var (goals, goalZones) = gathered ? (crowdTargets, crowdZones) : (targets, zones);
@@ -255,17 +266,18 @@ namespace APC.Debugging
             Destroy(gameObject);
         }
 
-        /// <summary>fixed · empty: 알바를 제자리에 세우고 `Toggles`를 하나씩 끄며 잰다 (empty는 base만).</summary>
+        /// <summary>fixed · outline · empty: 알바를 제자리에 세우고 `Toggles`(outline은 `OutlineToggles`)를 하나씩 끄며 잰다 (empty는 base만).</summary>
         IEnumerator MeasureStill(string scene, Vector3 center, CameraRig rig, float distance, List<Vector3> goals, List<Component> goalZones)
         {
             StaffNav.Frozen = true;
             walker = FindAnyObjectByType<PlayerMover>();
             walkFrom = Nearest(goals, center);
-            var count = scene == "empty" ? 1 : Toggles.Length;
+            var toggles = scene == "outline" ? OutlineToggles : Toggles;
+            var count = scene == "empty" ? 1 : toggles.Length;
             for (var round = 0; round < (Quick ? 1 : FullRounds); round++)
             for (var i = 0; i < count; i++)
             {
-                var (name, off) = Toggles[(i + round) % count]; // 도는 순서를 바꿔 앞뒤 차이를 지운다
+                var (name, off) = toggles[(i + round) % count]; // 도는 순서를 바꿔 앞뒤 차이를 지운다
                 yield return Fill();
                 foreach (var worker in staff.Workers) worker.DebugRoam(goals, goalZones);
                 rig.LookAt(center, distance);
@@ -273,6 +285,7 @@ namespace APC.Debugging
                 undo = off?.Invoke(this);
                 yield return new WaitForSecondsRealtime(Quick ? 1f : FullSettle);
                 yield return Measure($"{scene},far,{name},{round + 1}");
+                if (scene == "outline" && name == "base") LogHidden();
                 Restore();
                 yield return null;
             }
@@ -360,10 +373,57 @@ namespace APC.Debugging
             };
         }
 
-        static Action HiddenOutlineOff()
+        static Action HiddenOutlineOff() => HiddenOutline(Visuals.OutlinePasses.HiddenDraw.Off);
+
+        static Action HiddenOutline(Visuals.OutlinePasses.HiddenDraw draw)
         {
-            Visuals.OutlinePasses.HiddenOff = true;
-            return () => Visuals.OutlinePasses.HiddenOff = false;
+            Visuals.OutlinePasses.Hidden = draw;
+            return () => Visuals.OutlinePasses.Hidden = Visuals.OutlinePasses.HiddenDraw.All;
+        }
+
+        static Renderer Body(StaffWorker worker) => worker.GetComponentInChildren<Visuals.BoneSkin>().GetComponent<Renderer>();
+
+        /// <summary>넷 중 셋은 테두리 두 패스를 끈 재질 사본으로 바꾼다. 사본은 원본마다 하나 — 인스턴싱으로 묶이게.</summary>
+        Action OutlineQuarter()
+        {
+            var copies = new Dictionary<Material, Material>();
+            Action back = null;
+            for (var i = 0; i < staff.Workers.Count; i++)
+            {
+                if ((i + i / 4) % 4 == 0) continue; // 직무가 넷씩 돌아가므로 고르게 섞는다
+                var body = Body(staff.Workers[i]);
+                var own = body.sharedMaterials;
+                body.sharedMaterials = Array.ConvertAll(own, source =>
+                {
+                    if (copies.TryGetValue(source, out var copy)) return copy;
+                    copy = new Material(source);
+                    copy.SetShaderPassEnabled("OutlineHiddenMask", false);
+                    copy.SetShaderPassEnabled("OutlineHidden", false);
+                    return copies[source] = copy;
+                });
+                back += () => { if (body != null) body.sharedMaterials = own; };
+            }
+            back += () => { foreach (var copy in copies.Values) Destroy(copy); };
+            return back;
+        }
+
+        /// <summary>몸 가운데로 쏜 선이 1m보다 앞에서 막힌 알바 수. 충돌체만 보므로 어림값이다.</summary>
+        void LogHidden()
+        {
+            var eye = Camera.main.transform.position;
+            int shown = 0, hidden = 0;
+            long vertices = 0;
+            foreach (var worker in staff.Workers)
+            {
+                var body = Body(worker);
+                vertices += body.GetComponent<MeshFilter>().sharedMesh.vertexCount;
+                if (!InView(body.bounds.center)) continue;
+                shown++;
+                var to = body.bounds.center - eye;
+                var hits = Physics.RaycastAll(eye, to.normalized, to.magnitude - 1f, ~0, QueryTriggerInteraction.Ignore); // 1m = APC/Toon HIDDEN_GAP
+                if (Array.Exists(hits, h => h.collider.GetComponentInParent<StaffWorker>() == null)) hidden++;
+            }
+            Debug.Log($"[StaffBench] 화면 안 {shown}명 중 가려진 알바 약 {hidden}명 · 몸 정점 합 {vertices}");
         }
 
         static Action HalfResolution()
@@ -496,7 +556,7 @@ namespace APC.Debugging
             worker.DebugRewear();
         }
 
-        static void SetBody(StaffWorker worker, bool off) => worker.GetComponentInChildren<APC.Visuals.BoneSkin>().GetComponent<Renderer>().forceRenderingOff = off;
+        static void SetBody(StaffWorker worker, bool off) => Body(worker).forceRenderingOff = off;
 
         /// <summary>실제 게임에 가깝게: 절반은 코스튬, 절반은 상자를 든 자세.</summary>
         void Mix()

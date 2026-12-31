@@ -15,14 +15,17 @@ namespace APC.Visuals
         /// <summary>외곽선 전체 켜기 (2026-12-18 사용자: 파스텔 톤으로 가며 기본 끔). 관찰 테두리는 남는다. 디버그 메뉴 Site에서 바꾼다.</summary>
         public static bool Enabled { get; set; }
 
-        /// <summary>측정 전용 (`StaffMoveBench` outlineOff): 가려진 알바의 흰 테두리를 그리지 않는다.</summary>
-        public static bool HiddenOff { get; set; }
+        /// <summary>측정 전용 (`StaffMoveBench`): 가려진 알바의 흰 테두리 두 패스 중 무엇을 그리나. Empty = 패스는 넣고 아무것도 안 그림.</summary>
+        public enum HiddenDraw { All, Off, MaskOnly, LineOnly, Empty }
+        public static HiddenDraw Hidden { get; set; }
 
         static readonly RenderObjectsPass Mask = Pass("OutlineMask", RenderPassEvent.AfterRenderingOpaques);
         static readonly RenderObjectsPass Hull = Pass("OutlineHull", RenderPassEvent.BeforeRenderingSkybox);
         static readonly RenderObjectsPass Outer = Pass("OutlineOuter", RenderPassEvent.BeforeRenderingSkybox); // Hull 다음 (같은 이벤트는 넣은 순서)
         static readonly RenderObjectsPass HiddenMask = Pass("OutlineHiddenMask", RenderPassEvent.BeforeRenderingSkybox); // Outer가 쓴 스텐실 비트를 다시 쓰므로 Outer 다음
-        static readonly RenderObjectsPass Hidden = Pass("OutlineHidden", RenderPassEvent.BeforeRenderingSkybox);
+        static readonly RenderObjectsPass HiddenLine = Pass("OutlineHidden", RenderPassEvent.BeforeRenderingSkybox);
+        static readonly RenderObjectsPass EmptyMask = Pass("OutlineHiddenMask", RenderPassEvent.BeforeRenderingSkybox, 0); // 측정 전용
+        static readonly RenderObjectsPass EmptyLine = Pass("OutlineHidden", RenderPassEvent.BeforeRenderingSkybox, 0);
 
         /// <summary>관찰 중인 캐릭터 수 (`ObserveOutline`).</summary>
         internal static int Observed;
@@ -30,14 +33,14 @@ namespace APC.Visuals
         /// <summary>Play 중 카메라 리그가 줌아웃했나 (R2-5: `CameraRig`가 넣는다, 리그가 없으면 false).</summary>
         internal static bool GameZoomedOut;
 
-        static RenderObjectsPass Pass(string lightMode, RenderPassEvent passEvent) =>
-            new(lightMode, passEvent, new[] { lightMode }, RenderQueueType.Opaque, ~0, new RenderObjects.CustomCameraSettings());
+        static RenderObjectsPass Pass(string lightMode, RenderPassEvent passEvent, int layers = ~0) =>
+            new(lightMode, passEvent, new[] { lightMode }, RenderQueueType.Opaque, layers, new RenderObjects.CustomCameraSettings());
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Register()
         {
             GameZoomedOut = false;
-            HiddenOff = false;
+            Hidden = HiddenDraw.All;
             Observed = 0;
             RenderPipelineManager.beginCameraRendering -= Enqueue; // 도메인 리로드를 끈 Play에서도 한 번만
             RenderPipelineManager.beginCameraRendering += Enqueue;
@@ -56,9 +59,10 @@ namespace APC.Visuals
             if (lines) renderer.EnqueuePass(Hull);
             renderer.EnqueuePass(Outer);
             // 건물 등에 가려진 알바의 흰 테두리 — 고르지 않아도 늘 (2026-12-30 사용자)
-            if (HiddenOff) return;
-            renderer.EnqueuePass(HiddenMask);
-            renderer.EnqueuePass(Hidden);
+            if (Hidden == HiddenDraw.Off) return;
+            var empty = Hidden == HiddenDraw.Empty;
+            if (Hidden != HiddenDraw.LineOnly) renderer.EnqueuePass(empty ? EmptyMask : HiddenMask);
+            if (Hidden != HiddenDraw.MaskOnly) renderer.EnqueuePass(empty ? EmptyLine : HiddenLine);
         }
     }
 }
