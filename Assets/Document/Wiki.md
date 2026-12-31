@@ -1969,7 +1969,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 수리소 셔터 · 크레인 · 작업대 · 곰돌이 젠가의 겉모습 움직임 (DOTween).
 - **동작**: `WorkshopDoor.Open(초)` = 셔터가 위로 말렸다가 그만큼 뒤 닫힘. `CraneMotion` = 팔이 좌우 12도, 끝마다 집게발이 벌어졌다 오므림. 시작 시점은 대마다 다르다. `WorkbenchMotion.Work` ~ `Stop` = 망치가 벽에서 내려와 상판을 두드리고 바이스 손잡이가 돌다가, 끝나면 도로 걸린다. `StorageMotion` = 곰이 상자를 내려놓고 사다리로 새 상자를 가져오는 5.85초 되풀이, 등의 태엽은 1.6초에 한 바퀴 `임시`.
 - **연결**: `Castle_Workshop` · `Center_Crane` · `Center_Workbench` · `Center_Storage` 뿌리에 붙는다. 셔터 · 작업대는 `StaffWaitSpot.BeginVisit`이 시작하고, 작업대는 `EndVisit`이 멈춘다.
-- **주의**: FBX의 `Building_Fix` · `Fix_Crane`(본체 · 줄 · 바퀴 · 집게)를 끄고, 나눠 구운 메시(`Prop_6_release/Workshop_*.asset` · `Crane_*.asset` · 작업대 `Table_*.asset`)를 쓴다 — FBX 모양이 바뀌면 다시 나눠야 한다. `StorageMotion`은 P6 모델의 나뉜 메시를 그대로 쓰고 도는 축 위치가 코드에 있다 — `Building_Shelf.fbx` 모양이 바뀌면 다시 잰다.
+- **주의**: FBX의 `Building_Fix` · `Fix_Crane`(본체 · 줄 · 바퀴 · 집게)를 끄고, 나눠 구운 메시(`Prop_6_release/Workshop_*.asset` · `Crane_*.asset` · 작업대 `Table_*.asset`)를 쓴다 — FBX 모양이 바뀌면 다시 나눠야 한다. `Fix_Crane.fbx`의 상자는 면이 안팎으로 뒤집혀 있어 `Crane_Base.asset`에서만 바로잡았다 — 다시 나누면 상자를 또 뒤집어야 한다. `StorageMotion`은 P6 모델의 나뉜 메시를 그대로 쓰고 도는 축 위치가 코드에 있다 — `Building_Shelf.fbx` 모양이 바뀌면 다시 잰다.
 
 #### MachinePart
 [Site/MachinePart.cs](../Scripts/Site/MachinePart.cs)
