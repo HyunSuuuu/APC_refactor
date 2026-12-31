@@ -83,24 +83,12 @@ namespace APC.UI
                 tabs[i].onClick.AddListener(() => Go(index));
             }
             var sorted = new List<ObjectDefinition>(database.Objects.Objects);
-            if (shop != null) sorted.Sort((a, b) => shop.LevelOf(a.id) != shop.LevelOf(b.id) ? shop.LevelOf(a.id).CompareTo(shop.LevelOf(b.id)) : a.price.CompareTo(b.price)); // 먼저 열리는 것부터
+            sorted.Sort((a, b) => shop.LevelOf(a.id) != shop.LevelOf(b.id) ? shop.LevelOf(a.id).CompareTo(shop.LevelOf(b.id)) : a.price.CompareTo(b.price)); // 먼저 열리는 것부터
             foreach (var definition in sorted)
             {
                 if (definition.required || definition.id == UpgradePanel.ForkliftId) continue;
                 items[TabOf(definition, shop)].Add(Of(definition));
             }
-            if (shop == null) items[1].Add(new ShopItem // 새 물류센터는 게이트마다 트럭 1대라 안 산다 (N2-1)
-            {
-                Name = unloadTruck.name, Description = unloadTruck.description, Icon = unloadTruck.icon, BoughtText = "하차장으로 와요",
-                Owned = () => upgrades.UnloadTrucks, Max = () => upgrades.UnloadTruckCap, Stage = () => upgrades.UnloadStage,
-                Price = n => upgrades.UnloadTruckCostAt(upgrades.UnloadTrucks + n), Buy = upgrades.TryBuyUnloadTruck,
-            });
-            if (shop == null) items[1].Add(new ShopItem
-            {
-                Name = loadTruck.name, Description = loadTruck.description, Icon = loadTruck.icon, BoughtText = "상차장으로 와요",
-                Owned = () => upgrades.LoadTrucks, Max = () => upgrades.LoadTruckCap, Stage = () => upgrades.LoadStage,
-                Price = n => upgrades.LoadTruckCostAt(upgrades.LoadTrucks + n), Buy = upgrades.TryBuyLoadTruck,
-            });
 
             for (var i = 0; i < items.Length; i++)
                 foreach (var item in items[i])
@@ -125,7 +113,7 @@ namespace APC.UI
         ShopItem Of(ObjectDefinition definition) => new()
         {
             Name = definition.displayName, Description = definition.description, Icon = definition.icon,
-            Lock = now => shop != null ? shop.LockOf(definition.id, inventory.Owned) : now < definition.unlockLevel ? $"Lv.{definition.unlockLevel}에 열림" : null,
+            Lock = now => shop.LockOf(definition.id, inventory.Owned),
             Size = $"{definition.Cells.x} × {definition.Cells.y}칸", BoughtText = definition.id == CenterMap.TrainCar ? "기찻길을 바로 달려요" : "보관함에 넣었어요",
             PriceText = definition.id == CenterLayoutTable.Rail ? $"1m {definition.price:N0}" : null, Run = definition.id == CenterLayoutTable.Rail ? DrawRail : null,
             Owned = () => inventory.OwnedForLimit(definition), Max = () => inventory.MaxOf(definition), Stage = () => 1,

@@ -61,18 +61,18 @@ namespace APC.Rail
 
         void OnEnable()
         {
-            if (number == 0 && network != null) number = network.NextStationNumber();
+            if (number == 0) number = network.NextStationNumber();
             registration.Enable(this);
             tick.Start(this);
             placedOn = null;
-            network?.StationsMoved();
+            network.StationsMoved();
         }
 
         void OnDisable()
         {
             registration.Disable(this);
             tick.Stop(this);
-            network?.StationsMoved();
+            network.StationsMoved();
             if (crew != null) Destroy(crew.gameObject);
             crew = null;
         }
@@ -81,7 +81,7 @@ namespace APC.Rail
         {
             get
             {
-                var size = fullMap.IsCenter() ? StopHalf : HalfSize;
+                var size = StopHalf;
                 var half = Mathf.RoundToInt(transform.eulerAngles.y / 90f) % 2 == 0 ? size : new Vector2(size.y, size.x);
                 var p = transform.position;
                 return new Rect(p.x - half.x, p.z - half.y, half.x * 2f, half.y * 2f);
@@ -90,8 +90,8 @@ namespace APC.Rail
 
         public void OnUpdate()
         {
-            if (track != null && track.Loop != null && (placedOn != track.Loop || placedAt != transform.position)) Locate(); // 배치 화면에서 옮기는 중(멈춘 시간)에도
-            if (across == null || track == null || track.Loop == null || !OnRail || !fullMap.IsCenter() || Time.unscaledTime < nextLook) return;
+            if (track.Loop != null && (placedOn != track.Loop || placedAt != transform.position)) Locate(); // 배치 화면에서 옮기는 중(멈춘 시간)에도
+            if (across == null || track.Loop == null || !OnRail || Time.unscaledTime < nextLook) return;
             nextLook = Time.unscaledTime + LookInterval;
             LookAcross();
         }
@@ -117,7 +117,7 @@ namespace APC.Rail
         bool Beside(RailTrack on) => Reaches(on.Samples);
 
         /// <summary>그 레일(0.25m마다 찍은 점)에 서는 자리인가: 새 물류센터 = 기찻길 위, 그 밖 = 옆 1m 안.</summary>
-        internal bool Reaches(IReadOnlyList<Vector3> samples) => fullMap.IsCenter() ? RailTrack.Covers(samples, Core(transform.position), 0f) : RailTrack.Covers(samples, Body, RailReach);
+        internal bool Reaches(IReadOnlyList<Vector3> samples) => RailTrack.Covers(samples, Core(transform.position), 0f);
 
         /// <summary>정차 지점 가운데 2 × 2m — 여기로 기찻길이 지나가야 한다 (모서리의 곡선도 든다).</summary>
         public static Rect Core(Vector3 center) => new(center.x - 1f, center.z - 1f, 2f, 2f);
@@ -130,25 +130,11 @@ namespace APC.Rail
             At = track.Loop.Nearest(placedAt);
             track.Loop.Sample(At, out var rail, out var rotation);
             var along = rotation * Vector3.forward;
-            if (fullMap.IsCenter())
-            {
-                District = (int)network.ZoneBeside(placedAt, out var goal);
-                StandBeside(Mathf.Max(Mathf.Abs(along.x), Mathf.Abs(along.z)) > 0.99f ? rail : placedAt, goal); // 모서리의 곡선이면 모서리 기준
-            }
-            else
-            {
-                District = number;
-                // 사람이 서는 쪽(−z)이 레일이면 반대로 돌린다 — 알바가 레일 위에서 일하지 않게
-                platform.transform.parent.localRotation = Quaternion.Euler(0f, transform.InverseTransformPoint(rail).z < -1f ? 180f : 0f, 0f);
-            }
+            District = (int)network.ZoneBeside(placedAt, out var goal);
+            StandBeside(Mathf.Max(Mathf.Abs(along.x), Mathf.Abs(along.z)) > 0.99f ? rail : placedAt, goal); // 모서리의 곡선이면 모서리 기준
             side = Vector3.Dot(platform.transform.position - rail, rotation * Vector3.right) >= 0f ? 1f : -1f;
             network.StationsMoved();
-            if (OnRail && crew == null && fullMap.IsPreview()) // 새 물류센터는 역원이 없다 (GDD 7.8)
-            {
-                crew = Spawn.Instantiate(fullMap.Config.StationCrew, trains.transform).GetComponent<StationCrew>(); // 주입받아 생김 (R14)
-                crew.Setup(this);
-            }
-            else if (crew != null) crew.ToStation();
+            if (crew != null) crew.ToStation();
         }
 
         /// <summary>승강장(모형 · 사람이 서는 자리)을 기찻길 네 옆 중 비어 있는 쪽에 — 여럿이면 짐이 갈 곳(goal)에 가까운 쪽.</summary>
@@ -230,7 +216,7 @@ namespace APC.Rail
                     var origin = line.Kind == StorageKind.Transfer ? line.IntakeOrigin : CargoOrigin.Storage;
                     var to = network.DistrictFor(item, origin); // 구역별 빈자리가 LastRooms에 남는다
                     if (to == 0 || to == District) continue;
-                    if (fullMap.IsCenter() && !network.WorthRiding(item, origin, line.transform.position, transform.position)) continue; // 알바가 걸어서 나를 상자는 안 기다린다
+                    if (!network.WorthRiding(item, origin, line.transform.position, transform.position)) continue; // 알바가 걸어서 나를 상자는 안 기다린다
                     var room = 0;
                     foreach (var one in network.LastRooms) if (one.district != District) room += Mathf.Max(0, one.room);
                     AddWaiting(BoxKind.Of(item, origin), Mathf.Min(line.Pile.Count, room));

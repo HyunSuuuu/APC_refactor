@@ -51,7 +51,7 @@ namespace APC.Logistics
         /// <summary>트럭에서 꺼낸 상자가 갈 분류기. 열린 창고만, 메인 옆 창고행 자리가 가득이면 메인으로 (메인 입구가 창고 상자로 막히지 않게). 전체 맵이 아니면 메인.</summary>
         public static CargoBranch PickBranch(Site.FullMap fullMap, Registry<LandmarkSorter> all)
         {
-            if (fullMap == null || Of(all, CargoBranch.Main) is not { } main) return CargoBranch.Main;
+            if (Of(all, CargoBranch.Main) is not { } main) return CargoBranch.Main;
             return fullMap.Config.BranchFor(Random.value, main.TransferHasRoom(CargoBranch.Cold), main.TransferHasRoom(CargoBranch.Green));
         }
 
@@ -62,13 +62,12 @@ namespace APC.Logistics
         /// <summary>색별 자리 · 창고행 자리 (역이 자동으로 싣는다). 창고행 자리는 창고가 열릴 때 켜진다.</summary>
         public SharedStorage[] Lines => lines ??= System.Array.FindAll(GetComponentsInChildren<SharedStorage>(true), s => s.Kind is StorageKind.Sorted or StorageKind.Transfer);
 
-        public float PerSecond => perSecond[Mathf.Min(upgrades != null ? upgrades.UnloadStage : 1, perSecond.Length) - 1] * (works != null ? works.SorterScale : 1f);
+        public float PerSecond => perSecond[Mathf.Min(upgrades != null ? upgrades.UnloadStage : 1, perSecond.Length) - 1] * works.SorterScale;
 
         float timer;
 
         void Start()
         {
-            if (fullMap == null || !fullMap.Config.Castle) return;
             if (branch == CargoBranch.Main) intake.FeedMachine(new Vector3(0f, 0.6f, 1.2f), Slide, 0.3f); // 뒷벽 속으로 낮게 — 카메라가 보는 앞 · 왼쪽 면에 가려 안 보인다
             else intake.FeedMachine(new Vector3(0f, 3.2f, 0f), _ => (new Vector3(0f, 0.2f, -2.1f), null)); // 창고 지붕 · 앞벽
             Spawn.Resolver?.Inject(gameObject.AddComponent<SorterMotion>()); // 붙인 뒤 주입 — 값은 다음 Update부터
@@ -102,7 +101,7 @@ namespace APC.Logistics
         /// <summary>새 물류센터: 열린 색 자리만 켜고(GDD 7.3), 놓인 뒤 첫 톱니바퀴를 내놓는다. 배치 화면(시간 멈춤)에서는 아직 안 놓은 것일 수 있어 기다린다.</summary>
         void Settle()
         {
-            if (shop == null || Time.deltaTime <= 0f || Time.time < nextSettle) return;
+            if (Time.deltaTime <= 0f || Time.time < nextSettle) return;
             nextSettle = Time.time + 0.5f;
             foreach (var line in Lines)
             {

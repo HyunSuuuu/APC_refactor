@@ -74,7 +74,7 @@ namespace APC.UI
         void ShowTrains()
         {
             var used = 0;
-            if (track != null && trains != null && track.Loop is { } loop)
+            if (track.Loop is { } loop)
                 foreach (var (head, length) in trains.Trains)
                     for (var back = 0f; back < length && used < trainPieces.Length; back += Piece)
                     {

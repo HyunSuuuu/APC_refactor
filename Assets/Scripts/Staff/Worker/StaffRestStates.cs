@@ -125,12 +125,10 @@ namespace APC.Staff
                 return;
             }
             // 소파 단계 배율(M50-8) × 그 소파 쓰레기 배율(M53-6) — 앉기 전에는 기본
-            var center = w.fullMap.IsCenter();
-            var cafe = center && w.placedObjects.CountPlaced(CenterMap.Cafe) > 0 ? 1f + w.database.Center.CafeRecover : 1f; // 카페 (GDD 10.5)
+            var cafe = w.placedObjects.CountPlaced(CenterMap.Cafe) > 0 ? 1f + w.database.Center.CafeRecover : 1f; // 카페 (GDD 10.5)
             w.Stress.Recover(rest.Area.RecoverRate(rest.Seated ? rest.Sofa : null) * cafe * deltaTime);
             if (w.Stress.Value <= 0f)
             {
-                if (rest.Sofa != null && !center) rest.Area.DropTrash(rest.Sofa, rest.Seat); // 소파 1번 사용 = 그 소파 앞 쓰레기 1개 (M53-6)
                 w.Abort();
                 return;
             }

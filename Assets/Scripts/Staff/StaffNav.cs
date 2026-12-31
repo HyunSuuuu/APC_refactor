@@ -106,17 +106,15 @@ namespace APC.Staff
             var cell = grid.WorldToCell(point);
             if (!grid.TryNearestWalkable(cell.x, cell.y, radius > 0f ? Mathf.CeilToInt(radius / database.NavGrid.CellSize) : database.NavGrid.SnapCells, out var index)) return false;
             var center = grid.CellCenter(index);
-            snapped = new Vector3(center.x, capsuleMap != null ? capsuleMap.FloorY(point) : point.y, center.z);
+            snapped = new Vector3(center.x, point.y, center.z);
             return true;
         }
 
         SiteNavGrid Build() => new(siteGrid, siteGrid.transform, database.Site.CellSize, database.NavGrid,
-            capsuleMap is { } map ? cell => !map.IsUpperCell(cell) : null);
+            null);
 
         /// <summary>캡슐 맵 2층 격자 (원본 R14). 캡슐 맵이 아니면 null.</summary>
-        SiteNavGrid BuildUpper() => capsuleMap is { } map
-            ? new SiteNavGrid(siteGrid, siteGrid.transform, database.Site.CellSize, database.NavGrid, map.IsUpperCell, map.UpperHeight)
-            : null;
+        SiteNavGrid BuildUpper() => null;
 
         /// <summary>점이 있는 층의 격자.</summary>
         SiteNavGrid GridFor(Vector3 point) => upper != null && capsuleMap.IsUpper(point) ? upper : site;
@@ -139,22 +137,7 @@ namespace APC.Staff
         void StartRide(int id)
         {
             var map = capsuleMap;
-            if (map == null || !bodies.TryGetValue(id, out var body) || body == null)
-            {
-                legs.Remove(id);
-                return;
-            }
-            var up = !map.IsUpper(crowd.Position(id));
-            riding.Add(id);
-            crowd.SetPaused(id, true);
-            map.Ride(body, up, () =>
-            {
-                riding.Remove(id);
-                if (!bodies.ContainsKey(id)) return; // 타는 동안 놓아줌 (해고 등)
-                crowd.Warp(id, map.StopOn(up));
-                crowd.SetPaused(id, false);
-                if (legs.Remove(id, out var leg)) SetPath(id, leg.to, leg.speed);
-            });
+            legs.Remove(id);
         }
 
         internal int Register(Transform body, float speed)
@@ -273,11 +256,6 @@ namespace APC.Staff
                 return false;
             }
             NavLanes.Spread(GridFor(from).World.Grid, waypoints, NavLanes.Of(id), database.NavGrid.LaneOffset);
-            if (capsuleMap is { } map)
-            {
-                var y = map.FloorY(from);
-                for (var i = 0; i < waypoints.Count; i++) waypoints[i] = new Vector3(waypoints[i].x, y, waypoints[i].z);
-            }
             crowd.SetPath(id, waypoints);
             return true;
         }
@@ -362,7 +340,6 @@ namespace APC.Staff
             {
                 if (worker.CrowdId < 0 || riding.Contains(worker.CrowdId)) continue;
                 var position = crowd.Position(worker.CrowdId);
-                if (capsuleMap != null && capsuleMap.IsUpper(position)) continue; // 2층은 1층 격자로 못 잰다 (shortcut: 2층에 갇힌 알바는 안 꺼냄, 2층 재배치 생기면 층별로)
                 var cell = grid.WorldToCell(position);
                 // 선반 옆 작업 자리는 키운 장애물에 덮여 막힌 칸일 수 있다 → 길찾기처럼 붙인 칸으로 판단
                 if (grid.TryNearestWalkable(cell.x, cell.y, database.NavGrid.SnapCells, out var snapped) && reached[snapped]) continue;

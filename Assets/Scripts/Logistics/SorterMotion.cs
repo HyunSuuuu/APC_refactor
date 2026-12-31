@@ -61,7 +61,7 @@ namespace APC.Logistics
 
         public void OnUpdate()
         {
-            if (Time.time < nextCheck || works == null) return;
+            if (Time.time < nextCheck) return;
             nextCheck = Time.time + CheckInterval;
             if (level != works.SorterLevel) Fit(works.SorterLevel);
             var intake = sorter.Intake;
@@ -69,7 +69,7 @@ namespace APC.Logistics
             if (next != working) SetWorking(next);
             if (!working || level > 0 || Time.time < nextCough) return;
             nextCough = Time.time + CoughSeconds;
-            if (show != null) show.Smoke(art.position + Vector3.up * 2.6f, 1f);
+            show.Smoke(art.position + Vector3.up * 2.6f, 1f);
         }
 
         void SetWorking(bool on)
@@ -91,7 +91,7 @@ namespace APC.Logistics
             level = to;
             if (!Main) return; // 도는 부분 · 별은 메인에만
             spin.timeScale = Tempo[level];
-            if (raised && show != null) show.Smoke(art.position + Vector3.up * 2f, 3f);
+            if (raised) show.Smoke(art.position + Vector3.up * 2f, 3f);
             SetStarTempo();
         }
     }

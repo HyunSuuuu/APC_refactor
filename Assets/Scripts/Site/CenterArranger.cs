@@ -115,7 +115,7 @@ namespace APC.Site
         void Changed()
         {
             Frames();
-            if (cannonShow != null) cannonShow.Follow();
+            cannonShow.Follow();
             WallDoor.MarkDirty();
             grid.NotifyMoved();
         }
@@ -172,11 +172,10 @@ namespace APC.Site
         /// <summary>배치표의 고리 · 정차 지점을 놓는다 (놓여 있던 정차 지점부터 쓴다). 못 깔면 false (다른 것이 그 자리에 있다).</summary>
         public bool LayRail()
         {
-            if (fullMap.IsCenter()) StoreStations(true);
+            StoreStations(true);
             if (!track.Set(CenterMap.Track(Layout), out var why))
             {
                 Debug.LogWarning($"[센터] 배치표의 기찻길을 못 깔았습니다: {why}");
-                if (!fullMap.IsCenter()) for (var i = 0; i < FirstStations; i++) inventory?.Add(RailStation.Id); // 직접 그린 뒤 놓게
                 return false;
             }
             foreach (var spot in CenterMap.Stations(Layout))
@@ -204,7 +203,7 @@ namespace APC.Site
         public void Frames()
         {
             Dispose();
-            if (!fullMap.IsCenter() || !grid.TryGetOpenRect(out var land)) return;
+            if (!grid.TryGetOpenRect(out var land)) return;
             var zones = new List<(Rect, int)>();
             foreach (var placed in placedObjects)
             {

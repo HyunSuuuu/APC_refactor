@@ -145,8 +145,8 @@ namespace APC.UI
             if (rules != null) return;
             var walls = new ObjectWallGeometry(siteWalls, siteGrid, areas);
             rules = new ObjectRules(areas, space, placedObjects, interactionZones, gameDatabase, walls, railTrack, railStations, fullMap,
-                fullMap.IsCenter() ? new CenterRules(gameDatabase, placedObjects) : null);
-            routes = new ObjectRoutes(areas, siteGrid, placedObjects, conveyorBelts, interactionZones, rules, gameDatabase, fullMap.IsCenter());
+                new CenterRules(gameDatabase, placedObjects));
+            routes = new ObjectRoutes(areas, siteGrid, placedObjects, conveyorBelts, interactionZones, rules, gameDatabase, true);
             edits = new ObjectEdits(rules, routes, areas, placedObjects, staffWorkers, inventoryService, staffService, siteExpansion, save, this);
             editor = new ObjectEditor(rules, edits, areas, placedObjects, inventoryService,
                 new ObjectEditorView(selectPanel, removeButton, upgradeButton, sellButton, selectPanelOffset, spotSearch, rotateSearch, edgePan, edgePanSpeed), Hint, Page, dialog, wallet);

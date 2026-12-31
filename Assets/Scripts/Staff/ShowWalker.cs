@@ -74,8 +74,8 @@ namespace APC.Staff
         /// <summary>레일을 밟기 직전이고 기차가 오면 멈춘다.</summary>
         void WaitForTrain(StaffNav nav)
         {
-            SetPaused(nav, track != null && track.Loop != null && !track.Near(body.position, out _)
-                && track.Near(body.position + body.forward * 1.2f, out var at) && trains != null && trains.Watched(at));
+            SetPaused(nav, track.Loop != null && !track.Near(body.position, out _)
+                && track.Near(body.position + body.forward * 1.2f, out var at) && trains.Watched(at));
         }
 
         void SetPaused(StaffNav nav, bool value)

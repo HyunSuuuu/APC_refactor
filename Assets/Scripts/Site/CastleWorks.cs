@@ -26,7 +26,7 @@ namespace APC.Site
         /// <summary>분류기 강화 단계 (0 = 톱니바퀴 끼우기 전 ~ 3).</summary>
         public int SorterLevel { get; private set; }
 
-        public float SorterScale => fullMap.Config.Castle ? fullMap.Config.SorterSteps[SorterLevel] : 1f;
+        public float SorterScale => fullMap.Config.SorterSteps[SorterLevel];
 
         int[] Prices => fullMap.Config.SorterPartPrices;
 

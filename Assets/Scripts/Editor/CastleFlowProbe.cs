@@ -162,7 +162,7 @@ namespace APC.EditorTools
         /// <summary>저장을 막고 [최종 형태]로 만든다.</summary>
         static async Awaitable<bool> Ready()
         {
-            if (!EditorApplication.isPlaying || Map == null || !Map.Config.Castle)
+            if (!EditorApplication.isPlaying || Map == null)
             {
                 Debug.LogWarning("[물류] NewGame Play에서 실행하세요");
                 return false;

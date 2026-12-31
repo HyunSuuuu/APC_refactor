@@ -72,7 +72,7 @@ namespace APC.UI
         /// <summary>그리기 화면을 연다 (기차역 랜드마크의 [레일 그리기]).</summary>
         public void Begin()
         {
-            if (IsActive || track == null || rig == null) return;
+            if (IsActive || rig == null) return;
             IsActive = true;
             gameManager.OpenPopup(); // 게임 멈춤 + 이동 · 상호작용 막음
             hiddenWasActive.Clear();
@@ -118,7 +118,7 @@ namespace APC.UI
             else
             {
                 if (price > 0) wallet.TrySpend(price);
-                if (fullMap.IsCenter()) arranger.StoreStations();
+                arranger.StoreStations();
                 Finish();
             }
         }
@@ -127,7 +127,7 @@ namespace APC.UI
         int PriceOf(List<Vector2Int> corners, out int meters)
         {
             meters = 0;
-            if (!fullMap.IsCenter() || !RailLoop.TryBuild(corners, out var loop, out _)) return 0;
+            if (!RailLoop.TryBuild(corners, out var loop, out _)) return 0;
             meters = Mathf.RoundToInt(loop.Length);
             var laid = track.Loop != null ? Mathf.RoundToInt(track.Loop.Length) : 0;
             return Mathf.Max(0, meters - laid) * gameManager.Database.Objects.Get(CenterLayoutTable.Rail).price;

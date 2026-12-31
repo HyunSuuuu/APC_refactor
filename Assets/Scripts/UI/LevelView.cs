@@ -31,7 +31,7 @@ namespace APC.UI
         {
             progress = levelProgress;
             xpFill.fillAmount = 0f;
-            castle = fullMap != null && fullMap.Config.Castle;
+            castle = true;
             if (castle) return; // 새 물류센터는 센터 레벨을 보인다 (Update)
 
             progress.Level

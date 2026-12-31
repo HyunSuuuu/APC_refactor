@@ -50,7 +50,7 @@ namespace APC.Staff
         }
 
         /// <summary>성 맵이고 레일이 깔렸다.</summary>
-        public bool Active => fullMap != null && fullMap.Config.Castle && track != null && track.Loop != null && (!fullMap.IsCenter() || trains.Running > 0);
+        public bool Active => track.Loop != null && trains.Running > 0;
 
         const float KeepOpen = 20f; // 짐이 끊긴 구역에서 알바를 빼기까지 (초) `임시`
         readonly float[] lastCargo = System.Array.ConvertAll(new int[All.Length + 1], _ => -KeepOpen);
@@ -59,7 +59,7 @@ namespace APC.Staff
         bool Needed(WorkZone zone)
         {
             if (!network.HasStop((int)zone)) return false;
-            if (zone == WorkZone.Sorter || !fullMap.IsCenter()) return true;
+            if (zone == WorkZone.Sorter) return true;
             if (trains.CountFor((int)zone) > 0) lastCargo[(int)zone] = Time.time;
             return Time.time - lastCargo[(int)zone] < KeepOpen;
         }
@@ -202,7 +202,7 @@ namespace APC.Staff
         /// <summary>밀린 상자 = 그 구역 분류기에서 나온 것 + 그 구역에 내릴 기차 위 상자(`TrainWeight`배). soon = 곧 닿을 기차만.</summary>
         int BacklogOf(WorkZone zone, bool soon)
         {
-            var n = trains == null ? 0 : (soon ? trains.SoonFor((int)zone) : trains.CountFor((int)zone)) * TrainWeight;
+            var n = (soon ? trains.SoonFor((int)zone) : trains.CountFor((int)zone)) * TrainWeight;
             if (zone == WorkZone.Sorter)
                 foreach (var sorter in sorters)
                     foreach (var line in sorter.Lines) n += line.Stored;

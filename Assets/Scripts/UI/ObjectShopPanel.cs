@@ -196,7 +196,7 @@ namespace APC.UI
         void EnsureFilterBarLayout()
         {
             if (filterBar == null) return;
-            if (shop != null) MakeFilterScroll(); // 묶음이 많아 종이 밖으로 나간다
+            MakeFilterScroll(); // 묶음이 많아 종이 밖으로 나간다
             var hlg = filterBar.GetComponent<HorizontalLayoutGroup>();
             if (hlg == null) hlg = filterBar.gameObject.AddComponent<HorizontalLayoutGroup>();
             hlg.childControlWidth = true;
@@ -305,13 +305,13 @@ namespace APC.UI
             {
                 var definition = catalogObjects[i];
                 if (definition.kind != kind || definition.required || definition.id == UpgradePanel.ForkliftId) continue; // 지게차는 전화기 [트럭] 탭 (M56-8)
-                if (kind == ObjectKind.Function && (shop != null ? !shop.IsMain(definition.id) : IsRest(definition)) != (category == Category.Rest)) continue; // 물류 · 쉼 탭 나눔
+                if (kind == ObjectKind.Function && (!shop.IsMain(definition.id)) != (category == Category.Rest)) continue; // 물류 · 쉼 탭 나눔
                 if (ObjectPlacer.HintRect != null && ObjectPlacer.HintId != null && definition.id != ObjectPlacer.HintId) continue; // 첫 튜토리얼: 놓을 물건만 (M56-12)
-                var (title, order) = shop != null ? shop.GroupOf(definition.id) : (ZoneText(definition.zones), ZoneSortOrder(definition.zones));
+                var (title, order) = shop.GroupOf(definition.id);
                 var group = FindGroup(title);
                 if (group == null)
                 {
-                    group = new ZoneGroup { Title = title, Order = order, Color = shop != null ? GroupColors[order % GroupColors.Length] : ZoneColor(definition.zones) };
+                    group = new ZoneGroup { Title = title, Order = order, Color = GroupColors[order % GroupColors.Length] };
                     groups.Add(group);
                 }
                 group.Items.Add(definition);
@@ -328,7 +328,7 @@ namespace APC.UI
             }
         }
 
-        int LevelOf(ObjectDefinition definition) => shop != null ? shop.LevelOf(definition.id) : definition.unlockLevel;
+        int LevelOf(ObjectDefinition definition) => shop.LevelOf(definition.id);
 
         ZoneGroup FindGroup(string title)
         {
@@ -614,26 +614,7 @@ namespace APC.UI
 
         void Buy(string id)
         {
-            if (shop != null)
-            {
-                AskBuy(id);
-                return;
-            }
-            var inventory = objectInventory;
-            if (inventory != null && TutorialPlace(id, inventory))
-            {
-                contractPopup.CloseThen(() => objectPlacer.BeginWith(id, () => contractPopup.Open(Contracts.Desk.Phone))); // 놓고 닫으면 전화기로
-                return;
-            }
-            if (inventory == null || !inventory.Buy(id)) return;
-            for (var i = 0; i < entries.Count; i++)
-            {
-                if (entries[i].Definition.id != id) continue;
-                var card = entries[i].Card;
-                card.DOKill(true);
-                card.DOPunchScale(Vector3.one * 0.08f, 0.3f, 6, 0.5f).SetUpdate(true).SetLink(gameObject);
-                break;
-            }
+            AskBuy(id);
         }
 
         /// <summary>새 물류센터: 확인창 → 산 뒤 완료창 (GDD 11.3).</summary>
@@ -655,8 +636,8 @@ namespace APC.UI
 
         string OwnedText(ObjectDefinition definition, bool locked)
         {
-            if (locked) return shop != null ? shop.LockOf(definition.id, objectInventory.Owned) : $"Lv.{definition.unlockLevel}에 열림";
-            if (shop != null && definition.id == CenterLayoutTable.Rail) return "그린 길이만큼 내요";
+            if (locked) return shop.LockOf(definition.id, objectInventory.Owned);
+            if (definition.id == CenterLayoutTable.Rail) return "그린 길이만큼 내요";
             var owned = objectInventory.OwnedForLimit(definition);
             var max = objectInventory.MaxOf(definition);
             return max == int.MaxValue ? $"가진 개수 {owned}" : $"가진 개수 {owned}/{max}";
@@ -674,7 +655,7 @@ namespace APC.UI
                 if (TutorialPlace(definition.id, inventory)) block = ObjectInventory.BuyBlock.None;
                 var locked = block == ObjectInventory.BuyBlock.Locked;
                 entry.OwnedText.text = OwnedText(definition, locked);
-                entry.IconImage.color = !locked ? Color.white : shop != null ? FadedIcon : lockedTint;
+                entry.IconImage.color = !locked ? Color.white : FadedIcon;
                 entry.BuyButton.interactable = block == ObjectInventory.BuyBlock.None;
                 if (entry.BuyLabel != null)
                 {
@@ -683,7 +664,7 @@ namespace APC.UI
                         ObjectInventory.BuyBlock.Locked => "잠김",
                         ObjectInventory.BuyBlock.Max => "최대",
                         _ when TutorialPlace(definition.id, inventory) => "무료",
-                        _ when shop != null && definition.id == CenterLayoutTable.Rail => $"₩{definition.price:N0}/m",
+                        _ when definition.id == CenterLayoutTable.Rail => $"₩{definition.price:N0}/m",
                         _ => $"₩{inventory.PriceOf(definition):N0}", // 살수록 오름 (M56-4)
                     };
                 }

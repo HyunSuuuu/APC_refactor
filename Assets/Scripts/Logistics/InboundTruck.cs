@@ -70,8 +70,7 @@ namespace APC.Logistics
         // 전체 맵은 이 글자를 안 쓴다 — 새 물류센터는 `UI.LoadTags` 말풍선 (UI 문서 14)
         void Start()
         {
-            if (fullMap != null) countLabel.enabled = false;
-            else if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 남은 개수 글자 숨김 (2026-11-30, Start = 풀이 먼저 만들어도 카메라 Awake 뒤)
+            countLabel.enabled = false; // 줌아웃하면 남은 개수 글자 숨김 (2026-11-30, Start = 풀이 먼저 만들어도 카메라 Awake 뒤)
         }
 
         void OnEnable() { registration.Enable(this); tick.Start(this); }

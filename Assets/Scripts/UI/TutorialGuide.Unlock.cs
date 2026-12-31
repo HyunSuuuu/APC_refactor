@@ -50,41 +50,7 @@ namespace APC.UI
 
         IEnumerator RunUnlocks()
         {
-            if (fullMap != null) yield break; // 전체 맵 프로토타입은 안내 없음
-            var list = CreateUnlocks();
-            var wait = new WaitForSecondsRealtime(0.5f);
-            while (true)
-            {
-                yield return wait;
-                if (startStage == int.MaxValue && siteExpansion != null)
-                {
-                    startStage = siteExpansion.Stage.CurrentValue; // 세이브를 불러온 뒤
-                    startLevel = Level();
-                }
-                if (Disabled || gameMgr.State.CurrentValue != GameState.Playing) continue; // 팝업 · 연출 중엔 시작 안 함
-                Unlock next = null;
-                string nextKey = null;
-                foreach (var u in list)
-                {
-                    var key = u.Key?.Invoke() ?? u.Id;
-                    if (key == null || progress.Contains(key) || !u.Opened()) continue;
-                    if (u.Owned != null && u.Owned())
-                    {
-                        progress.Add(key); // 이미 가짐 = 해 본 것
-                        continue;
-                    }
-                    next = u;
-                    nextKey = key;
-                    break;
-                }
-                if (next == null) continue;
-
-                currentUnlock = nextKey;
-                var steps = StepsOf(next.Id, SeenBefore(next.Id), next.Region); // 해 본 안내 = 짧은 단계(없으면 처음 단계)
-                LockCameraButtons();
-                yield return RunSteps(steps, false, null);
-                EndUnlock();
-            }
+            yield break; // 전체 맵 프로토타입은 안내 없음
         }
 
         /// <summary>지금 안내를 끝낸 것으로 저장하고 잠금 · 배너를 푼다.</summary>

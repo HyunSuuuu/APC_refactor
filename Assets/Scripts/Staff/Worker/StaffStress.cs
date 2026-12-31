@@ -32,12 +32,8 @@ namespace APC.Staff
         /// <summary>스트레스를 올린다 (M50-7: 옮기기 · 분류 · 지게차 일에서만 — 기다리기 · 걷기 0). 휴게실이 없으면 오르지 않는다.</summary>
         internal void Add(float amount)
         {
-            if (owner.Fired || owner.rules == null || amount <= 0f || owner.fullMap.IsPreview()) return; // 발표 시안은 스트레스 없음 (원본 R14)
-            if (owner.fullMap.IsCenter())
-            {
-                if (owner.placedObjects.CountPlaced(CenterMap.Playground) > 0) amount *= 1f - owner.database.Center.PlaygroundRelief;
-            }
-            else if (!RestArea.AnyOpen(owner.restAreas, owner.restSeats)) return;
+            if (owner.Fired || owner.rules == null || amount <= 0f) return; // 발표 시안은 스트레스 없음 (원본 R14)
+            if (owner.placedObjects.CountPlaced(CenterMap.Playground) > 0) amount *= 1f - owner.database.Center.PlaygroundRelief;
             value = Mathf.Min(Max, value + amount);
         }
 
@@ -50,7 +46,7 @@ namespace APC.Staff
         /// <summary>한 번 옮기기를 끝냈거나(empty) 상자를 내려놓았다 (M50-7). 새 물류센터의 분류 알바는 넣은 상자 수로 센다.</summary>
         internal void OnDropped(int boxes, bool empty)
         {
-            if (owner.Role == APC.Data.StaffRole.Scan && owner.fullMap.IsCenter()) Sorted(boxes);
+            if (owner.Role == APC.Data.StaffRole.Scan) Sorted(boxes);
             else if (empty) Add(owner.riding ? owner.rules.StressPerForkliftTrip : owner.rules.StressPerTrip);
         }
 

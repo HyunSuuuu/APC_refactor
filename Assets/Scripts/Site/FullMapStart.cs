@@ -48,21 +48,14 @@ namespace APC.Site
             tutorial.SkipAll(); // 열림 안내는 최대 레벨 기준으로 끝낸 것으로
             StartSequence.ReleaseTutorial(parts); // 트럭 · 파트 시계 시작
 
-            if (fullMap.Config.Castle)
-            {
-                center.PlaceStart();
-                dropped.Drop(database.Center.StartingCash, CenterMap.StartingCashAt);
-            }
-            else foreach (var p in placements)
-            {
-                if (placing.PlaceAt(p.id, p.at, p.yaw, out var why) == null) Debug.LogError($"[전체 맵] 시작 세트를 못 놓음: {p.id} {p.at} — {why}");
-            }
-            if (cannonShow != null) cannonShow.Begin();
+            center.PlaceStart();
+            dropped.Drop(database.Center.StartingCash, CenterMap.StartingCashAt);
+            cannonShow.Begin();
             siteGrid.NotifyMoved(); // 벽 · 길찾기 다시
 
             var controller = player.GetComponent<CharacterController>();
             controller.enabled = false; // 켜 두면 위치를 직접 못 바꾼다
-            player.transform.position = fullMap.Config.Castle ? CenterMap.PlayerStart : playerStart;
+            player.transform.position = CenterMap.PlayerStart;
             controller.enabled = true;
             Done = true;
         }

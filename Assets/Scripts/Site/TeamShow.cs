@@ -377,7 +377,7 @@ namespace APC.Site
             for (var i = 0; i < 12; i++)
             {
                 spot = fan.Spot(zone, Random.value, Random.value, 8.5f, 3f);
-                if (nav == null || nav.TrySnap(spot, out var snapped) && (snapped - spot).sqrMagnitude < 1f && (track == null || !track.OnTrack(snapped))) return spot;
+                if (nav == null || nav.TrySnap(spot, out var snapped) && (snapped - spot).sqrMagnitude < 1f && !track.OnTrack(snapped)) return spot;
             }
             return spot;
         }

@@ -165,8 +165,7 @@ namespace APC.UI
         /// <summary>뺄 수 있나 (원본 R14: 마지막 역은 못 뺀다). 안 되면 why.</summary>
         public bool CanRemove(PlacedObject obj, out string why)
         {
-            why = !fullMap.IsCenter() && obj.TryGetComponent<Rail.RailStation>(out _) && railStations.Count <= 1 ? "마지막 역은 뺄 수 없어요"
-                : center != null && center.IsNeeded(obj) ? "하위 건물을 먼저 빼 주세요" : null;
+            why = center != null && center.IsNeeded(obj) ? "하위 건물을 먼저 빼 주세요" : null;
             return why == null;
         }
 
@@ -292,10 +291,10 @@ namespace APC.UI
                 SetConflict(BodyOf(hit));
                 return false;
             }
-            var onRail = definition != null && definition.id == StationId && fullMap.IsCenter(); // 새 물류센터의 정차 지점은 기찻길 위에만 (GDD 7.8)
-            if (onRail && (railTrack == null || !railTrack.Covers(Rail.RailStation.Core(center)))) { why = "기찻길 위에 놓으세요"; return false; }
-            if (!onRail && railTrack != null && railTrack.Covers(rect)) { why = "기찻길 위에는 놓을 수 없어요"; return false; }
-            if (!onRail && definition != null && definition.id == StationId && (railTrack == null || !railTrack.Covers(rect, Rail.RailStation.RailReach))) { why = "레일 바로 옆에 놓으세요"; return false; }
+            var onRail = definition != null && definition.id == StationId; // 새 물류센터의 정차 지점은 기찻길 위에만 (GDD 7.8)
+            if (onRail && !railTrack.Covers(Rail.RailStation.Core(center))) { why = "기찻길 위에 놓으세요"; return false; }
+            if (!onRail && railTrack.Covers(rect)) { why = "기찻길 위에는 놓을 수 없어요"; return false; }
+            if (!onRail && definition != null && definition.id == StationId && !railTrack.Covers(rect, Rail.RailStation.RailReach)) { why = "레일 바로 옆에 놓으세요"; return false; }
             if (space.OverlapsBelt(inner)) { why = "컨베이어 벨트 위에는 놓을 수 없어요"; return false; }
             // 상 · 하차 입구 모델(6m)은 몸체(4m)보다 넓다 — 입구끼리 겹치면 겹쳐 그려져 깜빡인다 (2026-12-16 사용자)
             if (definition != null && definition.mount != WallMount.None && DoorRect(definition.prefab != null ? definition.prefab.transform : null, true, center, yaw, out var door))
@@ -383,7 +382,7 @@ namespace APC.UI
             foreach (var placed in placedObjects) if (placed != except) Take(BodyOf(placed));
             foreach (var zone in interactionZones)
                 if (zone != null && zone.isActiveAndEnabled && !PlacedObject.Unguarded(zone) && (except == null || zone.GetComponentInParent<PlacedObject>() != except)) Take(zone.WorldRect);
-            if (railTrack != null) railTrack.AddCoveredCells(taken);
+            railTrack.AddCoveredCells(taken);
             foreach (var area in areas.Open)
             {
                 if (!area.IsOpenFloor) continue;
@@ -426,7 +425,6 @@ namespace APC.UI
         bool FindRailSpot(ObjectDefinition definition, Vector3 origin, Vector2Int size, out Vector3 spot)
         {
             spot = origin;
-            if (railTrack == null) return false;
             var best = float.MaxValue;
             foreach (var p in railTrack.Samples)
             {

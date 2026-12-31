@@ -130,7 +130,7 @@ namespace APC.Staff
         public Site.WorkZone WorkZone { get; internal set; }
 
         /// <summary>새 물류센터: 고용했지만 아직 건물에 놓지 않았다.</summary>
-        internal bool Unplaced => Role == StaffRole.Idle && fullMap.IsCenter();
+        internal bool Unplaced => Role == StaffRole.Idle;
 
         /// <summary>제 건물 옆에서 기다리는 직무 (일하는 존이 그 건물에 없다).</summary>
         internal bool WaitsAtPost => Role is StaffRole.Repair or StaffRole.Wrap or StaffRole.Train && Post != null;
@@ -272,7 +272,7 @@ namespace APC.Staff
         }
 
         /// <summary>그 점이 레일 위인가 (전체 맵만, 알바가 서지 않는다).</summary>
-        internal bool OnTrack(Vector3 point) => railTrack != null && railTrack.OnTrack(point);
+        internal bool OnTrack(Vector3 point) => railTrack.OnTrack(point);
 
         /// <summary>재배치로 갇혀 밖으로 꺼냄 (StaffNav.RescueTrapped): 옮긴 뒤 지금 할 일(작업 · 대기 · 주차)로 다시 길을 찾는다.</summary>
         internal void Rescue(Vector3 position)
@@ -453,8 +453,6 @@ namespace APC.Staff
         internal void ApplyRide()
         {
             var carry = rules.GetCarry(riding ? StaffRole.Forklift : StaffRole.Idle, Stats.carry); // 지게차 = 힘 적재량 × 4 (2026-12-09 `임시`) — 열쇠만 있고 안 탔으면 맨손
-            if (!riding && fullMap.IsPreview()) carry = Mathf.Min(carry, fullMap.Config.StaffCarryAt(0)); // 발표 시안은 최대 5개 (2026-12-22 사용자). 새 물류센터는 힘 그대로 (GDD 10.2)
-            if (!riding && Role is StaffRole.Unload or StaffRole.Scan && capsuleMap != null) carry = Mathf.Min(carry, capsuleMap.StaffCapsuleCarry); // 캡슐 맵: 구 모양 캡슐은 2개씩
             stack.SetCapacity(carry);
             interactor.Forklift = riding;
             if (forklift != null) forklift.SetActive(riding);
@@ -647,7 +645,7 @@ namespace APC.Staff
             }
             else if (carrying == 0) // 배달을 끝낸 뒤 휴게실로 (M27-2)
             {
-                var tired = fullMap.IsCenter() && !RestTripState.HasSpot(this); // 쉴 자리가 없으면 도망 대신 느리게 계속 일한다 (GDD 10.5)
+                var tired = !RestTripState.HasSpot(this); // 쉴 자리가 없으면 도망 대신 느리게 계속 일한다 (GDD 10.5)
                 SetTired(tired);
                 if (!tired)
                 {
@@ -686,7 +684,7 @@ namespace APC.Staff
                 return;
             }
 
-            if ((Role == StaffRole.Repair || !fullMap.IsCenter()) && WorkTripState.TryRepair(this)) return; // 고장 난 보관함은 아무 직무나 한 명이 고친다 (2026-12-10). 새 물류센터는 수리소 알바만 (GDD 7.6)
+            if (Role == StaffRole.Repair && WorkTripState.TryRepair(this)) return; // 고장 난 보관함은 아무 직무나 한 명이 고친다 (2026-12-10). 새 물류센터는 수리소 알바만 (GDD 7.6)
             if (Role is StaffRole.Scan or StaffRole.Wrap && WorkTripState.TryScan(this)) return; // 분류할 것이 있으면 분류부터, 없으면 아래에서 하차 팔레트 → 작업대로 나른다 (M58)
 
             if (targeting.Find(drop: false, out var pickTarget))

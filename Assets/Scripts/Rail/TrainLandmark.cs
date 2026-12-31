@@ -19,37 +19,22 @@ namespace APC.Rail
         [Inject] ObjectInventory inventory;
         [Inject] Site.CenterArranger center; // 새 물류센터에만
 
-        bool InCenter => fullMap.IsCenter();
-        protected override bool OpensFree => InCenter;
+        bool InCenter => true;
+        protected override bool OpensFree => true;
 
         protected override string Title => "기차 열기";
         protected override int Price => Config.TrainUnlockPrice;
         protected override string OpenedMessage => "기차역이 열렸어요.";
 
         /// <summary>강화 단계 = 1 + 산 기차 · 짐칸 · 끼운 부품 수.</summary>
-        public int Level => trains.Owned + trains.Cars - Config.TrainCars + UnityEngine.Mathf.RoundToInt((trains.Speed - Config.TrainSpeed) / (Config.Castle ? Config.TrainSpeedStep : 1f));
+        public int Level => trains.Owned + trains.Cars - Config.TrainCars + UnityEngine.Mathf.RoundToInt((trains.Speed - Config.TrainSpeed) / Config.TrainSpeedStep);
 
         /// <summary>기본 레일 자리에 이미 무엇이 놓였으면 역은 보관함으로 주고 바로 그리게 한다.</summary>
         protected override void Opened()
         {
-            if (InCenter)
-            {
-                inventory.Changed.Subscribe(_ => MatchBought()).AddTo(this);
-                MatchBought();
-                center.GiveStations();
-                return;
-            }
-            trains.Configure(1, Config.TrainCars, Config.TrainSpeed);
-            var laid = Config.Castle ? center.LayRail() : track.Set(Config.DefaultRail, out _);
-            if (!Config.Castle) foreach (var spot in Config.DefaultStations)
-            {
-                if (!laid || placing == null || placing.PlaceAt(RailStation.Id, spot.at, spot.yaw, out _) == null) inventory?.Add(RailStation.Id);
-            }
-            siteGrid.NotifyMoved(); // 길찾기 다시
-            if (!laid) drawing?.Begin();
-            NextCar(0);
-            NextTrain(0);
-            NextSpeed(0);
+            inventory.Changed.Subscribe(_ => MatchBought()).AddTo(this);
+            MatchBought();
+            center.GiveStations();
         }
 
         /// <summary>기차 수 = 상점에서 산 수.</summary>
@@ -61,13 +46,8 @@ namespace APC.Rail
 
         protected override void Maxed()
         {
-            if (InCenter)
-            {
-                center.LayRail();
-                center.FillTrains();
-                return;
-            }
-            trains.Configure(1 + Config.TrainPrices.Length, Config.TrainCars + Config.CarPrices.Length, Config.TrainSpeed + (Config.Castle ? 0f : Config.SpeedPrices.Length * Config.TrainSpeedStep));
+            center.LayRail();
+            center.FillTrains();
         }
 
         void NextCar(int bought)
@@ -92,12 +72,7 @@ namespace APC.Rail
 
         void NextSpeed(int bought)
         {
-            if (Config.Castle || bought >= Config.SpeedPrices.Length) return; // 새 물류센터는 기차 부품 강화가 없다 (GDD 7.8)
-            SpawnPad(2, $"속도 +1 ({trains.Speed:0} → {trains.Speed + 1f:0})", Config.SpeedPrices[bought], () =>
-            {
-                trains.Configure(trains.Owned, trains.Cars, trains.Speed + 1f);
-                NextSpeed(bought + 1);
-            });
+            return; // 새 물류센터는 기차 부품 강화가 없다 (GDD 7.8)
         }
     }
 }

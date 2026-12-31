@@ -41,11 +41,6 @@ namespace APC.Staff
 
         void APC.Core.ILateUpdate.OnLateUpdate()
         {
-            if (!worker.fullMap.IsCenter())
-            {
-                gameObject.SetActive(false);
-                return;
-            }
             var show = !worker.Commute.Flying && billboards.HasCamera;
             if (body.activeSelf != show) body.SetActive(show);
             if (!show) return;

@@ -32,10 +32,10 @@ namespace APC.Logistics
         bool absorbing;
         float absorbReadyTime;
 
-        protected override CargoOrigin GiveOrigin => FullMap ? CargoOrigin.Unscanned : CargoOrigin.Truck;
+        protected override CargoOrigin GiveOrigin => CargoOrigin.Truck;
 
         /// <summary>발표 시안: 하차 팔레트 없이 꺼낸 상자를 바로 분류기 입구로 나른다. 새 물류센터는 늘 하차 팔레트를 거친다 (N2-1, GDD 7.2).</summary>
-        bool FullMap => fullMap.IsPreview();
+        bool FullMap => false;
 
         public InboundBay Bay => bay;
 
@@ -44,7 +44,6 @@ namespace APC.Logistics
         {
             get
             {
-                if (FullMap) return SorterRoom();
                 var storage = bay.Storage;
                 if (storage == null) return 0;
                 var reserved = bay.DockedTruck != null ? bay.DockedTruck.Reserved : 0;
@@ -74,7 +73,6 @@ namespace APC.Logistics
                 var own = who.Reserved(this, null); // 자기 예약은 남의 것이 아니다
                 return Mathf.Min(Room, truck.Available) + own;
             }
-            if (FullMap) return Room + truck.Reserved - CarriedIndex.HeldByPlayer(who, null, default, unsortedOnly: true);
             var held = 0; // CarriedIndex는 플레이어가 든 것을 안 센다
             foreach (var cargo in who.Stack.Items)
             {
@@ -91,13 +89,11 @@ namespace APC.Logistics
             if (TakeableBy(who) <= 0)
             {
                 var truck = bay.DockedTruck;
-                if (FullMap && truck != null && truck.HasCargo && LandmarkSorter.Of(sorters, CargoBranch.Main) is { } sorter) Notice(who, sorter.Intake.CountLabel, transform.position + Vector3.up * 2.5f, "분류기 가득");
-                else if (truck != null && !truck.Golden && truck.HasCargo && bay.Storage != null) Notice(who, bay.Storage.CountLabel, transform.position + Vector3.up * 2.5f, "하차 팔레트 가득");
+                if (truck != null && !truck.Golden && truck.HasCargo && bay.Storage != null) Notice(who, bay.Storage.CountLabel, transform.position + Vector3.up * 2.5f, "하차 팔레트 가득");
                 return false;
             }
             cargo = bay.DockedTruck.TakeCargo();
             cargo.Home = bay.Storage;
-            if (FullMap) cargo.Origin = CargoOrigin.Unscanned; // 팔레트에서 집은 상자와 같은 상태 — 분류기 입구가 받는다
             bay.NotifyTaken();
             return true;
         }
@@ -112,7 +108,7 @@ namespace APC.Logistics
         // 어디 서야 꺼내는지 바닥에 늘 보인다 (M58)
         void Start()
         {
-            var mark = FloorMarks.Create(transform, database.Logistics.BeltOverlayMaterial, fullMap != null, MarksNear);
+            var mark = FloorMarks.Create(transform, database.Logistics.BeltOverlayMaterial, true, MarksNear);
             mark.Add(new Rect(-Size * 0.5f, Size), MarkColor, 0.2f);
             mark.Apply();
         }

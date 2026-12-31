@@ -45,7 +45,7 @@ namespace APC.Rail
 
         public Registry<RailStation> Stations => stations;
 
-        bool Castle => fullMap != null && fullMap.Config.Castle;
+        bool Castle => true;
 
         /// <summary>역 구역 번호 = 놓인 차례 (원본 정적 lastNumber — 이 씬 서비스가 지니므로 씬마다 1부터).</summary>
         internal int NextStationNumber() => ++lastStation;
@@ -54,7 +54,7 @@ namespace APC.Rail
         internal void StationsMoved()
         {
             routes.Clear();
-            if (trains != null) trains.Rebind();
+            trains.Rebind();
         }
 
         /// <summary>그 레일을 깔면 서는 역이 하나도 없는가 (실린 상자를 돌려놓을 곳이 없어진다).</summary>
@@ -71,7 +71,7 @@ namespace APC.Rail
         /// <summary>그 자리가 든 구역 = 레일에 닿은 가장 가까운 역의 구역. 성 맵 적재함은 위 · 아래로 나뉜다.</summary>
         internal int DistrictAt(Vector3 at, bool shelf)
         {
-            if (shelf && Castle) return (int)ShelfZone(at);
+            if (shelf) return (int)ShelfZone(at);
             RailStation best = null;
             foreach (var station in stations)
                 if (station.OnRail && (best == null || (station.transform.position - at).sqrMagnitude < (best.transform.position - at).sqrMagnitude)) best = station;
@@ -164,7 +164,7 @@ namespace APC.Rail
         /// <summary>그 구역으로 정해진 상자 수 (손, onTrain이면 기차 위도).</summary>
         int BoundTo(int district, BoxKind kind, bool onTrain)
         {
-            var n = onTrain && trains != null ? trains.CountBound(district, kind) : 0;
+            var n = onTrain ? trains.CountBound(district, kind) : 0;
             foreach (var who in people)
             {
                 if (who.Stack == null) continue;
@@ -187,7 +187,7 @@ namespace APC.Rail
         public RailStation NearestFor(Cargo cargo, Vector3 from)
         {
             RailStation best = null;
-            if (trains == null || trains.Running == 0) return null;
+            if (trains.Running == 0) return null;
             foreach (var station in stations)
                 if (station.Boards(cargo) && (best == null || (station.transform.position - from).sqrMagnitude < (best.transform.position - from).sqrMagnitude)) best = station;
             return best;
@@ -274,7 +274,7 @@ namespace APC.Rail
             transitDirty = false;
             transit.Clear();
             unsortedInTransit = 0;
-            if (trains != null) trains.ForEachCargo(countOne);
+            trains.ForEachCargo(countOne);
         }
 
         void Count(Cargo cargo)

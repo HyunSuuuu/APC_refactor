@@ -38,7 +38,7 @@ namespace APC.Logistics
         /// <summary>적재량 말풍선(`UI.LoadTags`)이 붙는 자리.</summary>
         public Vector3 TagPoint => rig.Top;
 
-        bool Tagged => fullMap.IsCenter(); // 새 물류센터는 말풍선을 씬의 `UI.LoadTags`가 띄운다
+        bool Tagged => true; // 새 물류센터는 말풍선을 씬의 `UI.LoadTags`가 띄운다
 
         void OnEnable() => registration.Enable(this);
         void OnDisable() => registration.Disable(this);
@@ -68,7 +68,6 @@ namespace APC.Logistics
             orderSubscription?.Dispose();
             orderSubscription = null;
             Order = null;
-            if (!Tagged) Bubble.transform.DOKill(true);
         }
 
         OrderBubble Bubble
@@ -76,7 +75,7 @@ namespace APC.Logistics
             get
             {
                 if (bubble != null) return bubble;
-                bubble = OrderBubble.Create(orderLabel.transform.parent, orderLabel.transform.localPosition, orderLabel.font, fullMap != null);
+                bubble = OrderBubble.Create(orderLabel.transform.parent, orderLabel.transform.localPosition, orderLabel.font, true);
                 orderLabel.gameObject.SetActive(false);
                 return bubble;
             }
@@ -84,8 +83,7 @@ namespace APC.Logistics
 
         void Start()
         {
-            if (Tagged) orderLabel.gameObject.SetActive(false);
-            else if (cameraRig != null) cameraRig.HideWhenZoomedOut(Bubble.Canvas, this); // 줌아웃하면 주문 말풍선 숨김 (2026-11-30)
+            orderLabel.gameObject.SetActive(false); // 줌아웃하면 주문 말풍선 숨김 (2026-11-30)
         }
 
         void OnDestroy() => orderSubscription?.Dispose();
@@ -102,7 +100,7 @@ namespace APC.Logistics
             LoadedCount += cargo.Boxes;
             var gm = gameManager;
             nextLoadAt = Time.time + gm.Database.Logistics.GetOutboundLoadSeconds(stage);
-            if (!Order.TryLoad(cargo.Item, cargo.Premium && fullMap != null ? fullMap.Config.AnnexBonus : 0f, cargo.Boxes))
+            if (!Order.TryLoad(cargo.Item, cargo.Premium ? fullMap.Config.AnnexBonus : 0f, cargo.Boxes))
             {
                 GameLog.Warn($"[OutboundTruck] 주문 #{Order.Number}에 필요 없는 {cargo.Item.Id}가 들어왔습니다.", this);
             }
@@ -115,7 +113,6 @@ namespace APC.Logistics
                 .OnComplete(cargo.Release);
             t.DOScale(0.6f, config.FlyDuration).SetEase(Ease.InQuad);
 
-            if (!Tagged) Bubble.Punch();
         }
 
         /// <summary>주문 말풍선 (GDD 11.2): 모든 줄 합 `실은 / 필요` + 막대. 색 = 아직 덜 실은 첫 줄의 테이프 색, 다 실으면 초록.</summary>
@@ -133,7 +130,6 @@ namespace APC.Logistics
                 colored = true;
             }
             (Loaded, Needed) = (loaded, total);
-            if (!Tagged) Bubble.Set(loaded, total, color);
         }
     }
 }

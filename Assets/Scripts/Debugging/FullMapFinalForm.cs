@@ -67,34 +67,9 @@ namespace APC.Debugging
         /// <summary>train = 새 물류센터에 기차역 · 기찻길 · 기차도 (끄면 구간 13의 시작).</summary>
         public IEnumerator Build(bool train = true)
         {
-            if (fullMap.Config.Castle)
-            {
-                yield return BuildCenter(train);
-                yield break;
-            }
-            foreach (var entry in grid.Entries) if (entry.instance != null) entry.instance.transform.DOKill(true); // 커지는 연출 중에 놓으면 자리가 틀어진다
-            yield return null; // 벽을 따라간 상하차가 자리 잡은 뒤
+            yield return BuildCenter(train);
+            yield break;
 
-            foreach (var landmark in Object.FindObjectsByType<TrainLandmark>(FindObjectsSortMode.None)) landmark.DebugMax();
-            foreach (var landmark in Object.FindObjectsByType<AnnexLandmark>(FindObjectsSortMode.None)) landmark.DebugMax();
-            foreach (var worker in new List<StaffWorker>(staff.Workers)) staff.Fire(worker);
-            track?.Clear(); // 36m 폭에는 레일을 돌릴 자리가 없다
-
-            var office = CenterOffice();
-            var missed = Arrange(office);
-            grid.DebugCrop(Cells);
-            foreach (var (id, x, z, yaw) in new List<(string, float, float, float)>(missed))
-                if (placer.DebugPlaceAt(id, new Vector3(x, 0f, z), yaw) != null) missed.Remove((id, x, z, yaw));
-            PlaceShelfLandmark();
-            MovePlayer();
-            if (teamShow != null) teamShow.Begin(); // `NewGame_Teams` 씬
-            grid.NotifyMoved(); // 벽 · 배경 · 길찾기 다시
-
-            foreach (var role in new[] { StaffRole.Unload, StaffRole.Sort, StaffRole.Pick })
-                for (var i = staff.SlotCount(role); i > 0; i--) staff.Spawn(role);
-
-            yield return null; // 새 선반은 Start에서 1단계 용량으로 잡힌다
-            Debug.Log($"[전체 맵] 최종 형태 3 × 4: 하차 {placedObjects.CountPlaced("Unload")} · 상차 {outboundBays.Count} · 적재함 {Object.FindObjectsByType<Logistics.Shelf>(FindObjectsSortMode.None).Length} · 역 {railStations.Count} · 알바 {staff.Workers.Count}명 · 못 놓음 {missed.Count}: {string.Join(", ", missed)}");
         }
 
         /// <summary>새 물류센터: 배치표(`CenterLayout.csv`)대로 가득 채우고, 돈으로 여는 것을 모두 열고, 알바를 채운다 (N1-7).</summary>

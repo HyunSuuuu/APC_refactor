@@ -32,7 +32,7 @@ namespace APC.Logistics
             var free = 0;
             foreach (var storage in Storages)
                 if (storage.kind == StorageKind.Scan && storage.IntakeOrigin == origin) free += storage.capacity - storage.pile.Count;
-            return free - carried.CountOrigin(origin) - (rail != null ? rail.InTransit(origin) : 0);
+            return free - carried.CountOrigin(origin) - rail.InTransit(origin);
         }
 
         /// <summary>이 분류기 입구가 받는 출처 (Transfer면 내주는 출처).</summary>

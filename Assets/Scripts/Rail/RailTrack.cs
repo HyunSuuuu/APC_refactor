@@ -47,7 +47,6 @@ namespace APC.Rail
         {
             if (!RailLoop.TryBuild(corners, out var loop, out why)) return false;
             why = Block(loop);
-            if (why == null && !fullMap.IsCenter() && network.NoneBeside(loop)) why = "역이 하나는 레일 옆에 있어야 해요";
             if (why != null) return false;
             Changing?.Invoke();
             Loop = loop;
@@ -169,7 +168,7 @@ namespace APC.Rail
         public IEnumerable<Rect> Obstacles()
         {
             foreach (var placed in placedObjects)
-                if (placed.gameObject.activeInHierarchy && !(placed.Id == RailStation.Id && fullMap.IsCenter())) yield return space.BodyOf(placed); // 새 물류센터의 정차 지점은 기찻길 위에 있다
+                if (placed.gameObject.activeInHierarchy && !(placed.Id == RailStation.Id)) yield return space.BodyOf(placed); // 새 물류센터의 정차 지점은 기찻길 위에 있다
             foreach (var area in areas.Open) if (!area.IsOpenFloor) yield return area.Bounds;
         }
 

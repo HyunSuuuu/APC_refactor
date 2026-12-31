@@ -141,7 +141,7 @@ namespace APC.Staff
             {
                 var repair = job.Zone != null ? job.Zone.Repair : null;
                 if (repair != null && repair.Repairer == w.interactor) job.Repaired = true;
-                else if (repair is { IsBroken: false } && job.Repaired) w.Stress.Add(w.fullMap.IsCenter() ? w.rules.StressPerTrip : 0f); // 수리 1번 (GDD 10.5)
+                else if (repair is { IsBroken: false } && job.Repaired) w.Stress.Add(w.rules.StressPerTrip); // 수리 1번 (GDD 10.5)
                 var stuckAtRepair = late && w.interactor.CurrentZone != job.Zone;
                 if (repair == null || !repair.IsBroken || (repair.Repairer != null && repair.Repairer != w.interactor) || stuckAtRepair) Finish(w);
                 return;

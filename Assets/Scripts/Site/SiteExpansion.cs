@@ -163,29 +163,14 @@ namespace APC.Site
 
         void SpawnPad()
         {
-            if (IsMaxStage || fullMap.IsCenter()) return;
-            var unlocker = GetComponent<SiteUnlocker>();
-            piggy = FirstPiggy();
-            if (unlocker == null || unlocker.PadPrefab == null || piggy == null)
-            {
-                GameLog.Warn("[SiteExpansion] 발판 프리팹이나 사무실 저금통이 없어 장 확장 발판을 놓지 못했습니다.", this);
-                return;
-            }
-            pad = Core.Spawn.Instantiate(unlocker.PadPrefab, Vector3.zero, Quaternion.identity, transform);
-            MovePadToPiggy();
-            pad.name = $"StagePad_{stage.Value + 1}";
-            pad.Setup(null, $"{stage.Value + 1}장 확장", NextStage.cost);
-            pad.SetOpensSpace($"땅이 {NextStage.size.x} × {NextStage.size.y}칸으로 넓어졌어요.");
-            pad.FinishGate = () => EarnedReady;
-            pad.Purchased += ExpandAndReveal;
-            FacilityPop.Play(pad.transform, database.Logistics.FacilityPopDuration);
+            return;
         }
 
         /// <summary>배치 화면 [적용] 뒤: 발판은 저금통 앞으로, 구역 선은 옮긴 건물에 맞게.</summary>
         public void PlacementApplied()
         {
             MovePadToPiggy();
-            if (fullMap.IsCenter()) center.Frames();
+            center.Frames();
         }
 
         /// <summary>확장 저금통을 옮긴 뒤 (오브젝트 배치 [적용], M31-5): 장 확장 발판을 저금통 앞으로 다시 놓는다.</summary>
@@ -217,7 +202,7 @@ namespace APC.Site
                 if (placement.stage == stage.Value) grid.Unlock(placement.id);
             }
             ShiftEdgeLots(before, after);
-            if (fullMap.IsCenter() && grid.TryGetOpenRect(out var land)) center.Expand(landBefore, land);
+            if (grid.TryGetOpenRect(out var land)) center.Expand(landBefore, land);
             var background = GetComponent<SiteBackground>();
             if (background != null) background.RequestRebuild(); // 프레임 끝에 한 번 (불러오기는 Expand를 여러 번 연달아 부른다)
             SpawnPad();
@@ -287,7 +272,7 @@ namespace APC.Site
             if (rig != null)
             {
                 gm.OpenPopup();
-                if (fullMap.IsCenter() && grid.TryGetOpenRect(out var land)) // 사방으로 넓어졌다 — 새 땅 전체를 보이고 알림창을 닫을 때까지
+                if (grid.TryGetOpenRect(out var land)) // 사방으로 넓어졌다 — 새 땅 전체를 보이고 알림창을 닫을 때까지
                 {
                     yield return rig.Spotlight(new Vector3(land.center.x, 0f, land.center.y), rig.ZoomToFit(land), revealFly).WaitForCompletion();
                     var size = layout.Stages[stage.Value - 1].size;
@@ -304,7 +289,7 @@ namespace APC.Site
             }
             else yield return new WaitForSecondsRealtime(revealHold);
 
-            if (fullMap.IsCenter()) Upgraded?.Invoke(stage.Value);
+            Upgraded?.Invoke(stage.Value);
             pulse.Kill();
             yield return material.DOFade(0f, 0.6f).SetUpdate(true).SetLink(glow).WaitForCompletion();
             Destroy(glow);
@@ -325,22 +310,7 @@ namespace APC.Site
         void ShiftEdgeLots(Vector2Int before, Vector2Int after)
         {
             var arrangement = new Dictionary<SiteModule, (Vector2Int cell, int yaw)>();
-            if (after.x <= before.x || fullMap != null) return; // 전체 맵의 상하차는 오브젝트 — ObjectPlacer.FollowWalls가 옮긴다
-            const int facing = 180;
-            foreach (var entry in grid.Entries)
-            {
-                var module = entry.instance;
-                if (module == null || !module.gameObject.activeSelf || module.Kind == SiteModule.ModuleKind.Empty) continue;
-                if (SiteGrid.YawOf(module) != facing || !areas.Of(module).HasBay) continue;
-                var cell = grid.WorldToCell(module.transform.position);
-                if (cell.x != before.x) continue;
-                var target = cell + Vector2Int.right;
-                var empty = grid.ModuleAt(target);
-                if (empty == null || empty.Kind != SiteModule.ModuleKind.Empty) continue;
-                arrangement[module] = (target, facing);
-                arrangement[empty] = (cell, SiteGrid.YawOf(empty));
-            }
-            if (arrangement.Count > 0) grid.ApplyArrangement(arrangement);
+            return; // 전체 맵의 상하차는 오브젝트 — ObjectPlacer.FollowWalls가 옮긴다
         }
     }
 }

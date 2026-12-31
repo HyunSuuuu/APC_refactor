@@ -68,31 +68,7 @@ namespace APC.Staff
 
         void APC.Core.ILateUpdate.OnLateUpdate()
         {
-            if (worker.fullMap.IsCenter()) // 새 물류센터는 프리팹의 `StressTag`가 띄운다 (UI 문서 15)
-            {
-                gameObject.SetActive(false);
-                return;
-            }
-            var ratio = worker.Stress.Max > 0f ? worker.Stress.Value / worker.Stress.Max : 0f;
-            // 보임 · 색은 바뀔 때만 건드린다 (최적화 2차 4.6 — foreach (Transform)이 알바마다 매 프레임 GC를 냈다)
-            var show = ratio > 0f && RestArea.AnyOpen(restAreas, restSeats);
-            if (show != visible)
-            {
-                visible = show;
-                back.SetActive(show);
-                fill.gameObject.SetActive(show);
-            }
-            UpdateAngry();
-            if (!show && shownSeconds < 0) return;
-            if (billboards != null && billboards.HasCamera && transform.rotation != billboards.Facing) transform.rotation = billboards.Facing; // 화면을 본다 (같으면 안 씀)
-            if (!show) return;
-            if (!Mathf.Approximately(shown, ratio))
-            {
-                shown = ratio;
-                fill.localScale = new Vector3(Width * ratio, Height, 1f);
-            }
-            var color = ratio < 0.5f ? Color.Lerp(Color.green, Color.yellow, ratio * 2f) : Color.Lerp(Color.yellow, Color.red, ratio * 2f - 1f);
-            if (fillRenderer.color != color) fillRenderer.color = color;
+            gameObject.SetActive(false);
         }
 
         void UpdateAngry()

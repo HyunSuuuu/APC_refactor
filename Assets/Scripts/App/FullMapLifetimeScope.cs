@@ -30,11 +30,11 @@ namespace APC.App
                 r.Resolve<Core.Registry<Site.PlacedObject>>(), r.Resolve<Site.IObjectPlacing>(), r.Resolve<Rail.RailTrack>(), r.Resolve<Site.CannonShow>(),
                 r.Resolve<Core.Registry<Staff.StaffWorker>>(), r.Resolve<Characters.PlayerMover>(), r.Resolve<Core.Toasts>()), Lifetime.Scoped);
             // 새 물류센터의 확인창 · 공용 알림창 (N1-1) — 시안 씬은 null
-            builder.Register(r => r.Resolve<Site.FullMap>().IsCenter() ? new UI.CenterDialogs(r.Resolve<UI.DialogUI>(), r.Resolve<Core.GameManager>(), r.Resolve<Core.Ticker>()) : null, Lifetime.Scoped);
+            builder.Register(r => new UI.CenterDialogs(r.Resolve<UI.DialogUI>(), r.Resolve<Core.GameManager>(), r.Resolve<Core.Ticker>()), Lifetime.Scoped);
             builder.Register<Core.INotices>(r => r.Resolve<UI.CenterDialogs>(), Lifetime.Scoped);
-            builder.Register(r => r.Resolve<Site.FullMap>().IsCenter() ? new Site.CenterShop(r.Resolve<Data.GameDatabase>(), r.Resolve<Site.SiteExpansion>(), r.Resolve<Core.Registry<Site.PlacedObject>>()) : null, Lifetime.Scoped);
-            builder.Register(r => r.Resolve<Site.FullMap>().IsCenter() ? Logistics.DroppedCash.Create(r) : null, Lifetime.Scoped); // 떨어진 돈 (N2-2)
-            builder.Register(r => r.Resolve<Site.FullMap>().IsCenter() ? Staff.TrainingDesk.Create(r) : null, Lifetime.Scoped); // 교육 (N6)
+            builder.Register(r => new Site.CenterShop(r.Resolve<Data.GameDatabase>(), r.Resolve<Site.SiteExpansion>(), r.Resolve<Core.Registry<Site.PlacedObject>>()), Lifetime.Scoped);
+            builder.Register(r => Logistics.DroppedCash.Create(r), Lifetime.Scoped); // 떨어진 돈 (N2-2)
+            builder.Register(r => Staff.TrainingDesk.Create(r), Lifetime.Scoped); // 교육 (N6)
             Scene<UI.StartScreen>(builder);
             Scene<Site.FullMapStart>(builder);
             Scene<UI.ObjectBuyPage>(builder);
@@ -42,7 +42,6 @@ namespace APC.App
             builder.Register<Rail.IRailDrawing>(r => r.Resolve<UI.RailPlacer>(), Lifetime.Scoped);
             builder.RegisterBuildCallback(resolver =>
             {
-                if (!resolver.Resolve<Site.FullMap>().IsCenter()) return;
                 Site.LockedArea.Create(resolver); // 잠긴 구역 (N2-3)
                 UI.ShopNews.Attach(resolver);
                 if (resolver.Resolve<UI.StartScreen>() is { } start && resolver.Resolve<Data.GameDatabase>().Center.StartScreen) start.gameObject.SetActive(true);

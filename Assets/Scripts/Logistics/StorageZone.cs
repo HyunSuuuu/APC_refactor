@@ -44,7 +44,7 @@ namespace APC.Logistics
             if (cargo == null && storage.Count.CurrentValue > 0)
             {
                 if (storage.Kind == StorageKind.Sorted) Notice(who, storage.CountLabel, LabelPosition, "선반 가득"); // 색 라인 (M24-2)
-                else if (storage.Kind == StorageKind.Pallet) Notice(who, storage.CountLabel, LabelPosition, fullMap == null ? "분류 대기 칸 가득" : SharedStorage.HasSortTable(storages) ? "분류기 가득" : "놓을 곳 없음");
+                else if (storage.Kind == StorageKind.Pallet) Notice(who, storage.CountLabel, LabelPosition, SharedStorage.HasSortTable(storages) ? "분류기 가득" : "놓을 곳 없음");
                 else if (storage.Kind == StorageKind.Transfer) Notice(who, storage.CountLabel, LabelPosition, "창고 입구 가득");
             }
             return cargo != null;
@@ -76,10 +76,10 @@ namespace APC.Logistics
         /// <summary>스캔 게이지 0~1.</summary>
         public float ScanProgress => scanProgress;
 
-        bool IsPallet => storage != null && storage.Kind == StorageKind.Scan && fullMap == null; // 전체 맵은 LandmarkSorter가 혼자 분류 // 스캔하는 팔레트 (이름은 옛 그대로)
+        bool IsPallet => false; // 전체 맵은 LandmarkSorter가 혼자 분류 // 스캔하는 팔레트 (이름은 옛 그대로)
 
         /// <summary>하차 알바가 스캔하러 올 만한가: 스캔할 수 있다(미분류 1개 이상 · 남은 빈자리 있음). 최소 개수 규칙 없음 (GDD 7.3, M20-1).</summary>
-        public bool StaffScanWanted => IsPallet && storage.CanScan;
+        public bool StaffScanWanted => false;
 
         /// <summary>
         /// 집기를 미루는가 (플레이어만): 다른 사람이 이 칸을 스캔 중이면 끝날 때까지 기다리고, 내가 스캔할 수 있으면 스캔부터 한다.
@@ -87,9 +87,7 @@ namespace APC.Logistics
         /// </summary>
         bool HoldsPick(Interactor who)
         {
-            if (!IsPallet || who.RestrictToTarget) return false;
-            if (scanner != null) return true;
-            return who.AllowScan && storage.CanScan;
+            return false;
         }
 
         /// <summary>그 사람이 지금 이 칸 스캔을 시작 · 계속할 수 있는가 (멈춘 시간은 따로 본다).</summary>
@@ -99,7 +97,7 @@ namespace APC.Logistics
         {
             if (!who.AllowScan || who.CurrentZone != this) return false;
             if (!needRoom) return storage.UnsortedCount > 0 && (!who.RestrictToTarget || who.Target == this);
-            if (who.RestrictToTarget) return who.Target == this && StaffScanWanted;
+            if (who.RestrictToTarget) return false;
             // 플레이어: 내려놓을 것이 남았으면 내려놓기부터
             if (who.Stack != null)
             {
@@ -111,70 +109,13 @@ namespace APC.Logistics
             return storage.CanScan; // 남은 빈자리가 없으면 스캔하지 않는다 — 스캔된 상자 · 찌그러진 상자 집기를 막지 않게
         }
 
-        protected override bool AlwaysUpdates => IsPallet; // 스캔 팔레트: 떠난 사람 게이지 · 표시 정리도 매 프레임
+        protected override bool AlwaysUpdates => false; // 스캔 팔레트: 떠난 사람 게이지 · 표시 정리도 매 프레임
 
         protected override void OnUpdate()
         {
             base.OnUpdate();
-            if (!IsPallet) return;
-            var config = database.Logistics;
+            return;
 
-            // 스캔하던 사람이 움직이거나 떠나면 게이지 0 (GDD 7.3)
-            if (scanner != null && (!scanner.isActiveAndEnabled || !scanner.IsStill || !CanScanBy(scanner, needRoom: false)))
-            {
-                // 같이 하던 사람이 남아 있으면 그 사람이 이어받는다 (게이지 유지)
-                scanner = null;
-                foreach (var helper in helpers)
-                {
-                    if (helper != null && helper.isActiveAndEnabled && helper.IsStill && CanScanBy(helper, needRoom: false)) { scanner = helper; break; }
-                }
-                if (scanner == null) scanProgress = 0f;
-            }
-            if (scanner == null)
-            {
-                var occupants = Occupants;
-                for (var i = 0; i < occupants.Count; i++) // foreach는 IReadOnlyList 열거자 박싱 — 팔레트마다 매 프레임 (2026-11-25 GC)
-                {
-                    var who = occupants[i];
-                    if (who.StillTime < config.ScanStartDelay || !CanScanBy(who)) continue;
-                    scanner = who;
-                    scanProgress = 0f;
-                    scanElapsed = 0f;
-                    storage.BeginSort(); // 상자 1개를 작업대 판 위로 (M54-2)
-                    break;
-                }
-            }
-
-            // 같이 스캔하는 사람: 이끄는 사람 말고 멈춰 서서 스캔할 수 있는 사람 (최대 MaxScanners명, 2026-12-02)
-            helpers.Clear();
-            if (scanner != null)
-            {
-                var occupants = Occupants;
-                for (var i = 0; i < occupants.Count && 1 + helpers.Count < config.MaxScanners; i++)
-                {
-                    var who = occupants[i];
-                    if (who != scanner && who.IsStill && who.StillTime >= config.ScanStartDelay && CanScanBy(who, needRoom: false)) helpers.Add(who);
-                }
-            }
-
-            // 게이지는 제 색 자리가 남은 상자가 있을 때만 찬다. 1개씩 분류 — 1개당 초 (M45-2 — 옛: 미분류 수 × 1개당 초, 10개까지)
-            // 사람 수만큼 빨리 찬다 (2명 = 2배, 2026-12-02)
-            if (scanner != null && storage.CanScan)
-            {
-                var rate = 1f + helpers.Count; // 사람 수만큼 (M56-10 보충 — 옛 M46-7 사람마다 작업 속도 합)
-                scanElapsed += Time.deltaTime * rate;
-                scanProgress = Mathf.Min(1f, scanElapsed / config.ScanSecondsPerBox);
-                if (scanProgress >= 1f)
-                {
-                    scanner.NotifyWork(storage.SortOne()); // 스트레스 (M27-2)
-                    ScanCount++;
-                    scanner = null;
-                    scanProgress = 0f;
-                }
-            }
-
-            if (scanner != null && indicator == null) indicator = ScanIndicator.Create(transform, database.Logistics);
-            if (indicator != null) indicator.Show(scanner, scanProgress);
         }
 
         protected override void OnDisable()

@@ -19,7 +19,7 @@ namespace APC.Interaction
         [Inject] APC.Characters.PlayerMover player; // 성 맵 자리 표시를 가까울 때만 (R15, 원본 FindFirstObjectByType)
 
         /// <summary>바닥 자리 표시를 이 사람이 가까울 때만 보인다 (성 맵 — 선반 36개에 늘 떠 있으면 바닥이 어지럽다). 다른 맵은 null = 늘.</summary>
-        protected Transform MarksNear => fullMap != null && fullMap.Config.Castle && player != null ? player.transform : null;
+        protected Transform MarksNear => player != null ? player.transform : null;
         const float NoticeInterval = 1.5f;
 
         float lastNotice = -99f;
@@ -116,8 +116,7 @@ namespace APC.Interaction
         {
             if (who.RestrictToTarget || Time.time - lastNotice < NoticeInterval) return; // RestrictToTarget = 알바
             lastNotice = Time.time;
-            if (fullMap != null) FloatingNotice.ShowIcon(StorageGauge.Sprite(StorageGauge.Icon.Warn), position, 1.4f); // 전체 맵은 글자 대신 느낌표
-            else FloatingNotice.Show(template, position, text, database.Carry.NoticeMaterial);
+            FloatingNotice.ShowIcon(StorageGauge.Sprite(StorageGauge.Icon.Warn), position, 1.4f);
         }
 
         /// <summary>'넣을 수 없음' 그림 (candoit). 플레이어만, 존마다 1.5초에 한 번.</summary>

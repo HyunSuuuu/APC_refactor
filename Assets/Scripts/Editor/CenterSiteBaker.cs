@@ -20,7 +20,7 @@ namespace APC.EditorTools
             var grid = Object.FindFirstObjectByType<SiteGrid>();
             var full = Object.FindFirstObjectByType<FullMap>();
             var database = (GameDatabase)new SerializedObject(Object.FindFirstObjectByType<GameManager>()).FindProperty("database").objectReferenceValue;
-            if (grid == null || full == null || !full.IsCenter())
+            if (grid == null || full == null)
             {
                 Debug.LogError("[센터 땅] NewGame 씬을 연 뒤 누르세요.");
                 return;

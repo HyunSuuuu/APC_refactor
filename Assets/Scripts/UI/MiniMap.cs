@@ -116,7 +116,7 @@ namespace APC.UI
             hash.Add(rig.Yaw);
             hash.Add(grid.OpenedCells.Count);
             hash.Add(siteExpansion != null ? siteExpansion.Stage.CurrentValue : 0);
-            hash.Add(track != null ? track.Loop : null);
+            hash.Add(track.Loop);
             for (var i = 0; i < grid.Entries.Count; i++) hash.Add(grid.Entries[i].instance != null ? (int)grid.Entries[i].instance.Kind : -1);
             foreach (var placed in placedObjects) hash.Add((placed.Id, placed.transform.position));
             foreach (var sorter in sorters) hash.Add(sorter.transform.position);
@@ -191,7 +191,7 @@ namespace APC.UI
                 Floor(vh, entry.instance.transform.position, half, half, 0f, Room);
                 marks.Add((Point(entry.instance.transform.position), Desk));
             }
-            if (track != null && track.Loop is { } loop)
+            if (track.Loop is { } loop)
             {
                 const float step = 2f;
                 loop.Sample(0f, out var from, out _);

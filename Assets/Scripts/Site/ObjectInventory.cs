@@ -82,7 +82,7 @@ namespace APC.Site
 
         /// <summary>지금 레벨의 최대 개수 (M46-10: `maxPerLevel`, 없으면 `maxCount`). 새 물류센터는 건물 표, 제한 없으면 int.MaxValue.</summary>
         public int MaxOf(ObjectDefinition definition)
-            => shop?.MaxOf(definition.id) is { } max ? max
+            => shop.MaxOf(definition.id) is { } max ? max
                 : definition.mount != WallMount.None && dockCap?.Invoke(definition.mount) is { } dock ? dock // 상하차는 땅 단계로 (GDD 13.1)
                 : definition.maxPerLevel != null && definition.maxPerLevel.Length > 0
                 ? definition.maxPerLevel[Mathf.Clamp(level.Level.CurrentValue - 1, 0, definition.maxPerLevel.Length - 1)]
@@ -91,13 +91,7 @@ namespace APC.Site
         /// <summary>최대 개수에 세는 수 = 같은 `limitGroup` 종류 합 (선반 4색, M46-10). 그룹 없으면 그 종류만.</summary>
         public int OwnedForLimit(ObjectDefinition definition)
         {
-            if (shop != null || string.IsNullOrEmpty(definition.limitGroup)) return Owned(definition.id);
-            var n = 0;
-            foreach (var other in catalog.Objects)
-            {
-                if (other.limitGroup == definition.limitGroup) n += Owned(other.id);
-            }
-            return n;
+            return Owned(definition.id);
         }
 
         /// <summary>다음 1개 값 (M56-4): price × priceRate^(가진 수 − 시작 무료 수). 같은 `priceGroup`은 합쳐 셈. ahead = 그만큼 더 산 뒤의 값 (여러 개 살 때 합계).</summary>
@@ -128,7 +122,7 @@ namespace APC.Site
         {
             var definition = catalog.Get(id);
             if (definition == null) return BuyBlock.Unknown;
-            if (shop != null ? shop.LockOf(id, Owned) != null : level.Level.CurrentValue < definition.unlockLevel) return BuyBlock.Locked;
+            if (shop.LockOf(id, Owned) != null) return BuyBlock.Locked;
             if (OwnedForLimit(definition) >= MaxOf(definition)) return BuyBlock.Max;
             if (wallet.Cash.CurrentValue < PriceOf(definition)) return BuyBlock.NoMoney;
             return BuyBlock.None;

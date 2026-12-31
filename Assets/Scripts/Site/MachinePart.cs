@@ -49,7 +49,6 @@ namespace APC.Site
 
         void OnDestroy()
         {
-            if (works == null) return;
             works.Remove(this);
             if (works.Held == this) Release();
             if (works.Pointing == transform) works.Pointing = null;

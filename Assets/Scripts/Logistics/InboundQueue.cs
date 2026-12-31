@@ -102,9 +102,8 @@ namespace APC.Logistics
                 if (truckPrefab == null || !Site.StartSequence.TrucksOpen || !Ready()) continue; // 상차 1을 지어야 시작 (옛 GDD 9.6)
                 var bays = inboundBays;
                 if (bays.Count == 0) continue;
-                var center = fullMap.IsCenter(); // 새 물류센터는 트럭을 따로 안 산다 — 게이트마다 1대 (GDD 7.1)
-                var perDock = center ? 1 : config.InboundTrucksPerDock;
-                var total = center ? bays.Count : Mathf.Min(upgrades.UnloadTrucks, bays.Count * perDock);
+                var perDock = 1;
+                var total = bays.Count;
                 for (var i = 0; i < bays.Count; i++)
                 {
                     // 산 대수를 칸마다 고르게 (앞 칸부터 1대씩 더, M56-6)
@@ -137,7 +136,7 @@ namespace APC.Logistics
         }
 
         /// <summary>트럭이 올 때가 됐나: 새 물류센터 = 첫 알바를 하차 게이트에 놓은 뒤 (GDD 7.1), 그 밖 = 선반이 하나라도 있을 때.</summary>
-        bool Ready() => fullMap.IsCenter() ? started = started || staff.CountRole(StaffRole.Unload) > 0 : AnyShelf();
+        bool Ready() => started = started || staff.CountRole(StaffRole.Unload) > 0;
 
         bool AnyShelf()
         {
@@ -151,7 +150,7 @@ namespace APC.Logistics
         InboundTruck Arrive(InboundBay target, LogisticsConfig config)
         {
                 var truck = TruckPool.Get(truckPrefab, transform);
-                var tutorialTruck = arrived++ == 0 && (!Site.StartSequence.OfficeBuilt || fullMap.IsCenter()); // 새 물류센터도 첫 트럭은 보통 트럭. 튜토리얼 트럭: 황금 없음 (상자는 평소 30, `튜토리얼_v2` 설정 — M56-12)
+                var tutorialTruck = arrived++ == 0; // 새 물류센터도 첫 트럭은 보통 트럭. 튜토리얼 트럭: 황금 없음 (상자는 평소 30, `튜토리얼_v2` 설정 — M56-12)
                 var step = upgrades.UnloadStage - 1; // 하차 트럭 단계 (M56-6, 강화는 M56-7)
                 truck.LoadNormal(config.GetNormalTruckCapacity(step));
                 if (!tutorialTruck && (ForceGoldenNext || Random.value < database.GoldenTruck.Chance)) truck.MakeGolden(); // 황금 트럭 (GDD 7.9)

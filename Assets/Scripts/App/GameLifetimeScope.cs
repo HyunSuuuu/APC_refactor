@@ -29,7 +29,7 @@ namespace APC.App
             {
                 var parts = r.Resolve<Economy.PartService>(); // 씬 서비스라 부를 때 꺼냄 (없는 씬 = null)
                 return parts != null ? parts.Day : 0;
-            }, r.Resolve<Site.FullMap>() != null ? FullMapConfig.Level : 0), Lifetime.Scoped); // 전체 맵은 땅 단계와 따로 최대 레벨
+            }, FullMapConfig.Level), Lifetime.Scoped); // 전체 맵은 땅 단계와 따로 최대 레벨
             builder.Register(r => r.Resolve<GameDatabase>().Objects is { } catalog ? new Site.ObjectInventory(catalog, r.Resolve<Wallet>(), r.Resolve<LevelProgress>(), r.Resolve<Registry<Site.PlacedObject>>(), DockCap(r), r.Resolve<GameDatabase>().Center is { } center ? center.SellRate : 0f, r.Resolve<Site.CenterShop>()) : null, Lifetime.Scoped);
             builder.Register(r => new PlayerUpgrades(r.Resolve<GameDatabase>().Player, r.Resolve<GameDatabase>().Logistics, r.Resolve<Wallet>(), r.Resolve<LevelProgress>(), r.Resolve<Registry<Logistics.InboundBay>>(), r.Resolve<Registry<Logistics.OutboundBay>>(),
                 r.Resolve<GameDatabase>().Center != null ? () => r.Resolve<Site.SiteExpansion>().Stage.CurrentValue : null), Lifetime.Scoped); // 트럭 단계 = 센터 레벨 (N2-6) — 부를 때 꺼냄
@@ -106,7 +106,6 @@ namespace APC.App
         static System.Func<WallMount, int?> DockCap(IObjectResolver r)
         {
             var fullMap = r.Resolve<Site.FullMap>();
-            if (fullMap == null) return null;
             return mount => r.Resolve<Site.SiteExpansion>() is { } expansion ? fullMap.Config.DockCap(mount, expansion.Stage.CurrentValue) : null;
         }
 

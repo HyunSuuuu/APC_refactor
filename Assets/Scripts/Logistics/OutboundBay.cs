@@ -37,7 +37,7 @@ namespace APC.Logistics
         [Inject] APC.Site.Areas areas; // R4-1
         [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 대기 트럭을 아이콘 줄로
         [Inject] APC.Site.CannonShow cannonShow; // 성 맵에만 (R15) — 출하를 대방출 게이지에 · 큰 주문
-        APC.Orders.BigOrder BigOrder => cannonShow != null ? cannonShow.BigOrder : null; // 대포를 세울 때 생긴다 (원본 정적 BigOrder.Instance)
+        APC.Orders.BigOrder BigOrder => cannonShow.BigOrder; // 대포를 세울 때 생긴다 (원본 정적 BigOrder.Instance)
         const float AppearDuration = 0.25f;
         const float CashAside = 2f; // 돈이 떨어지는 자리 = 싣는 자리 옆 (m) `임시`
 
@@ -107,15 +107,7 @@ namespace APC.Logistics
         {
             get
             {
-                if (fullMap.IsCenter()) return 1; // 새 물류센터는 게이트마다 1대 (GDD 7.5)
-                var upgrades = playerUpgrades;
-                var all = registration.Registry;
-                var bays = all != null ? all.Count : 0;
-                var index = all != null ? all.IndexOf(this) : -1;
-                if (bays == 0 || index < 0) return 0;
-                var perDock = upgrades.LoadTrucksPerDock;
-                var total = Mathf.Min(upgrades.LoadTrucks, bays * perDock);
-                return Mathf.Min(perDock, total / bays + (index < total % bays ? 1 : 0));
+                return 1; // 새 물류센터는 게이트마다 1대 (GDD 7.5)
             }
         }
         TMPro.TextMeshPro queueLabel; // 대기 n대
@@ -160,16 +152,8 @@ namespace APC.Logistics
 
         void ShowQueue()
         {
-            if (fullMap != null)
-            {
-                if (queueIcons == null) queueIcons = Visuals.StorageGauge.Row(transform, spawnPoint.localPosition + Vector3.up * 4f, Visuals.StorageGauge.Icon.Truck, 5);
-                Visuals.StorageGauge.SetRow(queueIcons, Waiting);
-                return;
-            }
-            if (queueLabel == null) queueLabel = BuildQueueLabel();
-            var waiting = Waiting;
-            queueLabel.gameObject.SetActive(waiting > 0);
-            if (waiting > 0) queueLabel.text = $"대기 {waiting}대";
+            if (queueIcons == null) queueIcons = Visuals.StorageGauge.Row(transform, spawnPoint.localPosition + Vector3.up * 4f, Visuals.StorageGauge.Icon.Truck, 5);
+            Visuals.StorageGauge.SetRow(queueIcons, Waiting);
         }
 
         TMPro.TextMeshPro BuildQueueLabel()
@@ -254,7 +238,7 @@ namespace APC.Logistics
                 var reward = orders.Complete(order);
                 partService?.CountShipment(order.LoadedCount, reward); // 영수증 집계
                 Pay(wallet, reward, t.position);
-                if (cannonShow != null && cannonShow.Running) cannonShow.Shipped(order);
+                if (cannonShow.Running) cannonShow.Shipped(order);
                 if (big) BigOrder.Finish();
                 if (rig != null) // 문을 닫고 나서 출발
                 {
@@ -280,18 +264,9 @@ namespace APC.Logistics
         {
             ShippedCount++;
             if (reward <= 0) return;
-            if (dropped != null)
-            {
-                var gate = GetComponentInParent<Site.PlacedObject>().transform;
-                var zone = gate.GetComponentInChildren<TruckLoadZone>().transform;
-                dropped.Drop(reward, zone.position + zone.right * CashAside, gate);
-                return;
-            }
-            wallet.AddToPiggy(reward); // DirectToCash = 지갑 · 번 돈(장 확장 조건)에도 셈
-            var fly = cashFly;
-            if (fly == null) return;
-            var count = Mathf.Clamp(reward / 20, 1, 8);
-            for (var i = 0; i < count; i++) fly.Fly(from + Vector3.up, null);
+            var gate = GetComponentInParent<Site.PlacedObject>().transform;
+            var zone = gate.GetComponentInChildren<TruckLoadZone>().transform;
+            dropped.Drop(reward, zone.position + zone.right * CashAside, gate);
         }
 
         void OnDrawGizmos()

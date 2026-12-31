@@ -80,7 +80,6 @@ namespace APC.Rail
 
         void OnDestroy()
         {
-            if (track == null) return;
             track.Changing -= ReturnAll;
             track.Changed -= Rebuild;
         }

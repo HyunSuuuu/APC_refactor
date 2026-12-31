@@ -105,7 +105,7 @@ namespace APC.Orders
             if (candidates.Count == 0) return null; // 선반에 아직 모자람
             var first = Rules.WeightedPick.Pick(candidates, c => c.Weight, Random.value); // 회사 가중치 비율 (GDD 7.5, 옛 StockBalancer)
             var total = first.GetOutboundCapacity(upgrades.LoadStage);
-            if (!firstOrderMade && (fullMap.IsCenter() || Economy.PartService.TutorialPhase(partService))) total = Mathf.Min(total, Economy.PartService.TutorialBoxes); // 튜토리얼 첫 상차 트럭 8개 (튜토리얼_1 설정)
+            if (!firstOrderMade) total = Mathf.Min(total, Economy.PartService.TutorialBoxes); // 튜토리얼 첫 상차 트럭 8개 (튜토리얼_1 설정)
             var lines = new List<OrderLine> { new(first, total) };
             firstOrderMade = true;
 
@@ -204,6 +204,6 @@ namespace APC.Orders
         /// 선반에 있을 때만 트럭이 와서 시스템이 답을 아는 것처럼 보였다). 튜토리얼 첫 주문도 같다 (M46-11 — 트럭을 사면 바로 옴).
         /// 새 물류센터는 선반이 없어도 온다 — 첫 상자는 하차 팔레트에서 트럭으로 바로 싣는다 (GDD 12.1 구간 3).
         /// </summary>
-        int Free(ItemDefinition item, int total) => fullMap.IsCenter() || warehouse.HasShelf(item) ? total : 0;
+        int Free(ItemDefinition item, int total) => total;
     }
 }

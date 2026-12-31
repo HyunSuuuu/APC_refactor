@@ -59,8 +59,7 @@ namespace APC.UI
         {
             // 파트 0일 때 튜토리얼 여부(StartSequence.OfficeBuilt)는 파트 변경 없이 바뀔 수 있다
             var parts = partService;
-            if (parts == null || parts.Partless || parts.Part.CurrentValue > 0) return;
-            if (PartService.TutorialPhase(partService) != shownIdle) OnPartChanged(parts, 0);
+            return;
         }
 
         void Start()
@@ -80,7 +79,7 @@ namespace APC.UI
         void OnPartChanged(PartService parts, int number)
         {
             // 튜토리얼 동안은 파트 0(시작 전)이어도 시계 없이 '튜토리얼'로 띄워 둔다 (2026-12-14 사용자)
-            shownIdle = number <= 0 && !parts.Partless && PartService.TutorialPhase(partService);
+            shownIdle = false;
             if (shownIdle) number = PartService.InboundPart;
             var tutorial = parts.Tutorial || shownIdle;
             if (root != null) root.SetActive(number > 0);
@@ -114,7 +113,7 @@ namespace APC.UI
                 if (panelBg != null) partLabel.color = fgColor;
             }
 
-            SetIcon(parts.Partless ? parts.ClockPhase : number);
+            SetIcon(parts.ClockPhase);
             RefreshTime(parts);
         }
 
@@ -152,20 +151,19 @@ namespace APC.UI
             if (number <= 0 && shownIdle) number = PartService.InboundPart;
             if (number <= 0 || timeLabel == null) return;
 
-            var seconds = parts.Partless ? parts.ClockMinute : Mathf.CeilToInt(parts.Remaining.CurrentValue); // 시각도 분 = SetClock의 `분:초` 모양 그대로
-            var isWarning = !tutorial && !parts.Partless && parts.Remaining.CurrentValue <= warningSeconds;
+            var seconds = parts.ClockMinute; // 시각도 분 = SetClock의 `분:초` 모양 그대로
             // R10-1: Remaining은 매 프레임 바뀐다 — 보이는 값이 같으면 글자 · 색을 안 고친다
-            if (number == shownTimeNumber && tutorial == shownTimeTutorial && isWarning == shownWarning && (tutorial || seconds == shownSeconds)) return;
+            if (number == shownTimeNumber && tutorial == shownTimeTutorial && false == shownWarning && (tutorial || seconds == shownSeconds)) return;
             shownTimeNumber = number;
             shownTimeTutorial = tutorial;
-            shownWarning = isWarning;
+            shownWarning = false;
             shownSeconds = seconds;
             if (tutorial) timeLabel.text = number == PartService.InboundPart ? "하차" : "상차";
             else timeLabel.SetClock(seconds);
-            if (parts.Partless) SetIcon(parts.ClockPhase);
+            SetIcon(parts.ClockPhase);
 
             var normalColor = panelBg == null ? sceneTimeColor : number == 1 ? PartDialArt.InkBrown : PartDialArt.PanelIvory;
-            timeLabel.color = isWarning ? warningColor : normalColor;
+            timeLabel.color = normalColor;
         }
     }
 }

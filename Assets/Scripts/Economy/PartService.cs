@@ -137,7 +137,7 @@ namespace APC.Economy
         public bool IsRunning => part.Value > 0 && pending == null;
 
         /// <summary>새 물류센터는 파트가 없다 (GDD 8.2): 하루가 1파트로 쭉 흐르고, 끝나면 일급만 나가고 바로 다음 날. 교대 · 공과금 · 파산은 없다. 조명도 늘 낮.</summary>
-        public bool Partless => fullMap.IsCenter();
+        public bool Partless => true;
 
         /// <summary>파트 없는 하루가 끝나 다음 날이 됐다.</summary>
         public Observable<Unit> OnNewDay => newDay;
@@ -283,25 +283,7 @@ namespace APC.Economy
         public void EndPart()
         {
             if (!IsRunning) return;
-            if (Partless)
-            {
-                EndDay();
-                return;
-            }
-            if (Tutorial && part.Value == InboundPart)
-            {
-                ShiftTutorial(); // 디버그 'End Part'
-                return;
-            }
-            if (staffService != null) staffService.CountPartWorked(); // 이 파트 근무 = 알바비 1파트 몫
-            if (!Tutorial && part.Value < PartsPerDay)
-            {
-                BeginPart(part.Value + 1);
-                shift.OnNext(Unit.Default);
-                return;
-            }
-            pending = BuildReceipt();
-            settlementReady.OnNext(pending);
+            EndDay();
         }
 
         /// <summary>파트 없는 하루의 끝 (GDD 8.2): 일급을 주고 바로 다음 날로 넘긴 뒤, 끝난 하루의 정산을 보여 준다 (보기만 — `Confirm`할 것이 없다).</summary>
@@ -493,8 +475,8 @@ namespace APC.Economy
         void BeginPart(int number)
         {
             Tutorial = false;
-            CurrentPartLength = database.Economy.PartLengthSeconds * (Partless ? PartsPerDay : 1);
-            remaining.Value = CurrentPartLength * (Partless && settled == 0 ? 1f - database.Center.FirstDayHour / 24f : 1f);
+            CurrentPartLength = database.Economy.PartLengthSeconds * PartsPerDay;
+            remaining.Value = CurrentPartLength * (settled == 0 ? 1f - database.Center.FirstDayHour / 24f : 1f);
             part.Value = number;
         }
     }

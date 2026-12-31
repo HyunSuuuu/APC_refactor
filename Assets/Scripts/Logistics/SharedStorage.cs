@@ -126,7 +126,7 @@ namespace APC.Logistics
         public bool HasSpace => pile.Count < Limit;
 
         /// <summary>넣을 수 있는 최대 — 하차 팔레트(Pallet)는 정량 × `ShelfOverfillRatio`(1.5, 선반과 같음 · 2026-12-12 사용자), 그 밖은 정량. 새 물류센터의 하차 팔레트도 정량까지만 (GDD 7.2 — 안 터진다). 고장(용량 0)이면 0.</summary>
-        public int Limit => kind == StorageKind.Pallet && !fullMap.IsCenter() ? Mathf.FloorToInt(capacity * database.Logistics.ShelfOverfillRatio) : capacity;
+        public int Limit => capacity;
 
 
         // 노랑(D)도 일반 상자와 같은 격자 (2026-12-09 큰 상자 삭제 — 옛 M38-2 절반 크기 · 한 줄 쌓기 없앰)
@@ -418,11 +418,8 @@ namespace APC.Logistics
             if (visibleMax > 0) pile.VisibleMax = visibleMax;
             if (!countLabel.TryGetComponent<Visuals.Billboard>(out var billboard)) return;
             billboard.PullToCamera = Shelf.LabelPull; // 높이 쌓인 상자 · 앞에 놓인 선반에 안 가리게 (선반 글자와 같게, 2026-12-14 사용자 — 옛 4m)
-            if (fullMap.IsCenter() && kind == StorageKind.Pallet) countLabel.enabled = false; // 말풍선(`UI.LoadTags`)이 대신
-            if (fullMap != null) return; // 전체 맵: 글자 대신 게이지 (StorageOverflow)
-            count.Subscribe(n => countLabel.SetText("{0}/{1}", n, capacity)).AddTo(this);
-            if (cameraRig != null) cameraRig.HideWhenZoomedOut(countLabel, this); // 줌아웃하면 용량 글자 숨김 (2026-11-30)
-            billboard.KeepApart(countLabel, labelSpread);
+            if (kind == StorageKind.Pallet) countLabel.enabled = false; // 말풍선(`UI.LoadTags`)이 대신
+            return; // 전체 맵: 글자 대신 게이지 (StorageOverflow)
         }
 
         void OnDestroy()
@@ -668,7 +665,7 @@ namespace APC.Logistics
 
         /// <summary>이 분류기에서 나올 때의 종류 — 성 맵의 냉동 · 온실 창고는 색과 상관없이 한 가지.</summary>
         ItemDefinition OutputOf(in CargoInfo cargo)
-            => fullMap != null && fullMap.Config.AnnexItem(branch) is { } made ? made : cargo.Item;
+            => fullMap.Config.AnnexItem(branch) is { } made ? made : cargo.Item;
 
         /// <summary>받는 품목을 바꾸고 용량을 scale배로 (성 맵 창고: 색 자리 넷 → 하나).</summary>
         internal void Repurpose(ItemDefinition to, int scale)
@@ -744,18 +741,7 @@ namespace APC.Logistics
         /// <param name="station">스캔하는 작업대 — 색 라인 빈자리는 그 작업대 모듈 것만 (2026-12-02, 스캔 구역 2개). null = 모든 색 라인.</param>
         public int ScanRoom(ItemDefinition item, SharedStorage station = null)
         {
-            if (fullMap != null) return SortedFree(item, station); // 전체 맵: 적재함과 상관없이 색별 자리가 빌 때까지 쌓는다
-            var warehouse = this.warehouse;
-            if (warehouse == null) return 0;
-            var room = warehouse.GetShelfFreeSpace(item) - warehouse.CountCarried(item, CargoOrigin.Storage) - warehouse.CountCarried(item, CargoOrigin.Shelf);
-            foreach (var storage in Storages)
-            {
-                if (storage.kind is StorageKind.Scan or StorageKind.Sorted) room -= storage.CountOf(item); // 작업대 · 분류대에 그 색으로 스캔돼 기다리는 상자
-            }
-            // 벨트 스캔 구역에서 색이 정해져 스캔 팔레트로 가는 중인 상자 (M20-5)
-            var onBelt = ConveyorBelt.CountOnBelts(conveyorBelts, _ => true, c => !c.Unsorted && c.Item == item && c.State == CargoState.Normal); // 벨트는 모두 분류 작업대로 감 — 지점 앞 구간도 (M40-5)
-            room -= onBelt;
-            return Mathf.Min(room, SortedFree(item, station) - onBelt); // 색 라인 빈자리까지만 (M24-2)
+            return SortedFree(item, station); // 전체 맵: 적재함과 상관없이 색별 자리가 빌 때까지 쌓는다
         }
 
         /// <summary>
@@ -949,7 +935,7 @@ namespace APC.Logistics
 
         /// <summary>새 물류센터의 플레이어: 정차한 상차 트럭에 바로 실을 상자인가 (선반 없이, GDD 12.1 구간 3). 트럭에 남은 수만큼만.</summary>
         bool LoadsDirect(APC.Interaction.Interactor who, ItemDefinition item)
-            => who != null && !who.RestrictToTarget && fullMap.IsCenter()
+            => who != null && !who.RestrictToTarget
                && orderService.GetDemand(item) - CarriedIndex.HeldByPlayer(who, item, CargoOrigin.Unscanned) - CarriedIndex.HeldByPlayer(who, item, CargoOrigin.Shelf) > 0;
 
         /// <summary>스캔 팔레트에 더 보낼 수 있는 미분류 상자 수 = 스캔 팔레트 빈자리 합 − 들고 가는 · 벨트 위 미분류.</summary>
@@ -962,7 +948,7 @@ namespace APC.Logistics
             }
             if (free <= 0) return 0;
             free -= ConveyorBelt.CountOnBelts(conveyorBelts, _ => true, c => c.Unsorted);
-            return free - carried.Unsorted - (rail != null ? rail.UnsortedInTransit : 0);
+            return free - carried.Unsorted - rail.UnsortedInTransit;
         }
 
         /// <summary>

@@ -95,7 +95,7 @@ namespace APC.Debugging
 
         void Start()
         {
-            if (fullMap.IsCenter() && CenterSkip.Resume(train => BuildFinal(gameManager, train)) is { } skip) StartCoroutine(skip);
+            if (CenterSkip.Resume(train => BuildFinal(gameManager, train)) is { } skip) StartCoroutine(skip);
         }
 
         /// <summary>톱니 그림 (그림 파일 없이 코드로 한 번 그린다).</summary>
@@ -216,7 +216,7 @@ namespace APC.Debugging
             var level = levelProgress;
             GUILayout.Label(tab == Tab.Cheat ? "CHEAT" : "DEBUG", headerStyle);
             GUILayout.Label($"State  {gm.State.CurrentValue}   timeScale {Time.timeScale:0.##}", labelStyle);
-            GUILayout.Label(fullMap.IsCenter() ? $"센터 Lv.{siteExpansion.Stage.CurrentValue}   알바 {staffService.Workers.Count}명" : $"Lv.{level.Level.CurrentValue}   번 돈 {level.TotalXp:N0}/{level.NextLevelXp:N0}", labelStyle);
+            GUILayout.Label($"센터 Lv.{siteExpansion.Stage.CurrentValue}   알바 {staffService.Workers.Count}명", labelStyle);
             GUILayout.Label($"Cash  {wallet.Cash.CurrentValue:N0}   Piggy  {wallet.Piggy.CurrentValue:N0}", labelStyle);
         }
 
@@ -232,26 +232,11 @@ namespace APC.Debugging
             }
             GUILayout.EndHorizontal();
 
-            var center = fullMap.IsCenter(); // 새 물류센터에는 레벨 · 파트 · 오프라인 · 모듈이 없다
-            if (center) DrawCenter();
-            else
-            {
-                Header("Level");
-                GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Level Up", buttonStyle)) level.LevelUpNow(siteExpansion);
-                if (GUILayout.Button("Earned +100", buttonStyle)) level.AddXp(100); // 누적 번 돈만 (지갑은 그대로)
-                if (GUILayout.Button("Lv.5", buttonStyle)) // Lv.5로 넓히기 (GDD 9.2)
-                {
-                    while (!level.IsMax) level.LevelUpNow(siteExpansion);
-                }
-                GUILayout.EndHorizontal();
-            }
+            DrawCenter();
             if (GUILayout.Button(APC.Logistics.InboundQueue.ForceGoldenNext ? "[Golden next]" : "Golden truck", buttonStyle)) APC.Logistics.InboundQueue.ForceGoldenNext = true; // 다음 도착 = 황금 트럭 (GDD 7.9)
 
             DrawOverflowCheats();
-            if (!center) DrawOfflineCheats();
             DrawStaffCheats();
-            if (!center) DrawUnlock(gm);
             Header("Final");
             if (GUILayout.Button("Final form (all max)", buttonStyle)) StartCoroutine(FinalForm(gm));
         }
@@ -418,7 +403,7 @@ namespace APC.Debugging
             if (staff == null) return;
 
             Header($"Staff ({staff.Workers.Count})");
-            var roles = fullMap.IsCenter() ? CenterRoles : StressRoles;
+            var roles = CenterRoles;
             // 1명씩 생성 (패널 폭에 맞춰 한 줄 3개)
             for (var r = 0; r < roles.Length; r++)
             {
@@ -491,14 +476,10 @@ namespace APC.Debugging
             var parts = partService;
             if (parts == null) return;
 
-            Header(parts.Partless ? "하루" : "Part");
+            Header("하루");
             GUILayout.Label($"Day {parts.Day}  Part {parts.Part.CurrentValue}   {parts.Remaining.CurrentValue:0}s   밀림 {parts.Arrears:N0}{(parts.Bankrupt ? "  파산" : "")}", labelStyle);
             GUI.enabled = parts.IsRunning;
-            if (parts.Partless)
-            {
-                if (GUILayout.Button(dayPending ? "[하루 넘기기 — 메뉴를 닫으면]" : "하루 넘기기", buttonStyle)) dayPending = !dayPending;
-            }
-            else if (GUILayout.Button("End Part", buttonStyle)) parts.EndPart();
+            if (GUILayout.Button(dayPending ? "[하루 넘기기 — 메뉴를 닫으면]" : "하루 넘기기", buttonStyle)) dayPending = !dayPending;
             GUI.enabled = true;
         }
 
@@ -574,58 +555,10 @@ namespace APC.Debugging
             var expansion = siteExpansion;
             if (grid == null || expansion == null) yield break;
             while (!expansion.IsMaxStage) expansion.Expand();
-            if (fullMap != null)
-            {
-                yield return FullMapFinalForm.Create().Build(train); // 자리 · 알바 규칙이 달라 따로 (M59, 전체 맵 씬만)
-                RaiseShelves(gm);
-                yield break;
-            }
-            foreach (var zone in expansion.Catalog)
-            {
-                if (!grid.IsUnlocked(zone.id)) grid.Unlock(zone.id);
-            }
-            ArrangeFinal(gm, grid);
-            foreach (var entry in grid.Entries) if (entry.instance != null) DG.Tweening.ShortcutExtensions.DOKill(entry.instance.transform, true); // 구역 팝 · 이동 연출 중에 놓으면 자리가 틀어진다 (M58)
-            if (tutorial != null) tutorial.SkipGuides();
+            yield return FullMapFinalForm.Create().Build(train); // 자리 · 알바 규칙이 달라 따로 (M59, 전체 맵 씬만)
+            RaiseShelves(gm);
+            yield break;
 
-            // M56-14: 엑셀 `배치 좌표` Lv.15 자리 그대로(FinalFormLayout) — 벽(하차 · 상차) 먼저 → 하차 옆 분류 작업대 · 벨트(M54) → 선반 · 쉼.
-            // 그 자리에 못 놓은 것(우리 모델 · 작업 자리가 엑셀과 다름)은 빈 바닥 자동 채우기로 수만 맞춘다
-            var rows = new List<(string id, Vector3 center, float yaw)>();
-            var want = new Dictionary<string, int>();
-            foreach (var row in FinalFormLayout.Lv15.Split(';'))
-            {
-                var f = row.Split(',');
-                float x = float.Parse(f[1]), y = float.Parse(f[2]), w = float.Parse(f[3]), d = float.Parse(f[4]);
-                var def = gm.Database.Objects.Get(f[0]);
-                if (def == null) continue;
-                if (def.mount == APC.Data.WallMount.Left) w = def.body.x; // 엑셀 하차장은 옛 4m — 지금 12m (M58), 벽(왼쪽 변)은 그대로
-                var yaw = def.mount == APC.Data.WallMount.Right ? 180f : def.mount == APC.Data.WallMount.Left ? 0f
-                    : Mathf.Abs(def.body.x - w) < 0.01f ? 0f : 90f;
-                rows.Add((f[0], new Vector3(6f + x + w * 0.5f, 0f, 6f - y - d * 0.5f), yaw)); // 부지 왼쪽 위 = 월드 (6, 6)
-                want[f[0]] = (want.TryGetValue(f[0], out var n) ? n : 0) + 1;
-            }
-            foreach (var (id, count) in FinalObjects) want[id] = count;
-            var placed = 0;
-            foreach (var r in rows)
-            {
-                if (gm.Database.Objects.Get(r.id).mount != APC.Data.WallMount.None && objectPlacer.DebugPlaceAt(r.id, r.center, r.yaw) != null) placed++;
-            }
-            var linked = PlaceSortStations();
-            placed += linked.stations;
-            foreach (var r in rows)
-            {
-                if (gm.Database.Objects.Get(r.id).mount == APC.Data.WallMount.None && objectPlacer.DebugPlaceAt(r.id, r.center, r.yaw) != null) placed++;
-            }
-            var exact = placed;
-            var ids = new List<string>(want.Keys);
-            placed += objectPlacer.DebugFill(ids, ids.ConvertAll(id => want[id]));
-            var staff = staffService;
-            if (staff != null) HireFinalCrew(staff, expansion.Forklifts);
-            grid.NotifyMoved(); // 벽 · 배경 · 알바 길찾기 다시 (세이브 불러오기와 같음)
-
-            yield return null; // 새 선반은 Start에서 1단계 용량으로 잡힌다
-            var (shelves, maxStage) = RaiseShelves(gm);
-            GameLog.Info($"[DebugMenu] 최종 형태: Lv.{level.Level.CurrentValue} · {expansion.Stage.CurrentValue}장 · 오브젝트 {placed}개 놓음(엑셀 자리 {exact}) · 분류 작업대 {linked.stations}개(벨트 {linked.belts}줄) · 선반 {shelves}개 {maxStage}단계 · 지게차 {expansion.Forklifts}대 · 알바 {(staff != null ? staff.Workers.Count : 0)}명 · D 열림 {APC.Logistics.Warehouse.LargeOpen(warehouse)}");
         }
 
         /// <summary>놓인 선반을 모두 최대 단계로. 새 선반은 Start에서 1단계로 잡히므로 놓은 다음 프레임에 부른다.</summary>

@@ -174,7 +174,7 @@ namespace APC.Logistics
         public int CountCarried(ItemDefinition item, CargoOrigin origin) // R3-1: 인스턴스로 (벨트 목록 주입)
         {
             // 인덱스로 돈다: IReadOnlyList foreach는 열거자 박싱 — 빈 상차 칸마다 매 프레임 불려 GC (2026-11-25)
-            return ConveyorBelt.CountOnBelts(conveyorBelts, item, origin) + carried.Count(item, origin) + (rail != null ? rail.InTransit(item, origin) : 0); // 손에 든 수는 한 번 세어 둔 값 (2026-11-26)
+            return ConveyorBelt.CountOnBelts(conveyorBelts, item, origin) + carried.Count(item, origin) + rail.InTransit(item, origin); // 손에 든 수는 한 번 세어 둔 값 (2026-11-26)
         }
     }
 }

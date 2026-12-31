@@ -20,7 +20,7 @@ namespace APC.Rail
             if (GetComponentInChildren<TMPro.TMP_Text>() is { } label) StorageGauge.Swap(label, StorageGauge.Icon.Rail, 1.6f);
         }
 
-        protected override bool CanProgress(Interactor who) => !who.RestrictToTarget && drawing != null;
+        protected override bool CanProgress(Interactor who) => !who.RestrictToTarget;
 
         protected override void OnCompleted(Interactor who) => drawing.Begin();
 

@@ -50,7 +50,7 @@ namespace APC.UI
 
         void OnDestroy()
         {
-            if (desk != null) desk.Asked -= Open;
+            desk.Asked -= Open;
         }
 
         void Open(StaffWorker who, PlacedObject at)

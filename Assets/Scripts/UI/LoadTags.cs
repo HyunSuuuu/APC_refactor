@@ -32,7 +32,7 @@ namespace APC.UI
         float scale;
         int usedTrucks, usedPallets;
 
-        void Start() => enabled = fullMap.IsCenter();
+        void Start() => enabled = true;
 
         void LateUpdate() // 카메라가 움직인 뒤
         {

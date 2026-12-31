@@ -48,4 +48,4 @@ MonoBehaviour:
     TypeName: 
   autoRun: 1
   autoInjectGameObjects: []
-  database: {fileID: 11400000, guid: 72d1f8f5a4746264883af7f5c589e6c6, type: 2}
+  database: {fileID: 11400000, guid: a289f318147892d2059d7d22ff3e1307, type: 2}

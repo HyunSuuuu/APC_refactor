@@ -55,7 +55,6 @@ namespace APC.Debugging
             }
 
             var unload = placer.DebugPlaceAt("Unload", unloadAt, 0f); // 하차 = 왼쪽 벽(0), 상차 = 오른쪽 벽(180) — DebugMenu.FinalForm과 같음
-            if (unload != null && map != null) unload.transform.position += Vector3.up * map.UpperHeight;
             var load = placer.DebugPlaceAt(loadId, loadAt, 180f);
             var shelves = Module("Module_Empty_R3C3") is { } room ? placer.DebugFill(new[] { "ShelfBrown", "ShelfBlue" }, new[] { 2, 2 }, areas.Of(room)) : 0;
             grid.NotifyMoved(); // 벽 · 알바 길찾기 다시

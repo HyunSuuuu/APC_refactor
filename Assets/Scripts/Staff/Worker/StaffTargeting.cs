@@ -55,7 +55,7 @@ namespace APC.Staff
             var bestScore = float.MaxValue;
             var from = w.transform.position;
 
-            var zones = w.zones != null && w.zones.Active ? w.zones : null; // 성 맵 보관 알바 구역 담당 (원본 R15)
+            var zones = w.zones.Active ? w.zones : null; // 성 맵 보관 알바 구역 담당 (원본 R15)
             var zoned = !drop && w.Role == StaffRole.Sort && zones != null;
             var leaveToUnload = zoned && EnoughCarry(w.trains.CountFor((int)w.WorkZone));
             var ride = drop ? RideFrom(from) : null;
@@ -86,16 +86,11 @@ namespace APC.Staff
         /// <summary>든 상자를 기차에 태울 역 (전체 맵). 걸어갈 상자면 null. 하차 알바는 분류기보다 충분히 가까울 때만 (`TrainRules.Rides`).</summary>
         Rail.RailStation RideFrom(Vector3 from)
         {
-            if (w.network == null || w.onFoot || w.interactor.PutsBack) return null;
+            if (w.onFoot || w.interactor.PutsBack) return null;
             foreach (var cargo in w.stack.Items)
             {
                 if (w.network.NearestFor(cargo, from) is not { } station) continue;
-                if (w.fullMap.IsCenter())
-                {
-                    if (!w.network.WorthRiding(cargo.Item, cargo.Origin, from, station.transform.position)) continue;
-                }
-                else if (cargo.Origin == CargoOrigin.Unscanned && LandmarkSorter.Of(w.sorters, CargoBranch.Main) is { } main
-                    && !Rail.TrainRules.Rides(FlatDistance(from, main.transform.position), FlatDistance(from, station.transform.position))) continue;
+                if (!w.network.WorthRiding(cargo.Item, cargo.Origin, from, station.transform.position)) continue;
                 return station;
             }
             return null;
@@ -119,7 +114,7 @@ namespace APC.Staff
         internal bool MustUnload(Rail.PlatformZone platform)
         {
             var trains = w.trains;
-            if (w.Role != StaffRole.Sort || trains == null || !trains.HasFor(platform.Station)) return false;
+            if (w.Role != StaffRole.Sort || !trains.HasFor(platform.Station)) return false;
             foreach (var cargo in w.stack.Items) if (trains.CanLoad(platform.Station, cargo)) return false;
             foreach (var other in w.Workers) if (other.Role == w.Role && other.WorkZone == w.WorkZone && !other.OffDuty && !other.Fired && !other.Carrying) return false;
             return true;
@@ -137,7 +132,7 @@ namespace APC.Staff
         /// </summary>
         bool Wants(CargoZone zone)
         {
-            if (zone is Rail.PlatformZone platform && w.Role == StaffRole.Scan) return w.fullMap.IsCenter() && platform.Station.District == (int)WorkZone.Sorter; // 기차로 온 분류 전 상자
+            if (zone is Rail.PlatformZone platform && w.Role == StaffRole.Scan) return platform.Station.District == (int)WorkZone.Sorter; // 기차로 온 분류 전 상자
             if (zone is not StorageZone { Storage: { Kind: StorageKind.Pallet } }) return true;
             var hasTable = SharedStorage.HasSortTable(w.sharedStorages);
             return w.Role == StaffRole.Scan ? hasTable : !hasTable;
