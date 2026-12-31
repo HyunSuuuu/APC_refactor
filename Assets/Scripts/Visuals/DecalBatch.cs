@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace APC.Visuals
@@ -33,6 +34,7 @@ namespace APC.Visuals
 
         const int RingSides = 20; // 옛 원판(Unity 원기둥)과 같은 둘레 조각 수
 
+        static readonly ProfilerMarker Marker = new("DecalBatch.Fill");
         static DecalBatch instance;
         Layer blobs, rings;
         readonly List<Vector3> positions = new();
@@ -109,6 +111,7 @@ namespace APC.Visuals
 
         void LateUpdate()
         {
+            using var _ = Marker.Auto();
             Fill(blobs, !BlobShadow.Hidden && GraphicsTier.Low); // 보통 등급은 실시간 그림자 (SunShadows)
             Fill(rings, true);
         }
