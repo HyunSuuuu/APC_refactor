@@ -2192,7 +2192,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 캐릭터 툰 + 검정 외곽선. 켜지면 자식 `SkinnedMeshRenderer`(꺼진 코스튬 포함)의 URP Lit 재질을 "원래 재질 사본 + `M_Toon`(`APC/Toon`, `Shaders/Toon/APC_Toon.shader`) 셰이더"로 바꾼다. 외곽선은 같은 셰이더의 Outline 3패스라 슬롯을 붙이지 않는다(2026-11-24부터. 전엔 마지막 슬롯에 `M_Outline`을 붙여 마지막 서브메시에만 선이 생겼고, 지금은 서브메시마다 생김). Lit에 없는 값(그림자 · 외곽선)은 `M_Toon`에서 복사, 사본은 `OutlineOuter` 끔. `outline` 체크를 끄면 외곽선 패스도 끔. 끄면 되돌림. 들고 있는 상자(MeshRenderer)는 건드리지 않음. (버그): 툰 사본은 `OnDestroy`에서만 지운다 — 합친 스킨(SkinnedCombine, 아틀라스 없을 때)이 사본을 직접 들고 있어, 퇴근(꺼짐) 때 지우면 다음 파트에 코스튬이 재질 없음(보라색)이 됐다.
 - **연결**: 씬 `Player` · `StaffWorker` 프리팹 루트 (MCP).
-- **주의**: Shader Graph → HLSL(같은 화면, 픽셀 차이 0). 그래프처럼 라이트 색 · 그림자 받기 · 안개 · `_BaseMap` 타일링은 안 쓰고 SSAO는 곱한다. 패스 = ForwardToon · ShadowCaster · DepthOnly · DepthNormals · OutlineMask · OutlineHull · OutlineOuter · OutlineHiddenMask · OutlineHidden, 인스턴싱 변형 없음(스킨 메시 전용). 외곽선은 원래 노멀로만 민다 — 캐릭터 메시에는 uv3가 없고, 없는 채널은 0이 아니라 uv0이 읽혀 선이 한쪽으로 쏠리고 끊긴다(2026-12-30). 스텐실 규칙을 바꾸면 `APC_OutlineStencil.shader`와 함께 고친다(함수는 `Shaders/Outline/APC_Outline.hlsl` 공용). APC_Toon은 그림자색 = 채도(원색, `_ShadowSaturation` 0~3, 기본 1) × 명도(`_ShadowBrightness` 0~1, 기본 0.5) × 색조(`_BaseMap` A채널로 `_ShadowWarmColor`(검정) ↔ `_ShadowCoolColor`(흰색) 섞음, 둘 다 기본 흰색), 밝은 쪽 = 원색으로 따로 만든 뒤 빛 경계로 섞는다. 경계는 `smoothstep(0.5 ± _ShadowSoftness, N·L)`(0.001~0.5, 기본 0.1)로 그라데이션. 이 네 값은 Lit 재질에 없어서 사본을 만들 때 `M_Toon` 값을 복사한다. 사본은 켜질 때 만드므로 Play 중에 M_Toon 값을 바꾸면 컴포넌트를 껐다 켜야 반영된다.
+- **주의**: Shader Graph → HLSL(같은 화면, 픽셀 차이 0). 그래프처럼 라이트 색 · 그림자 받기 · 안개 · `_BaseMap` 타일링은 안 쓰고 SSAO는 곱한다. 패스 = ForwardToon · ShadowCaster · DepthOnly · DepthNormals · OutlineMask · OutlineHull · OutlineOuter · OutlineHidden, 인스턴싱 변형 없음(스킨 메시 전용). 외곽선은 원래 노멀로만 민다 — 캐릭터 메시에는 uv3가 없고, 없는 채널은 0이 아니라 uv0이 읽혀 선이 한쪽으로 쏠리고 끊긴다(2026-12-30). 스텐실 규칙을 바꾸면 `APC_OutlineStencil.shader`와 함께 고친다(함수는 `Shaders/Outline/APC_Outline.hlsl` 공용). APC_Toon은 그림자색 = 채도(원색, `_ShadowSaturation` 0~3, 기본 1) × 명도(`_ShadowBrightness` 0~1, 기본 0.5) × 색조(`_BaseMap` A채널로 `_ShadowWarmColor`(검정) ↔ `_ShadowCoolColor`(흰색) 섞음, 둘 다 기본 흰색), 밝은 쪽 = 원색으로 따로 만든 뒤 빛 경계로 섞는다. 경계는 `smoothstep(0.5 ± _ShadowSoftness, N·L)`(0.001~0.5, 기본 0.1)로 그라데이션. 이 네 값은 Lit 재질에 없어서 사본을 만들 때 `M_Toon` 값을 복사한다. 사본은 켜질 때 만드므로 Play 중에 M_Toon 값을 바꾸면 컴포넌트를 껐다 켜야 반영된다.
 
 #### ObserveOutline · ObserveOutlinePicker
 [Visuals/ObserveOutline.cs](../Scripts/Visuals/ObserveOutline.cs) · [Visuals/ObserveOutlinePicker.cs](../Scripts/Visuals/ObserveOutlinePicker.cs)
@@ -2204,15 +2204,15 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### OutlinePasses
 [Visuals/OutlinePasses.cs](../Scripts/Visuals/OutlinePasses.cs)
 
-- **역할**: 외곽선 셰이더(`APC/OutlineStencil` · `APC/Toon`)의 LightMode 패스 5개(Mask · Hull · Outer · HiddenMask · Hidden)를 카메라마다 넣는다 — 렌더러 에셋 수정 없음. Play 중에만(편집 화면엔 외곽선 없음).
+- **역할**: 외곽선 셰이더(`APC/OutlineStencil` · `APC/Toon`)의 LightMode 패스 4개(Mask · Hull · Outer · Hidden)를 카메라마다 넣는다 — 렌더러 에셋 수정 없음. Play 중에만(편집 화면엔 외곽선 없음).
 - **관찰 외곽선** (2026-12-30): `Enabled`가 꺼져 있어도 흰 외곽선이 켜진 동안(`Observed` > 0, `ObserveOutline`이 셈)은 Mask를 넣는다 — 없으면 팔 · 조끼 안쪽에도 흰 줄이 생긴다. 저사양도 같다. `APC/Toon`의 Outer는 양면으로 그린다 — 치마 밑단처럼 뚫린 메시는 뒷면만으로 선이 안 나온다(몸 위는 Mask가 막음).
-- **가려진 알바 외곽선** (2026-12-30): `APC/Toon`의 `OutlineHiddenMask`(몸 자리에 스텐실 128) → `OutlineHidden`(ZTest Greater, 흰색). 본 베이킹한 알바 · 역원 · 조 대원만 그린다(`_BONE_SKIN`). 가까운 가림을 무시하는 거리는 셰이더의 `HIDDEN_GAP`. Outer가 쓴 스텐실 비트를 다시 쓰므로 순서를 바꾸지 않는다. 캐릭터가 아닌 `APC/Toon` 재질(동물 트럭 2 · `M_Station`)은 두 패스를 꺼 둔다 — 새로 만들 때도 끈다(켜 두면 그 모양대로 뒤쪽 알바의 테두리가 지워진다).
+- **가려진 알바 외곽선** (2026-12-30): `APC/Toon`의 `OutlineHidden`(ZTest Greater, 흰색). 몸 자리는 `ForwardToon`이 가려진 픽셀까지 스텐실 비트 32로 남겨 피한다(2026-12-31, 옛: 별도 몸 가리기 패스) — 다른 외곽선 패스는 비트 32를 건드리지 않는다(WriteMask 223). 본 베이킹한 알바 · 역원 · 조 대원만 그린다(`_BONE_SKIN`). 줌아웃(`GameZoomedOut`)이면 넣지 않는다(2026-12-31). 가까운 가림을 무시하는 거리는 셰이더의 `HIDDEN_GAP`. 캐릭터가 아닌 `APC/Toon` 재질(동물 트럭 2 · `M_Station`)은 `_BodyBit` 0 · `OutlineHidden` 끔 — 새로 만들 때도 그렇게 한다(안 하면 그 모양대로 뒤쪽 알바의 테두리가 지워진다).
 - **주의**: 렌더러 에셋에 같은 LightMode Render Objects 피처를 넣으면 두 번 그려진다. 에디터 `OutlineValidator`가 확인.
 
 #### GraphicsTier
 [Visuals/GraphicsTier.cs](../Scripts/Visuals/GraphicsTier.cs)
 
-- **역할**: 저사양 등급. 기기 RAM 4GB 이하(`LowMemoryMb` `임시`)면 `Low` — 렌더 배율 0.65(`LowRenderScale`), `OutlinePasses`가 Mask를 뺀다(흰 외곽선이 켜진 동안은 넣음).
+- **역할**: 저사양 등급. 기기 RAM 4GB 이하(`LowMemoryMb` `임시`)면 `Low` — 렌더 배율 0.65(`LowRenderScale`), `OutlinePasses`가 Mask를 뺀다(흰 외곽선이 켜진 동안은 넣음), GPU Resident Drawer 끔(2026-12-31).
 - **연결**: `GameManager.Awake`가 `Apply` 한 번. 결과는 로그 `[GraphicsTier] RAM …MB → 저사양/보통`.
 - **주의**: 에디터는 건너뛴다(렌더 에셋 자산 `renderScale`을 고치게 됨). fuffi(2.8GB) = 저사양, 8GB 테스트 기기 = 보통.
 
@@ -2925,9 +2925,9 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Debugging/StaffMoveBench.cs](../Scripts/Debugging/StaffMoveBench.cs) · [Staff/StaffMarkers.cs](../Scripts/Staff/StaffMarkers.cs)
 
 - **역할**: 알바 100명 이동 비용 비교. 에디터와 기기에서 같은 코드. DEBUG `Bench 100 workers` 또는 실행 인자 `-staffbench[=초]`(5초 미만 = 동작 확인용 한 바퀴)로 시작한다.
-- **동작**: 최종 형태를 만들고 알바를 100명(전원 유니폼)으로 맞춘 뒤 장면 idle → busy → walk(`StaffWorker.DebugRoam`) → crowd(작업 자리가 가장 몰린 8m 안에서만 걷기) → mixed(〃, 절반은 코스튬 · 절반은 상자 든 자세) → scale100 · 200 · 400(인원을 늘리며 base · managerFlow만), 화면 near · far에서 방식 base · moveOff(`StaffNav.Frozen`) · managerFlow(`StaffNav.Mode`, walk · busy만) · animator(본 베이킹 전 — `StaffWorker.DebugRewear`, 〃) · bodyOff를 차례를 바꿔 가며 잰다. 결과 = `persistentDataPath/StaffBench/시각.csv`, 개발 빌드는 오래 걸린 항목 25개도 `시각-top.csv`.
+- **동작**: 최종 형태를 만들고 알바를 100명(전원 유니폼)으로 맞춘 뒤 장면 idle → busy → walk(`StaffWorker.DebugRoam`) → crowd(작업 자리가 가장 몰린 8m 안에서만 걷기) → fixed(100명이 제자리, `Toggles`를 하나씩 끔) → outline(〃, 가려진 테두리 · 드로어만 끄며 기본 거리도) → empty(알바 0명) → mixed(〃, 절반은 코스튬 · 절반은 상자 든 자세) → scale100 · 200 · 400(인원을 늘리며 base · managerFlow만), 화면 near · far에서 방식 base · moveOff(`StaffNav.Frozen`) · managerFlow(`StaffNav.Mode`, walk · busy만) · animator(본 베이킹 전 — `StaffWorker.DebugRewear`, 〃) · bodyOff를 차례를 바꿔 가며 잰다. 결과 = `persistentDataPath/StaffBench/시각.csv`, 개발 빌드는 오래 걸린 항목 25개도 `시각-top.csv`.
 - **연결**: 구간 마커 `StaffMarkers`(`Staff.Think` · `Staff.WaitSpot` · `Staff.ChooseStand`), 횟수 `StaffMover.ParkRequests` · `StaffThinkBudget.TotalThinks`.
-- **주의**: 이번 실행은 저장하지 않는다(`DebugBlockSave`). walk로 바꾼 알바는 되돌리지 않으므로 끝나면 다시 켠다. 장면 하나만 = `-staffbench=8:crowd`(이름 앞부분). **NewGame에서 잰다** — Game에서는 알바가 화면에 거의 안 잡힌다(`inView` 열로 확인). NewGame의 idle · busy는 대포 출근이라 그대로 쓰지 않는다. 구간 값은 에디터 · 개발 빌드에만 있고 릴리즈는 NA.
+- **주의**: 이번 실행은 저장하지 않는다(`DebugBlockSave`). walk로 바꾼 알바는 되돌리지 않으므로 끝나면 다시 켠다. 장면을 고르면 `-staffbench=8:fixed,empty`(이름 앞부분, 쉼표로 여럿). fixed · empty는 최대 줌아웃만 재고 플레이어가 건물 옆을 계속 걷는다(`PlayerMover.DebugInput`). `active` 열(실제로 켜진 알바)이 `workers`와 다르면 그 줄은 버린다. **NewGame에서 잰다** — Game에서는 알바가 화면에 거의 안 잡힌다(`inView` 열로 확인). NewGame의 idle · busy도 숨은 알바를 켜고 잰다(`StaffWorker.DebugShow`). 구간 값은 에디터 · 개발 빌드에만 있고 릴리즈는 NA.
 
 #### OptimizationProbe
 [Debugging/OptimizationProbe.cs](../Scripts/Debugging/OptimizationProbe.cs)

@@ -45,7 +45,7 @@ Shader "APC/OutlineStencil"
             ZWrite Off
             ZTest LEqual
             ColorMask 0
-            Stencil { Ref [_StencilGroup] Comp Always Pass Replace }
+            Stencil { Ref [_StencilGroup] WriteMask 223 Comp Always Pass Replace } // 비트 32 = 캐릭터 몸 (APC/Toon ForwardToon)
 
             HLSLPROGRAM
             #pragma vertex OutlineMaskVert
@@ -62,7 +62,7 @@ Shader "APC/OutlineStencil"
             Cull Front
             ZWrite On
             ZTest LEqual
-            Stencil { Ref [_StencilGroup] ReadMask 127 WriteMask 128 Comp NotEqual Pass Replace }
+            Stencil { Ref [_StencilGroup] ReadMask 95 WriteMask 128 Comp NotEqual Pass Replace }
 
             HLSLPROGRAM
             #pragma vertex OutlineHullVert

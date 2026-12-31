@@ -224,9 +224,15 @@ namespace APC.Staff
             RoamState.Targets = targets;
             RoamState.Zones = zones;
             if (state == StaffState.Roam) return;
-            if (!gameObject.activeSelf) SetOffDuty(false); // 성 맵: 대포가 쏘기 전 숨은 알바
+            DebugShow();
             Abort();
             Enter(StaffState.Roam);
+        }
+
+        /// <summary>측정 전용: 대포가 쏘기 전 숨은 알바(성 맵)를 바로 출근시킨다.</summary>
+        public void DebugShow()
+        {
+            if (!gameObject.activeSelf) SetOffDuty(false);
         }
 
         /// <summary>HUD 측정용: 할 일이 없어 대기 위치로 가는 중.</summary>
