@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using APC.Cameras;
 using APC.Core;
-using APC.Data;
 using APC.Logistics;
 using APC.Rail;
 using APC.Site;
@@ -14,7 +13,7 @@ using VContainer;
 namespace APC.UI
 {
     /// <summary>
-    /// 지도 바탕 (2026-12-28 사용자): 연 땅 · 분류기 · 적재함 · 레일 · 역 · 문 · 방 · 건물을 `RenderTexture` 한 장에 굽는다.
+    /// 지도 바탕 (2026-12-28 사용자): 연 땅 · 분류기 · 적재함 · 레일 · 역 · 문 · 건물을 `RenderTexture` 한 장에 굽는다.
     /// 땅 · 배치 · 레일 · 카메라 방향이 바뀐 때만 다시 굽고(같은 장에 덮어씀), 기본 · 확대 지도가 같은 장을 쓴다. 움직이는 표시는 <see cref="MiniMapMarks"/>.
     /// 화면과 같은 방향으로 돌아가 있다. 건물 = 실제 모습 그림(`MiniMapIconBaker`가 굽는다).
     /// </summary>
@@ -26,7 +25,7 @@ namespace APC.UI
         const float Pad = 26f; // 지도 단위
         const int Pixels = 1024; // 확대 지도(880px)보다 크게
         static readonly Color32 Sea = new(190, 229, 236, 255), LandEdge = new(143, 182, 248, 255), Land = new(221, 233, 166, 255),
-            Room = new(239, 227, 255, 255), SorterEdge = new(255, 209, 92, 255), SorterZone = new(255, 240, 189, 255), ShelfEdge = new(213, 154, 120, 255), ShelfZone = new(247, 223, 200, 255),
+            SorterEdge = new(255, 209, 92, 255), SorterZone = new(255, 240, 189, 255), ShelfEdge = new(213, 154, 120, 255), ShelfZone = new(247, 223, 200, 255),
             Inbound = new(244, 154, 74, 255), Outbound = new(91, 134, 214, 255), Track = new(181, 152, 124, 255), Station = new(132, 172, 240, 255),
             White = new(255, 255, 255, 255);
 
@@ -36,14 +35,12 @@ namespace APC.UI
             [CenterMap.Castle] = (1, 15f, false), [CenterMap.Sorter] = (4, 16f, false),
             [CenterMap.Train] = (7, 13f, false), [CenterMap.Rest] = (8, 13f, false), [CenterMap.Training] = (9, 13f, false), [CenterMap.Workshop] = (10, 13f, false),
             ["ShelfBrown"] = (11, 7.5f, true), ["ShelfGreen"] = (12, 7.5f, true), ["ShelfBlue"] = (13, 7.5f, true), ["ShelfPurple"] = (14, 7.5f, true),
-            [Desk] = (15, 8f, false),
             [CenterMap.Storage] = (16, 14f, false), [CenterMap.Office] = (17, 13f, false), [CenterMap.Wrap] = (18, 13f, false),
             [CenterMap.Cafe] = (19, 8f, true), [CenterMap.Playground] = (20, 8f, true), [CenterMap.Workbench] = (21, 6f, true), [CenterMap.Crane] = (22, 8f, true),
             [CenterMap.WrapRack] = (23, 6f, true), [CenterMap.Gym] = (24, 8f, true), [CenterMap.Counsel] = (25, 8f, true),
         };
         public const int Grid = 6; // 그림 한 장의 가로 · 세로 칸 수
         public const int CastleLooks = 3; // 센터 확장 건물 모습 수 (모델이 3단계뿐)
-        const string Desk = "BossComputer";
 
         static readonly Vector2[] quad = new Vector2[4];
         static readonly List<(Vector2 at, string id)> marks = new();
@@ -117,7 +114,6 @@ namespace APC.UI
             hash.Add(grid.OpenedCells.Count);
             hash.Add(siteExpansion != null ? siteExpansion.Stage.CurrentValue : 0);
             hash.Add(track.Loop);
-            for (var i = 0; i < grid.Entries.Count; i++) hash.Add(grid.Entries[i].instance != null ? (int)grid.Entries[i].instance.Kind : -1);
             foreach (var placed in placedObjects) hash.Add((placed.Id, placed.transform.position));
             foreach (var sorter in sorters) hash.Add(sorter.transform.position);
             if (warehouse != null) foreach (var shelf in warehouse.Shelves) hash.Add(shelf.transform.position);
@@ -176,20 +172,13 @@ namespace APC.UI
             foreach (var cell in grid.OpenedCells) Floor(vh, grid.CellCenter(cell), half, half, 0f, Land);
 
             marks.Clear();
-            foreach (var placed in placedObjects) if (placed.Id != Desk && Icons.ContainsKey(placed.Id)) marks.Add((Point(placed.transform.position), placed.Id));
+            foreach (var placed in placedObjects) if (Icons.ContainsKey(placed.Id)) marks.Add((Point(placed.transform.position), placed.Id));
             foreach (var sorter in sorters) Floor(vh, sorter.transform.position, half, half, 2f, SorterEdge);
             foreach (var sorter in sorters) Floor(vh, sorter.transform.position, half, half, 0f, SorterZone);
             if (warehouse != null)
             {
                 foreach (var shelf in warehouse.Shelves) Floor(vh, shelf.transform.position, 4f, 2f, 2f, ShelfEdge); // 선반 한 자리 (작업 자리까지)
                 foreach (var shelf in warehouse.Shelves) Floor(vh, shelf.transform.position, 4f, 2f, 0f, ShelfZone);
-            }
-            foreach (var entry in grid.Entries)
-            {
-                if (entry.instance == null || entry.instance.Kind == SiteModule.ModuleKind.Empty) continue;
-                Floor(vh, entry.instance.transform.position, half, half, 5f, LandEdge);
-                Floor(vh, entry.instance.transform.position, half, half, 0f, Room);
-                marks.Add((Point(entry.instance.transform.position), Desk));
             }
             if (track.Loop is { } loop)
             {

@@ -7,7 +7,7 @@ namespace APC.Site
     /// 바닥 타일 메시에서 위를 보는 삼각형만 남긴 사본 (최적화 3차 V1, 2026-12-12) — 줌아웃 바닥용.
     /// 타일이 두께 있는 상자라 이어 깔면 옆면 · 밑면은 안 보이는데 정점의 약 80%다 (`Floor_store` 20 중 윗면 4, `floor_road1` 82 중 4).
     /// 윗면은 칸을 빈틈 없이 덮어(모서리 경사 없음) 틈이 안 생긴다. 높이가 다른 윗면(연석 등)도 남긴다. UV · 정점 색은 그대로, 노멀은 위.
-    /// 쓰는 곳: SiteBackground(배경 묶음, 차선 타일) · ModuleFloor(사이트 모듈) · RoomFloor(방 바닥).
+    /// 쓰는 곳: SiteBackground(배경 묶음, 차선 타일) · ModuleFloor(사이트 모듈).
     /// </summary>
     public static class FloorTops
     {

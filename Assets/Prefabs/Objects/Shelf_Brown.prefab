@@ -185,8 +185,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.Logistics.ShelfSlot
   item: {fileID: 11400000, guid: 4fbaf75b4a9481342a1e3abf87d4428a, type: 2}
-  capacity: 0
-  order: 0
 --- !u!114 &7368989241993482830
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -8,16 +8,15 @@ namespace APC.Site
 {
     /// <summary>
     /// 배경 모듈 (M14-7): 부지 밖 칸에 장식 프리팹을 놓는다. **지금 땅 크기에 맞춰 둘레를 다시 깐다**(`Rebuild`, 땅이 넓어질 때마다):
-    /// 하차 · 상차 구역이 바깥을 보는 칸 = 주차장 바닥(`parking`, 그 구역과 같은 회전), 왼쪽 · 오른쪽 두 번째 줄 = 도로(`road`), 나머지 = 잔디.
+    /// 왼쪽 · 오른쪽 첫 줄 = 주차장 바닥(`parking`), 두 번째 줄 = 도로(`road`), 나머지 = 잔디.
     /// 걸을 수 없고 충돌체 없음.
-    /// 땅 열기 · 이동 · 확장은 `RequestRebuild`로 표시만 하고 LateUpdate에서 프레임당 한 번 다시 깐다 (2026-12-03 — 세이브 불러오기 한 프레임에 약 40번 다시 깔아 11초 · 메시 +1.3GB).
+    /// 땅 열기 · 확장은 `RequestRebuild`로 표시만 하고 LateUpdate에서 프레임당 한 번 다시 깐다 (2026-12-03 — 세이브 불러오기 한 프레임에 약 40번 다시 깔아 11초 · 메시 +1.3GB).
     /// 실행 순서 −10: 같은 프레임 WallCutout.LateUpdate 스캔보다 먼저 깔아야 새 나무 · 가로등이 컷아웃 재질로 바뀐다.
     /// </summary>
     [DefaultExecutionOrder(-10)]
     public sealed class SiteBackground : MonoBehaviour
     {
         [Inject] APC.Data.GameDatabase database; // R2-5
-        [Inject] APC.Site.Areas areas; // R4-1
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
@@ -36,7 +35,6 @@ namespace APC.Site
         void Start()
         {
             Rebuild();
-            siteGrid.OnMoved.Subscribe(_ => RequestRebuild()).AddTo(this); // 하차 · 상차 구역을 옮기면 주차장 바닥도 따라간다
             siteGrid.OnUnlocked.Subscribe(_ => RequestRebuild()).AddTo(this);
         }
 
@@ -60,27 +58,14 @@ namespace APC.Site
             root = new GameObject("Background").transform;
             root.SetParent(transform, false);
 
-            var bounds = layout.StageBounds(siteExpansion.Stage.CurrentValue); // 오른쪽 · 아래로 넓어짐 (M52-4, 2026-12-11 ~ 12-15는 위 · 오른쪽)
-            var lots = new System.Collections.Generic.Dictionary<Vector2Int, int>(); // 주차장 칸 → 회전
-            var grid = siteGrid;
-            foreach (var entry in grid.Entries)
-            {
-                var module = entry.instance;
-                if (module == null || !module.gameObject.activeSelf) continue;
-                if (!areas.Of(module).HasBay) continue;
-                var yaw = SiteGrid.YawOf(module);
-                lots[grid.WorldToCell(module.transform.position) + Outward(yaw)] = yaw;
-            }
-
+            var bounds = layout.StageBounds(siteExpansion.Stage.CurrentValue);
             for (var row = bounds.yMin - ringDepth; row < bounds.yMax + ringDepth; row++)
             for (var column = bounds.xMin - ringDepth; column < bounds.xMax + ringDepth; column++)
             {
                 if (bounds.Contains(new Vector2Int(column, row))) continue; // 부지 안
-                var cell = new Vector2Int(column, row);
                 GameObject prefab;
                 int yaw;
-                if (lots.TryGetValue(cell, out var lotYaw)) (prefab, yaw) = (parking, lotYaw);
-                else if (column == bounds.xMin - 1 && row >= bounds.yMin && row < bounds.yMax) (prefab, yaw) = (parking, 0);
+                if (column == bounds.xMin - 1 && row >= bounds.yMin && row < bounds.yMax) (prefab, yaw) = (parking, 0);
                 else if (column == bounds.xMax && row >= bounds.yMin && row < bounds.yMax) (prefab, yaw) = (parking, 180);
                 else if (column == bounds.xMin - 2) (prefab, yaw) = (road, roadTopYaw - 90);
                 else if (column == bounds.xMax + 1) (prefab, yaw) = (road, roadBottomYaw - 90);
@@ -317,14 +302,5 @@ namespace APC.Site
             foreach (var r in mergedRenderers) if (r != null) r.enabled = far;
             foreach (var r in sourceRenderers) if (r != null) r.enabled = !far;
         }
-
-        /// <summary>회전 → 주차장(로컬 −x)이 있는 칸 방향 (x = 열, y = 행). 0 = 서, 90 = 북, 180 = 동, 270 = 남.</summary>
-        static Vector2Int Outward(int yaw) => yaw switch
-        {
-            90 => new Vector2Int(0, -1),
-            180 => new Vector2Int(1, 0),
-            270 => new Vector2Int(0, 1),
-            _ => new Vector2Int(-1, 0),
-        };
     }
 }

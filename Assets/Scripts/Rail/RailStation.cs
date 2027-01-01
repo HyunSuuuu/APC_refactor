@@ -8,9 +8,9 @@ using VContainer;
 namespace APC.Rail
 {
     /// <summary>
-    /// 정차 지점 (GDD 7.8 · 13.1): 기찻길 위(4 × 4m)에 놓고, 승강장은 비어 있는 옆에 저절로 선다.
+    /// 정차 지점 (GDD 7.8): 기찻길 위(4 × 4m)에 놓고, 승강장은 비어 있는 옆에 저절로 선다.
     /// 상자는 쌓아 두지 않는다 — 사람이 든 채 기다렸다가 서 있는 기차에 싣고 내린다(`PlatformZone`, 원본 2026-12-24 · 옛: 싣는 자리 · 내리는 자리 더미).
-    /// 상자가 내릴 곳은 역이 아니라 구역(`District` = `WorkZone`)이다. 역원 1명은 깃발만 든다.
+    /// 상자가 내릴 곳은 역이 아니라 구역(`District` = `WorkZone`)이다.
     /// R14: 원본의 정적 목록 · 내릴 구역 · 오가는 수는 `RailNetwork`(씬 서비스)로, Update는 Ticker로.
     /// </summary>
     public sealed class RailStation : MonoBehaviour, IUpdate
@@ -145,8 +145,6 @@ namespace APC.Rail
             if (Mathf.Abs(away.x) > 0.5f) size = new Vector2(size.y, size.x);
             return new Rect(new Vector2(center.x, center.z) - size * 0.5f, size);
         }
-
-        // ── 역원 자리 ─────────────────────────────────────────
 
         // ── 태울 상자 ─────────────────────────────────────────
 

@@ -337,7 +337,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::APC.Site.SiteModule
   size: {x: 1, y: 1}
   cellSize: 12
-  kind: 1
 --- !u!114 &3206356541920973967
 MonoBehaviour:
   m_ObjectHideFlags: 0

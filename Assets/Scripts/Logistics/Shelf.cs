@@ -8,10 +8,10 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 선반 오브젝트 하나의 보관함 (GDD 7.4 · 19b, M31-2 2026-11-30: 랙 1개 = 선반 오브젝트 1개 — 옛 M20-2는 구역 하나에 랙 4개 통합).
+    /// 선반 오브젝트 하나의 보관함 (GDD 7.4).
     /// 선반 모델(`ShelfModel`, 바로 아래 자식)에 상자가 실제로 올라가고 수량(3/6)을 표시한다. 앞 작업 줄의 ShelfZone으로 넣고 꺼낸다.
     /// 모델이 여럿이면 칸 순서 = 모델을 돌아가며 하나씩.
-    /// 화면에는 제자리 칸 수(선반 1개 12 · 노랑 8)까지만 상자를 그린다 — 넘는 상자는 더미 뒤쪽에 데이터로만(`VisibleMax`) 두었다가
+    /// 화면에는 제자리 칸 수까지만 상자를 그린다 — 넘는 상자는 더미 뒤쪽에 데이터로만(`VisibleMax`) 두었다가
     /// 앞 칸이 비면 당겨져 보인다 (2026-12-10, R9-1: 모든 상자가 데이터 — 옛 `packed` 목록을 더미 하나로 합침).
     /// </summary>
     public sealed class Shelf : MonoBehaviour, IOverflowStorage
@@ -57,11 +57,8 @@ namespace APC.Logistics
         public bool HasSpace => Stored < Limit;
         public int FreeSpace => Mathf.Max(0, Limit - Stored);
 
-        /// <summary>실제로 넣을 수 있는 최대 = 정량 × `ShelfOverfillRatio`(1.5, 2026-12-12 사용자). 정량을 넘으면 StorageOverflow가 확률로 터뜨림.</summary>
+        /// <summary>실제로 넣을 수 있는 최대 = 정량 × `ShelfOverfillRatio` (2026-12-12 사용자). 정량을 넘으면 StorageOverflow가 확률로 터뜨림.</summary>
         public int Limit => Mathf.FloorToInt(capacity * database.Logistics.ShelfOverfillRatio);
-
-        /// <summary>선반 모델 수 (A~C 4 · D 랙 4).</summary>
-        public int ModelCount => models.Length;
 
         /// <summary>수량 글자 (떠오르는 알림 글자의 원본으로도 쓴다).</summary>
         public TMP_Text CountLabel => countLabel;
@@ -78,7 +75,7 @@ namespace APC.Logistics
                 ShakeTargets = new Transform[models.Length];
                 for (var i = 0; i < models.Length; i++) ShakeTargets[i] = models[i].transform;
             }
-            Repair = StorageOverflow.Attach(gameObject, this, boxRoot, isShelf: true).Repair; // 90% 떨림 · 가득 5초 뒤 연기 내며 터짐 → 고장 (2026-12-09 · 10)
+            Repair = StorageOverflow.Attach(gameObject, this, boxRoot).Repair; // 90% 떨림 · 넘치면 연기 내며 터짐 → 고장 (2026-12-09 · 10)
         }
 
         /// <summary>넘침 흔들림 · 고장 기울임 대상 (StorageOverflow, M47-4).</summary>
@@ -121,9 +118,6 @@ namespace APC.Logistics
             if (warehouse != null) warehouse.Unregister(this);
         }
 
-        /// <summary>1단계 용량 (랙 1개 = 선반 6 · 팔레트 랙 4, M31-2). 단계 용량은 `CapacityAt`.</summary>
-        public int BaseCapacity { get; private set; }
-
         /// <summary>이 선반의 강화 단계 (M31-2: 선반마다 따로, 1부터). 보관함에 들어가도 유지 (M31-3).</summary>
         public int Stage
         {
@@ -159,13 +153,8 @@ namespace APC.Logistics
             pile.Relayout();
         }
 
-        /// <summary>단계 용량 (GDD 7.4): 단계마다 모델 1개당 `shelfStageStepPerModel`(2)칸씩 → 랙 1개 6 · 8 · 10.</summary>
-        public int CapacityAt(int stage)
-        {
-            var config = database.Logistics;
-            return BaseCapacity == config.ShelfCapacity ? config.GetShelfStageCapacity(stage) // 선반 30 · 45 · 60 · 90 (M46-8)
-                : BaseCapacity + config.ShelfStageStepPerModel * ModelCount * (stage - 1);
-        }
+        /// <summary>단계 용량 (GDD 7.4, `LogisticsConfig.shelfStageCapacities`): 30 · 45 · 65 · 90.</summary>
+        public int CapacityAt(int stage) => database.Logistics.GetShelfStageCapacity(stage);
 
         /// <summary>선반 단계 (GDD 7.4): 용량만 바뀌고 모양 · 상자는 그대로.</summary>
         public void SetCapacity(int value)
@@ -179,11 +168,10 @@ namespace APC.Logistics
             countLabel.SetText("{0}/{1}", count.Value, capacity);
         }
 
-        public void Setup(ItemDefinition item, int shelfCapacity)
+        public void Setup(ItemDefinition item)
         {
             Item = item;
-            BaseCapacity = shelfCapacity;
-            capacity = Stage > 1 ? CapacityAt(Stage) : shelfCapacity; // 단계를 먼저 올렸으면 그 용량 (M56-14: [최종 형태]에서 Setup이 늦게 돌아 30으로 돌아감)
+            capacity = CapacityAt(Stage); // 단계를 먼저 올렸을 수 있다 (M56-14: [최종 형태]에서 Setup이 늦게 돈다)
 
             foreach (var model in models)
                 if (model.IconRenderer != null) Visuals.TintedMaterials.Apply(model.IconRenderer, item.TapeColor);

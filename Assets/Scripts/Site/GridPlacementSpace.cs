@@ -5,7 +5,7 @@ using UnityEngine;
 namespace APC.Site
 {
     /// <summary>
-    /// 지금의 바닥 차지 (R4-3): 열린 바닥 = SiteGrid 모듈 칸, 몸체 = ObjectDefinition.body(m) 사각형.
+    /// 지금의 바닥 차지 (R4-3): 열린 바닥 = SiteGrid 땅 칸, 몸체 = ObjectDefinition.body(m) 사각형.
     /// 몸체는 목록을 그때그때 훑는다 (놓기 화면에서만 묻는다).
     /// </summary>
     public sealed class GridPlacementSpace : IPlacementSpace

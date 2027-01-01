@@ -1,11 +1,10 @@
 using System.Collections;
-using APC.Core;
 using UnityEngine;
 using VContainer;
 
 namespace APC.Site
 {
-    /// <summary>새 게임 시작 (GDD 13.1): 시작 건물 · 바닥의 시작 돈 · 대포 · 플레이어 자리 · 첫날 시계.</summary>
+    /// <summary>새 게임 시작 (GDD 4.1 · 8.1): 시작 건물 · 바닥의 시작 돈 · 대포 · 플레이어 자리 · 첫날 시계.</summary>
     public sealed class FullMapStart : MonoBehaviour
     {
         [Inject] SiteGrid siteGrid;

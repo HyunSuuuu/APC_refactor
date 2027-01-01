@@ -3,23 +3,17 @@
 namespace APC.Data
 {
     /// <summary>
-    /// 부지 모듈 프리팹의 루트 (GDD 4.1). n × m 칸 크기이며, 안에 바닥 · 존 · 시설을 담는다.
-    /// 루트 위치 = 차지하는 칸들의 중심. 어디에 · 언제 붙는지는 SiteLayout(config)이 정한다.
-    /// 새 모듈은 메뉴 APC > Module > New Module로 만든다.
+    /// 부지 모듈 프리팹의 루트 (GDD 4.1): 땅 칸 · 부지 밖 배경 칸 · 사장실 방. n × m 칸 크기이며, 안에 바닥 · 놓인 것(`Content`)을 담는다.
+    /// 루트 위치 = 차지하는 칸들의 중심. 땅 칸이 어디에 · 언제 붙는지는 SiteLayout(config)이 정한다.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class SiteModule : MonoBehaviour
     {
-        /// <summary>재배치 규칙: 고정 / 빈 공간 / 옮길 수 있음. 지금 모듈은 사장실(고정)과 빈 칸뿐이다 — 시설은 오브젝트(GDD 4.3).</summary>
-        public enum ModuleKind { Fixed, Empty, Movable }
-
         [SerializeField, Tooltip("차지하는 칸 수 (x = 가로 열, y = 세로 행). 회전 0° 기준")] Vector2Int size = Vector2Int.one;
         [SerializeField, Min(1f), Tooltip("칸 한 변 (m). SiteLayout의 칸 크기와 같아야 한다")] float cellSize = 10f;
-        [SerializeField, Tooltip("빈 공간 = 다른 모듈이 그 칸에 붙으면 꺼진다. 옮길 수 있음 = 보관 · 반품 (GDD 4.3)")] ModuleKind kind;
 
         public Vector2Int Size => size;
         public float CellSize => cellSize;
-        public ModuleKind Kind => kind;
 
         void OnDrawGizmos()
         {

@@ -57,7 +57,7 @@ namespace APC.EditorTools
             Debug.Log($"[센터 땅] 센터 레벨 1을 씬에 깔았습니다: 칸 {contents.Count} · 놓인 것 {CenterMap.Start.Length}");
         }
 
-        /// <summary>빈 바닥 칸이 빠진 자리(옛 사무실 칸)를 채운다.</summary>
+        /// <summary>표의 땅 크기보다 모자란 칸을 채운다.</summary>
         static void FillCells(SerializedProperty modules, int cells)
         {
             var have = new HashSet<string>();
@@ -81,7 +81,6 @@ namespace APC.EditorTools
                     module.FindPropertyRelative("row").intValue = row;
                     module.FindPropertyRelative("column").intValue = column;
                     module.FindPropertyRelative("rotation").intValue = 0;
-                    module.FindPropertyRelative("zone").intValue = 0;
                 }
         }
 
@@ -92,15 +91,9 @@ namespace APC.EditorTools
             var so = new SerializedObject(database.Site);
             var modules = so.FindProperty("modules");
             FillCells(modules, levels.Rows[levels.Rows.Count - 1].cells);
-            for (var i = modules.arraySize - 1; i >= 0; i--)
+            for (var i = 0; i < modules.arraySize; i++)
             {
                 var module = modules.GetArrayElementAtIndex(i);
-                var id = module.FindPropertyRelative("id").stringValue;
-                if (id is "OfficeRoom" or "HrRoom" or "BossRoom") // 사장실은 땅에 놓는 물건 `Office` (GDD 4.6)
-                {
-                    modules.DeleteArrayElementAtIndex(i);
-                    continue;
-                }
                 var level = CenterMap.LevelOf(levels, module.FindPropertyRelative("row").intValue, module.FindPropertyRelative("column").intValue);
                 module.FindPropertyRelative("stage").intValue = level;
             }

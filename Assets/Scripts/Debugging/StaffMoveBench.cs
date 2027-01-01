@@ -170,7 +170,7 @@ namespace APC.Debugging
             {
                 if (Time.realtimeSinceStartup > giveUp)
                 {
-                    Debug.LogError("[StaffBench] Game 씬이 아닙니다 (GameManager · DebugMenu 없음)");
+                    Debug.LogError("[StaffBench] NewGame 씬이 아닙니다 (GameManager · DebugMenu 없음)");
                     Destroy(gameObject);
                     yield break;
                 }

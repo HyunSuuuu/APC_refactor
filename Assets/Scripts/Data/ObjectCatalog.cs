@@ -4,21 +4,6 @@ using UnityEngine;
 
 namespace APC.Data
 {
-    /// <summary>오브젝트를 놓을 수 있는 구역 (M31-1). 여러 개를 고를 수 있다.</summary>
-    [Flags]
-    public enum ObjectZone
-    {
-        None = 0,
-        Inbound = 1 << 0,
-        Outbound = 1 << 1,
-        Scan = 1 << 2,
-        Storage = 1 << 3,
-        Office = 1 << 4, // 사장실 · 사무실 · 인사 담당실
-        Rest = 1 << 5,
-        Empty = 1 << 7, // 빈 칸 (꾸미기만)
-        All = ~0,
-    }
-
     /// <summary>외곽 벽에 붙여 놓는 쪽 (M53-7 하차 = 왼쪽 · M53-8 상차 = 오른쪽, GDD 7.1 · 7.6). 붙는 것은 회전 없음 — 왼쪽 = 회전 0, 오른쪽 = 180, 북 = 90, 남 = 270 (로컬 −x = 바깥).</summary>
     public enum WallMount { None, Left, Right, North, South }
 
@@ -29,8 +14,8 @@ namespace APC.Data
     public enum BodyWalk
     {
         Block,     // 몸체 전체를 막음
-        Colliders, // 모델 충돌체만 막음 — 안쪽 통로 · 작업 자리를 걷는다 (ㄷ자 선반 M45-6, 분류 작업대 M54)
-        Over,      // 막지 않음 — 팔레트 · 작업 자리 위를 걷는다 (하차 · 상차 벽 오브젝트 M53-7)
+        Colliders, // 모델 충돌체만 막음 — 안쪽 통로 · 작업 자리를 걷는다 (주요 건물 · 선반)
+        Over,      // 막지 않음 — 위를 걷는다 (하차 · 상차 게이트 M53-7, 기찻길 · 정차 지점)
     }
 
     /// <summary>오브젝트 한 종류 (M31-1, GDD 4.3). 칸 수 = 몸체만 — 작업 자리(상호작용 존, 사방)는 칸에 안 들어간다 (M32-3).</summary>
@@ -47,14 +32,13 @@ namespace APC.Data
         [Tooltip("몸체 크기 (m, x = 가로 · y = 앞뒤). 회전 0° 기준 — 프리팹 원점 = 몸체 가운데. 상호작용 존은 안 들어감 (M32-3). 배치 칸(0.5m)은 여기서 뽑는다 (R4-2)")] public Vector2 body = Vector2.one;
         [Tooltip("배치 간격 (m). 1이면 짝수 칸 축의 중심도 1m 격자에 (2026-12-16 사용자)"), Min(Cell)] public float snap = Cell;
         [Tooltip("몸체 위를 걷는 법 (R4-2)")] public BodyWalk walk;
-        [Tooltip("놓을 수 있는 구역. 꾸미기는 All")] public ObjectZone zones = ObjectZone.All;
         [Tooltip("외곽 벽에 붙여 놓음 (M53-7): 몸체 바깥 변 = 그쪽 바깥 벽, 회전 없음, 벽 문(WallDoor)이 벽을 비움")] public WallMount mount;
         [Tooltip("배치에서 뺄 수 없음 (옮기기 · 돌리기는 됨). 빠져 있으면 [적용] 불가")] public bool required;
         [Tooltip("첫 개 값. n번째 = price × priceRate^(n−1) (M56-4)"), Min(0)] public int price;
         [Tooltip("살수록 오르는 비율 (1.35 = 하나마다 ×1.35). 1 이하 = 고정 (M56-4 레벨디자인 v2)")] public float priceRate = 1f;
         [Tooltip("값 오를 때 같이 세는 이름 (상차장 4색 = Load). 비우면 혼자")] public string priceGroup;
         [Tooltip("종류별 최대 개수 (보관함 + 놓인 것) — 꾸미기만. 건물은 `CenterBuilding.csv`"), Min(1)] public int maxCount = 1;
-        [Tooltip("새 게임 보관함에 처음 들어 있는 수 (빨강 선반 4 — 시작 보관 구역도 빈 모듈, 2026-12-01 M33-3)"), Min(0)] public int startCount;
+        [Tooltip("새 게임 보관함에 처음 들어 있는 수"), Min(0)] public int startCount;
         [Tooltip("선반 · 팔레트가 담는 상자 수. 0 = 상자 없음")] public int capacity;
         [Tooltip("선반 색 = 받는 회사 (M30-1). 비우면 색 없음")] public CompanyDefinition company;
         [Tooltip("놓을 프리팹 (M31-2에서 채움)")] public GameObject prefab;
@@ -65,7 +49,7 @@ namespace APC.Data
     }
 
     /// <summary>
-    /// 오브젝트 목록 (M31-1, GameDatabase.Objects). 기능 오브젝트(선반 · 팔레트 · 사무실 · 휴게실) + 꾸미기(M31-6).
+    /// 오브젝트 목록 (M31-1, GameDatabase.Objects). 건물 · 선반 · 게이트 · 기찻길(값 · 크기는 `CenterBuilding.csv`가 원본) + 꾸미기(M31-6).
     /// 크기 · 가격 · 최대 개수는 `임시` (GDD 4.4).
     /// </summary>
     [CreateAssetMenu(menuName = "APC/Data/Object Catalog", fileName = "ObjectCatalog")]

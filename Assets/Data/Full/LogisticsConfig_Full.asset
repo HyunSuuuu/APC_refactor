@@ -14,8 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.LogisticsConfig
   sharedStorageCapacity: 60
   inboundIdleSeconds: 60
-  shelfCapacity: 30
-  shelfStageStepPerModel: 2
   shelfStageCapacities: 1e0000002d000000410000005a000000
   overflowWarnRatio: 0.9
   overflowBurstDelay: 20

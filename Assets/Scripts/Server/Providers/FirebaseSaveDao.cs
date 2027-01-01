@@ -3,14 +3,12 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Firebase.Firestore;
-using UnityEngine;
 
 namespace APC.Server
 {
     /// <summary>
     /// Firebase 세이브 DAO (2026-12-10, FirebaseServer에서 분리 — 뒤끝 <see cref="BackendSaveDao"/>와 같은 구조).
     /// 세이브 = Firestore 문서 `users/{uid}` 하나, 필드 = 뒤끝 `Save` 테이블과 같은 컬럼(<see cref="SaveColumns"/>). 쓸 때는 지난번과 달라진 필드만 merge로 보낸다.
-    /// 옛 문서(`data` 한 칸 + `savedAt` 타임스탬프)도 읽는다 — 다음 저장이 컬럼으로 나눠 씀 (옛 필드는 지우지 않음, 뒤끝과 같음).
     /// 서버에만 저장하는 정책이라 읽기는 Source.Server — 오프라인이면 실패.
     /// </summary>
     public sealed class FirebaseSaveDao : ISaveDao

@@ -22,7 +22,7 @@ namespace APC.Interaction
 
         float lastNotice = -99f;
 
-        /// <summary>이 존이 넣고 꺼내는 보관함의 수리 (파레트 · 선반). 없으면 null.</summary>
+        /// <summary>이 존이 넣고 꺼내는 선반의 수리. 선반이 아니면 null.</summary>
         public virtual StorageRepair Repair => null;
 
         public sealed override void Tick(Interactor who, float deltaTime)

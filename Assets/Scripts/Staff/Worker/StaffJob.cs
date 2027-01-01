@@ -17,7 +17,7 @@ namespace APC.Staff
         /// <summary>내려놓으러 감. ReleaseAll(Clear)로 꺼지지 않는다 — 해고 · 퇴근이 배달 중인지 볼 때 옛 규칙 그대로.</summary>
         public bool Dropping;
         public bool Scanning; // 분류 알바가 분류 작업대로 감 · 분류 중 (GDD 7.3)
-        public bool Repairing; // 터진 파레트 · 선반 고치러 감 · 고치는 중 (Zone = 그 둘레 존, 2026-12-10)
+        public bool Repairing; // 터진 선반 고치러 감 · 고치는 중 (Zone = 그 둘레 존, 2026-12-10)
         public bool Repaired; // 고치기 시작했다 — 끝나면 스트레스
         public int PickBudget = -1; // 보관 알바: 이번에 집을 최대 수 = 출발할 때 스캔돼 있던 상자 (GDD 7.3). -1 = 제한 없음
         public float WorkTime;

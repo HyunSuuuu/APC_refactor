@@ -28,7 +28,7 @@ namespace APC.UI
         [Inject] APC.Site.SiteWalls siteWalls; // R2-5
         [Inject] APC.Site.IPlacementSpace space; // R4-3 — 몸체 겹침
         [Inject] PlacementLabels placementLabels; // 씬 서비스 (남김 다시 고치기)
-        [Inject] APC.Site.Areas areas; // R4-1 — 놓기 판정은 공간(위치 · 구역 · 방)만 본다
+        [Inject] APC.Site.Areas areas; // R4-1 — 놓기 판정은 열린 땅(공간)만 본다
         [Inject] APC.Core.GameManager gameMgr; // R2-5
         [Inject] APC.Site.ObjectInventory inventoryService; // R2-5
         [Inject] APC.Data.GameDatabase gameDatabase; // R2-5
@@ -114,7 +114,7 @@ namespace APC.UI
         void EnsureParts()
         {
             if (rules != null) return;
-            var walls = new ObjectWallGeometry(siteWalls, siteGrid, areas);
+            var walls = new ObjectWallGeometry(siteWalls);
             rules = new ObjectRules(areas, space, placedObjects, interactionZones, gameDatabase, walls, railTrack,
                 new CenterRules(gameDatabase, placedObjects));
             routes = new ObjectRoutes(areas, siteGrid, placedObjects, interactionZones, rules, gameDatabase);
@@ -209,7 +209,7 @@ namespace APC.UI
             IsActive = true;
             placementLabels.Enter(); // 용량 글자 숨김 (2026-12-15)
             gameMgr.OpenPopup(); // 게임 멈춤 + 이동 · 상호작용 막음
-            // 구역 배치 [적용]의 팝 연출(크기 0 → 1)은 멈춘 시간으로 돌아 이 화면에선 크기 0 = 빈 칸으로 보였다 → 멈춘 시간과 상관없이 다시 재생 (M42-2)
+            // 땅이 열리는 팝 연출(크기 0 → 1)은 멈춘 시간으로 돌아 이 화면에선 크기 0 = 빈 칸으로 보였다 → 멈춘 시간과 상관없이 다시 재생 (M42-2)
             foreach (var area in areas.All)
             {
                 if (DOTween.IsTweening(area.Root)) FacilityPop.Play(area.Root, gameDatabase.Logistics.FacilityPopDuration).SetUpdate(true);
@@ -260,7 +260,7 @@ namespace APC.UI
             wallPusher.Schedule(); // 벽에 박히게 놓은 것은 배치 화면을 나간 뒤 안쪽 격자로 (ObjectWallPusher)
         }
 
-        /// <summary>그 지점이 든 모듈 칸 (없으면 그 지점 둘레 한 칸) — 카메라가 이 칸을 채운다.</summary>
+        /// <summary>그 지점이 든 땅 칸 (없으면 그 지점 둘레 한 칸) — 카메라가 이 칸을 채운다.</summary>
         Bounds ZoneBounds(Vector3 point)
         {
             var grid = siteGrid;
@@ -330,13 +330,13 @@ namespace APC.UI
             return autoFill.PlaceAt(id, point, yaw, out why);
         }
 
-        /// <summary>땅에 배치 규칙에 안 맞게 놓인 것과 까닭 (자동 검사용). 사장실 방 안 가구는 고정이라 뺀다.</summary>
+        /// <summary>배치 규칙에 안 맞게 놓인 것과 까닭 (자동 검사용).</summary>
         public List<string> DebugBroken()
         {
             var broken = new List<string>();
             foreach (var placed in placedObjects)
             {
-                if (!placed.gameObject.activeInHierarchy || !rules.CanPick(placed) || placed.GetComponentInParent<APC.Data.SiteModule>() is { Kind: APC.Data.SiteModule.ModuleKind.Fixed }) continue;
+                if (!placed.gameObject.activeInHierarchy || !rules.CanPick(placed)) continue;
                 if (!rules.CanPlace(placed, placed.transform.position, placed.transform.eulerAngles.y, out var why)) broken.Add($"{placed.Id} {placed.transform.position} — {why}");
             }
             return broken;

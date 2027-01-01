@@ -46,7 +46,7 @@ namespace APC.Visuals
             if (pull <= 0f) transform.localPosition = basePosition;
         }
 
-        /// <summary>이 글자를 다른 KeepApart 글자와 화면에서 겹치지 않게 민다 (선반 · 파레트 용량, 2026-12-14 사용자). PullToCamera와 같이 쓴다.</summary>
+        /// <summary>이 글자를 다른 KeepApart 글자와 화면에서 겹치지 않게 민다 (선반 · 팔레트 용량, 2026-12-14 사용자). PullToCamera와 같이 쓴다.</summary>
         public void KeepApart(TMP_Text text, LabelSpread labels)
         {
             if (labels == null) return; // 주입 전 — 밀지 않음

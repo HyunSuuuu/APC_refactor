@@ -254,14 +254,11 @@ namespace APC.Debugging
             }
         }
 
-        /// <summary>넘침 · 수리 (2026-12-10): 플레이어에게 가장 가까운 팔레트 · 선반을 채우거나(경고 → 5초 뒤) 바로 무너뜨림, 고장 전부 고침.</summary>
+        /// <summary>넘침 · 수리 (2026-12-10): 플레이어에게 가장 가까운 팔레트 · 선반을 채우거나, 선반을 바로 터뜨림, 고장 전부 고침.</summary>
         void DrawOverflowCheats()
         {
             Header($"Overflow (broken {APC.Core.DebugServices.Get<APC.Logistics.BrokenStorages>()?.Count ?? 0})");
-            GUILayout.BeginHorizontal();
             if (GUILayout.Button("Pallet fill", buttonStyle)) APC.Logistics.StorageOverflow.DebugNearest(false)?.DebugOverfill(false);
-            if (GUILayout.Button("Pallet topple", buttonStyle)) APC.Logistics.StorageOverflow.DebugNearest(false)?.DebugOverfill(true);
-            GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Shelf fill", buttonStyle)) APC.Logistics.StorageOverflow.DebugNearest(true)?.DebugOverfill(false);
             if (GUILayout.Button("Shelf burst", buttonStyle)) APC.Logistics.StorageOverflow.DebugNearest(true)?.DebugOverfill(true);
@@ -329,7 +326,7 @@ namespace APC.Debugging
 
         static readonly int[] OfflineMinutes = { 10, 60, 360 };
 
-        /// <summary>오프라인 수익 (GDD 8.5, 디버그): 다음 종료에 쓸 모드 · 1 · 2번 비교(로그만) · 서버 시간 · 종료 저장.</summary>
+        /// <summary>오프라인 수익 (GDD 16 백로그, 디버그): 다음 종료에 쓸 모드 · 1 · 2번 비교(로그만) · 서버 시간 · 종료 저장.</summary>
         void DrawOffline()
         {
             var offline = DebugServices.Get<APC.Offline.OfflineRewardService>();
@@ -421,7 +418,7 @@ namespace APC.Debugging
             var slowThink = thinkBudget != null && thinkBudget.ThinkScale > 1f;
             if (GUILayout.Button(slowThink ? "[Think x4]" : "Think x4", buttonStyle) && thinkBudget != null) thinkBudget.ThinkScale = slowThink ? 1f : 4f;
             if (GUILayout.Button($"Move: {APC.Staff.StaffNav.Mode}", buttonStyle)) APC.Staff.StaffNav.Mode = (APC.Staff.StaffNav.MoveMode)(((int)APC.Staff.StaffNav.Mode + 1) % 3); // 이동 방식 비교 (다음 길 요청부터)
-            if (GUILayout.Button(APC.Visuals.BoneSkin.Enabled ? "[Anim: baked]" : "Anim: Animator", buttonStyle)) // 본 베이킹 비교 (지금 모습만 — 역원 · 조 대원은 그대로)
+            if (GUILayout.Button(APC.Visuals.BoneSkin.Enabled ? "[Anim: baked]" : "Anim: Animator", buttonStyle)) // 본 베이킹 비교 (지금 모습만)
             {
                 APC.Visuals.BoneSkin.Enabled = !APC.Visuals.BoneSkin.Enabled;
                 foreach (var worker in staff.Workers) worker.DebugRewear();

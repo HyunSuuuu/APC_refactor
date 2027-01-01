@@ -150,7 +150,7 @@ namespace APC.Staff
             return n;
         }
 
-        /// <summary>아무도 고치지 않고 다른 알바도 가지 않는 가장 가까운 고장(터진 파레트 · 선반)의 둘레 존. 없으면 null.</summary>
+        /// <summary>아무도 고치지 않고 다른 알바도 가지 않는 가장 가까운 고장(터진 선반)의 둘레 존. 없으면 null.</summary>
         public CargoZone NearestRepair()
         {
             if (w.brokenStorages.Count == 0) return null;

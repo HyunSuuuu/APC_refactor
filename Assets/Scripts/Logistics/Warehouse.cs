@@ -33,11 +33,11 @@ namespace APC.Logistics
             return best;
         }
 
-        /// <summary>선반 오브젝트(랙 1개, M31-2)를 자리의 품목 · 용량으로 설정하고 등록한다 (팝 연출). ShelfSlot.Start가 부른다.</summary>
+        /// <summary>선반 오브젝트를 제 품목으로 설정하고 등록한다 (팝 연출). ShelfSlot.Start가 부른다.</summary>
         public Shelf SetupShelf(ShelfSlot slot, Shelf shelf)
         {
             shelf.name = $"Shelf_{slot.Item.Id}";
-            shelf.Setup(slot.Item, slot.Capacity > 0 ? slot.Capacity : database.Logistics.ShelfCapacity);
+            shelf.Setup(slot.Item);
             slot.Occupant = shelf;
             shelves.Add(shelf);
             // 멈춘 시간에도 팝: 배치 화면(게임 멈춤)에서 꺼낸 선반이 크기 0에 머물러 안 보였다 (2026-12-01)
@@ -45,10 +45,10 @@ namespace APC.Logistics
             return shelf;
         }
 
-        /// <summary>선반 오브젝트가 사라질 때 (배치에서 뺌 · 모듈 철거, M31-2).</summary>
+        /// <summary>선반 오브젝트가 사라질 때 (배치에서 뺌, M31-2).</summary>
         public void Unregister(Shelf shelf) => shelves.Remove(shelf);
 
-        // ── 선반 단계 (GDD 7.4 · 19b, M31-2 2026-11-30: 선반마다 따로 — 옛 보관 모듈 단위). 용량 = Shelf.CapacityAt → 랙 1개 6 · 8 · 10 `임시`
+        // ── 선반 단계 (GDD 7.4, M31-2: 선반마다 따로). 용량 = Shelf.CapacityAt
 
         /// <summary>그 선반을 다음 단계로 (돈 · 최대 확인은 부르는 쪽).</summary>
         public void RaiseShelfStage(Shelf shelf)
@@ -80,7 +80,7 @@ namespace APC.Logistics
             return free;
         }
 
-        /// <summary>선반(팔레트 랙 포함)에 올라가 있는 그 품목 수만 (상차 트럭 조건, 2026-11-19).</summary>
+        /// <summary>선반에 올라가 있는 그 품목 수만 (상차 트럭 조건, 2026-11-19).</summary>
         public int GetShelfCount(ItemDefinition item)
         {
             var count = 0;

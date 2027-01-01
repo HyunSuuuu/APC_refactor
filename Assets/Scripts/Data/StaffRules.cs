@@ -47,7 +47,7 @@ namespace APC.Data
         }
     }
 
-    /// <summary>알바 스탯 생성 · 효과 · 비용 · 외형 (GDD 10.1, 11.2, 11.7, 9.4).</summary>
+    /// <summary>알바 스탯 생성 · 효과 · 비용 · 외형 (GDD 10.1, 10.2, 10.5).</summary>
     [CreateAssetMenu(menuName = "APC/Data/Staff Rules", fileName = "StaffRules")]
     public sealed class StaffRules : ScriptableObject
     {
@@ -65,7 +65,7 @@ namespace APC.Data
             _ => role.ToString(),
         };
 
-        [Header("스탯 생성 (M24-6: 힘 · 이동 1~10, 낮은 값이 더 자주)")]
+        [Header("스탯 생성 (GDD 10.2: 네 가지 모두 1 ~ 5 고르게)")]
         [SerializeField, Range(1, 5), Tooltip("스탯(힘 · 이동 등) 최솟값 — 이력서 생성 범위")] int statMin = 1;
         [SerializeField, Range(1, 5), Tooltip("스탯 최댓값 — 고용 카드 n/최대 표시. 이 단계에서 이동 속도 · 정확도 · 스트레스가 최대값")] int statMax = 5;
         [SerializeField, Range(0, 100), Tooltip("정확도 1단계 (%) — 5단계 = 100, 사이는 고르게 (M46-9)")] int accuracyMin = 80;
@@ -87,13 +87,13 @@ namespace APC.Data
 
         [Header("서는 위치 · 대기 (2026-11-19 알바 상호작용 개편)")]
         [SerializeField, Min(0f), Tooltip("내려놓을 존 고르기 몰림 벌점 (m). 점수 = 거리 + 그 존에 가고 있거나 일하는 같은 직무 수 × 이 값 (임시)")] float crowdPenalty = 4f;
-        [SerializeField, Min(0f), Tooltip("일감(집기 · 분류) 고르기 몰림 벌점 (m). 같은 직무 한 명이 맡은 곳보다 이만큼 더 먼 빈 곳을 고른다 — 12m = 모듈 한 칸. 클수록 퍼지고 많이 걷는다 (M50-7 임시)")] float workCrowdPenalty = 24f;
+        [SerializeField, Min(0f), Tooltip("일감(집기 · 분류) 고르기 몰림 벌점 (m). 같은 직무 한 명이 맡은 곳보다 이만큼 더 먼 빈 곳을 고른다 — 12m = 땅 한 칸. 클수록 퍼지고 많이 걷는다 (M50-7 임시)")] float workCrowdPenalty = 24f;
         [SerializeField, Min(0.1f), Tooltip("같은 존에서 일하는 알바끼리 떨어져 서는 거리 (m). 후보 자리가 이 거리 안에 다른 알바가 있으면 '차 있음' (임시)")] float standSpacing = 0.5f;
         [SerializeField, Min(0f), Tooltip("서는 위치는 존 가장자리에서 이만큼(m) 안쪽으로 (경계에 걸쳐 들락날락하지 않게)")] float zoneEdgeMargin = 0.3f;
         [SerializeField, Min(0.1f), Tooltip("할 일 없을 때 마지막 일한 존 가장자리에서 바깥으로 비켜 서는 거리 (m) (임시)")] float waitOffset = 0.6f;
         [SerializeField, Min(0.1f), Tooltip("대기하는 알바끼리 옆으로 벌려 서는 간격 (m) (임시)")] float waitSpacing = 0.6f;
 
-        [Header("스트레스 · 휴게실 (M27, 수치 임시)")]
+        [Header("스트레스 · 휴게실 (GDD 10.5, 수치 임시)")]
         [SerializeField, Min(0f), Tooltip("한 번 옮기기(든 상자를 다 내려놓음)마다 오르는 스트레스 (M50-7 임시)")] float stressPerTrip = 3f;
         [SerializeField, Min(1), Tooltip("분류한 상자 이만큼마다 스트레스 +stressPerSort (M50-7 임시)")] int sortsPerStress = 3;
         [SerializeField, Min(0f), Tooltip("분류 sortsPerStress개마다 오르는 스트레스 (M50-7 임시)")] float stressPerSort = 1f;

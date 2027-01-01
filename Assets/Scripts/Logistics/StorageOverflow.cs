@@ -5,29 +5,23 @@ using VContainer;
 
 namespace APC.Logistics
 {
-    /// <summary>넘침을 지켜볼 상자 보관 오브젝트 (파레트 = SharedStorage, 선반 = Shelf).</summary>
+    /// <summary>넘침을 지켜볼 상자 보관 오브젝트 (하차 팔레트 · 분류기 자리 = SharedStorage, 선반 = Shelf).</summary>
     public interface IOverflowStorage
     {
         int Stored { get; }
         int Capacity { get; }
 
-        /// <summary>쌓인 상자 데이터 (파레트 휘청 · 디버그 채우기, R9-1).</summary>
+        /// <summary>쌓인 상자 데이터 (팔레트 휘청 · 디버그 채우기, R9-1).</summary>
         CargoPile Pile { get; }
-
-        /// <summary>쌓인 상자를 모두 빼서 into에 담는다 (Release는 받는 쪽).</summary>
-        void DumpAll(List<Cargo> into);
-
-        /// <summary>고장 (터진 뒤 수리 전): 용량 0으로 넣기 · 빈자리 계산을 막고, 고치면 되돌린다 (2026-12-10).</summary>
-        void SetBroken(bool broken);
 
         TMPro.TMP_Text CountLabel { get; }
     }
 
     /// <summary>
-    /// 상자 보관 오브젝트의 넘침 (2026-12-09 `임시`): `OverflowWarnRatio`(90%) 차면 경고 — 파레트는 상자 더미가 천천히 휘청(밑은 조금 · 위로 갈수록 크게),
-    /// 선반은 흔들리며 부풀었다 줄었다 (곧 터질 듯, 가득 찬 시간이 길수록 조금 빠르고 크게). 2026-12-10: 프레임마다 무작위로 떨던 것을 부드러운 사인으로 · 느리게.
-    /// 가득 찬 채 `OverflowBurstDelay`(5초) 지나면 파레트 상자는 한쪽으로 넘어지고, 선반은 연기와 함께 터진다 → 상자는 모두 사라지고 고장 (`StorageRepair`).
-    /// 덜 차면 시간은 처음부터. SharedStorage · Shelf가 Awake에서 붙인다.
+    /// 상자 보관 오브젝트의 넘침 (GDD 7.2 · 7.6, 2026-12-09 `임시`). `OverflowWarnRatio`(90%)부터 경고 — 하차 팔레트는 상자 더미가 천천히 휘청(밑은 조금 · 위로 갈수록 크게),
+    /// 분류기 자리는 게이지가 빨개지고, 선반은 떨리며 부풀었다 줄었다 (곧 터질 듯).
+    /// 터지는 것은 선반뿐 → 연기와 함께 상자는 모두 사라지고 고장 (`StorageRepair`). 정량보다 더 넣을 수 있으면(`ShelfOverfillRatio` > 1) 넘은 동안 `ShelfBurstRollInterval`초마다 확률로,
+    /// 아니면 가득 찬 채 `OverflowBurstDelay`초 뒤. 덜 차면 시간은 처음부터. SharedStorage · Shelf가 Awake에서 붙인다.
     /// </summary>
     public sealed class StorageOverflow : MonoBehaviour, APC.Core.IUpdate
     {
@@ -49,18 +43,17 @@ namespace APC.Logistics
         static readonly List<Cargo> Dumped = new(); // 메인 스레드 · 재진입 없음
 
         IOverflowStorage storage;
-        Transform pileRoot; // 파레트: 휘청이는 상자 더미 뿌리
-        bool isShelf;
+        Shelf shelf; // 선반이 아니면 null — 선반만 흔들리고 터진다
         bool warning;
 
-        /// <summary>파레트 휘청을 끈다 — 하차장 구덩이는 쌓인 뒤 움직이지 않음 (2026-12-18 사용자). 넘침 · 터짐 판정은 그대로.</summary>
+        /// <summary>팔레트 휘청을 끈다 — 하차장 구덩이는 쌓인 뒤 움직이지 않음 (2026-12-18 사용자).</summary>
         public bool NoSway { get; set; }
         Transform[] shakers; // 선반: 상자 뿌리 + 선반 모델 (뿌리는 배치가 옮기므로 안 건드림)
         Vector3[] shakerPositions;
         Vector3[] shakerScales;
         float fullFor;
         float phase;
-        // 파레트 휘청: 상자 수가 바뀔 때만 다시 잰다 (500개 더미에서 프레임마다 두 번 돌던 것, 2026-12-10)
+        // 팔레트 휘청: 상자 수가 바뀔 때만 다시 잰다 (500개 더미에서 프레임마다 두 번 돌던 것, 2026-12-10)
         int swayCount = -1;
         float swayTop;
         int swayFirst;
@@ -68,50 +61,26 @@ namespace APC.Logistics
         /// <summary>가득 찬 채 지난 시간 (초).</summary>
         public float FullFor => fullFor;
 
-        /// <summary>터진 뒤 수리 (2026-12-10).</summary>
+        /// <summary>터진 뒤 수리 (2026-12-10). 선반만 있다.</summary>
         public StorageRepair Repair { get; private set; }
 
-        public static StorageOverflow Attach(GameObject go, IOverflowStorage storage, Transform pileRoot, bool isShelf)
+        /// <param name="boxRoot">선반: 올라간 상자의 뿌리 (선반 모델과 같이 흔든다).</param>
+        public static StorageOverflow Attach(GameObject go, IOverflowStorage storage, Transform boxRoot = null)
         {
             var overflow = go.AddComponent<StorageOverflow>();
             Core.Spawn.Resolver?.Inject(overflow); // R2-5 코드로 붙임 — 주입 직접
             overflow.storage = storage;
-            overflow.pileRoot = pileRoot != null ? pileRoot : go.transform;
-            overflow.isShelf = isShelf;
             overflow.phase = Random.value * 10f; // 여러 더미가 같이 흔들리지 않게
-            Transform[] models = null;
-            Transform body = go.transform; // 수리 연출 중심 (말풍선 · 두드림 · 연기)
-            var cleanupOnly = false;
-            if (!isShelf)
-            {
-                // 파레트 (2026-12-10 사용자): 바닥 판 모델(`Box_Interaction`)이 있는 것(하차 · 분류 작업대 · 상차 중간)만 고장 → 수리,
-                // 바닥 테두리뿐인 색 라인은 '수습 중...' 뒤 저절로 다시 씀. 하차 · 상차는 보관함이 모듈 전체(Content)라 몸통 = 판 둘레 존
-                var board = FindChild(go.transform, "Box_Interaction");
-                cleanupOnly = board == null;
-                if (board != null) models = new[] { board };
-                var zone = go.GetComponentInChildren<StorageZone>(true);
-                if (zone != null) body = zone.transform;
-            }
-            if (isShelf)
-            {
-                models = go.GetComponent<Shelf>().ShakeTargets; // 선반 모델마다 또는 단계 모델 묶음 (M47-4)
-                overflow.shakers = new Transform[models.Length + 1];
-                overflow.shakers[0] = overflow.pileRoot;
-                models.CopyTo(overflow.shakers, 1);
-                overflow.shakerPositions = new Vector3[overflow.shakers.Length];
-                overflow.shakerScales = new Vector3[overflow.shakers.Length];
-            }
-            overflow.Repair = StorageRepair.Attach(go, storage, models, body, cleanupOnly);
+            if (storage is not Shelf shelf) return overflow;
+            overflow.shelf = shelf;
+            var models = shelf.ShakeTargets; // 선반 모델마다 또는 단계 모델 묶음 (M47-4)
+            overflow.shakers = new Transform[models.Length + 1];
+            overflow.shakers[0] = boxRoot;
+            models.CopyTo(overflow.shakers, 1);
+            overflow.shakerPositions = new Vector3[overflow.shakers.Length];
+            overflow.shakerScales = new Vector3[overflow.shakers.Length];
+            overflow.Repair = StorageRepair.Attach(shelf);
             return overflow;
-        }
-
-        static Transform FindChild(Transform root, string name)
-        {
-            foreach (var t in root.GetComponentsInChildren<Transform>(true))
-            {
-                if (t.name == name) return t;
-            }
-            return null;
         }
 
         void OnEnable() { registration.Enable(this); tick.Start(this); }
@@ -123,8 +92,8 @@ namespace APC.Logistics
             StopWarning();
         }
 
-        /// <summary>디버그 (DebugMenu): 플레이어에게 가장 가까운, 고장 안 난 팔레트(shelf false) · 선반(true).</summary>
-        public static StorageOverflow DebugNearest(bool shelf)
+        /// <summary>디버그 (DebugMenu): 플레이어에게 가장 가까운, 고장 안 난 팔레트(shelves false) · 선반(true).</summary>
+        public static StorageOverflow DebugNearest(bool shelves)
         {
             var collectors = Core.DebugServices.Get<Core.Registry<CashCollector>>(); // 디버그 전용 (R3-1)
             if (collectors == null || collectors.Count == 0) return null;
@@ -133,7 +102,7 @@ namespace APC.Logistics
             var bestDistance = float.MaxValue;
             foreach (var overflow in (System.Collections.Generic.IEnumerable<StorageOverflow>)Core.DebugServices.Get<Core.Registry<StorageOverflow>>() ?? new StorageOverflow[0]) // 옛 Find
             {
-                if (overflow.isShelf != shelf || overflow.storage.Capacity <= 0) continue;
+                if ((overflow.shelf != null) != shelves || overflow.storage.Capacity <= 0) continue;
                 var distance = (overflow.transform.position - from).sqrMagnitude;
                 if (distance >= bestDistance) continue;
                 best = overflow;
@@ -142,14 +111,14 @@ namespace APC.Logistics
             return best;
         }
 
-        /// <summary>디버그: 가득 채움 → 경고 → 5초 뒤 무너짐 / 터짐 (그동안 알바가 빼 가면 다시 처음부터). now면 바로.</summary>
+        /// <summary>디버그: 가득 채움 → 경고, 선반은 잠시 뒤 터짐 (그동안 알바가 빼 가면 다시 처음부터). now면 선반을 바로 터뜨린다.</summary>
         public void DebugOverfill(bool now)
         {
             // 그 보관함에 원래 오는 상자로: 하차 · 분류 작업대 = 미분류(트럭처럼), 색 라인 = 제 색, 선반 = 제 품목, 상차 = 있는 상자 색(없으면 첫 품목).
             // 예전엔 더미 첫 상자 색을 베껴서 미분류(색 null) 더미면 색 없는 '분류된' 상자가 생겨 알바 PlanForShelves가 null 키로 터졌다 (2026-12-10)
             var shared = storage as SharedStorage;
             var unsorted = shared != null && (shared.Kind == StorageKind.Pallet || shared.Kind == StorageKind.Scan);
-            var item = storage is Shelf shelf ? shelf.Item : shared.Item;
+            var item = shelf != null ? shelf.Item : shared.Item;
             if (item == null && !unsorted)
             {
                 var pile = storage.Pile;
@@ -164,15 +133,15 @@ namespace APC.Logistics
                 var before = storage.Stored;
                 var cargo = cargoPool.Spawn(item, CargoState.Normal, null, transform.position + Vector3.up * 2f);
                 if (unsorted) cargo.MarkUnsorted(SharedStorage.PickInboundItem(outboundBays, database));
-                if (storage is Shelf s)
+                if (shelf != null)
                 {
                     cargo.Origin = CargoOrigin.Storage;
-                    s.Store(cargo);
+                    shelf.Store(cargo);
                 }
-                else ((SharedStorage)storage).PutBack(cargo);
+                else shared.PutBack(cargo);
                 if (storage.Stored == before) break; // 다른 곳으로 갔음 (분류 작업대 → 색 라인)
             }
-            if (now) Burst();
+            if (now && shelf != null) Burst();
         }
 
         void APC.Core.IUpdate.OnUpdate()
@@ -181,7 +150,7 @@ namespace APC.Logistics
             if (capacity <= 0) return; // 고장 중 (용량 0)
             var config = database.Logistics;
             var stored = storage.Stored;
-            if (!isShelf) // 팔레트 · 분류기는 터짐 · 수리 없이 표시만 (GDD 7.2 — 선반만 터진다)
+            if (shelf == null) // 팔레트 · 분류기는 터짐 · 수리 없이 표시만 (GDD 7.2 — 선반만 터진다)
             {
                 if (storage is SharedStorage { Kind: StorageKind.Pallet }) // 하차 팔레트는 휘청이기만
                 {
@@ -196,7 +165,7 @@ namespace APC.Logistics
                 return;
             }
             var guiding = tutorial.Guiding; // 안내 중엔 시간 · 확률 판정을 멈춘다 (경고 흔들림은 그대로) — 2026-12-12 사용자
-            var limit = ((Shelf)storage).Limit;
+            var limit = shelf.Limit;
             if (limit > capacity)
             {
                 RollUpdate(config, stored, capacity, limit, guiding);
@@ -263,7 +232,7 @@ namespace APC.Logistics
             {
                 warning = true;
                 swayCount = -1;
-                if (isShelf)
+                if (shelf != null)
                 {
                     for (var i = 0; i < shakers.Length; i++)
                     {
@@ -272,7 +241,7 @@ namespace APC.Logistics
                     }
                 }
             }
-            if (isShelf) Bulge(strength);
+            if (shelf != null) Bulge(strength);
             else if (!NoSway) Sway(strength);
         }
 
@@ -297,7 +266,7 @@ namespace APC.Logistics
             }
         }
 
-        // 파레트: 상자마다 겉모습(Visual)만 옆으로 — 높이 비율²만큼, 위일수록 늦게 따라와 휘청 (CarryStack 휘어짐과 같은 방식). 한 번 흔들리는 데 약 3 ~ 4초
+        // 팔레트: 상자마다 겉모습(Visual)만 옆으로 — 높이 비율²만큼, 위일수록 늦게 따라와 휘청 (CarryStack 휘어짐과 같은 방식). 한 번 흔들리는 데 약 3 ~ 4초
         void Sway(float strength)
         {
             var pile = storage.Pile;
@@ -332,7 +301,7 @@ namespace APC.Logistics
         {
             if (!warning) return;
             warning = false;
-            if (!isShelf)
+            if (shelf == null)
             {
                 var pile = storage.Pile;
                 for (var i = 0; i < pile.Count; i++) pile.SetOffset(i, Vector3.zero);
@@ -350,19 +319,19 @@ namespace APC.Logistics
             StopWarning();
             fullFor = 0f;
             Dumped.Clear();
-            storage.DumpAll(Dumped);
-            Fling(Dumped.ToArray(), isShelf ? transform.position : pileRoot.position, isShelf);
+            shelf.DumpAll(Dumped);
+            Fling(Dumped.ToArray(), transform.position);
             Dumped.Clear();
 
-            if (isShelf) Explode();
+            Explode();
             Repair.Break();
         }
 
         /// <summary>
-        /// 흩어짐 연출 — 상자마다 트윈 3개(점프 · 회전 · 크기) 대신 트윈 하나가 모든 상자를 움직인다 (500개 더미 = 트윈 1,500개였음, 2026-12-10).
+        /// 상자가 사방으로 튕겨 나간다 — 상자마다 트윈 3개(점프 · 회전 · 크기) 대신 트윈 하나가 모든 상자를 움직인다 (500개 더미 = 트윈 1,500개였음, 2026-12-10).
         /// 오브젝트가 지워져도 상자는 끝에 풀로 돌아가도록 연결(SetLink)하지 않는다.
         /// </summary>
-        static void Fling(Cargo[] boxes, Vector3 center, bool shelf)
+        static void Fling(Cargo[] boxes, Vector3 center)
         {
             var n = boxes.Length;
             if (n == 0) return;
@@ -372,9 +341,6 @@ namespace APC.Logistics
             var duration = new float[n];
             var fromRotation = new Quaternion[n];
             var toRotation = new Quaternion[n];
-            var fall = Random.insideUnitCircle.normalized;
-            var fallDir = new Vector3(fall.x, 0f, fall.y);
-            var fallAxis = Vector3.Cross(Vector3.up, fallDir);
             var longest = 0f;
             for (var i = 0; i < n; i++)
             {
@@ -383,26 +349,11 @@ namespace APC.Logistics
                 t.SetParent(null, true);
                 from[i] = t.position;
                 fromRotation[i] = t.rotation;
-                if (shelf)
-                {
-                    // 터짐: 사방으로 튕겨 나감
-                    var d = Random.insideUnitCircle.normalized * Random.Range(1.5f, 3.5f);
-                    to[i] = center + new Vector3(d.x, 0f, d.y);
-                    jump[i] = Random.Range(1.5f, 3f);
-                    duration[i] = Random.Range(0.6f, 0.9f);
-                    toRotation[i] = Random.rotation;
-                }
-                else
-                {
-                    // 넘어짐: 높이 있던 상자일수록 쓰러지는 쪽으로 멀리 (더미가 통째로 눕는 모양)
-                    var height = Mathf.Max(0f, from[i].y - center.y);
-                    var side = Random.insideUnitCircle * 0.4f;
-                    to[i] = center + fallDir * (height + Random.Range(0.2f, 0.8f)) + new Vector3(side.x, 0f, side.y);
-                    jump[i] = 0.3f;
-                    duration[i] = 0.45f + height * 0.03f;
-                    toRotation[i] = Quaternion.AngleAxis(90f + Random.Range(-25f, 25f), fallAxis) * fromRotation[i];
-                }
-                to[i].y = center.y;
+                var d = Random.insideUnitCircle.normalized * Random.Range(1.5f, 3.5f);
+                to[i] = center + new Vector3(d.x, 0f, d.y);
+                jump[i] = Random.Range(1.5f, 3f);
+                duration[i] = Random.Range(0.6f, 0.9f);
+                toRotation[i] = Random.rotation;
                 longest = Mathf.Max(longest, duration[i]);
             }
 

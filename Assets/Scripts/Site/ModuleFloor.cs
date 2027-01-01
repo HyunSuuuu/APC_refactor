@@ -8,7 +8,7 @@ namespace APC.Site
     /// <summary>
     /// 모듈 바닥 타일 데이터 (M14-2). 모듈을 tileSize(2m) 칸으로 나눠 칸마다 타일 모델(`Art/Model/Prop` fbx)과 회전(90° 단위)을 둔다.
     /// 칠하기 · 다시 깔기는 에디터 인스펙터(ModuleFloorEditor)가 하고, 깔린 타일은 자식 `FloorArt` 아래 저장된다 (실행 중엔 타일 그림자만 끈다).
-    /// 걷는 면 · 네비메시는 그대로 모듈 `Floor` 충돌체가 맡는다 (타일이 있으면 Floor 렌더러만 끈다).
+    /// 걷는 면은 그대로 모듈 `Floor` 충돌체가 맡는다 (타일이 있으면 Floor 렌더러만 끈다).
     /// </summary>
     [DisallowMultipleComponent, RequireComponent(typeof(SiteModule))]
     public sealed class ModuleFloor : MonoBehaviour
@@ -16,7 +16,7 @@ namespace APC.Site
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         public const string ArtName = "FloorArt";
 
-        [SerializeField, Min(0.1f), Tooltip("타일 한 변 (m). 모듈 칸 10m = 5 × 5장")] float tileSize = 2f;
+        [SerializeField, Min(0.1f), Tooltip("타일 한 변 (m)")] float tileSize = 2f;
         [SerializeField, Tooltip("칸마다 타일 (x + z × 가로). 비면 그 칸은 안 깔림")] GameObject[] tiles = new GameObject[0];
         [SerializeField, Tooltip("칸마다 회전 (0~3 × 90°)")] int[] turns = new int[0];
 
@@ -50,7 +50,7 @@ namespace APC.Site
             if (FarByBackground) return;
             var rig = cameraRig;
             var art = transform.Find(ArtName);
-            if (rig == null || art == null || !art.gameObject.activeSelf) return; // 방은 FloorArt를 끄고 RoomFloor를 쓴다
+            if (rig == null || art == null) return;
             var groups = new System.Collections.Generic.Dictionary<Material, System.Collections.Generic.List<CombineInstance>>();
             var toArt = art.worldToLocalMatrix;
             foreach (var filter in art.GetComponentsInChildren<MeshFilter>())

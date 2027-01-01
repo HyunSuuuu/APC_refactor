@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using APC.Data;
 using UnityEngine;
 using VContainer;
@@ -6,29 +5,17 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 선반 오브젝트 뿌리 (M31-2, `Assets/Prefabs/Objects/Shelf_*.prefab`): 자기 색(품목) · 용량을 들고 있다가,
-    /// 생기면(Start) 같은 오브젝트의 보관함(`Shelf`)을 설정 · 등록한다. 스스로 등록하므로 어느 보관 구역에 놓이든 Warehouse가 찾는다.
-    /// 옛 (M20-2): 색 보관 구역 모듈 가운데에 하나, 랙 4개 통합.
+    /// 선반 오브젝트 뿌리 (M31-2, `Assets/Prefabs/Objects/Shelf_*.prefab`): 자기 색(품목)을 들고 있다가,
+    /// 생기면(Start) 같은 오브젝트의 보관함(`Shelf`)을 설정 · 등록한다. 스스로 등록하므로 어디에 놓이든 Warehouse가 찾는다.
     /// </summary>
     public sealed class ShelfSlot : MonoBehaviour
     {
-        APC.Core.Registration<ShelfSlot> registration; // 켜진 동안 Registry<ShelfSlot>에 (R3-1, 옛 정적 목록)
-        [Inject] void BindRegistry(APC.Core.Registry<ShelfSlot> registry) => registration.Bind(registry, this);
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
 
-        [SerializeField, Tooltip("이 자리 선반의 품목 (= 구역 색). 비우면 선반을 세우지 않음")] ItemDefinition item;
-        [SerializeField, Min(0), Tooltip("선반 용량. 0이면 LogisticsConfig.shelfCapacity")] int capacity;
-        [SerializeField, Min(0), Tooltip("모듈 안 순서")] int order;
+        [SerializeField, Tooltip("이 선반의 품목 (= 색). 비우면 선반을 세우지 않음")] ItemDefinition item;
 
         public ItemDefinition Item => item;
-        public int Capacity => capacity;
-        public int Order => order;
         public Shelf Occupant { get; set; }
-
-
-        void OnEnable() => registration.Enable(this);
-
-        void OnDisable() => registration.Disable(this);
 
         void Start()
         {

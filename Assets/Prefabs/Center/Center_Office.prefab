@@ -97,10 +97,6 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7639080558380682023, guid: 99664802fbe8a1f4c82819c7b6089327, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 8574131068637394180, guid: 99664802fbe8a1f4c82819c7b6089327, type: 3}
       propertyPath: m_Name
       value: Module_BossRoom
@@ -150,7 +146,6 @@ PrefabInstance:
     - {fileID: 7787022383496705343, guid: 99664802fbe8a1f4c82819c7b6089327, type: 3}
     - {fileID: 6687909769712107853, guid: 99664802fbe8a1f4c82819c7b6089327, type: 3}
     - {fileID: 1641743222680651482, guid: 99664802fbe8a1f4c82819c7b6089327, type: 3}
-    - {fileID: 6101821741176244737, guid: 99664802fbe8a1f4c82819c7b6089327, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

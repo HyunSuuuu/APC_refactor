@@ -184,11 +184,11 @@ namespace APC.EditorTools
                         r.sharedMaterials = shared;
                     }
                 }
-                // Static 금지: 정적 배칭되면 사무실 PC에서 모듈을 옮겨도 타일이 제자리에 남는다.
+                // Static 금지: 정적 배칭되면 땅이 열릴 때의 팝 연출을 타일이 따라가지 않는다.
             }
             LevelMostCommonTop(art);
 
-            // 타일이 있으면 회색 바닥 판은 숨긴다 (충돌체 · 네비메시는 그대로)
+            // 타일이 있으면 회색 바닥 판은 숨긴다 (충돌체는 그대로)
             var plate = floor.transform.Find("Floor");
             if (plate != null && plate.TryGetComponent<MeshRenderer>(out var plateRenderer))
             {

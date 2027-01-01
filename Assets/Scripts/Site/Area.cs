@@ -4,9 +4,9 @@ using UnityEngine;
 namespace APC.Site
 {
     /// <summary>
-    /// 공간 하나 (R4-1): 월드 사각형(m) · 구역 종류(데이터) · 놓인 것의 부모(Content) · 방 안쪽 사각형.
+    /// 공간 하나 (R4-1): 월드 사각형(m) · 놓인 것의 부모(Content) · 방 안쪽 사각형. 땅 칸이거나 방(사장실).
     /// 바깥 코드(놓기 · 세이브 · 알바)는 이것만 본다 — 모듈 · 칸(SiteModule · SiteGrid)은 이 공간을 만드는 색인일 뿐.
-    /// 위치 · 회전은 그때그때 읽는다 (모듈 재배치 · 팝 중에도 맞게). 만드는 곳 = <see cref="Areas"/>.
+    /// 위치 · 회전은 그때그때 읽는다 (건물을 옮겨도 · 팝 중에도 맞게). 만드는 곳 = <see cref="Areas"/>.
     /// </summary>
     public sealed class Area
     {
@@ -25,21 +25,15 @@ namespace APC.Site
         }
 
         internal SiteModule Module => module;
-        public bool Alive => module != null;
 
         /// <summary>배치 id (SiteLayout). 잠긴 · 빠진 공간이면 null.</summary>
         public string Id => owner.IdOf(module);
         public Transform Root => module.transform;
         /// <summary>놓인 오브젝트의 부모 — 공간을 옮기면 같이 간다.</summary>
         public Transform Content => content;
+        /// <summary>공간이 아직 씬에 있는가 (지워졌으면 다시 찾는다).</summary>
+        public bool Alive => module != null;
         public bool IsOpen => module.gameObject.activeInHierarchy;
-
-        /// <summary>빈 바닥 — 칸 경계 없이 이어지고 무엇이든 놓임 (GDD 4.1 · M53-3).</summary>
-        public bool IsOpenFloor => module.Kind == SiteModule.ModuleKind.Empty;
-        /// <summary>구역 종류 (데이터: SiteLayout.zone, 옛: id 앞글자). 빈 바닥 = Empty.</summary>
-        public ObjectZone Zone => IsOpenFloor ? ObjectZone.Empty : owner.ZoneOf(Id);
-        /// <summary>놓는 것은 방 벽 안쪽에만 (데이터: SiteLayout.insideWalls, R4-2).</summary>
-        public bool InsideWalls => !IsOpenFloor && owner.InsideWallsOf(Id);
 
         /// <summary>바닥 사각형 (월드 XZ, m).</summary>
         public Rect Bounds
@@ -53,24 +47,10 @@ namespace APC.Site
             }
         }
 
-        /// <summary>로컬 반 크기 (회전 전, m).</summary>
-        public Vector2 HalfSize => (Vector2)module.Size * (module.CellSize * 0.5f);
-
         public bool Contains(Vector3 point) => Bounds.Contains(new Vector2(point.x, point.z));
 
-        /// <summary>c가 이 공간 안에 놓인 것인가.</summary>
-        public bool Owns(Component c) => c != null && c.GetComponentInParent<SiteModule>(true) == module;
-
-        /// <summary>공간 안 기능 (꺼진 것 포함). 캐시하지 않는다 — 하차 · 상차 칸은 놓는 오브젝트라 붙고 빠진다.</summary>
-        public T Find<T>() where T : Component => module.GetComponentInChildren<T>(true);
-        public Logistics.InboundBay Inbound => Find<Logistics.InboundBay>();
-        public Logistics.OutboundBay Outbound => Find<Logistics.OutboundBay>();
-        public RoomFloor Floor => Find<RoomFloor>();
-        /// <summary>하차 또는 상차 칸 (주차장이 붙는 공간).</summary>
-        public bool HasBay => Inbound != null || Outbound != null;
-
         /// <summary>
-        /// 방 안쪽 바닥 네모 (월드 XZ). 네 옆벽 `OfficeWall_side_*`(문 벽 제외) 중 켜진 벽은 벽 안쪽 면, 꺼진 벽(외벽에 붙은 변 — GDD: 바깥 벽까지 놓음)은 공간 끝.
+        /// 방 안쪽 바닥 네모 (월드 XZ): 네 옆벽 `OfficeWall_side_*`(문 벽 제외)의 안쪽 면까지.
         /// 옆벽이 4개가 아니면 false (방 벽 없는 공간).
         /// </summary>
         public bool TryRoomRect(out Rect room)
@@ -83,7 +63,6 @@ namespace APC.Site
             {
                 if (!filter.name.StartsWith("OfficeWall_side_") || filter.name.EndsWith("_door") || filter.sharedMesh == null) continue;
                 count++;
-                if (!filter.gameObject.activeInHierarchy) continue; // 꺼진 벽 = 그 변은 공간 끝까지
                 var c = filter.transform.TransformPoint(filter.sharedMesh.bounds.center);
                 if (Mathf.Abs(c.x - center.x) > Mathf.Abs(c.z - center.y))
                 {

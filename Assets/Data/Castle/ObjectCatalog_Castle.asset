@@ -20,7 +20,6 @@ MonoBehaviour:
     body: {x: 12, y: 12}
     snap: 0.5
     walk: 1
-    zones: 128
     mount: 0
     required: 0
     price: 800
@@ -39,7 +38,6 @@ MonoBehaviour:
     body: {x: 12, y: 12}
     snap: 0.5
     walk: 1
-    zones: 128
     mount: 0
     required: 0
     price: 8000
@@ -58,7 +56,6 @@ MonoBehaviour:
     body: {x: 4, y: 4}
     snap: 0.5
     walk: 2
-    zones: 128
     mount: 0
     required: 0
     price: 800
@@ -77,7 +74,6 @@ MonoBehaviour:
     body: {x: 3, y: 2}
     snap: 0.5
     walk: 1
-    zones: 128
     mount: 0
     required: 0
     price: 40
@@ -96,7 +92,6 @@ MonoBehaviour:
     body: {x: 3, y: 2}
     snap: 0.5
     walk: 1
-    zones: 128
     mount: 0
     required: 0
     price: 70
@@ -115,7 +110,6 @@ MonoBehaviour:
     body: {x: 3, y: 2}
     snap: 0.5
     walk: 1
-    zones: 128
     mount: 0
     required: 0
     price: 50
@@ -134,7 +128,6 @@ MonoBehaviour:
     body: {x: 3, y: 2}
     snap: 0.5
     walk: 1
-    zones: 128
     mount: 0
     required: 0
     price: 60
@@ -153,7 +146,6 @@ MonoBehaviour:
     body: {x: 3, y: 2}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 60
@@ -172,7 +164,6 @@ MonoBehaviour:
     body: {x: 2, y: 1}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 30
@@ -191,7 +182,6 @@ MonoBehaviour:
     body: {x: 1, y: 1}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 40
@@ -210,7 +200,6 @@ MonoBehaviour:
     body: {x: 1, y: 1}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 20
@@ -229,7 +218,6 @@ MonoBehaviour:
     body: {x: 1, y: 1}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 50
@@ -248,7 +236,6 @@ MonoBehaviour:
     body: {x: 1, y: 1}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 40
@@ -267,7 +254,6 @@ MonoBehaviour:
     body: {x: 1, y: 1}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 40
@@ -286,7 +272,6 @@ MonoBehaviour:
     body: {x: 1, y: 1}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 20
@@ -305,7 +290,6 @@ MonoBehaviour:
     body: {x: 1, y: 1}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 30
@@ -324,7 +308,6 @@ MonoBehaviour:
     body: {x: 2, y: 2}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 60
@@ -343,7 +326,6 @@ MonoBehaviour:
     body: {x: 2, y: 2}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 90
@@ -362,7 +344,6 @@ MonoBehaviour:
     body: {x: 3, y: 3}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 150
@@ -381,7 +362,6 @@ MonoBehaviour:
     body: {x: 1, y: 2}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 50
@@ -400,7 +380,6 @@ MonoBehaviour:
     body: {x: 1, y: 2}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 60
@@ -419,7 +398,6 @@ MonoBehaviour:
     body: {x: 2, y: 1}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 40
@@ -438,7 +416,6 @@ MonoBehaviour:
     body: {x: 2, y: 2}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 30
@@ -457,7 +434,6 @@ MonoBehaviour:
     body: {x: 2, y: 2}
     snap: 0.5
     walk: 0
-    zones: -1
     mount: 0
     required: 0
     price: 30
@@ -476,7 +452,6 @@ MonoBehaviour:
     body: {x: 12, y: 6}
     snap: 1
     walk: 2
-    zones: 128
     mount: 1
     required: 0
     price: 300
@@ -495,7 +470,6 @@ MonoBehaviour:
     body: {x: 4, y: 6}
     snap: 0.5
     walk: 2
-    zones: 128
     mount: 2
     required: 0
     price: 300
@@ -514,7 +488,6 @@ MonoBehaviour:
     body: {x: 4, y: 6}
     snap: 0.5
     walk: 2
-    zones: 128
     mount: 2
     required: 0
     price: 300
@@ -533,7 +506,6 @@ MonoBehaviour:
     body: {x: 4, y: 6}
     snap: 0.5
     walk: 2
-    zones: 128
     mount: 2
     required: 0
     price: 300
@@ -552,7 +524,6 @@ MonoBehaviour:
     body: {x: 4, y: 6}
     snap: 0.5
     walk: 2
-    zones: 128
     mount: 2
     required: 0
     price: 300
@@ -571,7 +542,6 @@ MonoBehaviour:
     body: {x: 8, y: 8}
     snap: 0.5
     walk: 1
-    zones: 128
     mount: 0
     required: 1
     price: 0
@@ -590,7 +560,6 @@ MonoBehaviour:
     body: {x: 12, y: 12}
     snap: 0.5
     walk: 1
-    zones: 128
     mount: 0
     required: 0
     price: 600
@@ -609,7 +578,6 @@ MonoBehaviour:
     body: {x: 12, y: 12}
     snap: 0.5
     walk: 1
-    zones: 128
     mount: 0
     required: 0
     price: 4000
@@ -628,7 +596,6 @@ MonoBehaviour:
     body: {x: 12, y: 12}
     snap: 0.5
     walk: 1
-    zones: 128
     mount: 0
     required: 0
     price: 1500
@@ -647,7 +614,6 @@ MonoBehaviour:
     body: {x: 12, y: 12}
     snap: 0.5
     walk: 1
-    zones: 128
     mount: 0
     required: 1
     price: 0
@@ -666,7 +632,6 @@ MonoBehaviour:
     body: {x: 12, y: 12}
     snap: 0.5
     walk: 1
-    zones: 128
     mount: 0
     required: 0
     price: 200
@@ -685,7 +650,6 @@ MonoBehaviour:
     body: {x: 12, y: 12}
     snap: 0.5
     walk: 1
-    zones: 128
     mount: 0
     required: 0
     price: 4000
@@ -704,7 +668,6 @@ MonoBehaviour:
     body: {x: 6, y: 6}
     snap: 0.5
     walk: 0
-    zones: 128
     mount: 0
     required: 0
     price: 400
@@ -723,7 +686,6 @@ MonoBehaviour:
     body: {x: 6, y: 6}
     snap: 0.5
     walk: 0
-    zones: 128
     mount: 0
     required: 0
     price: 400
@@ -742,7 +704,6 @@ MonoBehaviour:
     body: {x: 4, y: 3}
     snap: 0.5
     walk: 0
-    zones: 128
     mount: 0
     required: 0
     price: 600
@@ -761,7 +722,6 @@ MonoBehaviour:
     body: {x: 5, y: 5}
     snap: 0.5
     walk: 0
-    zones: 128
     mount: 0
     required: 0
     price: 1200
@@ -780,7 +740,6 @@ MonoBehaviour:
     body: {x: 4, y: 3}
     snap: 0.5
     walk: 0
-    zones: 128
     mount: 0
     required: 0
     price: 1000
@@ -799,7 +758,6 @@ MonoBehaviour:
     body: {x: 6, y: 6}
     snap: 0.5
     walk: 0
-    zones: 128
     mount: 0
     required: 0
     price: 2000
@@ -818,7 +776,6 @@ MonoBehaviour:
     body: {x: 6, y: 6}
     snap: 0.5
     walk: 0
-    zones: 128
     mount: 0
     required: 0
     price: 2000
@@ -837,7 +794,6 @@ MonoBehaviour:
     body: {x: 1, y: 1}
     snap: 0.5
     walk: 2
-    zones: 128
     mount: 0
     required: 0
     price: 20
@@ -856,7 +812,6 @@ MonoBehaviour:
     body: {x: 3, y: 3}
     snap: 0.5
     walk: 2
-    zones: 128
     mount: 0
     required: 0
     price: 3000

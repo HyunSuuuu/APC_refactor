@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 고장 난 파레트 · 선반 목록 (씬 서비스, 옛 StorageRepair 정적 목록 — 남김 다시 고치기). 고장 난 순서대로.
+    /// 고장 난 선반 목록 (씬 서비스, 옛 StorageRepair 정적 목록 — 남김 다시 고치기). 고장 난 순서대로.
     /// 알바가 고칠 것을 찾고(StaffWorker.TryRepair) 디버그가 한꺼번에 고친다.
     /// </summary>
     public sealed class BrokenStorages : IReadOnlyList<StorageRepair>

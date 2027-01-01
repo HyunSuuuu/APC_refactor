@@ -15,7 +15,6 @@ namespace APC.UI
     /// </summary>
     public sealed class CalendarPopup : MonoBehaviour
     {
-
         [SerializeField, Tooltip("HUD 날짜 칸 — 날짜도 여기서 읽는다")] DayHud clock;
         [SerializeField] Button openButton, close;
         [SerializeField] GameObject panel;

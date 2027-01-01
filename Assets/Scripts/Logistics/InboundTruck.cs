@@ -179,7 +179,7 @@ namespace APC.Logistics
             SetModel(database.Logistics.GetNormalTruckModel(0)); // 하차 트럭 = 흰색 (M47-5, 옛: 회사 색)
         }
 
-        /// <summary>일반 트럭 (GDD 6.2 · 7.2a): 색 없는 미분류 상자 count개, 모델 = 흰색 하차 트럭 (M47-5, 옛 M36-2: 회사 트럭 색 중 무작위).</summary>
+        /// <summary>일반 트럭 (GDD 6.2 · 7.1): 색 없는 미분류 상자 count개, 모델 = 흰색 하차 트럭 (M47-5, 옛 M36-2: 회사 트럭 색 중 무작위).</summary>
         public void LoadNormal(int count)
         {
             Company = null;

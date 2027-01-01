@@ -37,7 +37,7 @@ namespace APC.Debugging
             for (var i = FindObjectsByType<Staff.StaffWorker>(FindObjectsSortMode.None).Length; i < workers; i++) staff.Spawn(roles[i % roles.Length]);
         }
 
-        /// <summary>최대 줌아웃 시점: 자유 모드 · 최대 거리 · 초점 (24, 0, −10) (CameraRig 비공개 값을 리플렉션으로 — 측정 전용, RenderingProbe와 같음).</summary>
+        /// <summary>최대 줌아웃 시점: 자유 모드 · 최대 거리 · 초점 (24, 0, −10) (CameraRig 비공개 값을 리플렉션으로 — 측정 전용).</summary>
         public static void ZoomOutView()
         {
             var rig = Core.DebugServices.Get<Cameras.CameraRig>();

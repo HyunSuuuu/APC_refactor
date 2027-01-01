@@ -8,8 +8,8 @@ namespace APC.Data
     [CreateAssetMenu(menuName = "APC/Data/Nav Grid Config", fileName = "NavGridConfig")]
     public sealed class NavGridConfig : ScriptableObject
     {
-        [SerializeField, Min(0.1f), Tooltip("격자 칸 한 변 (m). 방(모듈 칸 10m)과 타일을 나눠 떨어져야 한다 (임시)")] float cellSize = 0.5f;
-        [SerializeField, Min(0f), Tooltip("장애물을 사방으로 키우는 거리 (m). 지금 NavMesh 굽기 에이전트 반지름과 같게")] float agentRadius = 0.5f;
+        [SerializeField, Min(0.1f), Tooltip("격자 칸 한 변 (m). 방(땅 칸 12m)과 타일을 나눠 떨어져야 한다 (임시)")] float cellSize = 0.5f;
+        [SerializeField, Min(0f), Tooltip("장애물을 사방으로 키우는 거리 (m) = 알바 몸 반지름")] float agentRadius = 0.5f;
         [SerializeField, Min(0.1f), Tooltip("타일 한 변 (m) — 타일별 다시 굽기 단위 (바닥 타일 2m)")] float tileSize = 2f;
         [SerializeField, Tooltip("이 높이 띠(m)에 걸친 충돌체만 장애물 (바닥은 빠짐)")] float obstacleMinY = 0.3f;
         [SerializeField, Tooltip("장애물 높이 띠 위끝 (m) — 이보다 위만 있는 충돌체는 빠짐")] float obstacleMaxY = 2f;

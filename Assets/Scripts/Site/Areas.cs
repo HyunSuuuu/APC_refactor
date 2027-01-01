@@ -5,8 +5,8 @@ using UnityEngine;
 namespace APC.Site
 {
     /// <summary>
-    /// 공간 찾기 (R4-1, 씬 서비스): 위치로 · id로 · 놓인 것으로. 지금 공간을 만드는 색인은 모듈 칸(SiteGrid) —
-    /// 자유 배치가 오면 이 클래스의 색인만 바꾼다. 바깥 코드는 SiteModule · ModuleKind를 모른다.
+    /// 공간 찾기 (R4-1, 씬 서비스): 위치로 · id로 · 놓인 것으로. 지금 공간을 만드는 색인은 땅 칸(SiteGrid) —
+    /// 바닥을 세는 법이 바뀌면 이 클래스의 색인만 바꾼다. 바깥 코드는 SiteModule을 모른다.
     /// </summary>
     public sealed class Areas
     {
@@ -22,10 +22,8 @@ namespace APC.Site
 
         internal float CellSize => layout.CellSize;
         internal string IdOf(SiteModule module) => grid != null ? grid.IdOf(module) : null;
-        internal ObjectZone ZoneOf(string id) => id != null && layout != null && layout.TryGetPlacement(id, out var p) ? p.zone : ObjectZone.Empty;
-        internal bool InsideWallsOf(string id) => id != null && layout != null && layout.TryGetPlacement(id, out var p) && p.insideWalls;
 
-        /// <summary>모듈의 공간 (Site 안 · 모듈 재배치 화면용).</summary>
+        /// <summary>모듈의 공간.</summary>
         public Area Of(SiteModule module)
         {
             if (module == null) return null;
@@ -47,7 +45,7 @@ namespace APC.Site
             return null;
         }
 
-        /// <summary>붙어 있는 공간 전부 (꺼진 빈 바닥 타일 포함, 배치 순서).</summary>
+        /// <summary>붙어 있는 공간 전부 (꺼진 것 포함, 배치 순서).</summary>
         public IEnumerable<Area> All
         {
             get

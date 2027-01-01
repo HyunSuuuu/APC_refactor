@@ -56,7 +56,7 @@ namespace APC.Tests
             var layout = DebugServices.Get<GameManager>().Database.Center.Layout;
             var want = CenterMap.Objects(layout).Concat(CenterMap.Stations(layout)).GroupBy(s => s.Id).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}");
             var placed = DebugServices.Get<Registry<PlacedObject>>()
-                .Where(p => p.gameObject.activeInHierarchy && p.GetComponentInParent<SiteModule>() is not { Kind: SiteModule.ModuleKind.Fixed }) // 사장실 방 안 가구는 뺀다
+                .Where(p => p.gameObject.activeInHierarchy)
                 .GroupBy(p => p.Id).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}");
             Same(string.Join(", ", want), string.Join(", ", placed), "배치표와 놓인 것");
             Same(2, DebugServices.Get<ObjectInventory>().CountAll(CenterMap.TrainCar), "기차");

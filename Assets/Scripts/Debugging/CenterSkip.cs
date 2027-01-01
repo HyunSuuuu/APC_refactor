@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using APC.Core;
 using APC.Data;
 using APC.Site;
@@ -65,6 +66,7 @@ namespace APC.Debugging
         [Inject] Wallet wallet;
         [Inject] Logistics.DroppedCash dropped;
         [Inject] CastleWorks works;
+        [Inject] Logistics.Warehouse warehouse;
         [Inject] GameDatabase database;
 
         /// <summary>씬을 다시 열어 그 구간으로. 나머지는 다시 열린 씬의 `DebugMenu`가 <see cref="Resume"/>으로 잇는다.</summary>
@@ -100,11 +102,8 @@ namespace APC.Debugging
             if (segment >= FullFrom) yield return final(segment > FullFrom);
             else for (var done = 2; done < segment; done++)
             {
-                if (done == AreaOpens)
-                {
-                    shop.AreaOpen = true;
-                    while (Object.FindFirstObjectByType<LockedArea>() != null) yield return null; // 자물쇠의 돈 발판이 치워진 뒤에 — 그 자리에도 놓는다
-                }
+                if (done == AreaOpens) shop.AreaOpen = true;
+                while (Busy()) yield return null;
                 Do(done);
                 yield return null; // 새 건물의 Start 뒤에 다음 구간 (넓히기가 하위 건물 · 알바를 같이 옮긴다)
             }
@@ -113,6 +112,9 @@ namespace APC.Debugging
             Arrived = segment;
             Debug.Log($"[센터] 구간 {segment} {Segments[segment - 1].Name}부터: 센터 Lv.{expansion.Stage.CurrentValue} · 알바 {staff.Workers.Count}명 · ₩{wallet.Cash.CurrentValue:N0}");
         }
+
+        /// <summary>놓을 자리가 아직 막혀 있나: 연 구역에 남은 자물쇠의 돈 발판 · 앞 구간에서 놓아 커지는 중인 선반(작업 자리가 잠깐 1.15배까지 넓어져 옆 자리를 막는다).</summary>
+        bool Busy() => (shop.AreaOpen && Object.FindFirstObjectByType<LockedArea>() != null) || warehouse.Shelves.Any(s => DG.Tweening.DOTween.IsTweening(s.transform));
 
         /// <summary>그 구간에서 할 일을 한꺼번에.</summary>
         void Do(int segment)

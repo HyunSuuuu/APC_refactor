@@ -12,7 +12,7 @@ namespace APC.EditorTools
     /// 기획 CSV 1 · 2행(이름 · 타입) → 행 클래스 자동 생성 (2026-12-09). 값 가져오기는 CSV 패키지(`com.company.csvsystem`)의
     /// `CsvTableAsset&lt;TRow&gt;`가 맡는다 — 이 스크립트는 2행 타입이 바뀌면 행 클래스도 따라 바뀌게 하는 것만.
     /// 규칙: `Assets/Data/Tables/{이름}.csv` → `Assets/Scripts/Data/Generated/{이름}Row.cs` (namespace APC.Data).
-    /// 저장 스키마 (2026-12-15): `Assets/Data/Schema/{이름}.csv` → `{이름}Dto.cs` — 세이브 DTO. 값 줄은 없다 (값은 게임이 채움). 목록 칼럼은 `BeltDto[]`처럼 `SaveDto.cs`의 원소 타입을 적는다.
+    /// 저장 스키마 (2026-12-15): `Assets/Data/Schema/{이름}.csv` → `{이름}Dto.cs` — 세이브 DTO. 값 줄은 없다 (값은 게임이 채움). 목록 칼럼은 `PlacedObjectDto[]`처럼 `SaveDto.cs`의 원소 타입을 적는다.
     /// 타입: int · long · float · double · bool · string (int32 · int64 · single · boolean도 받음), `T[]` = 목록(칸은 `a|b`), 그 밖의 이름 = enum (코드에 있어야 함).
     /// 이름이 `#`로 시작하는 열은 메모로 뺀다. 내용이 같으면 파일을 쓰지 않음(컴파일 안 함). 타입이 코드와 안 맞으면 컴파일 에러로 드러남.
     /// </summary>

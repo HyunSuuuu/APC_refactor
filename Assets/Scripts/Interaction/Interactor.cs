@@ -13,7 +13,7 @@ namespace APC.Interaction
         APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
         [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // R3-1
-        // 이 속도(m/s) 이하면 가만히 있는 것으로 본다. 이동 방식(조이스틱·네비메시)과 무관하게 위치 변화로 판단한다.
+        // 이 속도(m/s) 이하면 가만히 있는 것으로 본다. 이동 방식(조이스틱 · 알바 길찾기)과 무관하게 위치 변화로 판단한다.
         const float StillSpeed = 0.05f;
 
         APC.Core.Registration<Interactor> registration; // R3-1

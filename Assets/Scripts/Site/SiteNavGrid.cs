@@ -6,10 +6,10 @@ using UnityEngine;
 namespace APC.Site
 {
     /// <summary>
-    /// 게임 → 길찾기 코어 어댑터 (2026-11-24, 측정용 · 알파 후보). SiteGrid 열린 칸 = 방, Site 아래 충돌체 = 장애물.
+    /// 게임 → 길찾기 코어 어댑터 (알바 길찾기 `StaffNav`가 쓴다). SiteGrid 열린 칸 = 방, Site 아래 충돌체 = 장애물.
     /// 방 (rx, rz) = (열 − 최소 열, 최대 행 − 행) — 행이 늘수록 월드 −Z라 뒤집는다. 격자 범위는 만들 때의 열린 칸 범위로 정한다.
     /// 장애물: 높이 띠(ObstacleMinY ~ MaxY)에 걸친, 트리거가 아닌, Site 아래 켜진 충돌체. 위가 수직인 BoxCollider는 회전 상자,
-    /// 나머지는 경계 상자. 지금 NavMesh는 같은 충돌체를 굽기(가구) · carving(선반)으로 반영한다.
+    /// 나머지는 경계 상자.
     /// </summary>
     public sealed class SiteNavGrid : INavObstacleSource
     {

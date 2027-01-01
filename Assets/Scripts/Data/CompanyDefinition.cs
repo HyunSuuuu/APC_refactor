@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace APC.Data
 {
-    /// <summary>회사 (GDD 6.1, 6.3). 회사 1곳 = 품목 1종. 그 색 상차 게이트를 놓으면 상자가 들어온다 (GDD 6.2).</summary>
+    /// <summary>회사 (GDD 6.1). 회사 1곳 = 품목 1종. 그 색 상차 게이트를 놓으면 상자가 들어온다 (GDD 6.2).</summary>
     [CreateAssetMenu(menuName = "APC/Data/Company", fileName = "Company_")]
     public sealed class CompanyDefinition : ScriptableObject
     {
@@ -11,14 +11,14 @@ namespace APC.Data
         [SerializeField, Tooltip("화면에 보이는 회사 이름")] string displayName;
         [SerializeField, Min(0), Tooltip("입고 트럭 · 주문 회사를 고르는 가중치 (GDD 6.1). 상차 게이트가 놓인 색끼리 비율로 나눈다")] int weight = 100;
         [SerializeField, Tooltip("이 회사 품목 (1종)")] List<ItemDefinition> items = new();
-        [SerializeField, Min(1), Tooltip("하차 트럭 1대 상자 수 (1단계, GDD 6.2)")] int inboundTruckCapacity = 8;
-        [SerializeField, Min(1), Tooltip("하차 트럭 2단계 상자 수 (B책상에서 산 뒤, GDD 7.1). 노랑 = 1단계와 같게")] int inboundTruckCapacityStage2 = 15;
-        [SerializeField, Min(1), Tooltip("하차 트럭 3단계 상자 수 (GDD 7.1). 노랑 = 1단계와 같게")] int inboundTruckCapacityStage3 = 20;
+        [SerializeField, Min(1), Tooltip("지금 안 씀 — 하차 트럭 상자 수는 `LogisticsConfig.normalTruckCapacity`")] int inboundTruckCapacity = 8;
+        [SerializeField, Min(1), Tooltip("지금 안 씀 (위와 같음)")] int inboundTruckCapacityStage2 = 15;
+        [SerializeField, Min(1), Tooltip("지금 안 씀 (위와 같음)")] int inboundTruckCapacityStage3 = 20;
         [SerializeField, Tooltip("상차 트럭 모델 [0] 1단계 ~ [3] 4단계 (M47-5: 1 · 2 = `Prop_2/Truck_<색>_Level1 · 2`, 3 · 4 = Level2 그대로 (2026-12-13)). 비우면 프리팹 기본 모델")] GameObject[] truckModels = new GameObject[4];
-        [SerializeField, Min(0), Tooltip("단가: 출고 상자 1개당 현금 (GDD 6.1, 8.5). 출발 순간 실린 상자 수 × 이 값")] int contractUnitPrice = 10;
+        [SerializeField, Min(0), Tooltip("단가: 출고 상자 1개당 현금 (GDD 6.1, 7.5). 출발 순간 실린 상자 수 × 이 값")] int contractUnitPrice = 10;
         [SerializeField, Min(1), Tooltip("상차 트럭 싣는 수 [0] 1단계 ~ [3] 4단계 (M46-5 레벨디자인 엑셀 `트럭`)")] int[] outboundCapacity = { 20, 25, 30, 40 };
         [SerializeField, Min(1f), Tooltip("상차 트럭 돌아오는 시간 (초) [0] 1단계 ~ [3] 4단계 (M46-5)")] float[] outboundReturnSeconds = { 30f, 25f, 20f, 15f };
-        [SerializeField, Tooltip("이 회사 선반이 생기는 선반 구역 = SiteLayout 배치 id (예: StoreA1 = A보관, StoreB = B보관). 거기 자리가 없으면 아무 빈 자리. 비우면 아무 빈 자리 (M11-5 선반 모듈 전 임시)")]
+        [SerializeField, Tooltip("지금 안 씀 (옛: 이 회사 선반이 생기는 구역 id)")]
         string shelfAreaId;
 
         public string Id => id;

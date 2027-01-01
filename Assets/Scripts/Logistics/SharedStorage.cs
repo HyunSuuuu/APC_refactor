@@ -8,18 +8,18 @@ using VContainer;
 
 namespace APC.Logistics
 {
-    /// <summary>보관 더미의 쓰임 (GDD 7.2 · 7.2a).</summary>
+    /// <summary>보관 더미의 쓰임 (GDD 7.2 · 7.3).</summary>
     public enum StorageKind
     {
-        /// <summary>하차장 팔레트: 트럭에서 꺼낸 일반 화물만 받는다.</summary>
+        /// <summary>하차 팔레트: 트럭에서 꺼낸 일반 화물만 받는다.</summary>
         Pallet,
 
         // 숫자는 프리팹에 저장돼 있다 — 바꾸지 말 것
 
-        /// <summary>분류 작업대 (분류 작업대 가운데, 2026-11-24 · M24-2): 하차 칸 공간에서 온 미분류 상자를 받는다. 스캔해 색이 정해지면 그 색 라인(Sorted)로 옮겨 간다.</summary>
+        /// <summary>분류기 입구: 하차 팔레트에서 온 미분류 상자를 받는다. 색이 정해지면 그 색 자리(Sorted)로 옮겨 간다.</summary>
         Scan = 6,
 
-        /// <summary>색 라인 (분류 작업대 네 귀퉁이, M24-2): `item` 색 상자만 분류 작업대에서 자동으로 받고, 선반 빈자리만큼 준다 (운반 알바 · 플레이어).</summary>
+        /// <summary>분류기의 색 자리: `item` 색 상자만 분류기에서 자동으로 받고, 선반 빈자리만큼 준다 (운반 알바 · 플레이어).</summary>
         Sorted = 7,
     }
 
@@ -103,9 +103,7 @@ namespace APC.Logistics
         {
             pile = new CargoPile(pileRoot, pit ? PitSlot : LayoutSlot, () => database.Carry, () => cargoPool) { FillGapFromTop = pit, RollIn = pit };
             if (pit) pile.SlotRotation = PitRotation;
-            var overflow = StorageOverflow.Attach(gameObject, this, pileRoot, isShelf: false); // 90% 휘청 · 가득 5초 뒤 넘어짐 → 고장 (2026-12-09 · 10)
-            overflow.NoSway = pit;
-            Repair = overflow.Repair;
+            StorageOverflow.Attach(gameObject, this).NoSway = pit; // 90%부터 휘청 · 게이지 (터지지 않는다, GDD 7.2)
         }
 
         // 층 높이 · 옆 간격 모두 상자 크기 배율만큼
@@ -271,28 +269,7 @@ namespace APC.Logistics
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetPitCache() => PitCache.Clear(); // 계산 결과 캐시일 뿐(상태 아님) — Play마다 캡슐 모델 · 설정이 바뀌었을 수 있음
 
-        /// <summary>넘쳐서 고장 났을 때 수리 (2026-12-10).</summary>
-        public StorageRepair Repair { get; private set; }
-
-        public int Stored => pile?.Count ?? 0; // 한 번도 안 켜진 자리(새 센터의 냉온 나오는 자리)는 더미가 없다
-
-        /// <summary>넘침으로 쌓인 상자를 모두 뺀다 (StorageOverflow가 흩뿌린 뒤 Release).</summary>
-        public void DumpAll(List<Cargo> into)
-        {
-            for (var i = pile.Count - 1; i >= 0; i--) into.Add(Take(i));
-            count.Value = 0;
-        }
-
-        int savedCapacity; // 고장 난 동안 (용량 0) 원래 용량
-
-        /// <summary>고장 (터진 뒤 수리 전, 2026-12-10): 용량 0 = 받기 · 빈자리 계산이 모두 막힌다.</summary>
-        public void SetBroken(bool broken)
-        {
-            if (broken == (savedCapacity > 0)) return;
-            if (broken) (savedCapacity, capacity) = (capacity, 0);
-            else (capacity, savedCapacity) = (savedCapacity, 0);
-            if (!broken) countLabel.SetText("{0}/{1}", count.Value, capacity);
-        }
+        public int Stored => pile?.Count ?? 0; // 한 번도 안 켜진 자리는 더미가 없다
 
         // ── 기계에 넣기 (분류기, 2026-12-24 사용자): 바닥에 쌓지 않고 투입구로, 색이 바뀌면 문으로 ──
         const float ChewSeconds = 1.2f; // 넣은 뒤 나오기까지 `임시`

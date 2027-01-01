@@ -80,7 +80,7 @@ namespace APC.EditorTools
             Debug.Log($"[임시 모형] 구움 (정점):{report}");
         }
 
-        /// <summary>땅에 놓는 사장실 (GDD 4.6): 사장실 방 모듈을 12 × 12m 자리에 그대로 넣는다. 문은 앞(−z), 문 앞 2.5m는 비운다.</summary>
+        /// <summary>땅에 놓는 사장실 (GDD 4.6): 사장실 방 프리팹을 12 × 12m 자리에 그대로 넣는다. 바닥은 땅의 잔디 그대로. 문은 앞(−z), 문 앞 2.5m는 비운다.</summary>
         static void BuildOffice()
         {
             const float back = 1.2f, wall = 9.3f; // 방을 뒤로 미는 거리 · 벽 바깥 너비 (m)
@@ -94,8 +94,7 @@ namespace APC.EditorTools
             var room = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Modules/Module_BossRoom.prefab"), root.transform);
             room.transform.localPosition = new Vector3(0f, 0f, back);
             foreach (var desk in room.GetComponentsInChildren<PlacedObject>(true)) Object.DestroyImmediate(desk); // 가구는 방에 딸린 것 — 따로 놓이거나 골라지지 않게
-            Object.DestroyImmediate(room.GetComponent<ModuleFloor>()); // 바닥은 땅의 잔디 그대로 — 방이 제 것을 깔면 무늬가 어긋난다
-            foreach (var floor in new[] { "Floor", "FloorArt", "RoomFloor" }) room.transform.Find(floor).gameObject.SetActive(false);
+            room.transform.Find("RoomFloor").gameObject.SetActive(false); // 안 보이는 12 × 12m 판 — 꺼져 있어도 놓기 판정(벽 겹침)은 이 크기까지 본다
             PrefabUtility.SaveAsPrefabAsset(root, $"{PropFolder}/Center_Office.prefab");
             Object.DestroyImmediate(root);
         }
@@ -258,7 +257,6 @@ namespace APC.EditorTools
                 item.FindPropertyRelative("body").vector2Value = new Vector2(row.width, row.depth);
                 item.FindPropertyRelative("snap").floatValue = row.id == "Unload" ? 1f : ObjectDefinition.Cell;
                 item.FindPropertyRelative("walk").intValue = (int)(main ? BodyWalk.Colliders : row.kind == CenterBuildingKind.Sub && !row.id.StartsWith("Shelf") ? BodyWalk.Block : row.kind == CenterBuildingKind.Sub ? BodyWalk.Colliders : BodyWalk.Over);
-                item.FindPropertyRelative("zones").intValue = (int)ObjectZone.Empty;
                 item.FindPropertyRelative("required").boolValue = row.id is CenterMap.Castle or CenterMap.Office;
                 item.FindPropertyRelative("price").intValue = row.price;
                 item.FindPropertyRelative("priceRate").floatValue = row.rate;

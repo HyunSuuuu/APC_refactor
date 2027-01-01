@@ -203,7 +203,7 @@ void OnDisable() => registration.Disable(this);
 
 | 정적 | 왜 |
 |---|---|
-| `Spawn.Resolver` | 정적 함수(`StorageRepair.Attach` 등)와 코드로 붙인 컴포넌트에도 주입하려고. 스코프가 `Bind` · `Unbind` |
+| `Spawn.Resolver` | 정적 함수(`StorageOverflow.Attach` 등)와 코드로 붙인 컴포넌트에도 주입하려고. 스코프가 `Bind` · `Unbind` |
 | `DebugServices` | 디버그 · 에디터 · MCP 전용 창구 |
 | `GameLog` · `NumberText` 버퍼 · 순수 계산 | 상태 없음 (또는 메인 스레드 전용 버퍼) |
 | `OutlinePasses.GameZoomedOut` 등 | 렌더 콜백은 주입을 못 받아 서비스가 값을 밀어 넣는다 |
@@ -281,7 +281,7 @@ GaugeZone.Tick → 진행도 += deltaTime / duration → 1이 되면 OnCompleted
 
 - **기차**: 승강장(`PlatformZone`)에 서 있는 기차에 든 상자를 싣고 내린다. 내릴 구역은 `RailNetwork`가 상자마다 정하고(`CargoInfo`의 `District`), 알바는 그 구역 선반에만 넣는다.
 - **래핑**: 래핑 알바가 선반에서 꺼낸 상자(`ToWrap`)를 래핑 건물(`WrapHall`)에서 4개씩 묶어 `CargoState.Wrapped`로 — 상차 트럭만 받고 손에서 2칸이다.
-- **꽉 참**: 하차 팔레트 · 분류기는 정량까지만 받고 표시만 한다(팔레트는 90%부터 휘청). 선반만 가득 찬 채 `overflowBurstDelay`(20초)가 지나면 `StorageOverflow`가 터뜨려 고장 낸다 — 고칠 때까지(`StorageRepair`) 받지 않는다 (GDD 7.6).
+- **꽉 참**: 하차 팔레트 · 분류기는 정량까지만 받고 터지지 않는다. 선반만 가득 찬 채 `overflowBurstDelay`(20초)가 지나면 `StorageOverflow`가 터뜨려 고장 낸다 — 고칠 때까지(`StorageRepair`) 받지 않는다 (GDD 7.6).
 - 상자는 데이터(`CargoInfo`)로 더미에 있고 `CargoRenderer`가 그린다. 들고 있는 · 날아가는 상자만 `Cargo` GameObject (`CargoPool`).
 
 ### 3.3 하루 · 정산
@@ -487,10 +487,10 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 | [WallFadeConfig](../Scripts/Data/WallFadeConfig.cs) | `WallFadeConfig` | 벽 반투명: 켜기 · 반투명 재질 · 알파 · 흐려짐/돌아옴 시간 · 가로/세로 여유 · 확인 높이 · 가까이 무시 · 확인 간격. `GameDatabase.WallFade`(비면 안 함) |
 | [CarryConfig](../Scripts/Data/CarryConfig.cs) | `CarryConfig` | 상자 크기 배율 `boxScale` · 한 층 높이 `boxHeight`(0.8 × 배율), **스택 휘어짐**(`leanCurve` · `curveLevels` · `tiltAlongCurve`, `LeanFactor(층)`), 비행 · 착지 연출, 스택 흔들림 스프링, MAX 표시, '넣을 수 없음' 그림, **알림 글자 재질** `noticeMaterial`(TMP Overlay) |
 | [LogisticsConfig](../Scripts/Data/LogisticsConfig.cs) | `Full/LogisticsConfig_Full` | 하차 팔레트 · 분류기 · 색 자리 · 선반 단계별 용량, 넘침(경고 비율 · 터지는 시간 · 연기), 수리 값 · 시간, 입고 · 출고 트럭(후진 · 출발 · 줄 · 단계별 상자 수 · 돌아오는 시간 · 싣는 시간 · 모델), 분류 전 상자 모델, 팝 연출 시간, 배치 화면(사람 반지름 · 바닥 표시 재질 `overlayMaterial`) |
-| [SiteLayout](../Scripts/Data/SiteLayout.cs) | `Castle/SiteLayout_Castle` | 칸 크기(12m), **모듈 배치 목록**(칸 · 회전 · 열리는 센터 레벨 `stage` · 구역 종류), 센터 레벨마다 땅 크기 `Stages`. 값은 `CenterSiteBaker`가 `CenterLevel.csv`에서 채운다 |
+| [SiteLayout](../Scripts/Data/SiteLayout.cs) | `Castle/SiteLayout_Castle` | 칸 크기(12m), **모듈 배치 목록**(칸 · 회전 · 열리는 센터 레벨 `stage`), 센터 레벨마다 땅 크기 `Stages`. 값은 `CenterSiteBaker`가 `CenterLevel.csv`에서 채운다 |
 | [CashFlyConfig](../Scripts/Data/CashFlyConfig.cs) | `CashFlyConfig` | 주운 현금 → HUD 지갑 **달러 아이콘 연출**: 비행 시간, **속도 그래프**(`moveCurve`, 시간 0~1 → 경로 진행 0~1, 기울기 = 속도, 1을 넘기면 지나쳤다 돌아옴), 포물선 높이, **출발 랜덤 반경**(`startRadius`, HUD px — 플레이어 화면 위치 둘레 원 안 무작위 지점에서 출발, 0 = 중앙), 기본 크기, **크기 그래프**(`scaleCurve`, 시간 → 배율), 도착 때 지갑 아이콘 튐. 씬 `CashFlyEffect`에 직접 연결 (비면 `OrDefault`) |
 | [GoldenTruckConfig](../Scripts/Data/GoldenTruckConfig.cs) | `Full/GoldenTruckConfig_Full` | **황금 트럭** (GDD 7.9): 확률(지금 0 = 안 나옴) · 금 값 배율, 몸체 색(`solidColor` = `_BaseMap`을 흰색으로 덮어 단색) · 깜빡임, 반짝임 파티클(`M_GoldSparkle`, `APC/ParticleFlat`) — 점광원은 삭제(최적화 2차 4.1, 셰이더가 빛을 안 받음), 쏟기(지연 · 간격 · 튐 · 쌓는 모양 · 떠남 지연), 흡수(반경 · 간격 · 비행 · 회전 · 크기 그래프). `GameDatabase.GoldenTruck` (비면 `OrDefault`). 값은 매번 읽으므로 Play 중 조절 가능 |
-| [ObjectCatalog](../Scripts/Data/ObjectCatalog.cs) | `Castle/ObjectCatalog_Castle` | 오브젝트 목록 45종: `ObjectDefinition` = id · 이름 · 설명 · `ObjectKind`(기능/꾸미기) · 몸체 `body`(m, **몸체만** — 작업 자리는 프리팹의 상호작용 존, 칸 수는 `Cells`가 뽑는 색인) · 배치 간격 `snap` · `walk`(`BodyWalk` 막음 / 충돌체만 / 위로) · 놓을 구역 `zones` · 벽 붙임 `mount` · 필수 · 값(`price` × `priceRate`^n, `priceGroup`) · 최대 개수(꾸미기만 — 건물은 `CenterBuilding.csv`) · 선반 색 회사 · 프리팹 · 아이콘. `Get(id)`, `OnValidate`가 id 중복 · 크기 오류를 경고. `GameDatabase.Objects` |
+| [ObjectCatalog](../Scripts/Data/ObjectCatalog.cs) | `Castle/ObjectCatalog_Castle` | 오브젝트 목록 45종: `ObjectDefinition` = id · 이름 · 설명 · `ObjectKind`(기능/꾸미기) · 몸체 `body`(m, **몸체만** — 작업 자리는 프리팹의 상호작용 존, 칸 수는 `Cells`가 뽑는 색인) · 배치 간격 `snap` · `walk`(`BodyWalk` 막음 / 충돌체만 / 위로) · 벽 붙임 `mount` · 필수 · 값(`price` × `priceRate`^n, `priceGroup`) · 최대 개수(꾸미기만 — 건물은 `CenterBuilding.csv`) · 선반 색 회사 · 프리팹 · 아이콘. `Get(id)`, `OnValidate`가 id 중복 · 크기 오류를 경고. `GameDatabase.Objects` |
 | [PlacementCameraConfig](../Scripts/Data/PlacementCameraConfig.cs) | `PlacementCameraConfig` | 배치 화면 카메라: 각도 60° · 방향 · 옮겨 가는 시간 · `startModules`(2 `임시`) = 열 때 가까운 구역 가운데로 땅 N칸 넓이를 담게 줌아웃(`ObjectPlacer.ZoneBounds`). `GameDatabase.PlacementCamera`(비면 기본값 `OrDefault`). 거리 · 줌 · 시야각 칸은 지금 아무도 안 읽는다 — 줌은 `ControlsConfig` 값 |
 | [NavGridConfig](../Scripts/Data/NavGridConfig.cs) | `NavGridConfig` | A* 격자: 칸 0.5m · 장애물 키우기 0.5 · 타일 2m · 장애물 높이 띠 0.3~2.0 · 붙이기 반경 2m · 프레임당 길찾기 20 · 옆으로 벌어지는 폭 `laneOffset` 1m · 걷는 속도 차이 `paceSpread` ±8%(둘 다 0 = 예전처럼 한 줄). `GameDatabase.NavGrid`(비면 기본값 `OrDefault`, A* 토글) · 지금은 비어 있어 기본값을 쓴다 |
 | [DataTypes](../Scripts/Data/DataTypes.cs) | — | 공용 구조체 `IntRange`(`Roll`로 무작위), `WeightedInt` |
@@ -602,7 +602,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 켜진 기능 목록. 형마다 하나, 씬 스코프와 함께 사라진다.
 - **동작**: 컴포넌트는 `Registration<T>` 필드 + `[Inject] void BindRegistry(Registry<T>)` + `OnEnable` → `Enable(this)` · `OnDisable` → `Disable(this)`. 주입이 먼저(씬 · `Spawn`)면 `OnEnable`에, 늦으면(`AddComponent` 뒤 주입) 주입 때 들어간다. 받는 쪽은 `[Inject] Registry<T>`(읽기 전용, `foreach` 박싱 없음 · 인덱서 · `IndexOf`). 정적 질의 함수는 목록을 인자로 받는다.
-- **쓰는 형**: `PlacedObject` · `InteractionZone` · `Interactor` · `StaffWorker` · `SharedStorage` · `StorageOverflow` · `Shelf` · `ShelfSlot` · `ShelfModel` · `LandmarkSorter` · `WrapHall` · `InboundBay` · `OutboundBay` · `InboundTruck` · `OutboundTruck` · `RailStation` · `RestArea` · `RestSeat` · `CashCollector` · `WallDoor` · `WallFadeTarget` · `ObserveOutline`.
+- **쓰는 형**: `PlacedObject` · `InteractionZone` · `Interactor` · `StaffWorker` · `SharedStorage` · `StorageOverflow` · `Shelf` · `LandmarkSorter` · `WrapHall` · `InboundBay` · `OutboundBay` · `InboundTruck` · `OutboundTruck` · `RailStation` · `RestArea` · `RestSeat` · `CashCollector` · `WallDoor` · `WallFadeTarget` · `ObserveOutline`.
 - **주의**: 부모 클래스(`InteractionZone`)에 붙이면 자식 존 전부가 그 목록에 든다.
 
 #### NumberText
@@ -640,7 +640,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Core/Spawn.cs](../Scripts/Core/Spawn.cs)
 
 - **역할**: 런타임 생성 통로. `Instantiate` 10개 겹침(GameObject · Component × 부모 · 위치) + `Inject(go)`. 만든 뒤 `Resolver`(Game 컨테이너)가 있으면 계층에 주입, 없으면 그냥 만든다.
-- **연결**: `GameLifetimeScope` 빌드 때 `Resolver`를 넣고 씬 루트 전부 주입, 스코프가 사라지면 비움. 게임 코드의 런타임 생성 43곳(`StorageRepair` 메시 복사 1곳 제외)과 `OfflineRewardService` 생성이 이걸 쓴다.
+- **연결**: `GameLifetimeScope` 빌드 때 `Resolver`를 넣고 씬 루트 전부 주입, 스코프가 사라지면 비움. 게임 코드의 런타임 생성과 `OfflineRewardService` 생성이 이걸 쓴다(주입할 것이 없는 겉모양 — 별 · 레일 조각 · 자물쇠 모형 · 초상화 · 이펙트 · 발자국 — 은 `Instantiate`를 바로 부른다).
 - **주의**: 원본을 잠깐 껐다 켜서 만들므로, 에디터에서는 원본의 "수정됨" 표시를 원래대로 돌린다(N0-1). 정적 통로라 static 함수에서도 쓴다. 주입은 Awake 뒤 — TechStack 5.2b.
 
 #### GameManager
@@ -1015,7 +1015,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Logistics/SharedStorage.cs](../Scripts/Logistics/SharedStorage.cs)
 
 - **역할**: 보관 더미. `kind`(`StorageKind`)로 쓰임이 갈린다 — **Pallet**(하차 팔레트: 이 게이트 트럭에서 꺼낸 분류 전 상자), **Scan**(분류기 · 분류 작업대 입구: 분류 전 상자), **Sorted**(색 라인: 분류된 한 색, 선반 빈자리만큼 준다). **enum 숫자 고정**(0 · 6 · 7) — 프리팹에 int로 저장되므로 끼워 넣지 않는다.
-- **넣기**: `CanAccept`(kind별 조건 + 빈자리) → `Store`. 최대 = 정량(`Limit`) — 선반과 달리 넘치지도 터지지도 않는다(GDD 7.2). 플레이어 · 되돌려 놓는 알바는 `CanTakeBack` → `PutBack`.
+- **넣기**: `CanAccept`(kind별 조건 + 빈자리) → `Store`. 최대 = 정량(`Limit`) — 선반과 달리 넘치지도 터지지도 고장 나지도 않는다(GDD 7.2). 플레이어 · 되돌려 놓는 알바는 `CanTakeBack` → `PutBack`.
 - **꺼내기**: `TakeForShelves(who, zone)` = 선반에 갈 자리가 있는 품목만, 최근에 들어온 것부터. 하차 팔레트는 분류기 쪽 자리가 있을 때만 준다(`ScanAllowance`). 꺼내지 않고 확인만 = `HasCargoForShelves`. 플레이어는 정차한 트럭에 바로 실을 상자도 집을 수 있다(`LoadsDirect`).
 - **얼마나 내줄까** (`ShelfAllowance(item)`): 선반 빈자리 − 들고 가는 수 − 알바 예약 − 선반에서 꺼내 들고 있는 상차용 상자 수. 플레이어는 알바 예약을 빼지 않는다(`ShelfAllowanceFor`) — 빈 선반을 두고 '가득'이 뜨지 않게.
 - **상자 예약**: `ReserveBoxes` · `UnreserveBoxes`(품목별) — 같은 상자에 여러 명이 몰려가지 않게. `PlanForShelves(max, plan)`은 지금 집으면 선반에 갈 수를 센다.
@@ -1033,13 +1033,13 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Logistics/StorageZone.cs](../Scripts/Logistics/StorageZone.cs)
 
 - **역할**: 보관 더미(`SharedStorage`) 둘레 존. **내려놓기 먼저**(`CanAccept`/`Store`), 내려놓을 것이 없으면 선반에 갈 화물을 집는다(`TakeForShelves`). 주는 화물의 출처는 하차 팔레트 = `Unscanned`, 그 밖 = `Storage`.
-- **알바 확인**: `HasCargoFor`(집기 전에), 고장이면 `Repair`.
+- **알바 확인**: `HasCargoFor`(집기 전에).
 
 #### Shelf
 [Logistics/Shelf.cs](../Scripts/Logistics/Shelf.cs)
 
 - **역할**: **선반 오브젝트 하나의 보관함** (GDD 7.4). 바로 아래 자식 선반 모델(`ShelfModel`)에 상자가 올라가고 수량(`3/6`)이 뜬다. 둘레 `ShelfZone`으로 넣고 꺼낸다.
-- **동작**: `Setup(item, capacity)`, `Store`, `TakeOne`(마지막에 넣은 상자), `TakeReady`(그 색 상자, 상차용), `HasSpace` · `FreeSpace` · `CountReady`. 단계(`Stage`, 1부터)마다 용량이 는다(`CapacityAt`) — 모양 · 상자는 그대로. 실제로 넣을 수 있는 최대는 `Limit` = 정량 × `ShelfOverfillRatio`.
+- **동작**: `Setup(item)`, `Store`, `TakeOne`(마지막에 넣은 상자), `TakeReady`(그 색 상자, 상차용), `HasSpace` · `FreeSpace` · `CountReady`. 단계(`Stage`, 1부터)마다 용량이 는다(`CapacityAt` = `LogisticsConfig.shelfStageCapacities`) — 모양 · 상자는 그대로. 실제로 넣을 수 있는 최대는 `Limit` = 정량 × `ShelfOverfillRatio`.
 - **보이는 만큼만**: 제자리 칸 수(`ShelfModel.NaturalSlots`)까지만 그리고, 넘는 상자는 데이터로만 두었다가 앞 칸이 비면 당겨져 보인다.
 - **용량 글자**: 카메라 쪽으로 `LabelPull` 14m 당긴다 — 앞에 있는 높은 선반에 가리지 않게. 높이는 `Billboard.SetHeight`.
 - **연결**: 프리팹 `Assets/Prefabs/Objects/Shelf_Brown · Green · Blue · Purple`(뿌리 = `ShelfSlot` + `Shelf`, 자식 = 모델 · `Boxes` · `CountLabel` · `Zone`), 센터는 그 변형 `Full/Shelf_*_Full`. 터지면 `StorageOverflow` → `StorageRepair`.
@@ -1048,8 +1048,8 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### StorageOverflow
 [Logistics/StorageOverflow.cs](../Scripts/Logistics/StorageOverflow.cs)
 
-- **역할**: 선반이 넘쳐 터지는 것 (GDD 7.2 · 7.6). `SharedStorage` · `Shelf`가 Awake에서 `StorageOverflow.Attach`로 붙인다(프리팹 수정 없음).
-- **동작**: 채움 비율이 `OverflowWarnRatio`(0.9) 이상이면 경고 표시. **터지는 것은 선반만** — 가득 찬 채 `OverflowBurstDelay`(20초) 지나면 부풀다가 사방으로 튕기고 연기가 난 뒤 고장(`StorageRepair.Break`). 덜 차면 시간은 처음부터. 팔레트 · 분류기는 표시만 하고 터지지 않는다.
+- **역할**: 보관함이 가득 찰 때의 표시와 선반이 터지는 것 (GDD 7.2 · 7.6). `SharedStorage` · `Shelf`가 Awake에서 `StorageOverflow.Attach`로 붙인다(프리팹 수정 없음).
+- **동작**: 채움 비율이 `OverflowWarnRatio`(0.9) 이상이면 경고 표시. **터지는 것은 선반만** — 가득 찬 채 `OverflowBurstDelay`(20초) 지나면 부풀다가 사방으로 튕기고 연기가 난 뒤 고장(`StorageRepair.Break`). 덜 차면 시간은 처음부터. 팔레트 · 분류기는 표시만 하고 터지지 않는다 — 상자가 휘청이는 것도 `NoSway`면 끈다(지금 하차 게이트는 구덩이 통이라 모두 끔).
 - **주의**: 선반 뿌리는 배치가 옮기므로 흔들지 않고 자식만 흔든다. 멈춘 동안(timeScale 0)은 떨림도 타이머도 멈춘다.
 
 #### RepairTag
@@ -1063,12 +1063,12 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### StorageRepair
 [Logistics/StorageRepair.cs](../Scripts/Logistics/StorageRepair.cs)
 
-- **역할**: 터진 보관함(팔레트 · 선반)의 고장 · 수리 (GDD 7.2). `StorageOverflow.Attach`가 함께 붙이고 `SharedStorage.Repair` · `Shelf.Repair`로 노출, 존은 `CargoZone.Repair`(StorageZone · ShelfZone이 재정의)로 찾는다.
-- **동작**: `Break` = `SetBroken(true)`(용량 0) + 선반 모델 5~9° 기울기 · MPB `_BaseColor` 회색 · 글자 "수리 필요" 빨강. `CargoZone.Tick`이 고장이면 운반 대신 `Tick(who)` — 고치는 사람이 있으면 무시, 알바면 바로 `StartRepair`, 플레이어면 월드 캔버스 말풍선(`[₩비용 바로 수리]` → `Wallet.TrySpend` → `Fix(paid)` 반짝, `[직접 수리 N초]` → `StartRepair`). 수리 중 = `PlayerMover.Frozen` + 든 상자 숨김(`ShowCarried` — `Cargo.Visual` 끔, `StopRepair`에서 켬), 0.45초마다 두드림(모델 펀치 · 고치는 사람 끄덕임 · 연기 · "뚝딱"), 존을 벗어나면 멈춤, `RepairSeconds`면 `Fix`(되돌리고 `SetBroken(false)` · 연기 · "수리 완료!"). 공용 `Smoke(pos, scale, burst, emitTime)`.
+- **역할**: 터진 선반의 고장 · 수리 (GDD 7.6). `StorageOverflow.Attach`가 선반에만 함께 붙이고 `Shelf.Repair`로 노출, 존은 `CargoZone.Repair`(`ShelfZone`이 재정의)로 찾는다.
+- **동작**: `Break` = `SetBroken(true)`(용량 0) + 선반 모델 5~9° 기울기 · MPB `_BaseColor` 회색 · 수량 글자를 비우고 `RepairTag` · 빨간 테두리. `CargoZone.Tick`이 고장이면 운반 대신 `Tick(who)` — 고치는 사람이 있으면 무시, 알바면 바로 `StartRepair`, 플레이어면 월드 캔버스 말풍선(`[₩비용 바로 수리]` → `Wallet.TrySpend` → `Fix(paid)` 반짝, `[직접 수리 N초]` → `StartRepair`). 수리 중 = `PlayerMover.Frozen` + 든 상자 숨김(`ShowCarried` — `Cargo.Visual` 끔, `StopRepair`에서 켬), 0.45초마다 두드림(모델 펀치 · 고치는 사람 끄덕임 · 연기 · "뚝딱"), 존을 벗어나면 멈춤, `RepairSeconds`면 `Fix`(되돌리고 `SetBroken(false)` · 연기 · "수리 완료!"). 공용 `Smoke(pos, scale, burst, emitTime)`.
 - **연결**: 수치 `LogisticsConfig`의 `repairCost` · `repairSeconds` `임시`. 알바는 수리 직무만 `StaffWorker.TryRepair`(고장 · 고치는 사람 없음 · 다른 알바가 가는 중 아님 · 가장 가까운 것).
 - **수리소** (N4): `CanFix` = 수리소가 있어야(없으면 `수리소가 필요해요`), 속도 = 작업대 · 크레인(`CenterConfig.workbenchRepair` · `craneRepair`, 더함) × `Interactor.Pace`(지치면 느림). 고장 난 동안 연기, 알림 `ToastKind.Broken`.
 - **말풍선 자리**: 매 프레임 카메라 쪽으로 `Shelf.LabelPull`만큼 당긴다(화면 자리 · 누르기는 그대로) — 선반 팔에 단추가 가리지 않게.
-- **주의**: 고장은 저장 안 함. 배치에서 빼면(Destroy) `OnDisable`이 목록 · 얼림 정리. 찌그러뜨리려면 메시가 읽기 가능해야 함 — `Box_Interaction.fbx` Read/Write 켬(꺼져 있으면 기울임 · 회색만). 말풍선 버튼 위 터치는 `UiHitTest`(EventSystem)가 막아 조이스틱 안 움직임.
+- **주의**: 고장은 저장 안 함. 배치에서 빼면(Destroy) `OnDisable`이 목록 · 얼림 정리. 말풍선 버튼 위 터치는 `UiHitTest`(EventSystem)가 막아 조이스틱 안 움직임.
 
 #### ShelfModel
 [Logistics/ShelfModel.cs](../Scripts/Logistics/ShelfModel.cs)
@@ -1088,8 +1088,8 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### ShelfSlot
 [Logistics/ShelfSlot.cs](../Scripts/Logistics/ShelfSlot.cs)
 
-- **역할**: **선반 오브젝트 뿌리**. 자기 색(품목) · 용량을 들고 있다가, 생기면(`Start`) 같은 오브젝트의 보관함(`Shelf`)을 `Warehouse.SetupShelf`로 설정 · 등록한다 → 어디에 놓이든 창고가 찾는다.
-- **동작**: `item`(비우면 설정 안 함), `capacity`(0 = `LogisticsConfig.shelfCapacity`), `Occupant`(보관함).
+- **역할**: **선반 오브젝트 뿌리**. 자기 색(품목)을 들고 있다가, 생기면(`Start`) 같은 오브젝트의 보관함(`Shelf`)을 `Warehouse.SetupShelf`로 설정 · 등록한다 → 어디에 놓이든 창고가 찾는다.
+- **동작**: `item`(비우면 설정 안 함), `Occupant`(보관함).
 - **주의**: 보관함이 없으면 경고만 낸다.
 
 #### Warehouse
@@ -1098,7 +1098,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 창고 전체의 선반 목록과 재고 집계. 씬에 하나 (`Site/Logistics`).
 - **동작**:
 
-  - `SetupShelf(slot, shelf)`: 선반 보관함에 자리의 품목 · 용량을 넣고 목록에 등록한다 (팝 연출 — 배치 화면처럼 멈춘 동안에도 돌게 `SetUpdate(true)`). `Unregister(shelf)`는 선반이 사라질 때.
+  - `SetupShelf(slot, shelf)`: 선반 보관함에 그 품목을 넣고 목록에 등록한다 (팝 연출 — 배치 화면처럼 멈춘 동안에도 돌게 `SetUpdate(true)`). `Unregister(shelf)`는 선반이 사라질 때.
 
   - `RaiseShelfStage(shelf)`: 그 선반만 단계 +1 → 용량이 늘고 살짝 튄다. 돈 · 최대 확인은 부르는 쪽.
 
@@ -1269,11 +1269,11 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 [Staff/StaffService.cs](../Scripts/Staff/StaffService.cs)
 
 - **역할**: 알바 명단 · 고용 후보 · 고용 · 배치 (GDD 10.1, 10.3). 씬에 하나 (`Site/Logistics`).
-- **후보**: `Candidates`(`StaffCandidate` = 스탯 + 코스튬 + 고용됨) `StaffRules.candidateCount`명. 다시 뽑기는 [공고](`TryPost`)로만 — 늘 무료.
+- **후보**: `Candidates`(`StaffCandidate` = 스탯 + 코스튬 + 고용됨) `StaffRules.candidateCount`명. 다시 뽑기는 [공고] (`TryPost`)로만 — 늘 무료.
 - **고용**: `GetBlock(candidate)` = 고용 못 하는 이유(`HireBlock`: 이미 고용 / 돈 / 정원). 정원 = `CenterConfig.StaffMax`(100) — 자리와 상관없이 뽑는다. `TryHire`가 돈을 내고 만들면 대포가 쏠 때까지 맵에 없다가(`StaffCommute`), 내려서 센터 확장 건물 옆에서 기다린다.
 - **직무 = 놓은 건물**: `RoleAt(건물 id)`가 직무, `FreeSeats(건물)`가 남은 자리(`CenterBuilding.csv`의 `seats`). `AssignTo(알바, 건물)`이 앉히고(`StaffWorker.Post`), 자리만 차지할 뿐 같은 직무 일은 어디서나 한다. `Assign(알바, 직무)`는 빈 건물을 골라 준다(치트 · 시험). 건물이 없어지면 `EnforcePosts`가 대기로 돌린다(`MoveToReserve`).
 - **해고 · 일급**: `Fire`는 밀린 일급을 함께 낸다 — 돈이 모자라면 못 한다(`CanFire`). 하루 끝에 `PayWages`가 고용 순서로 전액씩 주고, 못 주면 밀린다(`DayService.EndDay`가 부름).
-- **한 번에 조절**: `SetHeadcount(직무, 수)` · `BulkHireCost` = 알바 관리 [인원수 조절](`HeadcountPanel`). 기다리는 알바부터 쓰고, 넘치면 늦게 온 알바부터 해고.
+- **한 번에 조절**: `SetHeadcount(직무, 수)` · `BulkHireCost` = 알바 관리 [인원수 조절] (`HeadcountPanel`). 기다리는 알바부터 쓰고, 넘치면 늦게 온 알바부터 해고.
 - **임시 알바**: `SpawnTemp` = 대방출(`MassLaunch`) — 명단 · 정원 · 저장에 없다.
 - **연결**: `StaffSpawnPoint.Current`, `StaffRules`, `CannonShow`, `StaffPage`(고용 · 명부 화면), `StaffDragger`(끌어다 놓기).
 - **주의**: 걸을 수 있는 칸이 없으면 `Spawn`은 null이고 고용도 실패한다 (돈은 나가지 않음). 알바 번호(`Number`)는 해고해도 다시 쓰지 않는다.
@@ -1291,7 +1291,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### StaffSpawnPoint
 [Staff/StaffSpawnPoint.cs](../Scripts/Staff/StaffSpawnPoint.cs)
 
-- **역할**: 알바 출입구 — 고용한 알바가 나타나고 해고한 알바가 걸어가 사라지는 곳. 사장실 건물(`Landmark_Castle`) 프리팹 안에 있다.
+- **역할**: 알바 출입구 — 고용한 알바가 나타나고 해고한 알바가 걸어가 사라지는 곳. 센터 확장 건물(`Landmark_Castle`) 프리팹 안에 있다.
 - **동작**: 켜질 때 static `Current`에 스스로 등록한다. `StaffService` · `StaffNav`(갇힌 알바 꺼내기)가 쓴다.
 
 #### StaffZones
@@ -1352,15 +1352,15 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 #### Area · Areas
 [Site/Area.cs](../Scripts/Site/Area.cs) · [Site/Areas.cs](../Scripts/Site/Areas.cs)
 
-- **역할**: 공간 하나(`Area`)와 공간 찾기 씬 서비스(`Areas`). 놓기 · 저장 · 알바는 `SiteModule` 대신 이것만 본다. 지금 공간을 만드는 색인은 땅 칸(`SiteGrid`) — 자유 배치가 오면 `Areas`의 색인만 바꾼다
-- **동작**: `Area` = 월드 `Bounds`(m) · `Zone`(`SiteLayout.ModulePlacement.zone`, 빈 바닥은 Empty) · `IsOpenFloor` · `InsideWalls` · `TryRoomRect`(방 안쪽 네모) · `Content` · `Owns(c)` · 안의 기능 `Inbound`/`Outbound`/`Floor`/`HasBay`(매번 `GetComponentInChildren(true)` — 게이트는 놓는 오브젝트라 캐시하지 않는다). 위치 · 회전은 그때그때 읽는다. `Areas` = `At(위치)` · `Find(id)`(잠긴 것은 null, 꺼진 것은 포함) · `Of(놓인 것 / 모듈)` · `Open` · `All`
-- **연결**: `GameLifetimeScope`에 함수 등록(`SiteGrid` → `SiteExpansion` → `Areas` 순환 검사를 피함). 쓰는 곳 `ObjectPlacer`와 그 규칙들 · `GameSave` · `StaffNav` · `SharedStorage` · `SiteWalls` · `SiteBackground` · `RailTrack` · `UI.BossRoomView`
-- **구조**: `Module_이름`(`SiteModule`) → `Floor`(걷는 바닥, 충돌 있음) + `Content`(놓인 것의 부모). `NewGame`의 땅은 모두 빈 바닥 `Module_Empty`(10 × 10칸)이고, 사장실(`Module_BossRoom`)만 놓인 건물 안에 방으로 들어 있다
+- **역할**: 공간 하나(`Area`)와 공간 찾기 씬 서비스(`Areas`). 놓기 · 저장 · 알바는 `SiteModule` 대신 이것만 본다. 공간 = 땅 칸(`SiteGrid`)이나 사장실 방 — 바닥을 세는 법이 바뀌면 `Areas`의 색인만 바꾼다
+- **동작**: `Area` = 월드 `Bounds`(m) · `TryRoomRect`(방 안쪽 네모) · `Content` · `Id` · `IsOpen` · `Alive`(지워졌나). 위치 · 회전은 그때그때 읽는다. `Areas` = `At(위치)` · `Find(id)`(잠긴 것은 null, 꺼진 것은 포함) · `Of(놓인 것 / 모듈)` · `Open` · `All`
+- **연결**: `GameLifetimeScope`에 함수 등록(`SiteGrid` → `SiteExpansion` → `Areas` 순환 검사를 피함). 쓰는 곳 `ObjectPlacer`와 그 규칙들 · `GameSave` · `StaffNav` · `SharedStorage` · `UI.BossRoomView`
+- **구조**: `Module_이름`(`SiteModule`) → `Floor`(걷는 바닥, 충돌 있음) + `Content`(놓인 것의 부모). `NewGame`의 땅은 모두 빈 바닥 `Module_Empty`(10 × 10칸)이고, 사장실(`Module_BossRoom`)만 놓인 건물(`Center_Office`) 안에 방으로 들어 있다 — 벽과 가구, 그리고 꺼진 `RoomFloor` 판(12 × 12m, 안 보이지만 놓기 판정의 벽 겹침은 이 크기까지 본다)
 
 #### IPlacementSpace · GridPlacementSpace
 [Site/IPlacementSpace.cs](../Scripts/Site/IPlacementSpace.cs) · [Site/GridPlacementSpace.cs](../Scripts/Site/GridPlacementSpace.cs)
 
-- **역할**: 바닥 차지 질의 — 열린 바닥 · 걷는 바닥 · 몸체 사각형 · 몸체 겹침을 월드 좌표(m)로. 놓기 · 알바는 칸 집합을 직접 보지 않는다. 자유 배치가 오면 구현만 바꾼다
+- **역할**: 바닥 차지 질의 — 열린 바닥 · 걷는 바닥 · 몸체 사각형 · 몸체 겹침을 월드 좌표(m)로. 놓기 · 알바는 칸 집합을 직접 보지 않는다. 바닥을 세는 법이 바뀌면 구현만 바꾼다
 - **동작**: `GridPlacementSpace` = 열린 바닥은 `SiteGrid`의 칸, 몸체는 `ObjectDefinition.body` 사각형(회전 반영). 겹침은 놓인 것 등록소를 그때그때 훑는다
 - **연결**: `GameLifetimeScope` 함수 등록(`IPlacementSpace`). 쓰는 곳 `ObjectPlacer` · `ObjectRules`(겹침 · 경계) · `RailTrack` · `RailStation` · `StaffWorker.ChooseStand`(`IsWalkable`)
 
@@ -1369,7 +1369,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 
 - **역할**: 씬의 부지. 깔린 땅 칸(모듈) 목록(`Entries`)과 열린 칸 집합을 관리한다. 플레이어와 알바는 열린 칸 안에서만 움직인다.
 - **동작**: `Awake`에서 씬에 미리 깔린 칸(레벨 1의 9칸, 메뉴 `APC/Setup/Bake Center Site`)을 열고, 나머지 칸은 빈 항목으로 더한다. `Unlock(id)` = 그 칸의 모듈을 만들어 열고 톡 튀는 연출 뒤 `OnUnlocked`. `RestoreModule` = 저장한 칸 · 방향 · 켜짐으로(연출 없음), 끝나면 `NotifyMoved`.
-- **묻기**: `IsWalkable(위치)` · `IsAreaWalkable(중심, 반지름)`(네 모서리로 검사) · `IsCellOpen(cell)` · `OpenedCells` · `TryGetOpenRect` · `WorldToCell` · `CellCenter` · `ModuleAt(cell)` · `Footprint(module)`. 칸은 (열, 행)이고 행이 늘수록 월드 −Z다.
+- **묻기**: `IsWalkable(위치)` · `IsAreaWalkable(중심, 반지름)`(네 모서리로 검사) · `IsCellOpen(cell)` · `OpenedCells` · `TryGetOpenRect` · `WorldToCell` · `CellCenter`. 칸은 (열, 행)이고 행이 늘수록 월드 −Z다.
 - **신호**: `OnUnlocked`(칸마다 한 번) · `OnMoved`(자리가 한꺼번에 바뀜) — 벽 · 배경 · 바닥 무늬 · 길찾기가 듣는다.
 - **연결**: `SiteExpansion`이 레벨마다 `Unlock`, `CenterArranger` · `FullMapStart` · `CannonShow`가 배치를 바꾼 뒤 `NotifyMoved`.
 
@@ -1383,7 +1383,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **플레이어 구멍**: 남 · 동쪽을 보는 벽만 `WallCutout`이 뚫는다. 북 · 서쪽 벽과 그쪽 모서리는 플레이어를 가리지 않아 뺀다(`KeepLayerBit`). 시점을 돌리면 그 방향 기준으로 다시 정한다.
 - **안쪽 면 색**: 벽 재질(`_WALL_GRADIENT`)에 아래 · 위 색과 높이(`gradientBottom` · `gradientTop` · `gradientStart` · `gradientEnd`)를 전역 셰이더 값으로 넘긴다. `Shader.SetGlobalColor`는 색 공간을 바꿔 주지 않아 `.linear`로 넘긴다. 바깥 면과 위쪽 갈색 띠는 원래 색이다.
 - **벽 합치기**: 반투명(`WallFadeConfig`)이 꺼져 있으면 조각을 재질별로 한 메시(`wall_merged_<재질>`)로 합치고 원본은 지운다. 배치 화면의 벽 판정은 합치기 전에 재 둔 `PieceBounds`를 쓴다.
-- **사장실 벽**: `Walls/OfficeWall_side_N`이 있는 모듈이 방이다(`IsRoom`). 카메라에서 플레이어 몸 네 점까지 선을 그어 반 이상 가려지면 닿은 벽만 `WallCutout.Force`로 뚫는다(매 프레임, 카메라와 발이 그대로면 건너뜀). 물건으로 놓인 방(`Standalone`)이라 바깥 벽에 붙이거나 늘리지 않는다.
+- **사장실 벽**: `Walls/OfficeWall_side_N`이 있는 모듈이 방이다(`IsRoom`). 카메라에서 플레이어 몸 네 점까지 선을 그어 반 이상 가려지면 닿은 벽만 `WallCutout.Force`로 뚫는다(매 프레임, 카메라와 발이 그대로면 건너뜀).
 - **반투명**: 값은 `WallFadeConfig`. `CheckInterval`마다 카메라 → 플레이어 선이 벽 조각이나 `WallFadeTarget`의 경계 상자를 지나면 흐려진다.
 - **주의**: 합친 뒤 Play 중에 반투명을 켜면 합친 벽은 흐려지지 않는다. 벽 · 모서리 모델은 Read/Write가 켜져 있어야 합쳐진다.
 
@@ -1410,25 +1410,18 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **연결**: `SiteGrid` 오브젝트에 붙는다. 프리팹은 `Prefabs/Modules/Background/`. 장식 모델은 Read/Write가 켜져 있어야 합쳐진다.
 - **주의**: 실행 순서 −10 — 같은 프레임의 `WallCutout` 스캔보다 먼저 깔아야 새 나무 · 가로등이 컷아웃 재질로 바뀐다.
 
-#### RoomFloor
-[Site/RoomFloor.cs](../Scripts/Site/RoomFloor.cs)
-
-- **역할**: 방(사장실) 바닥 한 층. 방 프리팹의 자식 `RoomFloor`. `FloorChecker`가 퍼즐 바닥을 깔면 렌더러를 끈다.
-- **동작**: `Show(shift)` — 방이 옮겨 간 방향에 맞는 미리 구운 메시 9개 중 하나로 메시만 바꾼다. 줌아웃이면 윗면만 남긴 메시(`FloorTops`)를 쓴다.
-- **연결**: `SiteWalls.ShowOfficeWalls`가 부른다.
-
 #### FloorTops
 [Site/FloorTops.cs](../Scripts/Site/FloorTops.cs)
 
 - **역할**: 바닥 타일 메시에서 위를 보는 삼각형만 남긴 사본 — 줌아웃 바닥용. 타일이 두께 있는 상자라 이어 깔면 옆면 · 밑면은 안 보이는데 정점의 약 80%.
 - **동작**: `Of(mesh, up)` — 위를 보는 삼각형만 남긴 사본을 (메시, 위 축)마다 한 번 만들어 정적 캐시에 둔다(Play 시작 때 비움). 못 읽거나 남는 게 없으면 null. `CullHidden` = 합친 바닥에서 밑면과 이웃 타일에 묻힌 옆면을 뺀다.
-- **연결**: `SiteBackground.SimplifyForFar` · `ModuleFloor`(멀리용 바닥 · 합친 바닥 다듬기) · `RoomFloor`.
+- **연결**: `SiteBackground.SimplifyForFar` · `ModuleFloor`(멀리용 바닥 · 합친 바닥 다듬기).
 - **주의**: 타일 윗면이 칸을 빈틈 없이 덮는다는 전제. 옆면이 보이던 곳(주차장 인도 줄무늬)은 줌아웃에서 안 보인다.
 
 #### FloorChecker
 [Site/FloorChecker.cs](../Scripts/Site/FloorChecker.cs)
 
-- **역할**: 땅 · 방 바닥을 퍼즐(스펀지) 바닥으로 바꾼다 — 이음매는 재질의 셰이더에 있다. `Site` 오브젝트에 붙는다.
+- **역할**: 땅 바닥을 퍼즐(스펀지) 바닥으로 바꾼다 — 이음매는 재질의 셰이더에 있다. `Site` 오브젝트에 붙는다.
 - **동작**: `Awake`에서 `ModuleFloor.BeforeCombine`을 걸고, 타일을 합치기 직전에 1m 타일을 끄고 칸 크기 퍼즐 메시 하나를 놓는다. 메시 16개(메뉴 `APC/Art/Build Puzzle Floor`)를 칸 자리에 따라 나눠 써서 이웃 칸과 무늬가 이어진다. 화면 한 픽셀이 홈보다 커지면 판 하나(`puzzleFar`)로 바꾼다. 배경 풀밭 · 도로 · 주차장은 그대로 둔다.
 - **주의**: 실행 중에만 보인다(에디터 씬 뷰는 원래 타일). `DefaultExecutionOrder(-1000)`으로 씬 모듈의 `Awake`보다 먼저 건다.
 
@@ -1663,7 +1656,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 플레이어를 가리는 벽 · 건물 · 배경에 원형 구멍을 뚫는다(`Shaders/WallCutout.hlsl`, 셰이더 키워드 `_WALL_CUTOUT`). `Player`에 붙는다. 에셋은 안 고치고 Play 중에만 재질 사본을 끼운다.
 - **구멍 자리**: 매 프레임 플레이어(몸 가운데 + 발)와 잠긴 구역 발판(`ExpansionPad`)의 위치 · 반지름을 전역 배열(최대 8개)로 넘긴다. 셰이더는 카메라 쪽에 있는 면만 뚫고, 바닥에서 `baseHeight`(0.4m) 아래 밑동은 남긴다. 외곽선 패스는 밑동도 버린다 — 잘린 윗구멍으로 뒷면이 검게 보이지 않게.
 - **벽 · 배경**: 이름이 `structurePrefixes`(wall_ · pillar_ · window_ · parking · street_lamp …)로 시작하는 렌더러를 찾는다. 켜질 때와 `SiteGrid.OnUnlocked` · `OnMoved` 때만 한 번 훑는다. `SiteWalls`가 세운 벽은 `Adopt`로 바로 넘겨받는다.
-- **그 밖의 오브젝트**(`Occluders`): `SiteGrid` 자식과 씬 맨 위 오브젝트를 한 프레임에 하나씩 훑어 모으고, 0.1초마다 구멍과 겹치는 것만 재질 사본을 끼운다(`CutShelf`). 빼는 것은 `Excluded` 한 곳에서 정한다 — 선반 · 나무 · 간판 · 기차 · 크레인 · 작업대 · 상하차 출구 · 캐릭터 · 옮기는 상자 · 글자 · 방 안 오브젝트. 잘린 건물 단면은 `CutoutCap`이 채운다.
+- **그 밖의 오브젝트**(`Occluders`): `SiteGrid` 자식과 씬 맨 위 오브젝트를 한 프레임에 하나씩 훑어 모으고, 0.1초마다 구멍과 겹치는 것만 재질 사본을 끼운다(`CutShelf`). 빼는 것은 `Excluded` 한 곳에서 정한다 — 선반 · 나무 · 간판 · 기차 · 크레인 · 작업대 · 상하차 출구 · 캐릭터 · 옮기는 상자 · 글자. 잘린 건물 단면은 `CutoutCap`이 채운다.
 - **사장실 벽**: 스캔으로 뚫지 않고 `SiteWalls`가 가리는 변만 `Force`로 뚫는다.
 - **렌더링 레이어 비트**: 6(`KeepLayerBit`) = 안 뚫음(북 · 서쪽 벽, 출구), 5(`ForceLayerBit`) = 가린다고 이미 정한 방 벽, 4(`CornerLayerBit`) = 그중 모서리, 8 = 선반처럼 판이 여러 장인 모델.
 - **주의**: `SiteWalls` 반투명(`WallFadeConfig.enabled`)과 같이 켜면 같은 재질을 둘이 바꿔 충돌한다 — 하나만 켠다. 땅 열림 · 이동 신호 없이 벽을 새로 만드는 코드를 더하면 그 벽에는 구멍이 안 난다. 훑는 시간은 정적 `LastScanMs` · `MaxScanMs` · `ScanCount`로 남아 `PerformanceHUD`가 보여 준다.
@@ -2037,7 +2030,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### FacilityPanel
 [UI/FacilityPanel.cs](../Scripts/UI/FacilityPanel.cs)
 
-- **역할**: 책상 창 `설비 강화` 탭 = **선반별 강화** (GDD 7.4). 놓인 선반마다 카드 한 장, 위 색 필터 [전체 · 빨강 · 초록 · 파랑 · 노랑](`filterButtons` ↔ `filterIds` 오브젝트 id).
+- **역할**: 책상 창 `설비 강화` 탭 = **선반별 강화** (GDD 7.4). 놓인 선반마다 카드 한 장, 위 색 필터 [전체 · 빨강 · 초록 · 파랑 · 노랑] (`filterButtons` ↔ `filterIds` 오브젝트 id).
 - **동작**: 탭이 켜질 때 · 필터를 바꿀 때 `cardTemplate`(Frame · Icon · Name · Info · Owned · Buy)을 다시 만든다. 이름 = `빨강 선반 2번`(같은 색 선반 순서), 정보 = 지금 → 다음 단계 상자 수, 테두리 = 단계 색(`stageColors`, 흰 · 동 · 은 · 금). 사면 `Wallet.TrySpend` → `Warehouse.RaiseShelfStage(shelf)`. 비용 = `EconomyConfig.shelfStageCosts` 200 · 700 · 2,000(4단계, 단계 수 = 길이 + 1).
 - **연결**: 씬 `HUD Canvas/ContractPopup/BodyPortrait/…/FacilityPage`. 같은 강화를 배치 화면의 `ObjectUpgradePopup`에서도 한다.
 
@@ -2126,7 +2119,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 #### MiniMap
 [UI/MiniMap.cs](../Scripts/UI/MiniMap.cs)
 
-- **역할**: 미니맵 바탕을 `RenderTexture` 한 장(1024², 밉맵, 5.3MB)에 굽는다: 연 땅 · 분류기 · 적재함 · 레일 · 역 · 문 · 방 · 건물.
+- **역할**: 미니맵 바탕을 `RenderTexture` 한 장(1024², 밉맵, 5.3MB)에 굽는다: 연 땅 · 분류기 · 적재함 · 레일 · 역 · 문 · 건물.
 - **동작**: 0.2초마다 상태(땅 · 단계 · 배치 자리 · 레일 · 카메라 방향)를 비교해 **바뀌고 멈춘 뒤 한 번만** 다시 굽는다(같은 장에 덮어씀). 텍스처 내용이 사라졌을 때(`IsCreated`)도 다시 굽는다. 걷는 중이 아니면 쉰다. `Point` = 월드 → 지도 단위(한 변 360, 가운데 0), `TryFind(id)` = 건물 무리 자리.
 - **연결**: 씬 `HudTop/MiniMap`에 붙는다. 바탕을 보여 주는 것은 `MiniMapMarks`, 켜고 끄기는 `MiniMapView`.
 - **그림**: 건물 id → 그림 칸 · 크기 = `Icons`, 그림 한 장(6 × 6칸) = `Resources/MiniMapIcons.png`. 건물을 더하거나 모델이 바뀌면 `Icons`에 줄을 넣고 메뉴 `APC/UI/Bake MiniMap Icons`.
@@ -2232,7 +2225,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/Objects/ObjectPlacer.cs](../Scripts/UI/Objects/ObjectPlacer.cs)
 
 - **역할**: 오브젝트 배치 화면 (GDD 4.4 · 11.4, UI 문서 35). 사장실 센터 모형 탁자 → 3D 부지를 비스듬히 위에서(`PlacementCameraConfig`) 본다. 게임은 멈춘다. 이 클래스 = 열기 · 닫기 · 확인창 · 보관함 카드(테두리 = 강화 단계) · 안내 화살표, 나머지는 부품([9.2](#92-uiobjects--오브젝트-배치-화면)).
-- **한꺼번에 저장**: 바뀐 것을 모아 두었다가 [배치 저장](`Save`)에서 한꺼번에 적용한다. 저장 안 한 것이 있으면 [닫기]에서 확인창 → [네]면 되돌리고 나간다. 막힌 까닭은 공용 안내 메시지(`NoticeUI`)로.
+- **한꺼번에 저장**: 바뀐 것을 모아 두었다가 [배치 저장] (`Save`)에서 한꺼번에 적용한다. 저장 안 한 것이 있으면 [닫기]에서 확인창 → [네]면 되돌리고 나간다. 막힌 까닭은 공용 안내 메시지(`NoticeUI`)로.
 - **고른 것의 버튼** (UI 문서 36): `SelectPanel` — 배치 · 회전 · 보관 · 취소 · 업그레이드 · 판매. 종류에 따라 `ObjectEditor.Select`가 켜고 끈다. 판매 값 = `ObjectInventory.SellPriceOf`(첫 개 값 × `CenterConfig.SellRate`), 저장할 때 받는다.
 - **업그레이드** (UI 문서 43): [ObjectUpgradePopup](../Scripts/UI/ObjectUpgradePopup.cs), 씬 `HudTop/ObjectPlace/Upgrade` — 선반만. 값 `EconomyConfig.ShelfStageCosts`, 올리기 `Warehouse.RaiseShelfStage`. 배치 저장과 상관없이 바로 낸다.
 - **탭 · 빈 칸**: 탭 분류 = `ObjectBuyPage.TabOf`, 놓을 수 있는 빈 칸 = `ObjectRules.FreeCells` → `ObjectOverlay.DrawFree`(고른 것 · 놓인 수가 바뀔 때만 다시).
@@ -2249,7 +2242,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
   - `ObjectRoutes` = 동선 검사: 0.5m 격자에서 사람이 설 수 있는 가장 큰 덩어리에 작업 존이 닿는가 — 열 때 닿던 존(`Before`)이 안 닿게 되면 막힘. 땅만 본다(사장실 방 안은 빼고).
   - `ObjectPointer` = 손가락 · 마우스: 오브젝트 위면 고르고 끌기, 빈 곳이면 카메라 이동, 두 손가락 · 휠 = 줌.
   - `ObjectOverlay` = 바닥 그림: 0.5m 격자 + 작업 자리 + 몸체 칸(초록 · 빨강) + 걸린 상대 테두리.
-  - `ObjectWallGeometry` · `ObjectWallPusher` = 벽(부지 바깥 벽 · 사장실 방 벽)과 모델의 겹침 판정, 겹치면 벽 안쪽 가장 바깥 1m 격자로 밀고 그래도 안 되면 가까운 놓을 수 있는 칸. 땅이 열리거나 배치 화면을 나간 뒤 팝 연출이 끝나면 한 번.
+  - `ObjectWallGeometry` · `ObjectWallPusher` = 부지 바깥 벽과 모델의 겹침 판정, 겹치면 벽 안쪽 가장 바깥 1m 격자로 밀고 그래도 안 되면 가까운 놓을 수 있는 칸. 땅이 열리거나 배치 화면을 나간 뒤 팝 연출이 끝나면 한 번. 모델 크기는 프리팹의 메시로 재며 **꺼진 것까지** 센다 — 사장실의 `RoomFloor`(12 × 12m 판)와 센터 확장 건물의 `HiddenCoins`(옛 동전)는 안 보이지만 판정이 이 크기라 남겨 두었다.
   - `ObjectAutoFill` = 정해진 자리에 자동 놓기(`PlaceAt(id, point, yaw, out why)` — 못 놓으면 이유: "목록에 없음" · "열린 구역 밖" · 판정 이유 · "작업 자리가 다른 존과 겹침"). 디버그 [최종 형태] · `IObjectPlacing`.
 - **연결**: 판정은 `IPlacementSpace`(몸체 겹침) · `Areas`(구역 · 방) · `RailTrack`. 칸 크기는 `ObjectCatalog`의 `body`(m) · `snap` · `walk`.
 
@@ -2262,7 +2255,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **동작**: 줄은 켜질 때 `GameOptions` · `FrameLimit` 값으로 채우고 바꾸면 바로 저장한다. 프레임은 30 · 60, 절전 모드 동안은 30으로 묶인다. 열려 있는 동안 게임이 멈춘다.
 - **뒤로가기** (모바일 Back = PC Esc): 떠 있는 것 하나를 닫는다 — 확인창 → 설정 → 메뉴 → 잠긴 구역 말풍선 → 건물 메뉴 → 누적 수익 → 달력. 아무 창도 없으면 게임 종료를 묻는다(`AskQuit`).
 - **게임 종료**: [네] → 저장이 서버에 닿을 때까지 최대 3초 기다린 뒤 앱을 끈다(에디터는 Play를 멈춤).
-- **씬**: 루트 `SettingsUI`(오버레이 캔버스, 정렬 465 — 안내 메시지 460 위 · 확인창 470 아래) → `SettingsPopup`(늘 켜 둠) → `Body`(꺼진 채) → `Window`. 여는 버튼 = HUD 메뉴의 [설정](`HudTop/Menu/Items/Settings`) · 시작 화면의 [설정]. 그림은 `Art/UI`(2D 담당 시안, 1080 × 1920 기준 1:1).
+- **씬**: 루트 `SettingsUI`(오버레이 캔버스, 정렬 465 — 안내 메시지 460 위 · 확인창 470 아래) → `SettingsPopup`(늘 켜 둠) → `Body`(꺼진 채) → `Window`. 여는 버튼 = HUD 메뉴의 [설정] (`HudTop/Menu/Items/Settings`) · 시작 화면의 [설정]. 그림은 `Art/UI`(2D 담당 시안, 1080 × 1920 기준 1:1).
 - **주의**: 언어는 번역이 없어 한국어 하나만 있다. 에디터에선 Game 뷰에 포커스가 없으면 Esc가 안 들어온다.
 
 ---
@@ -2325,7 +2318,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Debugging/CenterSkip.cs](../Scripts/Debugging/CenterSkip.cs)
 
 - **역할**: 구간 건너뛰기 (GDD 15.3) — 시퀀스 구간 1 ~ 14 중 고른 것이 막 시작하는 상태를 만든다.
-- **동작**: `Go(구간, 씬)`이 씬을 새로 열고, 다시 열린 씬의 `DebugMenu.Start`가 `Resume`으로 잇는다 → `FullMapStart.Done`을 기다림 → 시작 화면 넘기기(`StartScreen.Enter`) → 앞 구간의 할 일을 차례로(표 `Spots` = 놓기 · `Crew` = 고용, 5에서 잠긴 구역 — `LockedArea`가 치워질 때까지 기다린다, 7 · 9에서 `SiteExpansion.Expand`, 분류기를 놓으면 공짜 톱니바퀴도 끼움 `CastleWorks.DebugFit`) → 바닥 돈을 치우고 `Segments`의 돈을 준다 → `Arrived`. 13 · 14는 `FullMapFinalForm`(13은 기차 없이).
+- **동작**: `Go(구간, 씬)`이 씬을 새로 열고, 다시 열린 씬의 `DebugMenu.Start`가 `Resume`으로 잇는다 → `FullMapStart.Done`을 기다림 → 시작 화면 넘기기(`StartScreen.Enter`) → 앞 구간의 할 일을 차례로(표 `Spots` = 놓기 · `Crew` = 고용, 5에서 잠긴 구역. 구간 사이에는 `LockedArea`가 치워지고 앞 구간 선반의 커지는 연출이 끝나기를 기다린다 — 커지는 동안 작업 자리가 1.15배까지 넓어져 옆 자리를 막는다, 7 · 9에서 `SiteExpansion.Expand`, 분류기를 놓으면 공짜 톱니바퀴도 끼움 `CastleWorks.DebugFit`) → 바닥 돈을 치우고 `Segments`의 돈을 준다 → `Arrived`. 13 · 14는 `FullMapFinalForm`(13은 기차 없이).
 - **연결**: 놓기는 `IObjectPlacing.PlaceAt`이라 배치 화면과 같은 규칙이고, 못 놓으면 `[센터] … 못 놓음` 에러. 자동 검사는 테스트 `FinalFormTests`(+ `ObjectPlacer.DebugBroken` = 규칙에 안 맞게 놓인 것 목록).
 - **주의**: 자리는 그때 땅의 왼쪽 위에서 잰 m. 건물 크기 · 범위 · 배치 규칙을 바꾸면 표도 맞춘다.
 
@@ -2490,7 +2483,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [Editor/CastleBuilder.cs](../Scripts/Editor/CastleBuilder.cs) · [Editor/CenterPropBuilder.cs](../Scripts/Editor/CenterPropBuilder.cs) · [Editor/CenterSiteBaker.cs](../Scripts/Editor/CenterSiteBaker.cs) · [Editor/MiniMapIconBaker.cs](../Scripts/Editor/MiniMapIconBaker.cs) · [Editor/CastleFlowProbe.cs](../Scripts/Editor/CastleFlowProbe.cs)
 
 - **역할**: 센터 에디터 도구.
-  - `CastleBuilder` = `APC/Art/Build Castle` — 사장실 건물(성) 모델 3단계를 코드로 만든다(`Art/Castle/` · `Landmark_Castle.prefab`).
+  - `CastleBuilder` = `APC/Art/Build Castle` — 센터 확장 건물(성) 모델 3단계를 코드로 만든다(`Art/Castle/` · `Landmark_Castle.prefab`).
   - `CenterPropBuilder` = `APC/Art/Build Center Props` — 임시 모형(`Prefabs/Center/`)과 오브젝트 목록 줄. 진짜 모델이 오면 카탈로그의 프리팹만 바꾸고 여기서 그 줄을 지운다.
   - `CenterSiteBaker` = `APC/Setup/Bake Center Site` — `CenterLevel.csv`로 `SiteLayout_Castle`을 맞추고, 열린 `NewGame`에 레벨 1 땅 · 시작 세트를 깐다. 씬 저장은 손으로.
   - `MiniMapIconBaker` = `APC/UI/Bake MiniMap Icons` — 미니맵 건물 그림.

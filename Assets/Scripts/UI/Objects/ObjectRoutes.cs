@@ -39,7 +39,7 @@ namespace APC.UI
 
         public void MarkBefore() => Before = ReachableZones();
 
-        bool Counts(InteractionZone zone) => zone != null && zone.isActiveAndEnabled && !(zone is PurchasePad) && areas.At(zone.transform.position) is not { IsOpenFloor: false }; // 사장실은 떨어진 방(걸어서 못 감)이라 땅만 본다 (N1-3)
+        bool Counts(InteractionZone zone) => zone != null && zone.isActiveAndEnabled && !(zone is PurchasePad);
 
         /// <summary>Before · 놓인 오브젝트의 존 중 지금 못 가는 것이 있나. blocked = 첫 존 (카메라), 전부는 blockedRects (빨갛게).</summary>
         public bool Blocked(List<Rect> blockedRects, out InteractionZone blocked)
@@ -64,7 +64,7 @@ namespace APC.UI
             var reached = new HashSet<InteractionZone>();
             if (siteGrid == null) return reached;
             var open = new List<Rect>();
-            foreach (var a in areas.Open) if (a.IsOpenFloor) open.Add(a.Bounds);
+            foreach (var a in areas.Open) open.Add(a.Bounds);
             if (open.Count == 0) return reached;
             var area = open[0];
             foreach (var r in open) area = Rect.MinMaxRect(Mathf.Min(area.xMin, r.xMin), Mathf.Min(area.yMin, r.yMin), Mathf.Max(area.xMax, r.xMax), Mathf.Max(area.yMax, r.yMax));
@@ -74,9 +74,9 @@ namespace APC.UI
             foreach (var placed in placedObjects)
             {
                 var walk = rules.Catalog.Get(placed.Id)?.walk ?? BodyWalk.Block;
-                if (walk == BodyWalk.Over) continue; // 하차 · 상차 오브젝트는 옛 모듈처럼 팔레트 · 작업 자리 위를 걷는다 (M53-7)
+                if (walk == BodyWalk.Over) continue; // 하차 · 상차 오브젝트는 팔레트 · 작업 자리 위를 걷는다 (M53-7)
                 var body = rules.BodyOf(placed);
-                // 충돌체만 (R4-2 데이터): ㄷ자 선반(M45-6) 8 × 8 안쪽 · 분류 작업대(M54) 10 × 10 안 통로 · 작업 자리는 걷고 모델 조각만 막음
+                // 충돌체만 (R4-2 데이터): 주요 건물 바닥 · 선반 앞뒤 작업 자리는 걷고 모델 조각만 막음
                 // (몸체 전체로 막으면 제 작업 자리에 못 가 '동선을 막을 수 없어요')
                 if (walk == BodyWalk.Colliders)
                 {

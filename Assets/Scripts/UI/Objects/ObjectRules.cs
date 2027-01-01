@@ -8,9 +8,9 @@ using UnityEngine;
 namespace APC.UI
 {
     /// <summary>
-    /// 오브젝트 놓기 판정 (R6-3, 옛 ObjectPlacer.Edit의 칸 · 판정 · 벽에 붙는 오브젝트 부분). 몸체 겹침은 공간(`IPlacementSpace`, R4-3), 구역 · 방은 `Areas`.
+    /// 오브젝트 놓기 판정 (R6-3, 옛 ObjectPlacer.Edit의 칸 · 판정 · 벽에 붙는 오브젝트 부분). 몸체 겹침은 공간(`IPlacementSpace`, R4-3), 열린 땅은 `Areas`.
     /// 칸 = 0.5m(`ObjectDefinition.Cell`, 바닥 타일 1장 = 2 × 2, GDD 4.1 M53), 오브젝트 뿌리 = 몸체(차지 칸) 가운데, 작업 자리 = 프리팹의 상호작용 존(칸에 안 들어감, M32-3).
-    /// 못 놓음 = 몸체가 모듈 밖 · 경계 넘음 · 허용 구역 아님 · 다른 몸체와 겹침 · 다른 작업 존을 덮음, 또는 내 작업 존을 다른 몸체가 덮음.
+    /// 못 놓음 = 몸체가 열린 땅 밖 · 벽이나 다른 몸체와 겹침 · 기찻길 위 · 다른 작업 존을 덮음, 또는 내 작업 존을 다른 몸체가 덮음.
     /// 작업 자리(상호작용 존)는 칸 수에 안 들어가고 존끼리는 겹쳐도 된다 (2026-12-01). 마지막 판정이 걸린 상대는 `HasConflict` · `ConflictRect`(격자에 빨갛게).
     /// </summary>
     sealed class ObjectRules
@@ -244,33 +244,16 @@ namespace APC.UI
         {
             HasConflict = false;
             var rect = Body(definition, center, yaw);
-            var module = areas.At(new Vector3(rect.center.x, 0f, rect.center.y));
-            if (module == null) { why = "열린 구역 안에 놓으세요"; return false; }
+            if (areas.At(new Vector3(rect.center.x, 0f, rect.center.y)) is not { } floor) { why = "열린 구역 안에 놓으세요"; return false; }
             if (definition != null && definition.id == ObjectPlacer.HintId && ObjectPlacer.HintRect is { } hint && (rect.center - hint.center).sqrMagnitude > 0.3f * 0.3f)
             {
                 why = "반짝이는 자리에 놓으세요"; // 첫 튜토리얼 (M56-12)
                 return false;
             }
-            var moduleRect = module.Bounds;
-            if (!InsideFloor(rect, module, moduleRect))
-            {
-                why = module.IsOpenFloor ? "열린 바닥 안에 놓으세요" : "구역 경계를 넘을 수 없어요";
-                return false;
-            }
+            if (!InsideFloor(rect, floor.Bounds)) { why = "열린 바닥 안에 놓으세요"; return false; }
             if (definition != null && definition.mount != WallMount.None && !OnWall(definition, rect))
             {
                 why = $"{MountName(definition)} 바깥 벽에 붙여 놓으세요";
-                return false;
-            }
-            // 빈 바닥이면 무엇이든 (M53-3 · 선반도 M53-4, GDD 4.1 — 옛 ㄷ자 선반 구역 가운데 1개 M45-6 삭제), 남은 모듈 방은 구역 규칙 그대로
-            var anywhere = module.IsOpenFloor;
-            if (definition != null && !anywhere && (definition.zones & module.Zone) == 0) { why = $"{definition.displayName}은(는) 이 구역에 놓을 수 없어요"; return false; }
-            // 휴게실은 모듈보다 방(벽)이 작다 — 벽 밖 띠(문 앞 등)에 놓이지 않게 방 안쪽만 (2026-12-12 사용자)
-            if (module.InsideWalls && module.TryRoomRect(out var room)
-                && (rect.xMin < room.xMin - 0.01f || rect.xMax > room.xMax + 0.01f || rect.yMin < room.yMin - 0.01f || rect.yMax > room.yMax + 0.01f))
-            {
-                why = "휴게실 벽 안에 놓으세요";
-                SetConflict(room);
                 return false;
             }
             if (definition != null && this.center.IsSub(definition.id) && this.center.ParentOf(definition.id, rect) == null)
@@ -302,7 +285,7 @@ namespace APC.UI
                     return false;
                 }
             }
-            // 모델이 지금 서 있는 벽(바깥 벽 · 사무실 방 벽)과 겹치면 못 놓음 — 벽에 묻힘 방지 (M43-1). 외벽에 붙어 꺼진 방 벽은 안 봄
+            // 모델이 바깥 벽과 겹치면 못 놓음 — 벽에 묻힘 방지 (M43-1)
             if ((definition == null || definition.mount == WallMount.None) && walls.OverlapsWall(definition, center, yaw, out var wall)) // 벽에 붙는 것은 벽 문이 벽을 비움
             {
                 why = "벽과 겹쳐요";
@@ -335,16 +318,13 @@ namespace APC.UI
             return true;
         }
 
-        /// <summary>
-        /// 몸체가 놓일 바닥 안인가 (M53-2, GDD 4.1): 가운데가 빈 바닥 칸이면 몸체가 걸친 칸이 모두 열린 빈 바닥이면 된다(칸 경계 없음).
-        /// 그 밖의 모듈(분류 · 하차 · 상차 등 아직 남은 방)은 그 모듈 안에만.
-        /// </summary>
-        bool InsideFloor(Rect rect, Area module, Rect moduleRect)
+        /// <summary>몸체가 놓일 바닥 안인가 (M53-2, GDD 4.1): 걸친 땅 칸이 모두 열려 있으면 된다 (칸 경계 없음).</summary>
+        /// <param name="cell">몸체 가운데가 든 칸.</param>
+        bool InsideFloor(Rect rect, Rect cell)
         {
             const float e = 0.01f;
-            if (rect.xMin >= moduleRect.xMin - e && rect.xMax <= moduleRect.xMax + e && rect.yMin >= moduleRect.yMin - e && rect.yMax <= moduleRect.yMax + e) return true;
-            if (!module.IsOpenFloor) return false;
-            // 걸친 칸마다 (칸 크기보다 촘촘히 찍어 본다) 열린 빈 바닥이어야 함
+            if (rect.xMin >= cell.xMin - e && rect.xMax <= cell.xMax + e && rect.yMin >= cell.yMin - e && rect.yMax <= cell.yMax + e) return true;
+            // 걸친 칸마다 (칸 크기보다 촘촘히 찍어 본다) 열려 있어야 함
             // 정수 횟수로 돈다 — float 끝값 비교(x >= max)는 JIT 정밀도 차이로 영영 안 맞아 에디터가 멈췄다 (2026-12-15)
             var step = CellSize * 0.5f;
             var nx = Mathf.Max(1, Mathf.CeilToInt(rect.width / step));
@@ -354,8 +334,7 @@ namespace APC.UI
                 var x = Mathf.Lerp(rect.xMin + e, rect.xMax - e, (float)i / nx);
                 for (var j = 0; j <= nz; j++)
                 {
-                    var other = areas.At(new Vector3(x, 0f, Mathf.Lerp(rect.yMin + e, rect.yMax - e, (float)j / nz)));
-                    if (other == null || !other.IsOpenFloor) return false;
+                    if (areas.At(new Vector3(x, 0f, Mathf.Lerp(rect.yMin + e, rect.yMax - e, (float)j / nz))) == null) return false;
                 }
             }
             return true;
@@ -377,7 +356,6 @@ namespace APC.UI
             railTrack.AddCoveredCells(taken);
             foreach (var area in areas.Open)
             {
-                if (!area.IsOpenFloor) continue;
                 var floor = area.Bounds;
                 for (var x = Mathf.RoundToInt(floor.xMin); x < Mathf.RoundToInt(floor.xMax); x++)
                 {

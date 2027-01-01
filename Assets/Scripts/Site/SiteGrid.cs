@@ -9,7 +9,7 @@ using VContainer;
 namespace APC.Site
 {
     /// <summary>
-    /// 씬의 부지 (GDD 4.1, 9.3). SiteLayout config대로 붙은 모듈을 관리한다.
+    /// 씬의 부지 (GDD 4.1, 4.2). SiteLayout config대로 붙은 땅 칸(모듈)을 관리한다.
     /// 아직 안 연 칸에는 아무것도 없고(보이지 않음 · 들어갈 수 없음), 열면(Unlock) 모듈 프리팹이 팝 연출과 함께 나타난다.
     /// 플레이어 · 알바는 열린 칸 안에서만 움직인다 (IsAreaWalkable).
     /// </summary>
@@ -28,15 +28,14 @@ namespace APC.Site
         readonly Subject<string> unlocked = new();
         readonly Subject<Unit> movedSubject = new();
         readonly HashSet<Vector2Int> openCells = new(); // (열, 행)
-        readonly Dictionary<string, SiteModule> parked = new(); // 씬에 미리 놓였지만 아직 안 지은 시작 모듈 (꺼 둠)
         SiteLayout layout;
 
         public IReadOnlyList<Entry> Entries => entries;
 
-        /// <summary>모듈이 붙을 때마다 그 id를 보낸다 (네비메시 재굽기 · 저장 등). 여러 칸을 열면 모듈마다 한 번씩.</summary>
+        /// <summary>땅 칸이 붙을 때마다 그 id를 보낸다 (벽 · 배경 · 길찾기 등). 여러 칸을 열면 칸마다 한 번씩.</summary>
         public Observable<string> OnUnlocked => unlocked;
 
-        /// <summary>모듈 재배치가 적용될 때 (네비메시 재굽기 · 알바 길 다시 찾기 · 발판 자리, GDD 4.3).</summary>
+        /// <summary>놓인 것이 한꺼번에 옮겨졌을 때 (벽 문 자리 · 길찾기 · 알바 길 다시 찾기, GDD 4.2).</summary>
         public Observable<Unit> OnMoved => movedSubject;
 
         void Awake()
@@ -50,7 +49,7 @@ namespace APC.Site
             }
             foreach (var placement in layout.Modules)
             {
-                if (Find(placement.id) == null) entries.Add(new Entry { id = placement.id }); // 씬을 구운 뒤 config에 늘어난 구역(Store7~9)도 지어지게
+                if (Find(placement.id) == null) entries.Add(new Entry { id = placement.id }); // 씬을 구운 뒤 config에 늘어난 칸도 열리게
             }
         }
 
@@ -81,45 +80,23 @@ namespace APC.Site
                 GameLog.Warn($"[SiteGrid] '{id}' 배치가 config에 없습니다.", this);
                 return false;
             }
-
-            var cells = SiteLayout.GetCells(placement);
-            if (parked.Remove(id, out var module))
+            if (placement.module == null)
             {
-                module.gameObject.SetActive(true); // 씬에 놓인 그대로 (손으로 고친 회전 등 유지)
+                GameLog.Warn($"[SiteGrid] '{id}' 모듈 프리팹이 config에 없습니다.", this);
+                return false;
             }
-            else
-            {
-                if (placement.module == null)
-                {
-                    GameLog.Warn($"[SiteGrid] '{id}' 모듈 프리팹이 config에 없습니다.", this);
-                    return false;
-                }
-                var position = layout.GetModuleCenter(placement, placement.module.Size);
-                if (cells.Count == 1 && openCells.Contains(cells[0]))
-                {
-                    // 빈 공간 칸에 놓이는 모듈: 처음 칸이 재배치로 차 있으면 가장 가까운 빈 공간 (GDD 4.1 · 4.4, 발판 자리와 같은 규칙)
-                    if (!TryFindEmptyCell(cells[0], out var cell))
-                    {
-                        GameLog.Warn($"[SiteGrid] '{id}'를 놓을 빈 공간이 없습니다.", this);
-                        return false;
-                    }
-                    cells[0] = cell;
-                    position = layout.CellCenter(cell.y, cell.x);
-                }
 
-                HideEmptyTiles(cells);
-                module = Core.Spawn.Instantiate(placement.module, position, SiteLayout.GetRotation(placement), transform);
-                module.name = $"Module_{id}";
-            }
+            var module = Core.Spawn.Instantiate(placement.module, layout.GetModuleCenter(placement, placement.module.Size), SiteLayout.GetRotation(placement), transform);
+            module.name = $"Module_{id}";
             entry.instance = module;
-            foreach (var cell in cells) openCells.Add(cell);
+            OpenCells(placement);
             FacilityPop.Play(module.transform, database.Logistics.FacilityPopDuration);
             unlocked.OnNext(id);
             return true;
         }
 
         /// <summary>
-        /// 세이브 불러오기 (M31-9): 그 배치의 모듈을 저장한 칸 · 방향 · 켜짐으로 둔다. 아직 없으면 프리팹으로 만든다(산 구역).
+        /// 세이브 불러오기 (M31-9): 그 배치의 모듈을 저장한 칸 · 방향 · 켜짐으로 둔다. 아직 없으면 프리팹으로 만든다(넓힌 땅).
         /// 팝 연출 없음. 모두 끝나면 NotifyMoved를 한 번 부른다.
         /// </summary>
         public void RestoreModule(string id, Vector2Int cell, int yaw, bool active)
@@ -128,12 +105,6 @@ namespace APC.Site
             if (entry == null) return;
             var position = CellCenter(cell);
             var rotation = Quaternion.Euler(0f, yaw, 0f);
-            // 여러 칸 모듈(3 × 1 사무실)은 고정 — 레이아웃 자리로. [배치] 버그로 한 칸 밀려 저장된 세이브도 바로잡힌다 (2026-12-15)
-            if (layout.TryGetPlacement(id, out var fixedPlacement) && fixedPlacement.module != null && fixedPlacement.module.Size != Vector2Int.one)
-            {
-                position = layout.GetModuleCenter(fixedPlacement, fixedPlacement.module.Size);
-                rotation = SiteLayout.GetRotation(fixedPlacement);
-            }
             if (entry.instance == null)
             {
                 if (!layout.TryGetPlacement(id, out var placement) || placement.module == null) return;
@@ -152,18 +123,8 @@ namespace APC.Site
             entry.instance.gameObject.SetActive(active);
         }
 
-        /// <summary>모듈 자리가 한꺼번에 바뀌었다 (세이브 불러오기) — 길찾기 · 벽 · 발판이 다시 맞춘다.</summary>
+        /// <summary>놓인 것이 한꺼번에 바뀌었다 (땅 넓히기 · 세이브 불러오기) — 길찾기 · 벽이 다시 맞춘다.</summary>
         public void NotifyMoved() => movedSubject.OnNext(Unit.Default);
-
-        /// <summary>그 칸들의 빈 공간 타일을 끈다 (GDD 4.1). 끈 타일도 붙어 있는 것으로 친다 (instance 유지).</summary>
-        void HideEmptyTiles(List<Vector2Int> cells)
-        {
-            foreach (var cell in cells)
-            {
-                var tile = ModuleAt(cell);
-                if (tile != null && tile.Kind == SiteModule.ModuleKind.Empty) tile.gameObject.SetActive(false);
-            }
-        }
 
         /// <summary>월드 위치 → 칸 (x = 열, y = 행).</summary>
         public Vector2Int WorldToCell(Vector3 worldPosition)
@@ -197,47 +158,6 @@ namespace APC.Site
             return true;
         }
 
-        /// <summary>
-        /// 지금 그 칸에 있는 모듈 (켜진 것만 — 재배치로 config 칸과 다를 수 있어 실제 위치로 찾는다). 여러 칸 모듈(사무실 3 × 1, M52-2)은 차지한 칸 모두. 없으면 null.
-        /// </summary>
-        public SiteModule ModuleAt(Vector2Int cell)
-        {
-            foreach (var entry in entries)
-            {
-                if (entry.instance == null || !entry.instance.gameObject.activeSelf) continue;
-                if (Footprint(entry.instance).Contains(cell)) return entry.instance;
-            }
-            return null;
-        }
-
-        /// <summary>모듈이 차지한 칸 (x = 열, y = 행, 회전 반영). shortcut: 루트 = 가운데 칸이라 크기가 홀수일 때만 맞다 — 짝수 크기 모듈이 생기면 배치 칸을 저장해 쓴다.</summary>
-        public RectInt Footprint(SiteModule module)
-        {
-            var size = SiteLayout.RotatedSize(module.Size, YawOf(module));
-            var center = WorldToCell(module.transform.position);
-            return new RectInt(center.x - (size.x - 1) / 2, center.y - (size.y - 1) / 2, size.x, size.y);
-        }
-
-        /// <summary>칸이 열린 빈 공간(켜진 빈 공간 타일)인가.</summary>
-        public bool IsEmptyTile(Vector2Int cell) => ModuleAt(cell) is { Kind: SiteModule.ModuleKind.Empty };
-
-        /// <summary>preferred가 빈 공간이면 그 칸, 아니면 가장 가까운 빈 공간 칸. 빈 공간이 없으면 false.</summary>
-        public bool TryFindEmptyCell(Vector2Int preferred, out Vector2Int cell)
-        {
-            cell = preferred;
-            var best = float.MaxValue;
-            foreach (var entry in entries)
-            {
-                if (entry.instance == null || entry.instance.Kind != SiteModule.ModuleKind.Empty || !entry.instance.gameObject.activeSelf) continue;
-                var candidate = WorldToCell(entry.instance.transform.position);
-                var distance = (candidate - preferred).sqrMagnitude;
-                if (distance >= best) continue;
-                best = distance;
-                cell = candidate;
-            }
-            return best < float.MaxValue;
-        }
-
         /// <summary>모듈의 Y 회전을 90° 단위로 (0 / 90 / 180 / 270).</summary>
         public static int YawOf(SiteModule module) => ((Mathf.RoundToInt(module.transform.eulerAngles.y / 90f) % 4 + 4) % 4) * 90;
 
@@ -259,7 +179,6 @@ namespace APC.Site
 
         /// <summary>열린 칸 전부 (x = 열, y = 행). 벽(SiteWalls)이 바깥 테두리를 찾을 때 쓴다.</summary>
         public IReadOnlyCollection<Vector2Int> OpenedCells => openCells;
-
 
         void OpenCells(SiteLayout.ModulePlacement placement)
         {

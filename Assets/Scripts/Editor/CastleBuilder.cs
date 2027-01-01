@@ -65,6 +65,14 @@ namespace APC.EditorTools
                 models[i] = Model(names[i], meshes[i], material, jar);
                 models[i].SetActive(i == 0);
             }
+            // 옛 동전 3더미 — 꺼져 있어 안 보이지만 놓기 판정(벽 겹침, `ObjectWallGeometry`)은 꺼진 모델까지 세어 이 크기로 본다. 빼면 벽에 1 ~ 1.5m 더 붙일 수 있게 된다
+            var coins = new GameObject("HiddenCoins").transform;
+            coins.SetParent(root.transform, false);
+            coins.localPosition = new Vector3(3.3f, 0f, 0.3f);
+            coins.gameObject.SetActive(false);
+            var pile = AssetDatabase.LoadAssetAtPath<Mesh>($"{Folder}/Castle_Coins.asset");
+            var spots = new[] { new Vector3(-6.3f, 0f, -3.2f), new Vector3(0.6f, 0f, -1.2f), new Vector3(-6.9f, 0f, -2f) };
+            for (var i = 0; i < 3; i++) Model($"Coins_{i}", pile, material, coins).transform.SetLocalPositionAndRotation(spots[i], Quaternion.Euler(0f, i * 70f, 0f));
             var spawn = new GameObject("StaffSpawn", typeof(APC.Staff.StaffSpawnPoint)).transform; // 고용한 알바가 나타나는 자리 (발판 앞)
             spawn.SetParent(root.transform, false);
             spawn.SetLocalPositionAndRotation(new Vector3(-1f, 0f, -5f), Quaternion.Euler(0f, 180f, 0f));

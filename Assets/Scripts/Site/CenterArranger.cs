@@ -58,7 +58,7 @@ namespace APC.Site
         void Arrange(IReadOnlyList<CenterMap.Spot> spots, bool pop)
         {
             Settle();
-            var left = Outside();
+            var left = Placed();
             left.RemoveAll(p => p.Id == RailStation.Id);
             foreach (var spot in spots)
             {
@@ -87,7 +87,7 @@ namespace APC.Site
         {
             Settle();
             var rules = new CenterRules(database, placedObjects);
-            var placed = Outside();
+            var placed = Placed();
             var items = placed.ConvertAll(p => rules.Describe(p.Id, p.transform, p.transform.position, p.transform.eulerAngles.y));
             rules.Link(items);
             CenterMove.Plan(items, before, after);
@@ -126,12 +126,11 @@ namespace APC.Site
             foreach (var entry in grid.Entries) if (entry.instance != null) entry.instance.transform.DOKill(true);
         }
 
-        /// <summary>방(사장실) 밖에 놓인 것.</summary>
-        List<PlacedObject> Outside()
+        /// <summary>지금 놓인 것 (켜진 것만).</summary>
+        List<PlacedObject> Placed()
         {
             var list = new List<PlacedObject>();
-            foreach (var placed in placedObjects)
-                if (placed.gameObject.activeInHierarchy && !(placed.GetComponentInParent<SiteModule>() is { } module && module.Kind != SiteModule.ModuleKind.Empty)) list.Add(placed);
+            foreach (var placed in placedObjects) if (placed.gameObject.activeInHierarchy) list.Add(placed);
             return list;
         }
 
@@ -157,7 +156,7 @@ namespace APC.Site
         public void StoreStations(bool all = false)
         {
             var stored = 0;
-            foreach (var placed in Outside())
+            foreach (var placed in Placed())
             {
                 if (!placed.TryGetComponent<RailStation>(out var station) || !all && station.Reaches(track.Samples)) continue;
                 inventory?.Add(placed.Id, placed.Stage);

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace APC.Data
 {
-    /// <summary>업그레이드 1단계 (GDD 5.1 · 9.4). 이름 · 오른 뒤 값 · 비용.</summary>
+    /// <summary>강화 1단계 (GDD 5.2). 이름 · 오른 뒤 값 · 비용.</summary>
     [System.Serializable]
     public struct PlayerUpgradeStep
     {
@@ -18,14 +18,14 @@ namespace APC.Data
         }
     }
 
-    /// <summary>플레이어 기본 수치 + 사무실 업그레이드 책상 단계 (GDD 5.1).</summary>
+    /// <summary>플레이어 기본 수치 (GDD 5.1) · 사장 강화 단계 (GDD 5.2) · 트럭 강화 값 (GDD 7.1 · 7.5).</summary>
     [CreateAssetMenu(menuName = "APC/Data/Player Config", fileName = "PlayerConfig")]
     public sealed class PlayerConfig : ScriptableObject
     {
         [Header("이동")]
         [SerializeField, Min(0.1f), Tooltip("조이스틱을 끝까지 당겼을 때 속도 (m/s). 속도는 입력 크기에 비례")] float moveSpeed = 4f;
         [SerializeField, Min(1f), Tooltip("이동 방향으로 도는 속도 (도/초)")] float turnSpeed = 720f;
-        [SerializeField, Range(0f, 1f), Tooltip("입력 크기가 이 값 이상이면 뛰기 애니메이션 (GDD 3.1)")] float runThreshold = 0.5f;
+        [SerializeField, Range(0f, 1f), Tooltip("지금 안 씀 (옛: 입력 크기가 이 값 이상이면 뛰기 애니메이션)")] float runThreshold = 0.5f;
         [SerializeField, Min(0f), Tooltip("든 상자 · 도구 끝과 칸 경계 사이 최소 거리 (m). 벽 조각이 경계에서 안쪽으로 들어온 두께 (벽 0.18 · 창문 0.25)")] float wallClearance = 0.25f;
 
         [Header("운반")]
@@ -36,8 +36,8 @@ namespace APC.Data
         [SerializeField, Min(0f), Tooltip("존 안에서 이만큼 가만히 있어야 상호작용 시작 (초, GDD 5.3)")] float interactionDelay = 0.5f;
         [SerializeField, Min(0f), Tooltip("내려놓기 ↔ 집기를 바꿀 때 쉬는 시간 (초, GDD 5.4). 플레이어만")] float transferSwitchCooldown = 0.5f;
 
-        [Header("업그레이드 (사무실 책상, 기본값 다음 단계부터)")]
-        [SerializeField, Tooltip("적재량 5단계 (M33-2): value = 손으로 드는 최대 상자 수 — 기본 3에서 단계마다 +3 (2026-12-01) `임시`")]
+        [Header("강화 (사장실 컴퓨터 `스탯` · 강화 창, 기본값 다음 단계부터)")]
+        [SerializeField, Tooltip("힘 5단계 (M33-2): value = 손으로 드는 최대 상자 수, 1단계 = `maxCarry` `임시`")]
         PlayerUpgradeStep[] carrySteps =
         {
             new("2단계", 8, 300), new("3단계", 12, 1500), new("4단계", 16, 6000), new("5단계", 20, 20000),

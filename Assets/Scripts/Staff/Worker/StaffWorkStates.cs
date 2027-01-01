@@ -69,7 +69,7 @@ namespace APC.Staff
         }
 
         /// <summary>
-        /// 터진 파레트 · 선반 고치기 (2026-12-10): 아무도 고치지 않고 다른 알바도 가지 않는 가장 가까운 고장의 둘레 존으로.
+        /// 터진 선반 고치기 (2026-12-10): 아무도 고치지 않고 다른 알바도 가지 않는 가장 가까운 고장의 둘레 존으로.
         /// 도착하면 존이 수리를 시작하고(StorageRepair.Tick), 고쳐지면 다음 일.
         /// </summary>
         internal static bool TryRepair(StaffWorker w)

@@ -8,7 +8,7 @@ using VContainer;
 namespace APC.Orders
 {
     /// <summary>
-    /// 상차 트럭 주문 (GDD 7.5~8.4, 변경사항 2). 주문서 큐 · 생성 간격은 없다: **상차 칸이 비면** 그 칸이 `CreateForTruck`으로 새 주문을 바로 만든다.
+    /// 상차 트럭 주문 (GDD 7.5). 주문서 큐 · 생성 간격은 없다: **상차 칸이 비면** 그 칸이 `CreateForTruck`으로 새 주문을 바로 만든다.
     /// 주문 = 1색 × 지금 상차 트럭 단계가 싣는 수 (M46-5). 첫 주문만 `FirstOrderBoxes`개.
     /// 다 실으면 Complete로 보상을 받는다. 씬에 하나 둔다 (Site/Logistics).
     /// </summary>

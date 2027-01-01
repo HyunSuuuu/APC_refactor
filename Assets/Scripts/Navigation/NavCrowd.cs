@@ -5,7 +5,7 @@ namespace APC.Navigation
 {
     /// <summary>
     /// 알바 이동 (멍청해도 됨, 2026-11-24). 모든 알바를 한 번의 Tick에서 움직인다 — 알바마다 Update를 두지 않는다 (CPU 목적).
-    /// 웨이포인트를 일정 속도로 따라가고 가는 방향으로만 돌린다. 서로 피하지 않고 가속도 없다 (지금 NavMesh 알바도 회피 끔).
+    /// 웨이포인트를 일정 속도로 따라가고 가는 방향으로만 돌린다. 서로 피하지 않고 가속도 없다.
     /// </summary>
     public sealed class NavCrowd
     {

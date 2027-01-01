@@ -4,8 +4,7 @@ using UnityEngine.UI;
 namespace APC.UI
 {
     /// <summary>
-    /// 튜토리얼 손짓 화살표 (2026-12-11 사용자): 꼭짓점(아래)이 버튼을 콕콕 누른다. 오브젝트 배치 화면 · 책상 팝업 [배치] 탭이 쓴다.
-    /// R6-4: 옛 `ModulePanel.Hint`(칸 지도 끌기 손짓)에서 누르기만 남겨 옮김.
+    /// 튜토리얼 손짓 화살표 (2026-12-11 사용자): 꼭짓점(아래)이 버튼을 콕콕 누른다. 오브젝트 배치 화면이 쓴다.
     /// </summary>
     public static class TapHint
     {

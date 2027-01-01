@@ -10,7 +10,7 @@ using VContainer;
 namespace APC.Rail
 {
     /// <summary>
-    /// 깔린 레일 하나 (GDD 13.1): 고리를 따라 직선(1m) · 곡선(반지름 3m) 조각을 놓고 재질마다 메시 하나로 합친다. 길은 막지 않는다(충돌체 없음).
+    /// 깔린 레일 하나 (GDD 7.8): 고리를 따라 직선(1m) · 곡선(반지름 3m) 조각을 놓고 재질마다 메시 하나로 합친다. 길은 막지 않는다(충돌체 없음).
     /// 다른 오브젝트는 레일 위에 못 놓고(`ObjectRules.CanPlaceAt`), 오브젝트 · 사무실 위로는 레일을 못 깐다(`Block`).
     /// 씬 서비스 (R14). 깔 수 있는지는 아래 `Block` · `Obstacles`.
     /// </summary>
@@ -20,7 +20,6 @@ namespace APC.Rail
         [Inject] Registry<PlacedObject> placedObjects;
         [Inject] IPlacementSpace space;
         [Inject] SiteGrid siteGrid;
-        [Inject] Areas areas;
 
         readonly List<Mesh> made = new();
         List<Vector3> samples = new(); // 0.25m마다 — 배치 판정용
@@ -151,12 +150,11 @@ namespace APC.Rail
 
         // ── 깔 수 있는 땅 ──
 
-        /// <summary>레일을 못 까는 자리: 놓인 오브젝트 몸체와 방(사무실) 구역. 그리기 화면(RailPlacer)이 빨갛게 그린다.</summary>
+        /// <summary>레일을 못 까는 자리: 놓인 오브젝트 몸체(사장실 포함). 그리기 화면(RailPlacer)이 빨갛게 그린다.</summary>
         public IEnumerable<Rect> Obstacles()
         {
             foreach (var placed in placedObjects)
                 if (placed.gameObject.activeInHierarchy && !(placed.Id == RailStation.Id)) yield return space.BodyOf(placed); // 정차 지점은 기찻길 위에 있다
-            foreach (var area in areas.Open) if (!area.IsOpenFloor) yield return area.Bounds;
         }
 
         readonly List<Rect> obstacles = new();

@@ -13,8 +13,6 @@ namespace APC.Logistics
 
         public SharedStorage Storage => storage;
 
-        public override StorageRepair Repair => storage.Repair;
-
         // 플레이어는 여기서 집은 상자를 되돌려 놓을 수 있다 (2026-12-02) — 알바는 아니다(가장 가까운 놓을 곳이라 집고 놓기를 반복)
         protected override bool CanReceive(Cargo cargo, Interactor who) => storage.CanAccept(cargo.Info) || ((!who.RestrictToTarget || who.PutsBack) && storage.CanTakeBack(cargo));
 

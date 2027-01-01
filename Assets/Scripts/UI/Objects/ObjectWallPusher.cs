@@ -9,11 +9,10 @@ using UnityEngine;
 namespace APC.UI
 {
     /// <summary>
-    /// 벽에 박힌 오브젝트 밀어내기 (2026-12-03 사용자, R6-3에서 ObjectPlacer.Walls를 클래스로): 오브젝트 모델이 벽(부지 바깥 벽 · 사무실 방 벽)과 겹치면
+    /// 벽에 박힌 오브젝트 밀어내기 (2026-12-03 사용자, R6-3에서 ObjectPlacer.Walls를 클래스로): 오브젝트 모델이 부지 바깥 벽과 겹치면
     /// 벽 안쪽의 가장 바깥 1m 격자로 옮긴다 — 몸체 바깥 끝 = 벽 안쪽 면을 넘는 첫 격자선, 다른 축은 지금 격자 그대로.
-    /// 모듈 이동 · 회전 · 땅 열기(세이브 불러오기 끝의 NotifyMoved 포함)과 배치 화면을 나간 뒤, 팝 연출이 끝나면 한 번.
-    /// 사무실 방 벽은 변이 바깥을 보는지에 따라 켜지고 꺼져, 구역을 옮기면 겹칠 수 있다 → 여기서 민다.
-    /// 밀어도 벽에 남으면(모듈 밖 · 한도) 가까운 놓을 수 있는 칸을 찾는다(M43-2). 벽에 붙는 오브젝트는 벽을 따라간다(M53-8).
+    /// 땅 열기 · 건물 옮기기(`SiteGrid.OnMoved`)와 배치 화면을 나간 뒤, 팝 연출이 끝나면 한 번.
+    /// 밀어도 벽에 남으면(땅 칸 밖 · 한도) 가까운 놓을 수 있는 칸을 찾는다(M43-2). 벽에 붙는 오브젝트는 벽을 따라간다(M53-8).
     /// </summary>
     sealed class ObjectWallPusher
     {
@@ -61,14 +60,12 @@ namespace APC.UI
             if (placing()) return; // 배치 화면 중엔 손대지 않는다 — 나갈 때(End) 다시 부른다
             var points = new List<Vector3>();
             FollowWalls(points);
-            var bounds = walls.WallBounds();
-            if (bounds.Count == 0) return;
 
             foreach (var placed in new List<PlacedObject>(placedObjects))
             {
                 if (placed == null || !placed.gameObject.activeInHierarchy) continue;
                 var before = placed.transform.position;
-                if (!PushOut(placed, bounds)) continue;
+                if (!PushOut(placed)) continue;
                 points.Add(before);
                 points.Add(placed.transform.position);
                 Visuals.PaletteShade.Refresh(placed);
@@ -122,8 +119,8 @@ namespace APC.UI
             foreach (var worker in staffWorkers) worker.Replan();
         }
 
-        /// <summary>벽과 겹치면 안쪽 격자로 옮긴다. 옮겼으면 true. 모듈 밖으로 나가게 되면 그 자리에서 멈춘다.</summary>
-        bool PushOut(PlacedObject placed, List<PlacementWall> bounds)
+        /// <summary>벽과 겹치면 안쪽 격자로 옮긴다. 옮겼으면 true. 땅 칸 밖으로 나가게 되면 그 자리에서 멈춘다.</summary>
+        bool PushOut(PlacedObject placed)
         {
             var definition = rules.Catalog.Get(placed.Id);
             var module = areas.Of(placed);
@@ -132,9 +129,9 @@ namespace APC.UI
             var moved = false;
             for (var step = 0; step < MaxWallPushSteps; step++)
             {
-                if (!walls.TryVisualBounds(placed, out var visual) || !walls.TryFindOverlap(visual, bounds, out var wall)) break;
+                if (!walls.TryVisualBounds(placed, out var visual) || !walls.TryFindOverlap(visual, out var wall)) break;
 
-                // 벽 두께 쪽 축으로 모듈 가운데를 향해 민다 (기둥처럼 정사각형이면 모듈 가운데와 더 먼 축)
+                // 벽 두께 쪽 축으로 땅 칸 가운데를 향해 민다 (모서리처럼 정사각형이면 칸 가운데와 더 먼 축)
                 var center = module.Root.position;
                 var alongX = Mathf.Abs(wall.size.x - wall.size.z) > 0.01f
                     ? wall.size.x < wall.size.z
@@ -170,8 +167,8 @@ namespace APC.UI
                 placed.transform.position = position;
                 moved = true;
             }
-            // 밀어도 벽에 묻혀 있으면 (모듈 밖으로 나가야 하거나 한도) 가까운 칸부터 놓을 수 있는 자리를 찾는다 (M43-2)
-            if (walls.TryVisualBounds(placed, out var still) && walls.TryFindOverlap(still, bounds, out _))
+            // 밀어도 벽에 묻혀 있으면 (땅 칸 밖으로 나가야 하거나 한도) 가까운 칸부터 놓을 수 있는 자리를 찾는다 (M43-2)
+            if (walls.TryVisualBounds(placed, out var still) && walls.TryFindOverlap(still, out _))
             {
                 var yawNow = placed.transform.eulerAngles.y;
                 var origin = ObjectRules.Snap(definition, placed.transform.position, ObjectRules.RotatedSize(definition, yawNow));

@@ -31,7 +31,7 @@ namespace APC.Data
         public float TrainSpeed => trainSpeed;
         public float StationWait => stationWait;
 
-        [Header("분류기 부품 · 알바 `임시`")]
+        [Header("분류기 부품 `임시`")]
         [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("zonePrices"), Tooltip("분류기 강화 값 — 톱니바퀴(공짜) · 2단계 · 3단계")] int[] sorterPartPrices = { 400, 900, 1800 };
         public int[] SorterPartPrices => sorterPartPrices;
         [SerializeField, Tooltip("분류기 속도 배율 — 부품 0 · 1 · 2 · 3개 (`LandmarkSorter.perSecond`에 곱함)")] float[] sorterSteps = { 0.15f, 0.35f, 0.85f, 2f };

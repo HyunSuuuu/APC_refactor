@@ -8,7 +8,7 @@ namespace APC.Core
         /// <summary>정상 진행. timeScale = 배속.</summary>
         Playing,
 
-        /// <summary>연출 중. 시간은 흐르지만 플레이어 입력을 막는다 (레벨업 축하, 부지 확장 팝 등).</summary>
+        /// <summary>연출 중. 시간은 흐르지만 플레이어 입력을 막는다 (`GameManager.BeginCutscene` ~ `EndCutscene`).</summary>
         Cutscene,
 
         /// <summary>일시정지. timeScale = 0.</summary>

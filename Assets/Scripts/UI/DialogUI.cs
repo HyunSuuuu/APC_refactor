@@ -7,11 +7,10 @@ namespace APC.UI
 {
     /// <summary>
     /// 공용 확인창 (네 · 아니오, UI 문서 2) · 알림창 (버튼 하나, UI 문서 3) — 2026-12-28. 확인 · 알림은 화면마다 따로 만들지 않고 모두 이것을 주입받아 쓴다.
-    /// 창 모양 · 자리는 그대로고 제목 · 문구만 바뀐다. UI는 프리팹 `Resources/DialogUI` — `NewGame`은 씬에 놓여 있고(두 창은 꺼진 채), 안 놓인 씬은 컨테이너가 불러온다.
+    /// 창 모양 · 자리는 그대로고 제목 · 문구만 바뀐다. UI는 프리팹 `Resources/DialogUI`로 씬에 놓여 있다(두 창은 꺼진 채).
     /// </summary>
     public sealed class DialogUI : MonoBehaviour
     {
-
         [Header("2 확인창")]
         [SerializeField] GameObject confirmPanel;
         [SerializeField] RectTransform confirmWindow;

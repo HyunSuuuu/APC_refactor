@@ -23,7 +23,7 @@ namespace APC.Data
         [SerializeField] LogisticsConfig logistics;
         [SerializeField, Tooltip("황금 트럭 확률 · 값 · 연출. 비면 기본값")] GoldenTruckConfig goldenTruck;
         [SerializeField, Tooltip("벽 반투명 (플레이어를 가린 벽 · 주차장). 비면 안 함")] WallFadeConfig wallFade;
-        [SerializeField, Tooltip("알바 A* 길찾기 격자 (DEBUG `Path A*`일 때). 비면 기본값")] NavGridConfig navGrid;
+        [SerializeField, Tooltip("알바 A* 길찾기 격자. 비면 기본값")] NavGridConfig navGrid;
         [SerializeField, Tooltip("오브젝트 목록 (M31-1 — 기능 · 꾸미기)")] ObjectCatalog objects;
         [SerializeField, Tooltip("배치 화면 카메라 (M31-1). 비면 기본값")] PlacementCameraConfig placementCamera;
         [SerializeField, Tooltip("물류센터 설정 — 건물 · 레벨 · 배치 표와 크기 (N0-4)")] CenterConfig center;

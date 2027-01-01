@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using APC.Data;
 using APC.Logistics;
 using APC.Site;
 using APC.Staff;
@@ -11,8 +10,8 @@ using VContainer;
 namespace APC.Visuals
 {
     /// <summary>
-    /// 벽이 아닌 오브젝트의 구멍 (2026-12-28 사용자): 플레이어를 가리는 것은 선반 · 나무 · 쌓인 상자 · 상하차 출구 · 간판 · 기차 · 방(사무실 · 휴게실) 안 오브젝트만 빼고 모두 — 건물 · 대포 · 작업대 · 장식 · 트럭.
-    /// 벽 · 기둥 · 가로등은 이름으로 찾는 스캔(WallCutout.cs), 사무실 방 벽은 SiteWalls가 맡는다.
+    /// 벽이 아닌 오브젝트의 구멍 (GDD 3.3): 플레이어를 가리는 것은 선반 · 나무 · 쌓인 상자 · 크레인 · 작업대 · 상하차 출구 · 간판 · 기차만 빼고 모두 — 건물 · 대포 · 장식 · 트럭.
+    /// 벽 · 기둥 · 가로등은 이름으로 찾는 스캔(WallCutout.cs), 사장실 방 벽은 SiteWalls가 맡는다.
     /// 구멍과 겹칠 때만 재질 사본을 끼운다(`CutShelf`). 뺄 것은 `Excluded` 한 곳에서 정한다.
     /// </summary>
     public sealed partial class WallCutout
@@ -23,7 +22,7 @@ namespace APC.Visuals
         [Inject] CargoPool cargoPool;
         [Inject] StaffService staffService;
 
-        // 덩어리(부지 칸 · 씬 맨 위 오브젝트)마다 가릴 수 있는 렌더러. 트럭 · 산 물건이 드나들어 매 프레임 한 덩어리씩 다시 모은다
+        // 덩어리(땅 칸 · 씬 맨 위 오브젝트)마다 가릴 수 있는 렌더러. 트럭 · 산 물건이 드나들어 매 프레임 한 덩어리씩 다시 모은다
         readonly Dictionary<Transform, List<Renderer>> occluders = new();
         readonly List<Transform> units = new();
         readonly List<GameObject> sceneRoots = new();
@@ -77,7 +76,6 @@ namespace APC.Visuals
             foreach (Transform child in grid)
             {
                 if (child.name is "Background" or "Walls") continue; // 이름 스캔 · SiteWalls가 맡음 (배경은 렌더러 1만 개)
-                if (child.TryGetComponent<SiteModule>(out var module) && SiteWalls.IsRoom(module)) continue; // 방 안 오브젝트 · 매달린 간판은 안 뚫음 (2026-12-28 사용자)
                 units.Add(child);
             }
             gameObject.scene.GetRootGameObjects(sceneRoots);
@@ -115,7 +113,7 @@ namespace APC.Visuals
                 if (holed.Contains(r) || (!originals.ContainsKey(r) && !Excluded(r))) list.Add(r);
         }
 
-        /// <summary>구멍을 뚫지 않는 것 (방 안은 `ListUnits`에서 통째로 뺀다): 선반, 나무, 간판, 기차, 상하차 출구(`WallFadeTarget`이 Keep 비트를 켬), 캐릭터(플레이어 · 알바), 옮기는 중인 상자, 글자 · 효과 · 그림, 밑동(0.4m)보다 낮은 것, 컷아웃이 없는 셰이더. 벽은 다른 쪽이 맡는다.</summary>
+        /// <summary>구멍을 뚫지 않는 것: 선반, 크레인 · 작업대, 나무, 간판, 기차, 상하차 출구(`WallFadeTarget`이 Keep 비트를 켬), 캐릭터(플레이어 · 알바), 옮기는 중인 상자, 글자 · 효과 · 그림, 밑동(0.4m)보다 낮은 것, 컷아웃이 없는 셰이더. 벽은 다른 쪽이 맡는다.</summary>
         bool Excluded(Renderer r)
         {
             if (r is not (MeshRenderer or SkinnedMeshRenderer) || r.TryGetComponent<TMP_Text>(out _)) return true;
@@ -126,7 +124,7 @@ namespace APC.Visuals
             if (r.GetComponentInParent<Rail.TrainService>() != null) return true; // 기관차 · 짐칸 (역 건물은 뚫음)
             if (r.GetComponentInParent<PlacedObject>() is { Id: CenterMap.Crane or CenterMap.Workbench }) return true; // 2026-12-30 사용자
             for (var t = r.transform.parent; t != null; t = t.parent)
-                if (t.name == "Walls") return true; // 사무실 방 벽 (SiteWalls.ShowOfficeWalls)
+                if (t.name == "Walls") return true; // 사장실 방 벽 (SiteWalls.ShowOfficeWalls)
             for (var t = r.transform; t != null; t = t.parent)
                 if (t.name.StartsWith("tree_", System.StringComparison.OrdinalIgnoreCase)) return true; // 나무 장식 (모델 이름)
             return false;

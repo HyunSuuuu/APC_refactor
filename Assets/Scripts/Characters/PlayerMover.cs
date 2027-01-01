@@ -41,7 +41,7 @@ namespace APC.Characters
         /// <summary>뛰기 애니메이션 여부 (입력 크기 ≥ runThreshold).</summary>
         public bool IsRunning => config != null && MoveAmount >= config.RunThreshold;
 
-        /// <summary>못 움직임 (직접 수리 5초, StorageRepair 2026-12-10).</summary>
+        /// <summary>못 움직임 (직접 수리하는 동안, StorageRepair 2026-12-10).</summary>
         public bool Frozen { get; set; }
 
         /// <summary>측정 전용 (`StaffMoveBench`): 있으면 조이스틱 대신 이 입력으로 걷는다.</summary>
