@@ -1,12 +1,12 @@
 # 최적화 정리
 
-> 기준: 2026-12-24 리팩터 구조(APC_refactor main). 지금 들어간 최적화 · 측정값 · 함정 · 다음 후보를 적는다.
+> 기준: 2027-01-01 (게임 씬 = `NewGame` 하나). 지금 들어간 최적화 · 측정값 · 함정 · 다음 후보를 적는다. 2장의 2026-12-24 앞 수치는 옛 `Game` 씬(벨트 · 레벨 15)에서 잰 기록이다.
 > 원본 프로토타입에서 옮긴 기록(2026-11-27 ~ 12-22)은 git `551d60e3`의 이 파일. 리팩터 단계별 측정은 [RefactorCheckList.md](RefactorCheckList.md) R9 · R10.
 
 ## 0. 측정 기준 · 도구
 
 - **저사양 기기**: RAM 8GB · MTK · 720 × 1612. Vulkan 드라이버가 GPU 시간을 주지 않는다(N/A). 저사양 판정은 RAM 4GB 이하(GDD 17 #27).
-- **기준 장면 (G2)**: DEBUG [최종 형태] Lv.15 — 오브젝트 328개 · 알바 52명.
+- **기준 장면**: 치트 [최종 형태] — 놓인 것 133개 · 알바 74명(2026-12-31). 2장의 G2 = 옛 `Game` Lv.15(오브젝트 328개 · 알바 52명).
 - **도구**
 
 | 도구 | 어디 | 무엇 |
@@ -14,9 +14,8 @@
 | 성능 패널 | `PerformanceHUD` (F2) | FPS · CPU ms · GC · 드로 |
 | 알바 이동 비교 | DEBUG `Bench 100 workers`, 기기는 실행 인자 `-staffbench` (`StaffMoveBench`) | 최종 형태 · 알바 100명에서 지금 / 이동 막음 / 애니 끔 / 알바 안 그림을 번갈아 잼. 고정비는 `-staffbench=8:fixed,empty`(하나씩 끄며 잼, 약 10분). `active`가 `workers`와 다른 줄은 버림. 결과 `persistentDataPath/StaffBench/*.csv` |
 | 상자 부하 | 메뉴 `APC/측정/상자 부하 (R9)` | 상자 약 2만 개를 채워 프레임 · 오브젝트 수 |
-| 길찾기 벤치 | 메뉴 `APC/Test/Nav Benchmark (A* vs NavMesh)` | 알바 수별 길찾기 ms |
 | 기기 빌드 | 메뉴 `APC/Build/Android — 성능 비교 · 개발` / `· 릴리즈` | 개발 = GC · 드로 값 나옴, 릴리즈 = 실제 프레임 |
-| 그래픽 API A/B | 메뉴 `APC/Build/Android — Tycoon GLES3` | Vulkan과 GLES3 비교 (기기 비교 아직) |
+| 그래픽 API A/B | 메뉴 `APC/Build/Android — NewGame GLES3 (그래픽 API A/B)` | Vulkan과 GLES3 비교 (기기 비교 아직) |
 | 목표 프레임 | DEBUG `[30] [60] [120]` (`FrameLimit`, 기본 30, PlayerPrefs) | |
 
 ## 1. 지금 들어간 것
@@ -24,7 +23,7 @@
 ### 1.1 설정 · 빌드
 
 - 목표 프레임 기본 30 (`FrameLimit`). 흔들리는 60보다 고른 30이 덜 끊기고 발열이 적다.
-- 메인 라이트 실시간 그림자 끔(기본) — 설정에서 켤 수 있고 매번 꺼진 채 시작(GDD 17 #27). 대신 블롭 그림자 · 구운 색.
+- 메인 라이트 실시간 그림자는 기본 켬(`SunShadows`). 절전 모드 · 저사양 기기에서는 끄고 발밑 둥근 그림자만(GDD 14.2 · 15.3).
 - Frame Timing Stats 켬(기기 GPU 시간). 디버그 메뉴 · 성능 패널은 릴리즈 빌드에도 들어감(`DebugMenu.releaseBuild`, 기기 측정 · 치트용 사용자 결정).
 - 로그: `GameLog`(정보 · 경고는 `APC_LOG` 심볼이 없으면 빌드에서 빠짐), 에러는 `ErrorReporter`가 지표로 보냄 (R10-2).
 
@@ -32,25 +31,25 @@
 
 | 무엇 | 어디 | 효과 |
 |---|---|---|
-| **더미 · 벨트 위 상자 = 데이터 + 인스턴싱 그리기** | `CargoInfo` struct · `CargoRenderer`(`Graphics.RenderMeshInstanced`) | 부하 때 상자 GameObject 9,352 → 877, Transform 90,382 → 48,099 (R9) |
+| **쌓인 상자 = 데이터 + 인스턴싱 그리기** | `CargoInfo` struct · `CargoRenderer`(`Graphics.RenderMeshInstanced`) | 부하 때 상자 GameObject 9,352 → 877, Transform 90,382 → 48,099 (R9) |
 | 상자 · 캡슐 재질 GPU 인스턴싱 | 상자 변형 재질 · 캡슐 재질 8개 `enableInstancing` | 인스턴싱 묶음이 깨지지 않게 (R14) |
 | 역할 원판 · 블롭 그림자 묶기 | `DecalBatch` | 알바마다 1드로 → 층마다 묶음 |
 | 색별 공유 재질 | `TintedMaterials` | `MaterialPropertyBlock` 대신 → SRP Batcher 유지 |
-| 머리 위 UI 한 시스템 | `Visuals.Billboards` | 스트레스 게이지 · 지게차 말풍선 · 빌보드를 한 번에 (R9-5) |
+| 머리 위 UI 한 시스템 | `Visuals.Billboards` | 머리 위 표시 · 월드 글자의 카메라 보기를 한 번에 (R9-5) |
 | 스킨 합치기 | `SkinnedCombine` | 알바 부품을 메시 1개로 (ASTC 블록이 맞을 때만 아틀라스) |
-| **본 베이킹** | `BoneSkin` · `BoneSkinSet` (메뉴 `APC > Art > Bake Worker Animations`) | 알바 · 역원 · 조 대원이 Animator · 스킨 메시를 안 씀. 휴대폰 100명 **49.1 → 37.2ms** (2.7) |
+| **본 베이킹** | `BoneSkin` · `BoneSkinSet` (메뉴 `APC > Art > Bake Worker Animations`) | 알바가 Animator · 스킨 메시를 안 씀. 휴대폰 100명 **49.1 → 37.2ms** (2.7) |
 | 외곽선 패스는 코드로 | `OutlinePasses` (`beginCameraRendering` → `EnqueuePass`) | 렌더러 피처와 겹쳐 두 번 그리지 않게 |
 | 흰 외곽선 Mask는 고른 동안만 (2026-12-30) | `OutlinePasses.Observed` | 평소 드로우 그대로, 알바를 고른 동안만 +8 ~ 15 (에디터, 가까이 당긴 화면) |
 | 가려진 알바 몸 표시를 본래 그리기에서 (2026-12-31) | `APC/Toon` ForwardToon 스텐실 비트 32 | 패스 하나를 없애 휴대폰 100명 −3.2 ~ −3.6ms, 모습 같음 (2.11) |
 | 저사양은 GPU Resident Drawer 끔 (2026-12-31) | `GraphicsTier.SetLow` | 휴대폰 100명 −2.1 ~ −2.4ms (2.11) |
 | 줌아웃 때 가려진 알바 흰 테두리 끔 (2026-12-31) | `OutlinePasses` (`GameZoomedOut`) | 휴대폰 100명 약 −3.0ms (2.11) |
 | 줌아웃 때 글자 숨김 | `CameraRig.HideWhenZoomedOut` | 선반 · 보관함 용량 글자 1개 = 1드로 |
-| 벽 구멍은 이벤트 때만 | `WallCutout` (시작 · 넓히기 · 옮기기 · 레벨) | 0.5초마다 하던 렌더러 전체 스캔 12.7ms 제거 |
+| 벽 구멍은 이벤트 때만 | `WallCutout` (시작 · 넓히기 · 옮기기) | 0.5초마다 하던 렌더러 전체 스캔 12.7ms 제거 |
 | 벽 밖 오브젝트 구멍은 나눠서 | `WallCutout.Occluders` (2026-12-28): 렌더러 모으기 = 프레임마다 한 덩어리, 가림 확인 = 0.1초마다, 겹칠 때만 재질 사본 | NewGame 시작 배치(후보 90개) 에디터 1회 0.08ms. 기기 · 최종 형태는 안 잼 |
 | SoftTone 재질별 변형 | `APC/SoftTone` 키워드 `_HUE_OFF`(회색 · 바닥) · `_EDGE_OFF`(모서리 데이터 없는 메시) · `_RIM`(공 · 플라스틱만), 명암 · 바닥 그라데이션은 정점에서 (2026-12-28) | 픽셀 비용 2장 표 |
 | 배경 꽃 · 풀 그림자 끔 | `SiteBackground.SimplifyForFar` (2026-12-28) | 그림자 물체 삼각형 397,648 → 54,648. 렌더 1회는 빨라지지 않음 (2장) |
-| 하위 Canvas | `LevelUpBanner` 등 매 프레임 움직이는 UI | HUD 전체를 다시 묶지 않음 |
-| `sharedMaterial(s)`만 | 툰 · 외곽선 · 벨트 · 트럭 | `material(s)` 인스턴스 → SetPass · 메모리 증가 막음 |
+| 하위 Canvas | `LoadTags` · `GuideArrowCanvas` · 미니맵 표시(`Marks`) 등 매 프레임 움직이는 UI | HUD 전체를 다시 묶지 않음 |
+| `sharedMaterial(s)`만 | 툰 · 외곽선 · 트럭 | `material(s)` 인스턴스 → SetPass · 메모리 증가 막음 |
 | UI 스프라이트 아틀라스 2장 (2026-12-29) | `Atlas_UI` · `Atlas_ObjectIcons` (TechStack 5.6) | 구매 화면 Batches 108 → 74 (2.8) |
 | Cafe24 글꼴 미리 굽기 (2026-12-29) | `UiFontBaker` | 창을 처음 열 때 글자를 그리며 끊기던 것 제거 (2.8) |
 | 닫힌 창은 갱신 안 함 (2026-12-29) | `ObjectBuyPage` · `PlayerUpgradePage` · `StaffPage`의 `Refresh` | 돈이 바뀔 때 0.058 → 0.004ms (2.8) |
@@ -67,7 +66,6 @@
 | 알바 판단 흩기 · 상한 | `StaffWorker`, `StaffRules.maxThinksPerFrame` 15 · `idleThinkMultiplier` 4 | 판단이 한 프레임에 몰리는 스파이크 · 악순환 차단 (200명 줌아웃 407 → 195ms) |
 | 든 화물 집계 캐시 | `CarriedIndex` | 전원 스택을 매번 돌던 것 → 프레임에 한 번 |
 | 숫자 글자는 바뀔 때만 | `Core.NumberText` + TMP `SetText("{0}", n)` | 문자열 할당 없음 (R10-1) |
-| 벨트 이동 Job | **안 함** — 벨트 몫 평균 0.06ms라 Job 준비 비용이 더 큼 (R9-3 판단) | |
 | 배치 페이지 빈 칸 = 레일이 덮는 칸을 한 번에 표시 | `RailTrack.AddCoveredCells` · `ObjectRules.FreeCells` | 물건을 고를 때마다 1.4~1.7초 멈추던 것 → 3ms (2장) |
 
 ### 1.4 풀링
@@ -461,7 +459,7 @@ NAV X1 · NewGame 최종 형태 · 릴리즈 · 알바 100명 제자리(켜진 �
 ## 4. 측정 규칙
 
 - **모든 최적화는 Before/After를 수치로 남긴다** (2026-12-28 사용자): 고치기 전에 먼저 재고, 조건(기기 · 해상도 · 씬)과 함께 2장에 적는다. 효과가 없어도 적고, 못 쟀으면 "측정 안 함".
-- **Deep Profile 끄고** 잰다(스크립트 약 100배 느려짐). `Nav Benchmark`는 자동으로 끄고 되돌림.
+- **Deep Profile 끄고** 잰다(스크립트 약 100배 느려짐).
 - 성능 패널 · 디버그 메뉴는 닫고 잰다.
 - 에디터 280ms 스파이크는 `EditorLoop`(Inspector · 콘솔) → 게임 문제 아님.
 - Rendering이 튀는 것은 대부분 `WaitForGPU`. Profiler GPU Usage로 패스별 확인.
@@ -478,6 +476,6 @@ NAV X1 · NewGame 최종 형태 · 릴리즈 · 알바 100명 제자리(켜진 �
 4. 정점 많은 모델 LOD / 저폴리 (트럭 5,417 · 튤립 1,110 · 선반 988).
 5. 그래픽 API Vulkan vs GLES3 기기 비교.
 6. 남은 `MaterialPropertyBlock` (`StaffWorker` · `SiteWalls` · 황금 트럭) → 공유 재질.
-7. A* 장애물을 충돌체 대신 데이터로, 지게차용 큰 격자(지게차가 벽에 묻힘 — 옛 본 게임, GDD v0.4 17장 #17).
+7. A* 장애물을 충돌체 대신 데이터로.
 8. UI 아틀라스 · 글꼴의 휴대폰 텍스처 메모리 · 창 여는 시간 재기 (2.8은 에디터 값).
 9. 메모리: 오디오 압축 · Load Type, `Resources` 정리(RefactorCheckList R12-2).
