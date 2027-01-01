@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using APC.Contracts;
 using APC.Core;
 using APC.Data;
 using APC.Staff;
@@ -59,7 +58,7 @@ namespace APC.UI
         [Inject] GameDatabase database;
         [Inject] StaffService staff;
         [Inject] Wallet wallet;
-        [Inject] IDeskScreen deskScreen;
+        [Inject] ContractPopup desk;
         [Inject] DialogUI dialog;
 
         readonly List<StaffRow> rows = new();
@@ -78,7 +77,7 @@ namespace APC.UI
             statsClose.onClick.AddListener(() => Show(statsFrom));
             refresh.onClick.AddListener(() => staff.TryPost());
             stamp.onClick.AddListener(Hire);
-            headcount.onClick.AddListener(() => deskScreen.Open(Desk.Hr));
+            headcount.onClick.AddListener(() => desk.Open(ContractPopup.Tab.Headcount));
             staff.OnCandidatesChanged.Subscribe(_ => Refresh()).AddTo(this);
             staff.OnWorkersChanged.Subscribe(_ => Refresh()).AddTo(this);
             wallet.Cash.Subscribe(_ => Refresh()).AddTo(this);
@@ -114,7 +113,7 @@ namespace APC.UI
         void OpenHire()
         {
             picked = null;
-            if (staff.Candidates.Count == 0 && staff.PostCost == 0) staff.TryPost(); // 하루 첫 공고는 무료 — 빈 창을 보여 주지 않게
+            if (staff.Candidates.Count == 0 && staff.PostCost == 0) staff.TryPost(); // 빈 창을 보여 주지 않게
             Show(hirePanel);
         }
 
@@ -204,12 +203,12 @@ namespace APC.UI
             noWorkers.SetActive(workers.Count == 0);
         }
 
-        string RoleOf(StaffWorker worker) => "직무: " + (worker.Role == StaffRole.Idle ? "미분류" : database.RoleName(worker.Role));
+        string RoleOf(StaffWorker worker) => "직무: " + (worker.Role == StaffRole.Idle ? "미분류" : StaffRules.RoleName(worker.Role));
 
         void AskFire(StaffWorker worker)
         {
             firing = worker;
-            var unpaid = worker.Duty.UnpaidWage > 0 ? $"\n밀린 일급 {worker.Duty.UnpaidWage:N0}원을 함께 내요" : "";
+            var unpaid = worker.UnpaidWage > 0 ? $"\n밀린 일급 {worker.UnpaidWage:N0}원을 함께 내요" : "";
             dialog.Confirm("알바 해고", $"{worker.DisplayName}을(를) 해고할까요?\n<size=75%>고용금은 돌려받지 않습니다{unpaid}</size>", () =>
             {
                 firing = null;

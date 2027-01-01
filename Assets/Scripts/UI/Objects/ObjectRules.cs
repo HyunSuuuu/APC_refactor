@@ -25,10 +25,10 @@ namespace APC.UI
         readonly Registry<InteractionZone> interactionZones;
         readonly GameDatabase database;
         readonly ObjectWallGeometry walls;
-        readonly Rail.RailTrack railTrack; // 전체 맵에만 (R14, 원본 RailTrack.Instance) — 없으면 null
+        readonly Rail.RailTrack railTrack;
         readonly Registry<Rail.RailStation> railStations;
-        readonly FullMap fullMap; // 전체 맵에만
-        readonly CenterRules center; // 새 물류센터에만 (N1-3) — 주요 · 하위 건물
+        readonly FullMap fullMap;
+        readonly CenterRules center; // 주요 · 하위 건물 (N1-3)
         readonly List<Rect> ownZones = new();
 
         /// <summary>역 (전체 맵) — 레일 옆에만 놓고, 마지막 하나는 못 뺀다 (원본 R14).</summary>
@@ -158,14 +158,13 @@ namespace APC.UI
 
         // ── 판정 ─────────────────────────────────────────────
 
-        /// <summary>그 자리 · 방향에 놓을 수 있나. 안 되면 why에 이유.</summary>
-        /// <summary>벽에 붙는 오브젝트가 아직 그 벽에 붙어 있는가 (확장으로 벽이 밀렸는지만 — 벨트 · 겹침은 안 봄).</summary>
+        /// <summary>벽에 붙는 오브젝트가 아직 그 벽에 붙어 있는가 (확장으로 벽이 밀렸는지만 — 겹침은 안 봄).</summary>
         public bool StillOnWall(ObjectDefinition definition, Vector3 center, float yaw) => OnWall(definition, Body(definition, center, yaw));
 
         /// <summary>뺄 수 있나 (원본 R14: 마지막 역은 못 뺀다). 안 되면 why.</summary>
         public bool CanRemove(PlacedObject obj, out string why)
         {
-            why = center != null && center.IsNeeded(obj) ? "하위 건물을 먼저 빼 주세요" : null;
+            why = center.IsNeeded(obj) ? "하위 건물을 먼저 빼 주세요" : null;
             return why == null;
         }
 
@@ -179,19 +178,19 @@ namespace APC.UI
             return true;
         }
 
-        // ── 주요 · 하위 건물 (N1-3, 새 물류센터에만) ─────────────────
+        // ── 주요 · 하위 건물 (N1-3) ─────────────────
 
         /// <summary>배치 화면에서 고를 수 있나 (센터 확장 건물은 고정).</summary>
-        public bool CanPick(PlacedObject obj) => center == null || CenterRules.Movable(obj.Id);
+        public bool CanPick(PlacedObject obj) => CenterRules.Movable(obj.Id);
 
         /// <summary>같이 옮겨지는 하위 건물들.</summary>
-        public List<PlacedObject> FamilyOf(PlacedObject obj) => center != null ? center.Family(obj) : new List<PlacedObject>();
+        public List<PlacedObject> FamilyOf(PlacedObject obj) => center.Family(obj);
 
         /// <summary>바닥에 보일 범위: 주요 건물이면 제 범위, 하위 건물이면 딸릴 수 있는 주요 건물들의 범위.</summary>
         public void Ranges(PlacedObject obj, Rect? land, List<Rect> result)
         {
             result.Clear();
-            if (center == null || obj == null) return;
+            if (obj == null) return;
             if (center.IsMain(obj.Id)) Add(center.Zone(obj));
             else foreach (var main in center.Parents(obj.Id)) Add(center.Zone(main));
 
@@ -205,13 +204,13 @@ namespace APC.UI
         /// <summary>놓을 주요 건물이 아직 없는 하위 건물이면 그 주요 건물 이름, 아니면 null.</summary>
         public string MissingParent(ObjectDefinition definition)
         {
-            if (center == null || !center.IsSub(definition.id)) return null;
+            if (!center.IsSub(definition.id)) return null;
             foreach (var _ in center.Parents(definition.id)) return null;
             return center.ParentName(definition.id);
         }
 
         /// <summary>작업 자리를 막는 바닥: 주요 건물은 모델이 선 자리만 (본체 바닥은 걸어 다닌다).</summary>
-        Rect Blocking(string id, Vector3 at, float yaw, Rect body) => center != null && center.IsMain(id) ? center.Solid(id, at, yaw) : body;
+        Rect Blocking(string id, Vector3 at, float yaw, Rect body) => center.IsMain(id) ? center.Solid(id, at, yaw) : body;
 
         Rect Blocking(PlacedObject obj) => Blocking(obj.Id, obj.transform.position, obj.transform.eulerAngles.y, BodyOf(obj));
 
@@ -227,7 +226,7 @@ namespace APC.UI
         /// <summary>몸체가 겹치는 놓인 것. 하위 건물과 제 주요 건물은 모델이 선 자리끼리만 본다.</summary>
         PlacedObject BodyHit(ObjectDefinition definition, Vector3 at, float yaw, Rect inner, PlacedObject self)
         {
-            if (center == null || definition == null) return space.BodyOverlapping(inner, self);
+            if (definition == null) return space.BodyOverlapping(inner, self);
             foreach (var other in placedObjects)
             {
                 if (other == self || Far(inner, other)) continue;
@@ -240,7 +239,6 @@ namespace APC.UI
         /// <summary>작업 자리를 덮는 놓인 것.</summary>
         PlacedObject ZoneHit(Rect zone, PlacedObject self)
         {
-            if (center == null) return space.BodyOverlapping(zone, self, 0.05f); // Shrink와 같은 0.05
             foreach (var other in placedObjects) if (other != self && !Far(zone, other) && zone.Overlaps(Shrink(Blocking(other)))) return other;
             return null;
         }
@@ -279,7 +277,7 @@ namespace APC.UI
                 SetConflict(room);
                 return false;
             }
-            if (this.center != null && definition != null && this.center.IsSub(definition.id) && this.center.ParentOf(definition.id, rect) == null)
+            if (definition != null && this.center.IsSub(definition.id) && this.center.ParentOf(definition.id, rect) == null)
             {
                 why = $"{this.center.ParentName(definition.id)} 범위 안에 놓으세요"; // GDD 4.3
                 return false;
@@ -291,11 +289,9 @@ namespace APC.UI
                 SetConflict(BodyOf(hit));
                 return false;
             }
-            var onRail = definition != null && definition.id == StationId; // 새 물류센터의 정차 지점은 기찻길 위에만 (GDD 7.8)
+            var onRail = definition != null && definition.id == StationId; // 정차 지점은 기찻길 위에만 (GDD 7.8)
             if (onRail && !railTrack.Covers(Rail.RailStation.Core(center))) { why = "기찻길 위에 놓으세요"; return false; }
             if (!onRail && railTrack.Covers(rect)) { why = "기찻길 위에는 놓을 수 없어요"; return false; }
-            if (!onRail && definition != null && definition.id == StationId && !railTrack.Covers(rect, Rail.RailStation.RailReach)) { why = "레일 바로 옆에 놓으세요"; return false; }
-            if (space.OverlapsBelt(inner)) { why = "컨베이어 벨트 위에는 놓을 수 없어요"; return false; }
             // 상 · 하차 입구 모델(6m)은 몸체(4m)보다 넓다 — 입구끼리 겹치면 겹쳐 그려져 깜빡인다 (2026-12-16 사용자)
             if (definition != null && definition.mount != WallMount.None && DoorRect(definition.prefab != null ? definition.prefab.transform : null, true, center, yaw, out var door))
             {
@@ -392,7 +388,7 @@ namespace APC.UI
                     for (var z = Mathf.RoundToInt(floor.yMin); z < Mathf.RoundToInt(floor.yMax); z++)
                     {
                         var cell = new Rect(x, z, 1f, 1f);
-                        if (!taken.Contains(new Vector2Int(x, z)) && !space.OverlapsBelt(Shrink(cell))) result.Add(cell);
+                        if (!taken.Contains(new Vector2Int(x, z))) result.Add(cell);
                     }
                 }
             }
@@ -407,8 +403,7 @@ namespace APC.UI
             var origin = Snap(definition, center, size);
             if (definition.mount != WallMount.None) return FindWallSpot(definition, origin, out spot);
             if (FindAround(definition, origin, search, Step(definition), out spot)) return true;
-            if (this.center == null) return false;
-            // 새 물류센터: 화면 가운데에 없으면 하위 건물은 가까운 주요 건물 둘레, 나머지는 땅 전체 (1m씩)
+            // 화면 가운데에 없으면 하위 건물은 가까운 주요 건물 둘레, 나머지는 땅 전체 (1m씩)
             if (definition.id == StationId) return FindRailSpot(definition, origin, size, out spot);
             var parents = new List<PlacedObject>(this.center.Parents(definition.id));
             if (parents.Count == 0) return !this.center.IsSub(definition.id) && FindAround(definition, origin, LandSearch, LandStep, out spot);

@@ -36,10 +36,6 @@ namespace APC.UI
                 else dialog.Confirm(title, body, onAction, action, "확인");
             });
 
-        /// <summary>확인창. blocked가 있으면 그 까닭을 빨갛게 보이고 `네`를 끈다.</summary>
-        public void Ask(string title, string body, Action onYes, string blocked = null)
-            => Push(() => dialog.Confirm(title, blocked == null ? body : $"{body}\n<color=#C8372D>{blocked}</color>", onYes, canYes: blocked == null));
-
         void Push(Action show)
         {
             waiting.Enqueue(show);

@@ -16,7 +16,7 @@ namespace APC.UI
     public sealed class CalendarPopup : MonoBehaviour
     {
 
-        [SerializeField, Tooltip("HUD 날짜 칸 — 날짜도 여기서 읽는다")] PartDialHud clock;
+        [SerializeField, Tooltip("HUD 날짜 칸 — 날짜도 여기서 읽는다")] DayHud clock;
         [SerializeField] Button openButton, close;
         [SerializeField] GameObject panel;
         [SerializeField] RectTransform window;
@@ -33,7 +33,7 @@ namespace APC.UI
         [SerializeField, Min(0f)] float minHeight = 300f, linesTop = 100f, bottomPad = 30f, sideRoom = 280f;
 
         [Inject] GameManager game;
-        [Inject] PartService parts;
+        [Inject] DayService day;
 
         CalendarCell picked;
 
@@ -49,7 +49,7 @@ namespace APC.UI
         }
 
         void Start()
-            => Observable.Merge(parts.Spends.OnChanged, parts.OnNewDay).Subscribe(_ => { if (IsOpen) Refresh(); }).AddTo(this);
+            => Observable.Merge(day.Spends.OnChanged, day.OnNewDay).Subscribe(_ => { if (IsOpen) Refresh(); }).AddTo(this);
 
         void Open()
         {
@@ -78,9 +78,9 @@ namespace APC.UI
 
         void Refresh()
         {
-            var today = clock.DateOf(parts.Day);
+            var today = clock.DateOf(day.Day);
             var first = new DateTime(today.Year, today.Month, 1);
-            var firstDay = parts.Day - (today.Day - 1); // 1일의 게임 날짜 (첫 달은 0 이하일 수 있다)
+            var firstDay = day.Day - (today.Day - 1); // 1일의 게임 날짜 (첫 달은 0 이하일 수 있다)
             var lead = (int)first.DayOfWeek; // 일요일부터
             var count = DateTime.DaysInMonth(today.Year, today.Month);
             var rows = lead + count > 35 ? 6 : 5;
@@ -92,7 +92,7 @@ namespace APC.UI
                 cells[i].gameObject.SetActive(i < rows * 7);
                 var date = i - lead + 1;
                 if (date < 1 || date > count) cells[i].ShowBlank();
-                else cells[i].Show(firstDay + date - 1, date, date == today.Day, parts.Spends.Total(firstDay + date - 1) > 0);
+                else cells[i].Show(firstDay + date - 1, date, date == today.Day, day.Spends.Total(firstDay + date - 1) > 0);
             }
             if (picked != null) FillBubble();
         }
@@ -118,7 +118,7 @@ namespace APC.UI
             var shown = 0;
             foreach (var kind in SpendLedger.Kinds)
             {
-                var amount = parts.Spends.Of(picked.Day, kind);
+                var amount = day.Spends.Of(picked.Day, kind);
                 if (amount <= 0) continue;
                 names[shown].text = SpendLedger.Label(kind);
                 amounts[shown++].SetGrouped(amount, "₩");

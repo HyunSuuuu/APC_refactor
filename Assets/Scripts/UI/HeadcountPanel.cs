@@ -13,7 +13,7 @@ namespace APC.UI
 {
     /// <summary>
     /// 알바 수 화면 (성 맵 인사 책상, 2026-12-23 사용자): 직무마다 원하는 수를 누르거나 직접 입력하고 [적용]하면 모자란 만큼 고용, 넘치는 만큼 해고한다.
-    /// 씬 `ContractPopup/BodyPortrait`의 `HeadcountPage`에 꺼진 채 있고, 새 물류센터에서는 배치 페이지(`RosterPanel`) 대신 켜진다(`ContractPopupView.RosterPage`).
+    /// 씬 `ContractPopup/BodyPortrait`의 `HeadcountPage`에 꺼진 채 있고, 탭을 고르면 켜진다 (`ContractPopup.Tab.Headcount`).
     /// </summary>
     public sealed class HeadcountPanel : MonoBehaviour
     {
@@ -52,7 +52,7 @@ namespace APC.UI
                 var index = i;
                 var row = rows[i];
                 row.color.color = database.Staff.GetRoleColor(row.role);
-                row.name.text = $"<b>{database.RoleName(row.role)}</b>";
+                row.name.text = $"<b>{StaffRules.RoleName(row.role)}</b>";
                 row.input.onEndEdit.AddListener(text => Want(index, int.TryParse(text, out var n) ? n : wanted[index]));
                 foreach (var step in row.steps) step.button.onClick.AddListener(() => Want(index, wanted[index] + step.amount));
             }

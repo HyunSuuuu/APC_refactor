@@ -49,19 +49,12 @@ namespace APC.Ads
 
         IAdProvider provider;
         bool isShowing;
-        int lastReliefDay = -1;
 
         public bool IsShowing => isShowing;
 
         /// <summary>광고 재생 시작 · 끝 — 게임 씬의 `GameManager`가 받아 팝업처럼 멈춘다 (R2-5: 루트 서비스라 씬을 모름).</summary>
         public event Action ShowStarted;
         public event Action ShowEnded;
-
-        /// <summary>해당 일차에 긴급 구제 보상형 광고를 아직 사용하지 않았는지 여부 (1일 1회 제한).</summary>
-        public bool CanUseReliefToday(int day) => lastReliefDay != day;
-
-        /// <summary>해당 일차의 긴급 구제 보상형 광고 사용을 기록한다.</summary>
-        public void MarkReliefUsed(int day) => lastReliefDay = day;
 
         void Awake()
         {

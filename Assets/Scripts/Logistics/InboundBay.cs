@@ -19,7 +19,6 @@ namespace APC.Logistics
         [Inject] void BindRegistry(APC.Core.Registry<InboundBay> registry) => registration.Bind(registry, this);
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] InboundQueue inboundQueue; // R2-5
-        [Inject] APC.Economy.PartService partService; // 튜토리얼 중엔 오래 안 꺼내도 안 떠남 (M58)
         const float AppearDuration = 0.25f;
         const float TurnDuration = 0.35f;
 
@@ -48,10 +47,10 @@ namespace APC.Logistics
         /// <summary>트럭에서 상자를 꺼냈다 (TruckPickupZone) — 떠날 때까지의 시간을 다시 센다 (M58).</summary>
         public void NotifyTaken() => lastTaken = Time.time;
 
-        /// <summary>아무도 안 꺼낸 지 오래됐나. 튜토리얼 트럭은 1대뿐이라 떠나면 막히므로 세지 않고, 금은 스스로 쏟는다.</summary>
+        /// <summary>아무도 안 꺼낸 지 오래됐나. 황금 트럭은 스스로 쏟으므로 세지 않는다.</summary>
         bool IdleTooLong(InboundTruck truck, float seconds)
         {
-            if (truck.Golden || Economy.PartService.TutorialPhase(partService)) lastTaken = Time.time;
+            if (truck.Golden) lastTaken = Time.time;
             return Time.time - lastTaken >= seconds;
         }
 
@@ -66,7 +65,7 @@ namespace APC.Logistics
         public Transform ParkPoint => parkPoint;
 
 
-        InboundTruck received; // 파트가 바뀌어도 정차한 트럭은 그대로 일한다 (M26-1)
+        InboundTruck received;
 
         /// <summary>InboundQueue가 이 칸에 트럭을 넘긴다 (도착 · 줄 맨 앞).</summary>
         public void Receive(InboundTruck truck) => received = truck;

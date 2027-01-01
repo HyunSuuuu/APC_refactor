@@ -73,6 +73,14 @@ namespace APC.Staff
             return Shared;
         }
 
+        /// <summary>걸을 수 있는 가장 가까운 바닥 (격자가 아직 없으면 그 자리).</summary>
+        internal static Vector3 Ground(SiteGrid grid, Vector3 p)
+        {
+            p.y = 0f;
+            var nav = Ensure(grid);
+            return nav != null && nav.TrySnap(p, out var snapped) ? snapped : p;
+        }
+
         void Awake()
         {
             site = Build();

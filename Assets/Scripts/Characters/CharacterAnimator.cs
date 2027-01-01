@@ -20,7 +20,6 @@ namespace APC.Characters
         static readonly int Wagon = Animator.StringToHash("push_wagon");
         static readonly int RolltainerIdle = Animator.StringToHash("push_rolltainer_idle");
         static readonly int Rolltainer = Animator.StringToHash("push_rolltainer");
-        static readonly int Riding = Animator.StringToHash("riding");
         static readonly int Handling = Animator.StringToHash("handling");
         static readonly int Packing = Animator.StringToHash("packing");
 
@@ -37,13 +36,7 @@ namespace APC.Characters
         /// <summary>미는 도구 (플레이어 적재 도구 단계): 0 = 없음(맨손), 1 = 구루마, 2 = 롤테이너.</summary>
         public int PushTool { get; set; }
 
-        /// <summary>지게차를 탄 알바 (M11-8): 늘 riding.</summary>
-        public bool UseRiding { get; set; }
-
-        /// <summary>의자에 앉음 (`TeamCrew`): riding 자세만 — 지게차 지붕 자르기는 없다.</summary>
-        public bool UseSitting { get; set; }
-
-        /// <summary>상자를 든 모습만 (`TeamCrew`): `CarryStack`이 비어 있어도 carry 자세.</summary>
+        /// <summary>상자를 든 모습만 (측정 · 비교): `CarryStack`이 비어 있어도 carry 자세.</summary>
         public bool UseCarrying { get; set; }
 
         /// <summary>플레이어가 잡아 끄는 알바 (StaffDragger, 2026-12-04): 늘 handling. 다른 상태보다 먼저.</summary>
@@ -64,41 +57,8 @@ namespace APC.Characters
             current = 0;
         }
 
-        static readonly int ClipY = Shader.PropertyToID("_ClipY");
-        const float RoofClipHeight = 1.66f; // 지게차 지붕 안쪽 높이 (발에서, m) `임시` — 지붕 모델 꼭대기 1.77
-
-        MaterialPropertyBlock clipBlock;
-        Renderer[] clipRenderers;
-        float clipShown = float.NaN;
-
-        /// <summary>
-        /// 지게차 탄 동안 지붕 위로 솟는 머리 · 코스튬을 지붕 높이로 눌러 숨긴다 (APC/Toon `_ClipY`, 2026-12-10 사용자 — 코스튬마다 키가 달라 크기 줄이기 대신).
-        /// 끌려 들려도(StaffDragger) 따라가게 매 프레임 발 높이에서 잰다.
-        /// </summary>
-        void UpdateRoofClip()
-        {
-            var clip = UseRiding ? transform.position.y + RoofClipHeight : 100000f;
-            if (clip == clipShown) return;
-            if (float.IsNaN(clipShown) && clip >= 100000f) // 한 번도 안 탐
-            {
-                clipShown = clip;
-                return;
-            }
-            if (clipRenderers == null || UseRiding && clipShown >= 100000f) clipRenderers = System.Array.FindAll(GetComponentsInChildren<Renderer>(true), r => r is SkinnedMeshRenderer || r.name == Visuals.BoneSkin.ChildName); // 탈 때마다 (합친 스킨 · 코스튬)
-            clipShown = clip;
-            clipBlock ??= new MaterialPropertyBlock();
-            foreach (var r in clipRenderers)
-            {
-                if (r == null) continue;
-                r.GetPropertyBlock(clipBlock);
-                clipBlock.SetFloat(ClipY, clip);
-                r.SetPropertyBlock(clipBlock);
-            }
-        }
-
         void APC.Core.ILateUpdate.OnLateUpdate()
         {
-            UpdateRoofClip();
             if (baked != null ? !baked.isActiveAndEnabled : animator == null || !animator.isActiveAndEnabled) // 모델을 갈아입었다
             {
                 baked = GetComponentInChildren<Visuals.BoneSkin>();
@@ -118,7 +78,6 @@ namespace APC.Characters
             var holding = UseCarrying || stack != null && stack.Count.CurrentValue > 0;
             var state = UseHandling ? Handling
                 : UsePacking ? Packing
-                : UseRiding || UseSitting ? Riding
                 : PushTool == 1 ? (moving ? Wagon : WagonIdle)
                 : PushTool >= 2 ? (moving ? Rolltainer : RolltainerIdle)
                 : holding ? (moving ? CarryMove : CarryIdle)

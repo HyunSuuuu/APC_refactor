@@ -27,13 +27,11 @@ namespace APC.UI
         [Inject] APC.Core.Toasts toasts; // R5-2: 옛 정적 UI.ToastQueue
         [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // R3-1
         [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
-        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
         [Inject] APC.Site.SiteWalls siteWalls; // R2-5
         [Inject] APC.Site.IPlacementSpace space; // R4-3 — 몸체 · 벨트 겹침
         [Inject] PlacementLabels placementLabels; // 씬 서비스 (남김 다시 고치기)
         [Inject] APC.Site.Areas areas; // R4-1 — 놓기 판정은 공간(위치 · 구역 · 방)만 본다
-        [Inject] APC.UI.LevelUpBanner levelUpBanner; // R2-5
         [Inject] APC.Core.GameManager gameMgr; // R2-5
         [Inject] APC.Site.ObjectInventory inventoryService; // R2-5
         [Inject] APC.Data.GameDatabase gameDatabase; // R2-5
@@ -144,7 +142,7 @@ namespace APC.UI
             var walls = new ObjectWallGeometry(siteWalls, siteGrid, areas);
             rules = new ObjectRules(areas, space, placedObjects, interactionZones, gameDatabase, walls, railTrack, railStations, fullMap,
                 new CenterRules(gameDatabase, placedObjects));
-            routes = new ObjectRoutes(areas, siteGrid, placedObjects, conveyorBelts, interactionZones, rules, gameDatabase, true);
+            routes = new ObjectRoutes(areas, siteGrid, placedObjects, interactionZones, rules, gameDatabase);
             edits = new ObjectEdits(rules, routes, areas, placedObjects, staffWorkers, inventoryService, staffService, siteExpansion, save, this);
             editor = new ObjectEditor(rules, edits, areas, placedObjects, inventoryService,
                 new ObjectEditorView(selectPanel, removeButton, upgradeButton, sellButton, selectPanelOffset, spotSearch, rotateSearch, edgePan, edgePanSpeed), Hint, Page, dialog, wallet);
@@ -245,8 +243,6 @@ namespace APC.UI
             {
                 if (DOTween.IsTweening(area.Root)) FacilityPop.Play(area.Root, gameDatabase.Logistics.FacilityPopDuration).SetUpdate(true);
             }
-            var banner = levelUpBanner; // R2-5: 옛 FindFirstObjectByType
-            if (banner != null) banner.Dismiss();
             hiddenWasActive.Clear();
             foreach (var go in hideWhileActive)
             {
@@ -264,7 +260,7 @@ namespace APC.UI
             ui.SetActive(true);
             editor.Rig = rig;
             editor.Reset();
-            overlay = new ObjectOverlay(rules, areas, siteGrid.TryGetOpenRect(out var land) ? land : null, gameDatabase.Logistics.BeltOverlayMaterial, new ObjectOverlayColors(okColor, badColor, gridLineColor, freeColor, frameColor, workAlpha));
+            overlay = new ObjectOverlay(rules, areas, siteGrid.TryGetOpenRect(out var land) ? land : null, gameDatabase.Logistics.OverlayMaterial, new ObjectOverlayColors(okColor, badColor, gridLineColor, freeColor, frameColor, workAlpha));
             edits.Begin();
             var inventory = inventoryService;
             inventorySub = inventory?.Changed.Subscribe(_ => BuildCards());

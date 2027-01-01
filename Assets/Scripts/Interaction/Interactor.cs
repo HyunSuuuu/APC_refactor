@@ -14,7 +14,6 @@ namespace APC.Interaction
         APC.Core.TickSlot tick; // R9-4: Unity Update 대신 Ticker 목록
         [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // R3-1
-        [Inject] APC.Staff.RestTrashCarry trashCarry; // 옛 RestTrash 정적 (남김 다시 고치기)
         // 이 속도(m/s) 이하면 가만히 있는 것으로 본다. 이동 방식(조이스틱·네비메시)과 무관하게 위치 변화로 판단한다.
         const float StillSpeed = 0.05f;
 
@@ -70,8 +69,6 @@ namespace APC.Interaction
         /// <summary>내려놓기 / 집기 허용 (알바가 작업 종류에 맞춰 끈다 — 예: 하차 알바는 팔레트에서 집지 않음). 기본 둘 다 true.</summary>
         public bool AllowDrop { get; set; } = true;
 
-        /// <summary>지게차 알바 (M11-8): 모든 색 · 적재량 힘 × 배수. D도 누구나 다룸 (2026-12-10).</summary>
-        public bool Forklift { get; set; }
         public bool AllowPick { get; set; } = true;
 
         /// <summary>랩핑 알바 — 선반에서 트럭이 아니라 랩핑 건물로 갈 상자를 꺼낸다 (N5).</summary>
@@ -136,7 +133,6 @@ namespace APC.Interaction
         /// <summary>작업 고정: 이 출처의 화물을 더 집어도 되는가.</summary>
         internal bool CanPickOrigin(CargoOrigin origin)
         {
-            if (!RestrictToTarget && trashCarry != null && trashCarry.Carried > 0) return false; // 플레이어가 휴게실 쓰레기를 들고 있으면 상자 못 듦 (M44-5)
             if (!TaskLock || stack == null) return true;
             foreach (var cargo in stack.Items)
             {

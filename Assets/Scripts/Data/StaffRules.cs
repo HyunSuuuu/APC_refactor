@@ -3,9 +3,9 @@ using UnityEngine;
 
 namespace APC.Data
 {
-    /// <summary>알바 직무 (GDD 10.3). 하차(Unload) = 트럭 → 하차 팔레트, 분류(Scan) = 하차 팔레트 → 분류 작업대, 보관(Sort) = 색 라인(작업대가 없으면 하차 팔레트) → 선반, 상차(Pick) = 선반 → 상차 트럭. Forklift = 지게차 열쇠 칸(보관 · 상차 알바가 받음). 숫자 고정 — 끝에만 더한다.</summary>
-    // Sort = 운반 · Pick = 상차 (이름은 옛 그대로, M24-4). 3 = 옛 반품 (M23-1 삭제) — 저장된 숫자를 지키려고 비워 둠
-    public enum StaffRole { Unload, Sort, Pick, Forklift = 4, Scan = 5, Idle = 7, Repair = 8, Wrap = 9, Train = 10 } // 8 ~ 10 = 새 물류센터의 수리 · 랩핑 · 교육 (GDD 10.3) · 6 = 옛 검수 (M25-2, M45-2에서 없앰 — 세이브는 운반으로 바꿔 읽음), 7 = 대기실 (M35-1: 일 안 함, 인사실 근처에서 쉼)
+    /// <summary>알바 직무 (GDD 10.3). 하차(Unload) = 트럭 → 하차 게이트 팔레트, 분류(Scan) = 팔레트 → 분류기, 보관(Sort) = 분류된 상자 → 선반, 상차(Pick) = 선반 → 트럭, 수리 · 랩핑 · 교육, 대기(Idle).</summary>
+    // 숫자 고정 (세이브 · 씬에 들어감). 빈 번호 3 · 4 · 6은 없앤 옛 직무
+    public enum StaffRole { Unload, Sort, Pick, Scan = 5, Idle = 7, Repair = 8, Wrap = 9, Train = 10 }
 
     /// <summary>알바 성격. 2026-12-10 자리만 — 효과 없음. 숫자 고정 — 끝에만 더한다.</summary>
     public enum Personality { MachineInept = 0, Hasty = 1, Relaxed = 2, Nocturnal = 3, Kleptomaniac = 4 } // 기계치 · 성급함 · 느긋함 · 야행성 · 도벽
@@ -52,18 +52,18 @@ namespace APC.Data
     [CreateAssetMenu(menuName = "APC/Data/Staff Rules", fileName = "StaffRules")]
     public sealed class StaffRules : ScriptableObject
     {
-        /// <summary>직무 이름 (GDD 10.3). R5-2: 옛 `UI.HireCard.RoleName` — 입력(StaffDragger)과 UI가 같이 쓴다.</summary>
+        /// <summary>직무 이름 (GDD 10.3). 입력(StaffDragger)과 UI가 같이 쓴다.</summary>
         public static string RoleName(StaffRole role) => role switch
         {
             StaffRole.Unload => "하차",
-            StaffRole.Sort => "보관", // M50-1 (옛 운반)
+            StaffRole.Sort => "운반",
             StaffRole.Pick => "상차",
-            StaffRole.Scan => "분류", // M45-1 (옛 스캔)
+            StaffRole.Scan => "분류",
             StaffRole.Idle => "대기 명단",
             StaffRole.Repair => "수리",
             StaffRole.Wrap => "랩핑",
             StaffRole.Train => "교육",
-            _ => "지게차",
+            _ => role.ToString(),
         };
 
         [Header("스탯 생성 (M24-6: 힘 · 이동 1~10, 낮은 값이 더 자주)")]
@@ -77,7 +77,6 @@ namespace APC.Data
         [SerializeField, Min(0.1f), Tooltip("이동 스탯 1단계의 알바 이동 속도 (m/s)")] float baseMoveSpeed = 2.5f;
         [SerializeField, Min(0.1f), Tooltip("이동 스탯 최댓값(statMax)의 알바 이동 속도 (m/s). 사이 단계는 고르게")] float maxMoveSpeed = 3.5f;
         [SerializeField, Min(0.01f), Tooltip("집기/내려놓기 간격 (초)")] float pickInterval = 0.25f;
-        [SerializeField, Min(1), Tooltip("지게차 알바 적재 수 = 힘 적재량 × 이 배수 (2026-12-09 `임시`, 옛 4개 고정)")] int forkliftCarryMultiplier = 4;
         [SerializeField, Min(1), Tooltip("알바 힘 1 ~ 5 → 한 번에 드는 상자 (M56-10 레벨디자인 v2 `용량`, 옛 M46-9 = 사장 힘 단계를 따라감)")] int[] carryByStrength = { 4, 6, 8, 10, 12 };
 
         [Header("작업")]
@@ -99,20 +98,13 @@ namespace APC.Data
         [SerializeField, Min(0f), Tooltip("한 번 옮기기(든 상자를 다 내려놓음)마다 오르는 스트레스 (M50-7 임시)")] float stressPerTrip = 3f;
         [SerializeField, Min(1), Tooltip("분류한 상자 이만큼마다 스트레스 +stressPerSort (M50-7 임시)")] int sortsPerStress = 3;
         [SerializeField, Min(0f), Tooltip("분류 sortsPerStress개마다 오르는 스트레스 (M50-7 임시)")] float stressPerSort = 1f;
-        [SerializeField, Min(0f), Tooltip("지게차로 한 번 옮기기마다 오르는 스트레스 (M50-7 임시)")] float stressPerForkliftTrip = 5f;
-        [SerializeField, Min(1f), Tooltip("휴게실이 쓰레기 가득이라 못 쉬면 앞에서 이만큼(초) 기다리다 도망 (M50-10 임시). 정원이 차서 기다리는 시간은 안 셈")] float restRunawaySeconds = 30f;
-        [SerializeField, Range(0f, 1f), Tooltip("일급이 1일 밀린 알바가 출근 때 도망갈 확률 (M50-11 임시). 2일이면 확정")] float unpaidRunawayChance = 0.5f;
-        [SerializeField, Min(1), Tooltip("일급이 이만큼 밀리면 출근 때 반드시 도망 (M50-11)")] int unpaidRunawayDays = 2;
 
-        [Header("고용 (계약 PC 고용 탭)")]
-        [SerializeField, Min(1), Tooltip("고용 탭 후보 수. 자동 교체 · [새로고침]으로 다시 뽑는다")] int candidateCount = 3;
-        [SerializeField, Min(1f), Tooltip("안 씀 (M50-5 공고로 바뀜 — 옛 후보 자동 교체 간격 초)")] float candidateRefreshSeconds = 1800f;
-        [SerializeField, Min(0), Tooltip("공고 2번째 가격 (M50-5: 하루 첫 공고 무료 → 이 값 → +step … `임시`)")] int manualRefreshCost = 20;
-        [SerializeField, Min(0), Tooltip("공고를 올릴 때마다 오르는 가격 (+₩10 `임시`). 다음 날 처음으로 (M50-5)")] int manualRefreshCostStep = 10;
+        [Header("고용")]
+        [SerializeField, Min(1), Tooltip("고용 탭 후보 수. [공고]로 다시 뽑는다")] int candidateCount = 3;
 
         [Header("비용")]
-        [SerializeField, Min(0), Tooltip("고용비 = 스탯 합 × 이 값 (무료 알바 제외)")] int hireCostPerStat = 15;
-        [SerializeField, Min(0), Tooltip("파트 정산마다")] int wagePerStat = 4;
+        [SerializeField, Min(0), Tooltip("고용비 = 스탯 합 × 이 값")] int hireCostPerStat = 15;
+        [SerializeField, Min(0), Tooltip("일급 = 스탯 합 × 이 값 (하루 끝마다)")] int wagePerStat = 4;
 
         [Header("외형 (GDD 10.1)")]
         [SerializeField, Range(0f, 1f), Tooltip("코스튬 알바가 나올 확률 (나머지는 물류 유니폼)")] float costumeChance = 0.1f;
@@ -121,7 +113,6 @@ namespace APC.Data
         [SerializeField, Tooltip("Unload 직무 (하차)")] Color unloadColor = new(0.95f, 0.55f, 0.15f);
         [SerializeField, Tooltip("Sort 직무")] Color sortColor = new(0.15f, 0.75f, 0.75f);
         [SerializeField, Tooltip("Pick 직무")] Color pickColor = new(0.55f, 0.35f, 0.8f);
-        [SerializeField, Tooltip("Forklift 직무 (지게차)")] Color forkliftColor = new(0.95f, 0.8f, 0.15f);
         [SerializeField, Tooltip("Scan 직무 (스캔)")] Color scanColor = new(0.3f, 0.6f, 0.95f);
         [SerializeField, Tooltip("대기실 알바 (M35-1)")] Color idleColor = new(0.6f, 0.6f, 0.6f);
         [SerializeField, Tooltip("수리 직무 (새 물류센터)")] Color repairColor = new(0.85f, 0.3f, 0.25f);
@@ -131,12 +122,7 @@ namespace APC.Data
         public float StressPerTrip => stressPerTrip;
         public int SortsPerStress => sortsPerStress;
         public float StressPerSort => stressPerSort;
-        public float StressPerForkliftTrip => stressPerForkliftTrip;
-        public float RestRunawaySeconds => restRunawaySeconds;
-        public float UnpaidRunawayChance => unpaidRunawayChance;
-        public int UnpaidRunawayDays => unpaidRunawayDays;
         public int CandidateCount => candidateCount;
-        public float CandidateRefreshSeconds => candidateRefreshSeconds;
 
         public int StatMax => statMax;
         public float PickInterval => pickInterval;
@@ -169,11 +155,7 @@ namespace APC.Data
         /// <summary>이동 속도 단계 1 ~ 5 → m/s: 2.5 · 2.75 · 3 · 3.25 · 3.5.</summary>
         public float GetMoveSpeed(int moveSpeed) => Mathf.Lerp(baseMoveSpeed, maxMoveSpeed, (moveSpeed - 1) / (float)Mathf.Max(1, statMax - 1));
 
-        /// <summary>그 직무의 최대 적재 수: 지게차는 고정, 나머지는 적재량 스탯 (GDD 10.2 · 11.3).
-        /// 맵마다 상한(전체 맵 5개 · 캡슐 2개)은 알바가 자기 맵 설정으로 깎는다 (StaffWorker.ApplyRide).</summary>
-        public int GetCarry(StaffRole role, int carry) => role == StaffRole.Forklift ? GetCarryCapacity(carry) * forkliftCarryMultiplier : GetCarryCapacity(carry);
-
-        /// <summary>고용금 = 능력치 합 × 계수 (M46-9 엑셀: 일급 × 3 = 합 × 9). 옛 지게차 추가금 +300은 삭제 (2026-12-11 사용자 — 지게차는 열쇠, 직무 고용 없음).</summary>
+        /// <summary>고용금 = 능력치 합 × 계수 (M46-9 엑셀: 일급 × 3 = 합 × 9).</summary>
         public int GetHireCost(int statTotal) => statTotal * hireCostPerStat;
         public int GetWage(int statTotal) => statTotal * wagePerStat;
 
@@ -187,7 +169,7 @@ namespace APC.Data
             StaffRole.Repair => repairColor,
             StaffRole.Wrap => wrapColor,
             StaffRole.Train => trainColor,
-            _ => forkliftColor,
+            _ => idleColor,
         };
 
         /// <summary>스탯 생성 (M46-9): 능력치 4개 모두 1 ~ 5 고르게 (평균 합 12, 옛 M24-6 '낮은 값 자주' 삭제).</summary>

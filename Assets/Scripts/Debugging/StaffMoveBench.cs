@@ -23,7 +23,7 @@ namespace APC.Debugging
     /// 알바 이동 방식 비교 (2026-12-28): 최종 형태 맵 · 알바 100명에서 방식을 번갈아 켜며 잰다. 에디터와 기기에서 같은 코드.
     /// 시작 = 디버그 메뉴 버튼, 또는 실행 인자 `-staffbench`(측정 초를 바꾸려면 `-staffbench=20`, 5보다 짧으면 1분짜리 동작 확인. 장면을 고르려면 `-staffbench=8:fixed,empty`).
     /// 기기: `adb shell am start -n 앱ID/액티비티 -e unity -staffbench`.
-    /// 장면 = idle(트럭이 없어 할 일 없음) → busy(트럭 최대) → walk(100명이 맵 전체를 쉬지 않고 걷기) → crowd(한곳에 모여 걷기 — 알바가 화면에 많이 잡혀 그리는 비용까지 보임) → fixed(100명이 한곳에 제자리 — `Toggles`를 하나씩 끄며 잼) → outline(fixed와 같은 자리에서 가려진 알바 흰 테두리와 GPU Resident Drawer만, 기본 거리도) → empty(알바 0명. fixed − empty = 서 있는 알바 몫) → mixed → scale100 · 200 · 400(알바를 늘리며 A*와 Flow만, 줌아웃만), 화면 = near(기본 거리) · far(최대 줌아웃).
+    /// 장면 = idle(막 채워 상자가 아직 적음) → busy(상자가 한창 돎) → walk(100명이 맵 전체를 쉬지 않고 걷기) → crowd(한곳에 모여 걷기 — 알바가 화면에 많이 잡혀 그리는 비용까지 보임) → fixed(100명이 한곳에 제자리 — `Toggles`를 하나씩 끄며 잼) → outline(fixed와 같은 자리에서 가려진 알바 흰 테두리와 GPU Resident Drawer만, 기본 거리도) → empty(알바 0명. fixed − empty = 서 있는 알바 몫) → mixed → scale100 · 200 · 400(알바를 늘리며 A*와 Flow만, 줌아웃만), 화면 = near(기본 거리) · far(최대 줌아웃).
     /// 이동에 드는 몫 = walk 장면의 base − moveOff. fixed · empty는 최대 줌아웃만, fixed · outline · empty에서 플레이어는 건물 옆을 계속 걷는다.
     /// `active` 열(실제로 켜진 알바)이 `workers`와 다르면 그 줄은 버린다.
     /// 개발 빌드는 메인 스레드에서 오래 걸린 항목 25개도 `시각-top.csv`에 (묶음이 겹치므로 더하지 않는다).
@@ -217,8 +217,7 @@ namespace APC.Debugging
                 var (goals, goalZones) = gathered ? (crowdTargets, crowdZones) : (targets, zones);
                 if (scene == "mixed") Mix();
                 if (roam) foreach (var worker in staff.Workers) worker.DebugRoam(goals, goalZones);
-                else foreach (var worker in staff.Workers) worker.DebugShow(); // 성 맵: 대포를 기다리지 않게 (idle · busy)
-                SetTrucks(gm, scene != "idle");
+                else foreach (var worker in staff.Workers) worker.DebugShow(); // 대포를 기다리지 않게 (idle · busy)
                 yield return new WaitForSecondsRealtime(Quick ? 5f : scene == "idle" ? IdleSettle : scale || still || scene == "walk" ? WalkSettle : BusySettle);
                 if (still)
                 {
@@ -393,7 +392,7 @@ namespace APC.Debugging
             foreach (var r in all) r.recorder.Dispose();
         }
 
-        /// <summary>최종 형태 · 1배속 · 파트 시계 멈춤 · 늘 근무하는 알바 100명.</summary>
+        /// <summary>최종 형태 · 1배속 · 시계 멈춤 · 알바 100명.</summary>
         IEnumerator BuildSite(GameManager gm, DebugMenu menu)
         {
             Application.runInBackground = true;
@@ -402,15 +401,14 @@ namespace APC.Debugging
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 120; // 모바일의 −1은 30이다
             Random.InitState(1234);
-            PartService.AlwaysOpen = true; // 교대 · 정산 창이 뜨지 않게
+            DayService.Frozen = true; // 정산 창이 뜨지 않게
             gm.SetGameSpeed(1f);
 
             if (FindFirstObjectByType<UI.StartScreen>() is { } screen) screen.Enter(); // 새 물류센터의 시작 화면이 카메라를 잡고 있다
             menu.StartCoroutine(menu.FinalForm(gm));
-            SetTrucks(gm, false); // 첫 트럭이 오기 전에 — 할 일 없는 장면부터 잰다
             yield return new WaitForSecondsRealtime(12f);
-            DebugServices.Get<Wallet>().Add(1000000); // 파산 · 밀린 일급으로 흐름이 바뀌지 않게
-            yield return Dismiss(); // 파트마다 나눠 일하는 최종 형태 알바 대신
+            DebugServices.Get<Wallet>().Add(1000000); // 밀린 일급으로 흐름이 바뀌지 않게
+            yield return Dismiss(); // 스탯이 섞인 최종 형태 알바 대신
             yield return Fill();
             Debug.Log($"[StaffBench] 준비 끝 — 알바 {staff.Workers.Count}명");
         }
@@ -425,7 +423,7 @@ namespace APC.Debugging
             yield return null;
         }
 
-        /// <summary>100명까지 채운다 (그만둔 알바 자리도). 스탯은 모두 보통, 세 파트 모두 근무, 전원 유니폼 (2026-12-29부터 — 본 베이킹이 유니폼만이라. 옛 Before는 절반이 코스튬).</summary>
+        /// <summary>100명까지 채운다 (그만둔 알바 자리도). 스탯은 모두 보통, 전원 유니폼 (2026-12-29부터 — 본 베이킹이 유니폼만이라. 옛 Before는 절반이 코스튬).</summary>
         IEnumerator Fill()
         {
             while (staff.Workers.Count < crew)
@@ -437,7 +435,6 @@ namespace APC.Debugging
                     Debug.LogError("[StaffBench] 알바를 놓을 바닥이 없습니다");
                     yield break;
                 }
-                for (var p = 1; p <= PartService.PartsPerDay; p++) staff.SetShift(worker, p, true);
                 yield return new WaitForSecondsRealtime(0.1f); // 생성 지점에 몰리지 않게
             }
         }
@@ -478,13 +475,6 @@ namespace APC.Debugging
                 targets.RemoveAt(i);
                 zones.RemoveAt(i);
             }
-        }
-
-        static void SetTrucks(GameManager gm, bool on)
-        {
-            var player = gm.Database.Player;
-            DebugServices.Get<PlayerUpgrades>().RestoreTrucks(
-                new[] { player.OutboundTruckMax[^1], on ? 18 : 0 }, new[] { player.TruckSteps.Length, 4 }); // 켬 = DebugMenu [최종 형태]와 같음
         }
 
         void Apply(Action<StaffWorker, bool> set, bool on)

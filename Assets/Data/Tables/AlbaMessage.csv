@@ -2,19 +2,9 @@
 string,string,string,string
 #키,글 ({0} · {1} · {2} = 코드가 넣음),Toast · Head,언제 (알바 기획서 v1.7 12.9)
 msg_alba_hired,{0} 알바를 고용했어요,Toast,고용했을 때
-msg_alba_placed,{0} 알바를 자리에 놓았어요,Toast,지금 파트 빈자리에 놓아 바로 출근할 때
-msg_no_money,돈이 부족합니다,Toast,회색 공고 · 고용 · 해고 버튼을 눌렀을 때
-msg_hire_full,알바 자리가 꽉 찼어요,Toast,뽑을 수 있는 수에서 고용을 눌렀을 때
-msg_shift,{0} 파트 시작 · 퇴근 {1} · 출근 {2},Toast,"파트가 바뀔 때 (순위 4, 새벽 끝은 영수증이라 없음)"
+msg_alba_placed,{0} 알바를 자리에 놓았어요,Toast,대기하던 알바를 건물 자리에 놓았을 때
 msg_unpaid,일급을 못 준 알바가 {0}명 있어요,Toast,다음 날 시작 직후 (순위 2)
-msg_runaway,{0} 알바가 도망갔어요 ({1}),Toast,도망갈 때 (순위 1)
-msg_trash_full,휴게실 쓰레기통이 꽉 찼어요,Toast,처음 1명이 못 쉬기 시작할 때 (순위 3)
-msg_key_wrong_job,보관 · 상차 알바만 지게차를 탈 수 있어요,Toast,하차 · 분류 자리에 키를 놓으려 할 때
-msg_view_only,인사 담당실에서 할 수 있어요,Toast,월드에서 연 알바 정보의 회색 버튼 (지금 시트엔 버튼 없음)
-msg_tomorrow,내일부터,Head,오늘 이미 일한 알바를 남은 파트 칸에 놓았을 때
-msg_runaway_unpaid,일급 밀림,Toast,msg_runaway {1} — 이유
-msg_runaway_no_rest,못 쉼,Toast,msg_runaway {1} — 이유
-msg_tired,{0} 알바가 지쳤어요. 쉴 자리가 없어요,Toast,스트레스가 가득인데 쉴 자리가 없을 때 (새 물류센터 · 순위 2)
-msg_shelf_broken,{0}이 고장 났어요,Toast,선반이 터졌을 때 (새 물류센터 · 순위 1)
+msg_tired,{0} 알바가 지쳤어요. 쉴 자리가 없어요,Toast,스트레스가 가득인데 쉴 자리가 없을 때 (순위 2)
+msg_shelf_broken,{0}이 고장 났어요,Toast,선반이 터졌을 때 (순위 1)
 msg_shelf_broken_no_shop,{0}이 고장 났어요. 팔거나 수리소를 지으세요,Toast,수리소 없이 선반이 터졌을 때
-msg_trained,{0} 알바의 {1} 교육이 끝났어요,Toast,교육이 끝났을 때 (새 물류센터 · 순위 4)
+msg_trained,{0} 알바의 {1} 교육이 끝났어요,Toast,교육이 끝났을 때 (순위 4)

@@ -8,8 +8,8 @@ using VContainer;
 namespace APC.Site
 {
     /// <summary>
-    /// 땅 가운데 성 (전체 맵, 2026-12-23 사용자): 저금통(`PiggyBankView`)을 이어받은 메인 업그레이드 — 앞 발판을 채우면 땅이 넓어지고 작은 성 → 중간 성 → 큰 성으로 자란다.
-    /// 모델은 메뉴 `APC/Art/Build Castle`이 굽는다. R15: 원본 정적 SiteExpansion · GameManager.Instance → 주입.
+    /// 센터 확장 건물 (2026-12-23 사용자): 땅이 넓어질 때마다 작은 성 → 중간 성 → 큰 성으로 바뀌고, 막는 크기도 따라 커진다.
+    /// 모델은 메뉴 `APC/Art/Build Castle`이 굽는다.
     /// </summary>
     public sealed class CastleView : MonoBehaviour
     {

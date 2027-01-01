@@ -1,45 +1,30 @@
 using System.Collections;
 using APC.Core;
 using UnityEngine;
+using VContainer;
 
 namespace APC.Site
 {
-    /// <summary>
-    /// 전체 맵 새 게임 시작 (NewGame, GDD 13.1): 튜토리얼 · 안내를 건너뛰고 메인 랜드마크 · 하차 1 · 상차 2 · 적재함 4를 놓는다.
-    /// 레벨은 최대(해금은 땅 단계와 돈으로만), 트럭은 상 · 하차 1대씩, 돈 ₩0 · 알바 0명 `임시`.
-    /// </summary>
+    /// <summary>새 게임 시작 (GDD 13.1): 시작 건물 · 바닥의 시작 돈 · 대포 · 플레이어 자리 · 첫날 시계.</summary>
     public sealed class FullMapStart : MonoBehaviour
     {
-        [System.Serializable]
-        struct Placement
-        {
-            public string id;
-        }
-
-        [VContainer.Inject] SiteGrid siteGrid;
-        [VContainer.Inject] LevelProgress level;
-        [VContainer.Inject] PlayerUpgrades upgrades;
-        [VContainer.Inject] TutorialProgress tutorial;
-        [VContainer.Inject] Economy.PartService parts;
-        [VContainer.Inject] Characters.PlayerMover player;
-        [VContainer.Inject] CannonShow cannonShow; // 대포 출퇴근이 있는 씬에만
-        [VContainer.Inject] CenterArranger center; // 새 물류센터에만
-        [VContainer.Inject] Logistics.DroppedCash dropped; // 새 물류센터에만
-        [VContainer.Inject] Data.GameDatabase database;
+        [Inject] SiteGrid siteGrid;
+        [Inject] Economy.DayService day;
+        [Inject] Characters.PlayerMover player;
+        [Inject] CannonShow cannonShow;
+        [Inject] CenterArranger center;
+        [Inject] Logistics.DroppedCash dropped;
+        [Inject] Data.GameDatabase database;
 
         /// <summary>시작 세트까지 끝났다 (구간 건너뛰기가 이 뒤에 이어서 놓는다).</summary>
         public bool Done { get; private set; }
 
-        // R14: 튜토리얼 · 배치 화면은 UI 층 — 포트(TutorialProgress.SkipAll · IObjectPlacing)로 부른다 (원본 정적 Instance)
         IEnumerator Start()
         {
-            while (siteGrid.OpenedCells.Count == 0 || !tutorial.CanSkip) yield return null;
-            yield return null; // 튜토리얼이 첫 프레임에 깔린 뒤
+            while (siteGrid.OpenedCells.Count == 0) yield return null;
+            yield return null; // 다른 서비스가 Start를 마친 뒤
 
-            level.Restore(level.MaxLevel, 0); // ReachLevel은 레벨업 배너를 레벨마다 띄운다 (Restore는 조용히)
-            upgrades.RestoreTrucks(new[] { 1, 1 }, new[] { 1, 1 });
-            tutorial.SkipAll(); // 열림 안내는 최대 레벨 기준으로 끝낸 것으로
-            StartSequence.ReleaseTutorial(parts); // 트럭 · 파트 시계 시작
+            day.Begin();
 
             center.PlaceStart();
             dropped.Drop(database.Center.StartingCash, CenterMap.StartingCashAt);

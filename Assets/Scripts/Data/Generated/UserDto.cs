@@ -9,26 +9,15 @@ namespace APC.Data
         public int id; // ID
         public string uid; // UID (서버 계정)
         public int day; // 현재 시간: 지난 날 수
-        public int part; // 현재 시간: 파트 (1 ~ 3)
-        public float remaining; // 현재 시간: 파트 남은 초
-        public int arrears; // 하루 정산: 밀린 공과금 금액
+        public float remaining; // 현재 시간: 하루 남은 초
         public int dayIncome; // 하루 정산: 오늘 번 돈
         public int dayTrucks; // 하루 정산: 오늘 보낸 트럭 수
         public int dayBoxes; // 하루 정산: 오늘 보낸 상자 수
-        public int lastSettlement; // 하루 정산: 어제 순수익
-        public int utilityMisses; // 공과금미납횟수
-        public bool bankrupt; // 파산
-        public int[] truckCounts; // 색별 트럭 대수
-        public int[] truckStages; // 색별 트럭 단계
-        public int forklifts; // 보유 지게차 수
-        public string[] ownedAreas; // 구매한 확장구역 목록
-        public int padPaid; // 확장발판(저금통)에 낸 돈
+        public int[] truckStages; // 트럭 단계 (상차 · 하차)
         public string[] guides; // 가이드 안내 여부 (끝낸 안내 키)
         public int version; // 세이브 버전
         public string savedAt; // 저장시각
         public CandidateDto[] candidates; // 고용 대기 지원자 목록
-        public int posts; // 오늘 올린 공고 수
-        public int postDay; // 공고 올린 날짜 (지난 날 수)
         public int strength; // 힘 (강화 단계)
         public int accuracy; // 정확도 (안 씀 = -1)
         public int moveSpeed; // 이동속도 (강화 단계)

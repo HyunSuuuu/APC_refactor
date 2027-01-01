@@ -154,7 +154,7 @@ namespace APC.Controls
         {
             if (marks == null)
             {
-                marks = FloorMarks.Create(transform, database.Logistics.BeltOverlayMaterial, true);
+                marks = FloorMarks.Create(transform, database.Logistics.OverlayMaterial, true);
                 dropSpot = new GameObject("DropSpot").transform;
                 dropSpot.SetParent(transform, false);
                 dropSpot.localScale = new Vector3(0.9f, 0.1f, 0.9f); // 원판 윗면 y = 크기 y
@@ -251,7 +251,7 @@ namespace APC.Controls
             roleLabel.rectTransform.position = Camera.main.WorldToScreenPoint(dragged.transform.position + Vector3.up * HeadHeight);
             roleLabel.fontSize = RoleFontPx * Screen.height / 1920f;
             roleLabel.color = DropColor;
-            roleLabel.text = database.RoleName(role.Value);
+            roleLabel.text = StaffRules.RoleName(role.Value);
             roleLabel.gameObject.SetActive(true);
         }
 

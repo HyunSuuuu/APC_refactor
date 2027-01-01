@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using APC.Core;
 using APC.Data;
 using APC.Interaction;
-using APC.Logistics;
 using APC.Site;
 using UnityEngine;
 
@@ -10,7 +9,7 @@ namespace APC.UI
 {
     /// <summary>
     /// 동선 검사 (R6-3, 옛 ObjectPlacer.Apply의 RouteBlocked · ReachableZones): 0.5m 격자에서 사람이 설 수 있는 가장 큰 덩어리
-    /// (열린 모듈 − 오브젝트 몸체(작업 줄 빼고) − 벨트, 사람 반지름만큼 키움)에 작업 존이 닿는가.
+    /// (열린 바닥 − 오브젝트 몸체(작업 줄 빼고), 사람 반지름만큼 키움)에 작업 존이 닿는가.
     /// 배치 화면을 열 때(또는 적용할 때) 닿던 존(`Before`)과 놓인 오브젝트의 존이 하나라도 안 닿게 되면 막힘.
     /// </summary>
     sealed class ObjectRoutes
@@ -20,20 +19,16 @@ namespace APC.UI
         readonly Areas areas;
         readonly SiteGrid siteGrid;
         readonly Registry<PlacedObject> placedObjects;
-        readonly Registry<ConveyorBelt> conveyorBelts;
         readonly Registry<InteractionZone> interactionZones;
         readonly ObjectRules rules;
         readonly GameDatabase database;
-        readonly bool center; // 새 물류센터: 사장실은 떨어진 방(걸어서 못 감)이라 땅만 본다 (N1-3)
 
-        public ObjectRoutes(Areas areas, SiteGrid siteGrid, Registry<PlacedObject> placedObjects, Registry<ConveyorBelt> conveyorBelts,
-            Registry<InteractionZone> interactionZones, ObjectRules rules, GameDatabase database, bool center)
+        public ObjectRoutes(Areas areas, SiteGrid siteGrid, Registry<PlacedObject> placedObjects, Registry<InteractionZone> interactionZones,
+            ObjectRules rules, GameDatabase database)
         {
-            this.center = center;
             this.areas = areas;
             this.siteGrid = siteGrid;
             this.placedObjects = placedObjects;
-            this.conveyorBelts = conveyorBelts;
             this.interactionZones = interactionZones;
             this.rules = rules;
             this.database = database;
@@ -44,8 +39,7 @@ namespace APC.UI
 
         public void MarkBefore() => Before = ReachableZones();
 
-        // 방 컴퓨터(ContractPC)도 센다 — 알바는 안 가도 플레이어는 닿아야 한다 (2026-12-08 사용자)
-        bool Counts(InteractionZone zone) => zone != null && zone.isActiveAndEnabled && !(zone is PurchasePad) && !(center && areas.At(zone.transform.position) is { IsOpenFloor: false });
+        bool Counts(InteractionZone zone) => zone != null && zone.isActiveAndEnabled && !(zone is PurchasePad) && areas.At(zone.transform.position) is not { IsOpenFloor: false }; // 사장실은 떨어진 방(걸어서 못 감)이라 땅만 본다 (N1-3)
 
         /// <summary>Before · 놓인 오브젝트의 존 중 지금 못 가는 것이 있나. blocked = 첫 존 (카메라), 전부는 blockedRects (빨갛게).</summary>
         public bool Blocked(List<Rect> blockedRects, out InteractionZone blocked)
@@ -70,12 +64,12 @@ namespace APC.UI
             var reached = new HashSet<InteractionZone>();
             if (siteGrid == null) return reached;
             var open = new List<Rect>();
-            foreach (var a in areas.Open) if (!center || a.IsOpenFloor) open.Add(a.Bounds);
+            foreach (var a in areas.Open) if (a.IsOpenFloor) open.Add(a.Bounds);
             if (open.Count == 0) return reached;
             var area = open[0];
             foreach (var r in open) area = Rect.MinMaxRect(Mathf.Min(area.xMin, r.xMin), Mathf.Min(area.yMin, r.yMin), Mathf.Max(area.xMax, r.xMax), Mathf.Max(area.yMax, r.yMax));
 
-            var radius = database.Logistics.BeltWalkerRadius;
+            var radius = database.Logistics.WalkerRadius;
             var blockers = new List<Rect>();
             foreach (var placed in placedObjects)
             {
@@ -96,7 +90,6 @@ namespace APC.UI
                 }
                 if (body.width > 0f && body.height > 0f) blockers.Add(Rect.MinMaxRect(body.xMin - radius, body.yMin - radius, body.xMax + radius, body.yMax + radius));
             }
-            foreach (var belt in conveyorBelts) ConveyorBelt.BlockRects(belt.Points, belt.Width, radius, blockers);
 
             var nx = Mathf.CeilToInt(area.width / WalkStep);
             var nz = Mathf.CeilToInt(area.height / WalkStep);
@@ -168,8 +161,6 @@ namespace APC.UI
             {
                 if (!Counts(zone)) continue;
                 var rect = zone.WorldRect;
-                // 방 컴퓨터 작업 자리는 제 책상 몸체(+반경) 안에 다 들어가 있다 — 1m 넓혀 책상 바로 옆에 설 수 있으면 닿는 것으로 (2026-12-08)
-                if (zone is Contracts.ContractPC) rect = Rect.MinMaxRect(rect.xMin - 1f, rect.yMin - 1f, rect.xMax + 1f, rect.yMax + 1f);
                 var x0 = Mathf.Max(0, Mathf.FloorToInt((rect.xMin - area.xMin) / WalkStep));
                 var x1 = Mathf.Min(nx - 1, Mathf.FloorToInt((rect.xMax - area.xMin) / WalkStep));
                 var z0 = Mathf.Max(0, Mathf.FloorToInt((rect.yMin - area.yMin) / WalkStep));

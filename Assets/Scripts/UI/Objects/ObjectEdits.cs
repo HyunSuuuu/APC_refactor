@@ -98,7 +98,6 @@ namespace APC.UI
             var placed = go.GetComponent<PlacedObject>();
             Remember(placed, true, stage);
             if (stage > 1 && go.TryGetComponent<Shelf>(out var shelf)) host.StartCoroutine(ApplyStage(shelf, stage));
-            if (stage > 1 && go.TryGetComponent<RestSeat>(out var seat)) seat.Stage = stage; // M46-8
             return placed;
         }
 

@@ -12,18 +12,13 @@ using VContainer;
 namespace APC.Core
 {
     /// <summary>
-    /// 게임 세이브 (M31-9, GDD 15.1 2026-11-30): JSON 한 덩어리(`SaveDto` = 표 4개, 칼럼은 `Assets/Data/Schema/*.csv`)로 저장한다. **2026-12-09 로컬 우선**: 로컬 파일(`save_local.json`, `ServerService`)이 원본이고, 연결돼 있으면 서버에도 올린다 (서버가 더 새것이면 받아서 다시 시작).
-    /// 상자 · 트럭 · 벨트 위 물건은 저장하지 않는다(불러오면 빈 상태). 저장 = 파트가 바뀔 때마다 + 앱을 내리거나 닫을 때.
-    /// 불러오기 = 시작할 때 파일이 있으면, 저장한 파트를 남은 시간부터. 새로 시작 = 디버그 패널 · 에디터 메뉴 `DeleteAndRestart` · `Delete`.
-    /// 경제(돈 · 레벨 · 날짜 · 파트 · 공과금 · 오브젝트 보관함)는 Start에서 바로, 구조(장 · 산 구역 · 구역 배치 · 지게차 · 발판 돈 · 놓인 오브젝트)는
-    /// 다른 서비스 Start 뒤(한 프레임 뒤 — 장 확장 발판이 Start에서 생김)에 되살린다. 벨트 · 알바 · 강화는 다음 단계.
-    /// Game 씬 GameManager 오브젝트에 붙는다 (TycoonTest 등 시험 씬에는 붙이지 않음).
+    /// 게임 세이브 (M31-9, GDD 15.1): JSON 한 덩어리(`SaveDto` = 표 4개, 칼럼은 `Assets/Data/Schema/*.csv`)로 저장한다. 로컬 파일(`save_local.json`, `ServerService`)이 원본이고, 연결돼 있으면 서버에도 올린다 (서버가 더 새것이면 받아서 다시 시작).
+    /// 상자 · 트럭은 저장하지 않는다(불러오면 빈 상태). 저장 = 날이 바뀔 때마다 + 앱을 내리거나 닫을 때. 새로 시작 = 디버그 패널 · 에디터 메뉴 `DeleteAndRestart` · `Delete`.
+    /// 돈 · 날짜 · 보관함은 Start에서 바로, 땅 · 놓인 오브젝트 · 알바 · 강화는 다른 서비스 Start 뒤(한 프레임 뒤)에 되살린다.
+    /// NewGame은 아직 저장도 불러오기도 끈다 (`loadOnStart` · `writeSave`, GDD 15.1) — 틀만 둔다.
     /// </summary>
     public sealed class GameSave : MonoBehaviour
     {
-        [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
-        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
-        [Inject] APC.Core.Registry<APC.Logistics.BeltJunction> beltJunctions; // R3-1
         [Inject] APC.Core.Registry<APC.Site.PlacedObject> placedObjects; // R3-1
         [Inject] APC.Site.Areas areas; // R4-1
         [Inject] APC.Rules.ISaveStore saveStore; // R5-2: 옛 정적 ServerService
@@ -31,17 +26,13 @@ namespace APC.Core
         [Inject] APC.Core.TutorialProgress tutorialProgress; // R5-2: 옛 UI.TutorialGuide 정적 목록
         [Inject] APC.Site.ObjectInventory objectInventory; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
-        [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
-        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Staff.StaffService staffService; // R2-5
-        [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] DayService day; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] APC.Core.Toasts toasts; // R8: 앱보다 새 세이브 알림
-        [Inject] APC.Characters.PlayerMover playerMover; // 불러온 뒤 사장실에서 시작 (2026-12-22 사용자)
-        [Inject] APC.Cameras.CameraRig cameraRig;
         // 세이브 버전 = SaveMigrations.Current (R8 · R14, 2). 옛 개발 버전 12(M58)는 변환 사슬이 2로 받고, 1 · 4 ~ 11은 새로 시작 (옛 기록은 git `GameSave.cs` 원본)
 
         [SerializeField, Tooltip("끄면 시작할 때 불러오지 않는다 (저장은 그대로)")] bool loadOnStart = true;
@@ -99,17 +90,15 @@ namespace APC.Core
 
         IEnumerator Finish(SaveDto data)
         {
-            yield return null; // 다른 서비스 Start 뒤 (장 확장 발판 · 구역)
+            yield return null; // 다른 서비스 Start 뒤
             if (data != null)
             {
                 LoadStructure(data);
-                LoadStaff(data); // 구역 · 길찾기 다음 (알바는 인사 담당실에서 나옴)
-                SpawnInBossRoom();
+                LoadStaff(data); // 구역 · 길찾기 다음
             }
             ready = true;
-            metrics.Log(APC.Rules.MetricEvents.SessionStart, ("level", levelProgress.Level.CurrentValue), ("day", partService != null ? partService.Day : 0));
-            if (partService != null)
-                partService.Part.Skip(1).Subscribe(_ => Save(reconnect: true)).AddTo(this); // 파트가 바뀔 때마다 (교대 · 다음 날). 오프라인이면 다시 연결도 시도
+            metrics.Log(APC.Rules.MetricEvents.SessionStart, ("level", siteExpansion.Stage.CurrentValue), ("day", day.Day));
+            day.OnNewDay.Subscribe(_ => Save(reconnect: true)).AddTo(this); // 날이 바뀔 때마다. 오프라인이면 다시 연결도 시도
         }
 
         void OnApplicationPause(bool paused)
@@ -120,11 +109,11 @@ namespace APC.Core
         void OnApplicationQuit() => Save(sync: true);
 
         /// <summary>
-        /// 배치를 저장했을 때 부른다 (모듈 · 오브젝트 · 벨트 · 게이트 · 구역 확장). 구조 칼럼(모듈 · 벨트 · 산 구역)은 이때 서버에 올라간다.
-        /// 서버에는 바뀐 칼럼만 가므로 정기 저장(파트 변경 · 백그라운드 · 종료)엔 구조 칼럼이 보통 안 실린다.
+        /// 배치를 저장했을 때 부른다 (오브젝트 · 센터 확장). 구조 칼럼(모듈)은 이때 서버에 올라간다.
+        /// 서버에는 바뀐 칼럼만 가므로 정기 저장(다음 날 · 백그라운드 · 종료)엔 구조 칼럼이 보통 안 실린다.
         /// 배치 비용으로 바뀐 cash도 같이 올라간다 — 따로 보내면 재설치 때 돈 안 낸 배치가 서버에 남을 수 있음.
         /// </summary>
-        /// kind = 지표 이벤트 `place`의 종류 (object · module · belt · belt_remove · gate · gate_remove · expand).
+        /// kind = 지표 이벤트 `place`의 종류 (object · expand).
         public void PlacementSaved(string kind)
         {
             metrics.Log(APC.Rules.MetricEvents.Place, ("kind", kind));
@@ -132,43 +121,32 @@ namespace APC.Core
         }
 
         /// <summary>지금 상태를 저장한다 (로컬은 바로, 서버는 연결돼 있으면 Task가 끝날 때). 게임 종료 버튼만 Task를 기다린다.</summary>
-        /// reconnect = 오프라인이면 서버에 다시 연결을 시도 (파트가 바뀔 때만. 백그라운드 · 종료 직전엔 하지 않음)
+        /// reconnect = 오프라인이면 서버에 다시 연결을 시도 (날이 바뀔 때만. 백그라운드 · 종료 직전엔 하지 않음)
         /// sync = 서버 쓰기가 끝날 때까지 멈춘다 (백그라운드 · 종료 직전만. 나머지는 비동기라 끊김 없음)
         public System.Threading.Tasks.Task Save(bool reconnect = false, bool sync = false)
         {
-            var gm = gameManager;
-            if (!ready || blocked || futureSave || DebugBlockSave || !writeSave || gm == null || partService == null || partService.Part.CurrentValue <= 0) return System.Threading.Tasks.Task.CompletedTask; // 파트 시작 전(튜토리얼 · 시작 연출)은 저장 안 함
+            if (!ready || blocked || futureSave || DebugBlockSave || !writeSave || !day.Started.CurrentValue) return System.Threading.Tasks.Task.CompletedTask; // 첫날 시계가 돌기 전은 저장 안 함
             uid = saveStore.UserId ?? uid;
-            var data = new SaveDto { user = CaptureUser(gm), staff = CaptureStaff(), modules = CaptureModules() };
-            data.region = CaptureRegion(gm, data);
+            var data = new SaveDto { user = CaptureUser(), staff = CaptureStaff(), modules = CaptureModules() };
+            data.region = CaptureRegion(data);
             return saveStore.Write(JsonUtility.ToJson(data), reconnect, sync); // 로컬 먼저 → 서버 (실패는 저장소가 로그)
         }
 
         const int Unused = -1; // 스키마에는 있지만 그 대상이 안 쓰는 스탯
 
-        UserDto CaptureUser(GameManager gm)
+        UserDto CaptureUser()
         {
-            var part = partService.Capture();
-            var expansion = siteExpansion;
-            var user = new UserDto
+            var today = day.Capture();
+            return new UserDto
             {
                 id = 1,
                 uid = uid,
-                day = part.settled,
-                part = part.part,
-                remaining = part.remaining,
-                arrears = part.arrears,
-                dayIncome = part.dayIncome,
-                dayTrucks = part.dayTrucks,
-                dayBoxes = part.dayBoxes,
-                lastSettlement = part.lastSettlement,
-                utilityMisses = part.misses,
-                bankrupt = part.bankrupt,
-                truckCounts = playerUpgrades.TruckCounts,
-                truckStages = playerUpgrades.TruckStages,
-                forklifts = expansion != null ? expansion.Forklifts : 0,
-                ownedAreas = expansion != null ? expansion.OwnedIds.ToArray() : Array.Empty<string>(),
-                padPaid = expansion != null && expansion.Pad != null ? expansion.Pad.Paid : 0,
+                day = today.settled,
+                remaining = today.remaining,
+                dayIncome = today.dayIncome,
+                dayTrucks = today.dayTrucks,
+                dayBoxes = today.dayBoxes,
+                truckStages = new[] { playerUpgrades.LoadStage, playerUpgrades.UnloadStage },
                 guides = tutorialProgress.Export().ToArray(),
                 version = SaveMigrations.Current,
                 savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
@@ -177,31 +155,24 @@ namespace APC.Core
                 moveSpeed = playerUpgrades.SpeedStep.CurrentValue,
                 stress = Unused,
                 workSpeed = Unused, // 작업 속도 강화 삭제 (M56-10 보충)
-                candidates = Array.Empty<CandidateDto>(),
-                postDay = -1,
+                candidates = staffService.Candidates.Select(c => new CandidateDto
+                {
+                    strength = c.Stats.carry, accuracy = c.Stats.accuracy, moveSpeed = c.Stats.moveSpeed, stressMax = c.Stats.stressMax,
+                    personalities = c.Stats.personalities, costume = c.Costume, hired = c.Hired,
+                }).ToArray(),
             };
-            var service = staffService;
-            if (service == null) return user;
-            (user.posts, user.postDay) = service.SavePosts();
-            user.candidates = service.Candidates.Select(c => new CandidateDto
-            {
-                role = c.Role, strength = c.Stats.carry, accuracy = c.Stats.accuracy, moveSpeed = c.Stats.moveSpeed, stressMax = c.Stats.stressMax,
-                personalities = c.Stats.personalities, costume = c.Costume, free = c.Free, hired = c.Hired,
-            }).ToArray();
-            return user;
         }
 
-        RegionDto CaptureRegion(GameManager gm, SaveDto data) => new()
+        RegionDto CaptureRegion(SaveDto data) => new()
         {
             id = 1,
-            level = levelProgress.Level.CurrentValue,
-            xp = levelProgress.Xp.CurrentValue,
+            level = siteExpansion.Stage.CurrentValue,
+            xp = wallet.TotalEarned.CurrentValue,
             cash = wallet.Cash.CurrentValue,
             staffIds = data.staff.Select(s => s.id).ToArray(),
             moduleIds = data.modules.Select(m => m.id).ToArray(),
             reputation = 0, // 평판은 아직 없음
-            belts = CaptureBelts(),
-            inventory = objectInventory != null ? objectInventory.Export() : Array.Empty<StoredObjectDto>(),
+            inventory = objectInventory.Export(),
         };
 
         /// <summary>모듈 자리 + 그 모듈에 놓인 오브젝트.</summary>
@@ -238,50 +209,22 @@ namespace APC.Core
             return modules.ToArray();
         }
 
-        BeltsDto CaptureBelts()
-        {
-            var junctions = new List<Logistics.BeltJunction>(beltJunctions);
-            var belts = new List<BeltDto>();
-            foreach (var belt in conveyorBelts)
-            {
-                if (belt.Start is not Component start || belt.End is not Component end) continue;
-                belts.Add(new BeltDto
-                {
-                    points = belt.Points.ToArray(), start = start is Logistics.SharedStorage pallet ? pallet.Center : start.transform.position, end = end.transform.position, cost = belt.Cost,
-                    gates = belt.Gates.Select(g => g.Distance).ToArray(),
-                    startNode = junctions.IndexOf(start as Logistics.BeltJunction) + 1,
-                    endNode = junctions.IndexOf(end as Logistics.BeltJunction) + 1,
-                });
-            }
-            return new BeltsDto
-            {
-                belts = belts.ToArray(),
-                junctions = junctions.Select(j => new JunctionDto { position = j.transform.position, cost = j.Cost }).ToArray(),
-            };
-        }
-
         StaffDto[] CaptureStaff()
         {
-            var service = staffService;
             var staff = new List<StaffDto>();
-            if (service == null) return staff.ToArray();
-            foreach (var w in service.Workers)
+            foreach (var w in staffService.Workers)
             {
                 if (w == null || w.Fired) continue;
-                var part = w.Duty.SavePart(); // 1 ~ 3, 0 = 대기 명단
                 staff.Add(new StaffDto
                 {
                     id = staff.Count + 1, // 고용 순서
                     name = "", // 이름은 아직 없음 (화면은 `알바 N`)
-                    role = part > 0 ? w.Duty.GetRoleForPart(part).Value : StaffRole.Idle,
-                    part = part - 1,
+                    role = w.Role,
                     costume = w.Costume,
                     personalities = w.Stats.personalities,
-                    hasForkliftKey = w.Duty.KeyParts != 0,
-                    state = w.Duty.StartsTomorrow ? StaffDayState.Tomorrow : w.Duty.WorkedToday ? StaffDayState.Worked : StaffDayState.NotWorked, // 내일부터 = 오늘 이미 일함 (M50-3)
                     currentStress = w.Stress.Value,
-                    unpaidDays = w.Duty.UnpaidDays,
-                    unpaidWage = w.Duty.UnpaidWage,
+                    unpaidDays = w.UnpaidDays,
+                    unpaidWage = w.UnpaidWage,
                     strength = w.Stats.carry,
                     accuracy = w.Stats.accuracy,
                     moveSpeed = w.Stats.moveSpeed,
@@ -295,80 +238,22 @@ namespace APC.Core
         StaffStats StatsOf(int moveSpeed, int strength, int accuracy, int stressMax, Personality[] personalities)
             => new(moveSpeed, strength, accuracy, stressMax) { personalities = personalities ?? Array.Empty<Personality>() };
 
-        /// <summary>강화 · 지원자 목록 · 알바(인사 담당실에서 나옴 — Spawn, 근무 파트가 아니면 퇴근 상태).</summary>
+        /// <summary>강화 · 지원자 목록 · 알바 (고용한 알바처럼 대포로 날아온다).</summary>
         void LoadStaff(SaveDto data)
         {
             var user = data.user;
-            var upgrades = playerUpgrades;
-            upgrades.Restore(user.strength, user.moveSpeed);
-            upgrades.RestoreTrucks(user.truckCounts, user.truckStages);
+            playerUpgrades.Restore(user.strength, user.moveSpeed);
+            playerUpgrades.RestoreTrucks(user.truckStages.ElementAtOrDefault(0), user.truckStages.ElementAtOrDefault(1));
             tutorialProgress.Restore(user.guides);
-            var service = staffService;
-            if (service == null) return;
-            service.RestorePosts(user.posts, user.postDay); // M50-5
-            service.RestoreCandidates(user.candidates.Select(c => new Staff.StaffCandidate(c.role, StatsOf(c.moveSpeed, c.strength, c.accuracy, c.stressMax, c.personalities), c.costume, c.free) { Hired = c.hired }).ToList());
-            var now = partService != null ? partService.Part.CurrentValue : 0;
+            staffService.RestoreCandidates(user.candidates.Select(c => new Staff.StaffCandidate(StatsOf(c.moveSpeed, c.strength, c.accuracy, c.stressMax, c.personalities), c.costume) { Hired = c.hired }).ToList());
             foreach (var s in data.staff)
             {
-                var worker = service.Spawn(s.role, StatsOf(s.moveSpeed, s.strength, s.accuracy, s.stressMax, s.personalities), s.costume);
+                var worker = staffService.Spawn(s.role, StatsOf(s.moveSpeed, s.strength, s.accuracy, s.stressMax, s.personalities), s.costume);
                 if (worker == null) continue;
-                worker.RestoreState(s.part + 1, s.role, s.hasForkliftKey, s.state != StaffDayState.NotWorked, s.currentStress, s.unpaidWage, s.unpaidDays);
-                worker.Duty.StartsTomorrow = s.state == StaffDayState.Tomorrow;
-                service.ApplyPart(worker, now); // 지금 파트 직무로 출근 · 없으면 퇴근 (M37)
+                worker.Stress.Restore(s.currentStress);
+                worker.UnpaidWage = s.unpaidWage;
+                worker.UnpaidDays = s.unpaidDays;
             }
-        }
-
-        /// <summary>그 자리에서 3m 안의 그 종류 보관소 중 가장 가까운 것 (벨트 시작 · 끝 다시 찾기). 없으면 null.</summary>
-        Logistics.SharedStorage NearestStorage(Vector3 at, Logistics.StorageKind kind)
-        {
-            Logistics.SharedStorage best = null;
-            var bestDistance = 3f * 3f;
-            foreach (var storage in sharedStorages)
-            {
-                if (storage == null || !storage.isActiveAndEnabled || storage.Kind != kind) continue;
-                var d = (storage.Center - at).sqrMagnitude;
-                if (d > bestDistance) continue;
-                best = storage;
-                bestDistance = d;
-            }
-            return best;
-        }
-
-        /// <summary>
-        /// 합류 · 분리 지점 → 벨트 · 게이트를 다시 깐다. 시작 · 끝을 못 찾으면 빼고 설치비를 돌려준다 (GDD 4.3).
-        /// 그 바람에 끊긴 구간 · 줄이 모자란 지점도 같은 규칙으로 빼거나 한 줄로 잇고 전액 돌려준다 (M40-7, GDD 7.7).
-        /// </summary>
-        void LoadBelts(BeltDto[] belts, JunctionDto[] junctionSaves)
-        {
-            var junctions = new List<Logistics.BeltJunction>();
-            foreach (var j in junctionSaves)
-            {
-                var junction = Logistics.BeltJunction.Create(j.position, database.Logistics);
-                junction.Cost = j.cost;
-                junctions.Add(junction);
-            }
-            foreach (var b in belts)
-            {
-                Logistics.IBeltStart start = b.startNode > 0 && b.startNode <= junctions.Count ? junctions[b.startNode - 1] : NearestStorage(b.start, Logistics.StorageKind.Pallet);
-                Logistics.IBeltEnd end = b.endNode > 0 && b.endNode <= junctions.Count ? junctions[b.endNode - 1] : NearestStorage(b.end, Logistics.StorageKind.Scan);
-                if ((start as UnityEngine.Object) == null || (end as UnityEngine.Object) == null || b.points.Length < 2)
-                {
-                    if (b.cost > 0) wallet.Add(b.cost);
-                    GameLog.Warn($"[GameSave] 벨트를 이을 곳을 못 찾아 빼고 ₩{b.cost:N0}을 돌려줬습니다 (시작 {b.start} → 끝 {b.end}).");
-                    continue;
-                }
-                var belt = Logistics.ConveyorBelt.Create(start, end, b.points);
-                belt.Cost = b.cost;
-                foreach (var d in b.gates) Logistics.BeltGate.Create(belt, d);
-            }
-            if (junctions.Count == 0) return;
-            var cut = new List<Logistics.ConveyorBelt>();
-            var loose = new List<Logistics.BeltJunction>();
-            Logistics.ConveyorBelt.CollectRemoval(conveyorBelts, beltJunctions, new Logistics.ConveyorBelt[0], cut, loose);
-            if (cut.Count + loose.Count == 0) return;
-            var refund = Logistics.ConveyorBelt.Remove(cut, loose, 1f);
-            wallet.Add(refund);
-            GameLog.Warn($"[GameSave] 끊긴 벨트 {cut.Count}개 · 지점 {loose.Count}개를 정리하고 ₩{refund:N0}을 돌려줬습니다.");
         }
 
         /// <summary>소수 3자리 반올림 (배치는 0.5 칸에 맞춰지므로 잃는 값 없음).</summary>
@@ -426,32 +311,26 @@ namespace APC.Core
 
         void LoadEconomy(SaveDto data)
         {
-            var gm = gameManager;
             var user = data.user;
             var region = data.region;
             uid = user.uid;
-            wallet.SettleDay(region.cash);
-            levelProgress.Restore(region.level, region.xp);
-            if (objectInventory != null) objectInventory.Import(region.inventory);
-            if (partService != null)
-                partService.Restore(new PartService.State
-                {
-                    settled = user.day, part = user.part, remaining = user.remaining, arrears = user.arrears, misses = user.utilityMisses,
-                    dayIncome = user.dayIncome, dayTrucks = user.dayTrucks, dayBoxes = user.dayBoxes, lastSettlement = user.lastSettlement, bankrupt = user.bankrupt,
-                });
-            Loaded = true; // 튜토리얼은 이것을 보고 시작하지 않는다 (TutorialGuide.Start, M29에서 다시 정리)
-            GameLog.Info($"[GameSave] 불러옴: {user.savedAt} · {user.day + 1}일 {PartService.PartName(user.part)} · ₩{region.cash:N0} · Lv.{region.level}");
+            wallet.Restore(region.cash, region.xp);
+            objectInventory.Import(region.inventory);
+            day.Restore(new DayService.State
+            {
+                settled = user.day, remaining = user.remaining, dayIncome = user.dayIncome, dayTrucks = user.dayTrucks, dayBoxes = user.dayBoxes,
+            });
+            Loaded = true;
+            GameLog.Info($"[GameSave] 불러옴: {user.savedAt} · {user.day + 1}일 · ₩{region.cash:N0} · Lv.{region.level}");
         }
 
-        /// <summary>장 → 구역 자리 → 오브젝트(지금 것을 지우고 저장대로) → 발판 · 길찾기.</summary>
+        /// <summary>땅 → 구역 자리 → 오브젝트(지금 것을 지우고 저장대로) → 길찾기.</summary>
         void LoadStructure(SaveDto data)
         {
             var grid = siteGrid;
-            var expansion = siteExpansion;
-            if (expansion != null) expansion.Restore(data.region.level, data.user.ownedAreas, data.user.forklifts, data.user.padPaid); // 레벨 = 장 (M46-1)
+            siteExpansion.Restore(data.region.level);
             if (grid == null) return;
             foreach (var m in data.modules) grid.RestoreModule(m.id, new Vector2Int(m.col, m.row), m.yaw, m.placed);
-            grid.FixRoomDoors();
 
             var catalog = database.Objects;
             var saved = new HashSet<string>(data.modules.SelectMany(m => m.objects).Select(o => o.id));
@@ -487,55 +366,10 @@ namespace APC.Core
                         go.transform.localPosition = o.position; // 옛 세이브: Content 기준
                         go.transform.localRotation = Quaternion.Euler(0f, o.yaw, 0f);
                     }
-                    KeepRestSeatInRoom(go.transform, area, m.id, o.id);
                     if (o.stage > 1 && go.TryGetComponent<Logistics.Shelf>(out var shelf)) StartCoroutine(ApplyStage(shelf, o.stage));
-                    if (o.stage > 1 && go.TryGetComponent<Staff.RestSeat>(out var seat)) seat.Stage = o.stage; // M46-8
                 }
             }
-            LoadBelts(data.region.belts.belts, data.region.belts.junctions);
-            if (expansion != null) expansion.MovePadToPiggy();
             grid.NotifyMoved(); // 벽 · 배경 · 알바 길찾기 다시
-        }
-
-        /// <summary>불러온 게임은 늘 사장실에서 시작 (2026-12-22 사용자 — 옛: 씬에 놓인 자리, 하차장 옆). 방 가운데에서 남쪽(문 쪽) 1/4 = 비어 있는 바닥.</summary>
-        void SpawnInBossRoom()
-        {
-            var room = areas.Find(BossRoomId);
-            if (room == null || playerMover == null) return;
-            var b = room.Bounds;
-            playerMover.Teleport(new Vector3(b.center.x, playerMover.transform.position.y, b.center.y - b.height * 0.25f), Quaternion.identity);
-            if (cameraRig != null) cameraRig.SnapToTarget();
-        }
-
-        const string BossRoomId = "BossRoom";
-
-        const float RoomInner = 3.6f; // 방 벽 안쪽 면(3.95m)에서 알바 반지름만큼 안 — 휴게 자리가 이 안이어야 들어가 앉는다
-
-        /// <summary>
-        /// 휴게실에 벽이 생기기 전 세이브(2026-12-11 사용자)는 의자 · 자판기 자리가 벽 밖(방 경계 쪽)에 있어 알바가 휴게실 밖에서 쉬었다 —
-        /// 방 모듈의 휴게 오브젝트 자리가 하나라도 벽 안이 아니면 그 모듈 프리팹의 기본 자리(같은 id 오브젝트)로 옮긴다. 다음 저장부터 그대로 남는다.
-        /// </summary>
-        void KeepRestSeatInRoom(Transform placed, Area area, string moduleId, string objectId)
-        {
-            if (!placed.TryGetComponent<Staff.RestSeat>(out var seat) || !area.IsRoom) return;
-            var inside = true;
-            foreach (var point in seat.Points)
-            {
-                if (point == null) continue;
-                var local = placed.parent.InverseTransformPoint(point.position);
-                if (Mathf.Abs(local.x) > RoomInner || Mathf.Abs(local.z) > RoomInner) inside = false;
-            }
-            if (inside || !database.Site.TryGetPlacement(moduleId, out var placement) || placement.module == null) return;
-            var defaults = placement.module.transform.Find("Content");
-            if (defaults == null) return;
-            foreach (var original in defaults.GetComponentsInChildren<PlacedObject>(true))
-            {
-                if (original.Id != objectId) continue;
-                placed.localPosition = defaults.InverseTransformPoint(original.transform.position);
-                placed.localRotation = Quaternion.Inverse(defaults.rotation) * original.transform.rotation;
-                GameLog.Info($"[GameSave] {moduleId} {objectId} 휴게 자리가 벽 밖이라 기본 자리로");
-                return;
-            }
         }
 
         /// <summary>선반은 Start에서 1단계 용량으로 설정되므로 다음 프레임에 단계를 되살린다.</summary>

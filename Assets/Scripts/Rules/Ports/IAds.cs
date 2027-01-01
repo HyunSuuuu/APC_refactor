@@ -11,10 +11,6 @@ namespace APC.Rules
         event Action ShowStarted;
         event Action ShowEnded;
 
-        /// <summary>해당 일차에 긴급 구제 광고를 아직 쓰지 않았는지 (1일 1회).</summary>
-        bool CanUseReliefToday(int day);
-        void MarkReliefUsed(int day);
-
         void ShowRewarded(string placementId, Action onRewarded, Action<string> onFailed = null);
     }
 }

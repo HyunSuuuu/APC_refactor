@@ -30,8 +30,6 @@ namespace APC.Interaction
         float owed;
         bool done;
 
-        public int Cost => cost;
-        public int Paid => paid;
         public int Remaining => cost - paid;
         public string Title => nameLabel.text;
 
@@ -49,14 +47,6 @@ namespace APC.Interaction
             if (nameLabel != null) nameLabel.text = title;
             RefreshCost();
             ResetGauge();
-        }
-
-        /// <summary>세이브 불러오기 (M31-9): 넣었던 돈을 되살린다. 다 넣었어도 완료는 하지 않는다 (다음에 밟으면 끝남).</summary>
-        public void RestorePaid(int value)
-        {
-            paid = Mathf.Clamp(value, 0, cost);
-            RefreshCost();
-            SetGauge(cost > 0 ? Mathf.Min((float)paid / cost, 0.999f) : 0f);
         }
 
         protected override bool CanProgress(Interactor who)
@@ -128,12 +118,6 @@ namespace APC.Interaction
 
         /// <summary>구매 완료 시 할 일 (시설 생성, 칸 해금 등).</summary>
         protected abstract void OnPurchased(Interactor who);
-
-        /// <summary>이름 글자만 바꾼다 (장 확장 발판의 누적 금액 표시, M28-1).</summary>
-        protected void SetTitle(string title)
-        {
-            if (nameLabel != null) nameLabel.text = title;
-        }
 
         void RefreshCost()
         {

@@ -81,7 +81,7 @@ namespace APC.UI
                 go.SetActive(false);
             }
             root = new GameObject("RailPlacer");
-            material = new Material(gameManager.Database.Logistics.BeltOverlayMaterial);
+            material = new Material(gameManager.Database.Logistics.OverlayMaterial);
             areaMesh = NewMesh("Area");
             drawMesh = NewMesh("Draw");
             ui.SetActive(true);

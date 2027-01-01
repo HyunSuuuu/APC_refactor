@@ -2,16 +2,8 @@
 string,float,string
 #키,값,설명
 startingCash,0,시작 돈 (₩)
-utilityIntervalDays,3,공과금 내는 간격 (일)
-landTaxPerCell,30,토지세 = 열린 부지 칸 1개당 (₩)
-electricityPerBeltTile,5,전기세 = 벨트 칸 1개당 (₩)
-waterPerStaff,20,수도세 = 알바 1명당 (₩)
-arrearsInterest,0.015,밀린 공과금 하루 이자 (0.015 = 1.5%)
-bankruptMisses,3,공과금을 이만큼 못 내면 파산 (번)
-piggyFullMin,300,저금통 가득 기준 최소값 (₩)
-piggyFullRatio,1.2,저금통 가득 기준 = 어제 순수익 × 이 값
 cashPerBundle,10,지폐 다발 1개 금액 (₩)
-goldenTruckChance,0.0005,황금 트럭 확률 (0.0005 = 0.05%)
+goldenTruckChance,0,황금 트럭 확률 (0.0005 = 0.05%)
 goldenValueMultiplier,2,금 1덩이 = 지폐 다발 × 이 값
 offlineMaxHours,5,오프라인 수익 최대 시간
 offlineMinSeconds,600,이보다 짧게 꺼 두면 오프라인 수익 없음 (초)
@@ -24,21 +16,5 @@ staffMoveSpeedMax,3.5,알바 이동속도 최대 (m/s)
 staffStressMin,60,알바 스트레스 게이지 최소
 staffStressMax,100,알바 스트레스 게이지 최대
 staffAccuracyMin,80,알바 정확도 최소
-forkliftCarryMultiplier,4,지게차 적재 수 = 알바 힘 적재 수 × 이 값
 wagePerStat,3,일급 = 능력치 합 × 이 값 (₩)
 hireCostPerStat,9,고용금 = 능력치 합 × 이 값 (₩)
-postCostFirst,20,"하루 두 번째 공고 비용 (₩, 첫 공고 무료)"
-postCostStep,10,공고마다 오르는 비용 (₩)
-unpaidRunawayChance,0.5,일급 1일 밀린 알바가 출근 때 도망갈 확률
-unpaidRunawayDays,2,일급이 이만큼 밀리면 반드시 도망 (일)
-restStageBonus,0.2,휴게 물건 단계마다 회복 +비율
-forkliftCost,750,지게차 1대 값 (₩)
-loadTruckPrice,100,"상차 트럭 기본 값 (₩, 첫 1대 무료 뒤 n번째 = 값 × 비율^(n−1))"
-loadTruckRate,1.04,상차 트럭 살수록 오르는 비율
-unloadTruckPrice,100,"하차 트럭 기본 값 (₩, 첫 1대 무료 뒤 n번째 = 값 × 비율^(n−1))"
-unloadTruckRate,1.04,하차 트럭 살수록 오르는 비율
-unloadTrucksPerDock,2,하차장 1곳에 하차 트럭 최대 (대)
-beltCostPerMeter,15,벨트 1m당 설치비 (₩)
-beltGateCost,30,게이트 설치비 (₩)
-beltJunctionCost,30,합류 · 분리 지점 설치비 (₩)
-beltRefundRate,0.5,벨트 철거 환불 비율

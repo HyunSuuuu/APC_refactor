@@ -19,11 +19,6 @@ MonoBehaviour:
     row: 10
     column: 8
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -32,11 +27,6 @@ MonoBehaviour:
     row: 8
     column: 7
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -45,11 +35,6 @@ MonoBehaviour:
     row: 7
     column: 6
     rotation: 0
-    isStartArea: 1
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 1
     zone: 0
     insideWalls: 0
@@ -58,11 +43,6 @@ MonoBehaviour:
     row: 1
     column: 1
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -71,11 +51,6 @@ MonoBehaviour:
     row: 1
     column: 2
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -84,11 +59,6 @@ MonoBehaviour:
     row: 1
     column: 3
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -97,11 +67,6 @@ MonoBehaviour:
     row: 1
     column: 4
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -110,11 +75,6 @@ MonoBehaviour:
     row: 1
     column: 5
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -123,11 +83,6 @@ MonoBehaviour:
     row: 1
     column: 6
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -136,11 +91,6 @@ MonoBehaviour:
     row: 1
     column: 7
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -149,11 +99,6 @@ MonoBehaviour:
     row: 1
     column: 8
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -162,11 +107,6 @@ MonoBehaviour:
     row: 1
     column: 9
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -175,11 +115,6 @@ MonoBehaviour:
     row: 1
     column: 10
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -188,11 +123,6 @@ MonoBehaviour:
     row: 2
     column: 1
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -201,11 +131,6 @@ MonoBehaviour:
     row: 2
     column: 2
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -214,11 +139,6 @@ MonoBehaviour:
     row: 2
     column: 3
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -227,11 +147,6 @@ MonoBehaviour:
     row: 2
     column: 4
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -240,11 +155,6 @@ MonoBehaviour:
     row: 2
     column: 5
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -253,11 +163,6 @@ MonoBehaviour:
     row: 2
     column: 6
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -266,11 +171,6 @@ MonoBehaviour:
     row: 2
     column: 7
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -279,11 +179,6 @@ MonoBehaviour:
     row: 2
     column: 8
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -292,11 +187,6 @@ MonoBehaviour:
     row: 2
     column: 9
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -305,11 +195,6 @@ MonoBehaviour:
     row: 2
     column: 10
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -318,11 +203,6 @@ MonoBehaviour:
     row: 3
     column: 1
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -331,11 +211,6 @@ MonoBehaviour:
     row: 3
     column: 2
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -344,11 +219,6 @@ MonoBehaviour:
     row: 3
     column: 3
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -357,11 +227,6 @@ MonoBehaviour:
     row: 3
     column: 4
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -370,11 +235,6 @@ MonoBehaviour:
     row: 3
     column: 5
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -383,11 +243,6 @@ MonoBehaviour:
     row: 3
     column: 6
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -396,11 +251,6 @@ MonoBehaviour:
     row: 3
     column: 7
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -409,11 +259,6 @@ MonoBehaviour:
     row: 3
     column: 8
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -422,11 +267,6 @@ MonoBehaviour:
     row: 3
     column: 9
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -435,11 +275,6 @@ MonoBehaviour:
     row: 3
     column: 10
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -448,11 +283,6 @@ MonoBehaviour:
     row: 4
     column: 1
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -461,11 +291,6 @@ MonoBehaviour:
     row: 4
     column: 2
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -474,11 +299,6 @@ MonoBehaviour:
     row: 4
     column: 3
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -487,11 +307,6 @@ MonoBehaviour:
     row: 4
     column: 4
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -500,11 +315,6 @@ MonoBehaviour:
     row: 4
     column: 5
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -513,11 +323,6 @@ MonoBehaviour:
     row: 4
     column: 6
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -526,11 +331,6 @@ MonoBehaviour:
     row: 4
     column: 7
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -539,11 +339,6 @@ MonoBehaviour:
     row: 4
     column: 8
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -552,11 +347,6 @@ MonoBehaviour:
     row: 4
     column: 9
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -565,11 +355,6 @@ MonoBehaviour:
     row: 4
     column: 10
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -578,11 +363,6 @@ MonoBehaviour:
     row: 5
     column: 1
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -591,11 +371,6 @@ MonoBehaviour:
     row: 5
     column: 2
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -604,11 +379,6 @@ MonoBehaviour:
     row: 5
     column: 3
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -617,11 +387,6 @@ MonoBehaviour:
     row: 5
     column: 4
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -630,11 +395,6 @@ MonoBehaviour:
     row: 5
     column: 5
     rotation: 0
-    isStartArea: 1
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 1
     zone: 0
     insideWalls: 0
@@ -643,11 +403,6 @@ MonoBehaviour:
     row: 5
     column: 6
     rotation: 0
-    isStartArea: 1
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 1
     zone: 0
     insideWalls: 0
@@ -656,11 +411,6 @@ MonoBehaviour:
     row: 5
     column: 7
     rotation: 0
-    isStartArea: 1
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 1
     zone: 0
     insideWalls: 0
@@ -669,11 +419,6 @@ MonoBehaviour:
     row: 5
     column: 8
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -682,11 +427,6 @@ MonoBehaviour:
     row: 5
     column: 9
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -695,11 +435,6 @@ MonoBehaviour:
     row: 5
     column: 10
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -708,11 +443,6 @@ MonoBehaviour:
     row: 6
     column: 1
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -721,11 +451,6 @@ MonoBehaviour:
     row: 6
     column: 2
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -734,11 +459,6 @@ MonoBehaviour:
     row: 6
     column: 3
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -747,11 +467,6 @@ MonoBehaviour:
     row: 6
     column: 4
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -760,11 +475,6 @@ MonoBehaviour:
     row: 6
     column: 5
     rotation: 0
-    isStartArea: 1
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 1
     zone: 0
     insideWalls: 0
@@ -773,11 +483,6 @@ MonoBehaviour:
     row: 6
     column: 6
     rotation: 0
-    isStartArea: 1
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 1
     zone: 0
     insideWalls: 0
@@ -786,11 +491,6 @@ MonoBehaviour:
     row: 6
     column: 7
     rotation: 0
-    isStartArea: 1
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 1
     zone: 0
     insideWalls: 0
@@ -799,11 +499,6 @@ MonoBehaviour:
     row: 6
     column: 8
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -812,11 +507,6 @@ MonoBehaviour:
     row: 6
     column: 9
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -825,11 +515,6 @@ MonoBehaviour:
     row: 6
     column: 10
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -838,11 +523,6 @@ MonoBehaviour:
     row: 7
     column: 1
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -851,11 +531,6 @@ MonoBehaviour:
     row: 7
     column: 2
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -864,11 +539,6 @@ MonoBehaviour:
     row: 7
     column: 3
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -877,11 +547,6 @@ MonoBehaviour:
     row: 7
     column: 4
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -890,11 +555,6 @@ MonoBehaviour:
     row: 7
     column: 5
     rotation: 0
-    isStartArea: 1
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 1
     zone: 0
     insideWalls: 0
@@ -903,11 +563,6 @@ MonoBehaviour:
     row: 7
     column: 7
     rotation: 0
-    isStartArea: 1
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 1
     zone: 0
     insideWalls: 0
@@ -916,11 +571,6 @@ MonoBehaviour:
     row: 7
     column: 8
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -929,11 +579,6 @@ MonoBehaviour:
     row: 7
     column: 9
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -942,11 +587,6 @@ MonoBehaviour:
     row: 7
     column: 10
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -955,11 +595,6 @@ MonoBehaviour:
     row: 8
     column: 1
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -968,11 +603,6 @@ MonoBehaviour:
     row: 8
     column: 2
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -981,11 +611,6 @@ MonoBehaviour:
     row: 8
     column: 3
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -994,11 +619,6 @@ MonoBehaviour:
     row: 8
     column: 4
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -1007,11 +627,6 @@ MonoBehaviour:
     row: 8
     column: 5
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -1020,11 +635,6 @@ MonoBehaviour:
     row: 8
     column: 6
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -1033,11 +643,6 @@ MonoBehaviour:
     row: 8
     column: 8
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 2
     zone: 0
     insideWalls: 0
@@ -1046,11 +651,6 @@ MonoBehaviour:
     row: 8
     column: 9
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -1059,11 +659,6 @@ MonoBehaviour:
     row: 8
     column: 10
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -1072,11 +667,6 @@ MonoBehaviour:
     row: 9
     column: 1
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -1085,11 +675,6 @@ MonoBehaviour:
     row: 9
     column: 2
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -1098,11 +683,6 @@ MonoBehaviour:
     row: 9
     column: 3
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -1111,11 +691,6 @@ MonoBehaviour:
     row: 9
     column: 4
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -1124,11 +699,6 @@ MonoBehaviour:
     row: 9
     column: 5
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -1137,11 +707,6 @@ MonoBehaviour:
     row: 9
     column: 6
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -1150,11 +715,6 @@ MonoBehaviour:
     row: 9
     column: 7
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -1163,11 +723,6 @@ MonoBehaviour:
     row: 9
     column: 8
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -1176,11 +731,6 @@ MonoBehaviour:
     row: 9
     column: 9
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 3
     zone: 0
     insideWalls: 0
@@ -1189,11 +739,6 @@ MonoBehaviour:
     row: 9
     column: 10
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -1202,11 +747,6 @@ MonoBehaviour:
     row: 10
     column: 1
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -1215,11 +755,6 @@ MonoBehaviour:
     row: 10
     column: 2
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -1228,11 +763,6 @@ MonoBehaviour:
     row: 10
     column: 3
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -1241,11 +771,6 @@ MonoBehaviour:
     row: 10
     column: 4
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -1254,11 +779,6 @@ MonoBehaviour:
     row: 10
     column: 5
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -1267,11 +787,6 @@ MonoBehaviour:
     row: 10
     column: 6
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -1280,11 +795,6 @@ MonoBehaviour:
     row: 10
     column: 7
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -1293,11 +803,6 @@ MonoBehaviour:
     row: 10
     column: 9
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
@@ -1306,25 +811,12 @@ MonoBehaviour:
     row: 10
     column: 10
     rotation: 0
-    isStartArea: 0
-    unlockLevel: 1
-    cost: 0
-    unlockWith: 
-    content: 
     stage: 4
     zone: 0
     insideWalls: 0
   background: []
   stages:
   - size: {x: 3, y: 3}
-    earnedRequired: 0
-    cost: 0
   - size: {x: 5, y: 5}
-    earnedRequired: 0
-    cost: 3000
   - size: {x: 7, y: 7}
-    earnedRequired: 0
-    cost: 10000
   - size: {x: 10, y: 10}
-    earnedRequired: 0
-    cost: 30000

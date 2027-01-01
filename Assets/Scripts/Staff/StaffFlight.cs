@@ -29,7 +29,7 @@ namespace APC.Staff
             flight = worker.gameObject.AddComponent<StaffFlight>();
             flight.body = worker.GetComponent<CharacterAnimator>();
             flight.show = worker.cannonShow;
-            flight.trail = AddTrail(worker.gameObject, worker.database.Logistics.BeltOverlayMaterial);
+            flight.trail = AddTrail(worker.gameObject, worker.database.Logistics.OverlayMaterial);
             return flight;
         }
 

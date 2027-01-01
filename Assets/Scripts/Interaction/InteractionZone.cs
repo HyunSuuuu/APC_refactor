@@ -78,16 +78,6 @@ namespace APC.Interaction
         /// <summary>바닥에서 차지하는 사각형 (x = 월드 x, y = 월드 z).</summary>
         public Rect WorldRect => FootprintRect(transform, size * 0.5f);
 
-        /// <summary>어떤 존과든 겹치는가 (패드처럼 나중에 놓는 존의 자리 찾기용).</summary>
-        public static bool AnyOverlap(Core.Registry<InteractionZone> all, Rect worldRect) // R3-1: 목록을 인자로
-        {
-            foreach (var zone in all ?? None)
-            {
-                if (zone.WorldRect.Overlaps(worldRect)) return true;
-            }
-            return false;
-        }
-
         /// <summary>로컬 XZ 사각형(중심 0, 반 크기 half)을 월드 사각형으로. 회전은 90° 단위라고 본다.</summary>
         public static Rect FootprintRect(Transform t, Vector2 half)
         {

@@ -23,7 +23,6 @@ namespace APC.UI
         [SerializeField] TMP_Text title, infoLabel, countLabel, priceLabel, buyLabel;
 
         [Inject] Wallet wallet;
-        [Inject] LevelProgress level;
         [Inject] Toasts toasts;
 
         ShopItem item;
@@ -69,7 +68,7 @@ namespace APC.UI
             var left = item.Run != null ? 1 : item.Max() - owned; // 기찻길은 수량 없이 그린다
             count = Mathf.Clamp(count, 1, Mathf.Max(1, left));
             var total = item.Total(count);
-            var locked = item.Lock?.Invoke(level.Level.CurrentValue);
+            var locked = item.Lock?.Invoke();
 
             var first = item.Size == null ? $"가진 수: {owned} / {item.Max()}대" : $"크기: {item.Size}";
             infoLabel.text = $"{first}\n하는 일: {item.Description}\n단계: {item.Stage()}단계";

@@ -187,20 +187,16 @@ namespace APC.EditorTools
             AddText("Label", netBoxRt, "최종 지급액", font, S(24f), SubBrown, new Vector2(0f, S(36f)), new Vector2(S(300f), S(34f)), FontStyles.Bold);
             var netAmountTxt = AddText("Amount", netBoxRt, "+₩1,250", font, S(52f), InkBrown, new Vector2(0f, S(-18f)), new Vector2(S(520f), S(68f)), FontStyles.Bold);
 
-            var grossTitle = AddText("GrossTitle", paperRt, "알바 3명 수익", font, S(28f), SubBrown, new Vector2(S(-130f), S(-56f)), new Vector2(S(300f), S(42f)), FontStyles.Bold);
+            var grossTitle = AddText("GrossTitle", paperRt, "알바 3명 수익", font, S(28f), SubBrown, new Vector2(S(-130f), S(-80f)), new Vector2(S(300f), S(42f)), FontStyles.Bold);
             grossTitle.alignment = TextAlignmentOptions.MidlineLeft;
-            var grossVal = AddText("GrossValue", paperRt, "+₩2,000", font, S(28f), InkBrown, new Vector2(S(140f), S(-56f)), new Vector2(S(280f), S(42f)), FontStyles.Bold);
+            var grossVal = AddText("GrossValue", paperRt, "+₩2,000", font, S(28f), InkBrown, new Vector2(S(140f), S(-80f)), new Vector2(S(280f), S(42f)), FontStyles.Bold);
             grossVal.alignment = TextAlignmentOptions.MidlineRight;
 
-            var wageTitle = AddText("WageTitle", paperRt, "월급 차감", font, S(28f), SubBrown, new Vector2(S(-130f), S(-104f)), new Vector2(S(300f), S(42f)), FontStyles.Bold);
+            var wageTitle = AddText("WageTitle", paperRt, "월급 차감", font, S(28f), SubBrown, new Vector2(S(-130f), S(-128f)), new Vector2(S(300f), S(42f)), FontStyles.Bold);
             wageTitle.alignment = TextAlignmentOptions.MidlineLeft;
-            var wageVal = AddText("WageValue", paperRt, "-₩600", font, S(28f), MinusRed, new Vector2(S(140f), S(-104f)), new Vector2(S(280f), S(42f)), FontStyles.Bold);
+            var wageVal = AddText("WageValue", paperRt, "-₩600", font, S(28f), MinusRed, new Vector2(S(140f), S(-128f)), new Vector2(S(280f), S(42f)), FontStyles.Bold);
             wageVal.alignment = TextAlignmentOptions.MidlineRight;
 
-            var utilTitle = AddText("UtilityTitle", paperRt, "공과금 차감", font, S(28f), SubBrown, new Vector2(S(-130f), S(-152f)), new Vector2(S(300f), S(42f)), FontStyles.Bold);
-            utilTitle.alignment = TextAlignmentOptions.MidlineLeft;
-            var utilVal = AddText("UtilityValue", paperRt, "-₩150", font, S(28f), MinusRed, new Vector2(S(140f), S(-152f)), new Vector2(S(280f), S(42f)), FontStyles.Bold);
-            utilVal.alignment = TextAlignmentOptions.MidlineRight;
 
             // 앞쪽 봉투 주머니 (Pocket)
             var pocketRt = NewRect("Pocket", openedRt, new Vector2(openW, S(270f)), new Vector2(0f, S(-250f)));
@@ -275,7 +271,6 @@ namespace APC.EditorTools
             viewProp.FindPropertyRelative("grossTitleLabel").objectReferenceValue = grossTitle;
             viewProp.FindPropertyRelative("grossValueLabel").objectReferenceValue = grossVal;
             viewProp.FindPropertyRelative("wageValueLabel").objectReferenceValue = wageVal;
-            viewProp.FindPropertyRelative("utilityValueLabel").objectReferenceValue = utilVal;
             viewProp.FindPropertyRelative("progressTextLabel").objectReferenceValue = progTxt;
             viewProp.FindPropertyRelative("progressFillBar").objectReferenceValue = fillImg;
             viewProp.FindPropertyRelative("claimButton").objectReferenceValue = claimBtn;

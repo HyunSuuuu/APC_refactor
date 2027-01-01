@@ -52,9 +52,6 @@ namespace APC.Visuals
                     if (cut ? holed.Add(r) : holed.Remove(r)) CutShelf(r, cut);
                 }
             UpdateCaps();
-            if (cargoPool == null) return;
-            foreach (var drawn in cargoPool.Drawn) // 벨트 위 상자는 CargoRenderer가 따로 그린다. 쌓인 더미(CargoPile)는 안 뚫음
-                if (drawn is ConveyorBelt belt && belt != null) belt.Holed = Covers(BoundsOf(belt));
         }
 
         readonly HashSet<PlacedObject> cutBuildings = new();
@@ -70,14 +67,6 @@ namespace APC.Visuals
                 if (!caps.ContainsKey(building)) caps[building] = CutoutCap.Create(building, baseHeight);
             foreach (var (building, cap) in caps)
                 if (cap != null) cap.enabled = cutBuildings.Contains(building);
-        }
-
-        static Bounds BoundsOf(ConveyorBelt belt)
-        {
-            var bounds = new Bounds(belt.Points[0], Vector3.zero);
-            foreach (var p in belt.Points) bounds.Encapsulate(p);
-            bounds.Expand(new Vector3(1f, 3f, 1f));
-            return bounds;
         }
 
         void ListUnits()

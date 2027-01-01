@@ -81,14 +81,11 @@ namespace APC.EditorTools
                     module.FindPropertyRelative("row").intValue = row;
                     module.FindPropertyRelative("column").intValue = column;
                     module.FindPropertyRelative("rotation").intValue = 0;
-                    module.FindPropertyRelative("unlockLevel").intValue = 1;
-                    module.FindPropertyRelative("cost").intValue = 0;
-                    foreach (var text in new[] { "unlockWith", "content" }) module.FindPropertyRelative(text).stringValue = "";
                     module.FindPropertyRelative("zone").intValue = 0;
                 }
         }
 
-        /// <summary>칸마다 열리는 센터 레벨, 레벨마다 땅 크기 · 값.</summary>
+        /// <summary>칸마다 열리는 센터 레벨, 레벨마다 땅 크기.</summary>
         static void SyncLayout(GameDatabase database)
         {
             var levels = database.Center.Levels;
@@ -106,7 +103,6 @@ namespace APC.EditorTools
                 }
                 var level = CenterMap.LevelOf(levels, module.FindPropertyRelative("row").intValue, module.FindPropertyRelative("column").intValue);
                 module.FindPropertyRelative("stage").intValue = level;
-                module.FindPropertyRelative("isStartArea").boolValue = level == 1;
             }
             var stages = so.FindProperty("stages");
             stages.arraySize = levels.Rows.Count;
@@ -114,8 +110,6 @@ namespace APC.EditorTools
             {
                 var stage = stages.GetArrayElementAtIndex(i);
                 stage.FindPropertyRelative("size").vector2IntValue = Vector2Int.one * levels.Rows[i].cells;
-                stage.FindPropertyRelative("earnedRequired").intValue = 0;
-                stage.FindPropertyRelative("cost").intValue = levels.Rows[i].price;
             }
             so.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssetIfDirty(database.Site);

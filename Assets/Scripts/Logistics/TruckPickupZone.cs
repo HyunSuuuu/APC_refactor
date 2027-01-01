@@ -91,7 +91,7 @@ namespace APC.Logistics
         // 어디 서야 꺼내는지 바닥에 늘 보인다 (M58)
         void Start()
         {
-            var mark = FloorMarks.Create(transform, database.Logistics.BeltOverlayMaterial, true, MarksNear);
+            var mark = FloorMarks.Create(transform, database.Logistics.OverlayMaterial, true, MarksNear);
             mark.Add(new Rect(-Size * 0.5f, Size), MarkColor, 0.2f);
             mark.Apply();
         }
@@ -180,7 +180,7 @@ namespace APC.Logistics
                     .SetLink(piece.gameObject)
                     .OnComplete(() =>
                     {
-                        wallet.AddToPiggy(value); // 닿으면 바로 + 머리 위 +금액 (M41-9)
+                        wallet.Earn(value); // 닿으면 바로 + 머리 위 +금액 (M41-9)
                         if (who != null && cashFly != null) cashFly.PopAmount(who.transform, value);
                         t.localScale = startScale; // 풀에 돌려줄 때 원래 크기
                         piece.Release();

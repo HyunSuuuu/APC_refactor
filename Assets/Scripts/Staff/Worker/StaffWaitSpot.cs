@@ -218,10 +218,9 @@ namespace APC.Staff
     internal sealed class StaffRestVisit
     {
         public RestArea Area;
-        public Transform Seat; // 잡은 휴게실 자리 (M31-2: 자리 = 오브젝트의 점). 빈 의자가 없어 서서 쉬면 null
-        public RestSeat Sofa; // 그 자리의 소파 (단계 배율, M50-8)
+        public Transform Seat; // 잡은 소파 자리
         public bool HasSeat; // 의자를 잡았다 (의자가 치워지면 다시 찾음)
-        public Vector3 Spot; // 쉬는 자리 = 의자 점 또는 방 안 바닥 (2026-12-11 사용자)
+        public Vector3 Spot; // 쉬는 자리
         public Transform Snack; // 들를 간식 자리 (없으면 간식 없이 쉼, M44-4)
         public float SnackRelief; // 꺼낸 간식을 먹으면 바로 줄어드는 양 (M50-8)
         public bool Vended; // 간식을 꺼냈다 (그 뒤 자리로)
@@ -234,7 +233,6 @@ namespace APC.Staff
             if (Area != null) Area.ReleaseSeat(worker);
             Area = null;
             Seat = null;
-            Sofa = null;
             HasSeat = false;
             Snack = null;
         }

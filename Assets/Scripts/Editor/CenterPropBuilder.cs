@@ -87,6 +87,7 @@ namespace APC.EditorTools
             const float back = 1.2f, wall = 9.3f; // 방을 뒤로 미는 거리 · 벽 바깥 너비 (m)
             var root = new GameObject("Center_Office");
             Set(root.AddComponent<PlacedObject>(), "id", p => p.stringValue = CenterMap.Office);
+            Set(root.AddComponent<BossRoomSpot>(), "size", p => p.vector2Value = Vector2.one * 2f); // 방 가운데 통로 — 문을 막으면 배치가 안 된다
             var solid = root.AddComponent<BoxCollider>(); // 놓기 판정(CenterRules.Solid)만 읽는다 — 막는 것은 방 벽
             solid.enabled = false;
             solid.center = new Vector3(0f, 1.5f, back);
@@ -252,14 +253,11 @@ namespace APC.EditorTools
                     item.FindPropertyRelative("id").stringValue = row.id;
                     item.FindPropertyRelative("kind").intValue = (int)ObjectKind.Function;
                     item.FindPropertyRelative("mount").intValue = (int)WallMount.None;
-                    item.FindPropertyRelative("maxPerLevel").arraySize = 0;
-                    item.FindPropertyRelative("limitGroup").stringValue = "";
                     item.FindPropertyRelative("startCount").intValue = 0;
                     item.FindPropertyRelative("capacity").intValue = 0;
                     item.FindPropertyRelative("company").objectReferenceValue = null;
                     item.FindPropertyRelative("icon").objectReferenceValue = null;
                     item.FindPropertyRelative("prefab").objectReferenceValue = null; // 기찻길 · 기차는 프리팹 없이 상점 줄만 (GDD 7.8)
-                    item.FindPropertyRelative("unlockLevel").intValue = 1;
                 }
                 var main = row.kind == CenterBuildingKind.Main;
                 item.FindPropertyRelative("displayName").stringValue = row.name;
@@ -271,7 +269,6 @@ namespace APC.EditorTools
                 item.FindPropertyRelative("price").intValue = row.price;
                 item.FindPropertyRelative("priceRate").floatValue = row.rate;
                 item.FindPropertyRelative("priceGroup").stringValue = row.priceGroup;
-                if (!row.id.StartsWith("Shelf") && !row.id.StartsWith("Load")) item.FindPropertyRelative("limitGroup").stringValue = "";
                 item.FindPropertyRelative("maxCount").intValue = row.max > 0 ? row.max : 100;
                 if (System.Array.Exists(Props, p => p.Id == row.id))
                     item.FindPropertyRelative("prefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>($"{PropFolder}/Center_{row.id}.prefab");

@@ -12,13 +12,9 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 상차 베이 1곳 (GDD 7.5). 상차장 오브젝트 안에 있다.
-    /// 칸이 비면 **새 주문을 바로 만들어**(OrderService.CreateForTruck) 그 트럭이 주차 칸 바깥쪽에 나타나 **후진으로 곧장** 주차하고,
-    /// 주문을 다 실으면 앞으로 나가 사라지며 보상이 지갑에 바로 들어간다 (M53-9). 새 물류센터는 게이트 앞 바닥에 떨어진다 (`DroppedCash`, GDD 7.5). InboundBay와 같은 방식이라 모듈이 어디에 붙든 혼자 동작한다.
-    /// 파트 · 하루가 바뀌어도 정차한 트럭은 주문을 다 실을 때까지 남는다 (M26-1 — 옛: 하루 끝에 덜 실은 채 떠남).
-    /// **M56-5 (2026-12-16, 레벨디자인 v2)**: 트럭은 색 없이 산다(`PlayerUpgrades.LoadTrucks`) — 상차장마다 고르게 나눠(1곳 최대 `LoadTrucksPerDock`) 이 칸 색을 따른다.
-    /// 트럭마다 떠난 뒤 돌아오는 시간(이 색 · 단계)이 따로 돌고, 다 돈 트럭은 대기열에 서서(머리 위 `대기 n대`) 칸이 비고 주문이 생기면 차례로 들어온다. 트럭이 없으면 안 옴.
-    /// 옛 2026-12-12: 색마다 사서 같은 색 칸끼리 나눠 씀.
+    /// 상차 베이 1곳 (GDD 7.5). 상차 게이트 오브젝트 안에 있고, 게이트마다 트럭 1대가 그 게이트 색을 싣는다.
+    /// 트럭이 돌아와 있고 칸이 비면 새 주문을 만들어(`OrderService.CreateForTruck`) 주차 칸 바깥쪽에 나타나 후진으로 곧장 주차하고, 다 실으면 앞으로 나가 사라진다.
+    /// 돈은 게이트 앞 바닥에 떨어지고(`DroppedCash`), 떠난 트럭은 색 · 단계마다 정해진 시간 뒤에 돌아온다. 하루가 바뀌어도 정차한 트럭은 다 실을 때까지 남는다 (M26-1).
     /// </summary>
     public sealed class OutboundBay : MonoBehaviour, APC.Core.IUpdate
     {
@@ -31,10 +27,9 @@ namespace APC.Logistics
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Orders.OrderService orderService; // R2-5
-        [Inject] APC.Economy.PartService partService; // R2-5
-        [Inject] DroppedCash dropped; // 새 물류센터에만 (N2-2) — 돈을 게이트 앞 바닥에
-        [Inject] APC.Site.Areas areas; // R4-1
-        [Inject] APC.Site.CannonShow cannonShow; // 성 맵에만 (R15) — 출하를 대방출 게이지에 · 큰 주문
+        [Inject] APC.Economy.DayService day;
+        [Inject] DroppedCash dropped; // 돈을 게이트 앞 바닥에 (N2-2)
+        [Inject] APC.Site.CannonShow cannonShow; // 출하를 대방출 게이지에 · 큰 주문
         APC.Orders.BigOrder BigOrder => cannonShow.BigOrder; // 대포를 세울 때 생긴다 (원본 정적 BigOrder.Instance)
         const float AppearDuration = 0.25f;
         const float CashAside = 2f; // 돈이 떨어지는 자리 = 싣는 자리 옆 (m) `임시`
@@ -59,8 +54,7 @@ namespace APC.Logistics
         [SerializeField] float bigOffset = 2.4f;
 
         /// <summary>
-        /// 이 상차 칸의 색 (2026-12-11 사용자, 레벨디자인 `상차는 지역마다 1개`): 오브젝트 카탈로그 색(`LoadBrown` 빨강 · `LoadGreen` 초록 · `LoadBlue` 파랑 · `LoadPurple` 노랑).
-        /// null = 배치 id가 `Out{n}`이 아닌 테스트 모듈 — 아무 색이나 (옛 동작).
+        /// 이 상차 게이트의 색 = 카탈로그 카드의 색 (`LoadBrown` 빨강 · `LoadBlue` 파랑 · `LoadPurple` 노랑 · `LoadGreen` 초록). Start 전에는 null.
         /// </summary>
         public CompanyDefinition Company { get; private set; }
 
@@ -75,18 +69,6 @@ namespace APC.Logistics
             return false;
         }
 
-        CompanyDefinition ColorOf(Transform t)
-        {
-            // 상차 오브젝트 (M53-8): 카탈로그 그 카드의 색 (상차 빨강 · 초록 · 파랑 · 노랑)
-            var placed = t.GetComponentInParent<Site.PlacedObject>();
-            if (placed != null) return database.Objects.Get(placed.Id)?.company;
-            var area = areas.Of(t);
-            const string prefix = "Module_Out";
-            if (area == null || !area.Name.StartsWith(prefix) || !int.TryParse(area.Name.Substring(prefix.Length), out var n)) return null;
-            var companies = database.Companies;
-            return n >= 1 && n <= companies.Count ? companies[n - 1] : null;
-        }
-
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
@@ -96,94 +78,47 @@ namespace APC.Logistics
         void OnEnable() { registration.Enable(this); tick.Start(this); }
         void OnDisable() { registration.Disable(this); tick.Stop(this); }
 
-        Order current; // 파트 · 하루가 바뀌어도 정차한 트럭은 다 실을 때까지 남는다 (M26-1)
-        // 이 칸 트럭마다 다시 들어올 수 있는 시각. 나가 있는 트럭 = MaxValue (M56-5: 칸마다 — 옛 색마다 공용)
-        readonly List<float> readyAt = new();
+        Order current;
+        float readyAt; // 이 게이트 트럭이 다시 들어올 수 있는 시각. 나가 있으면 MaxValue
+        GameObject queueIcons; // 돌아와 기다리는 트럭 아이콘
 
-        /// <summary>이 칸에 배정된 트럭 수 (M56-5): 가진 대수를 칸마다 고르게(앞 칸부터 1대씩 더), 1곳 최대까지.</summary>
-        public int AssignedTrucks
-        {
-            get
-            {
-                return 1; // 새 물류센터는 게이트마다 1대 (GDD 7.5)
-            }
-        }
-        TMPro.TextMeshPro queueLabel; // 대기 n대
-        GameObject queueIcons; // 전체 맵: 글자 대신 트럭 아이콘 n개
-
-        /// <summary>돌아와서 칸이 비기를 기다리는 트럭 수.</summary>
-        public int Waiting
-        {
-            get
-            {
-                var n = 0;
-                foreach (var t in readyAt) if (t <= Time.time) n++;
-                return n;
-            }
-        }
-
-        // 산 대수에 맞춘다 — 새로 산 트럭은 바로 대기열에
-        void SyncFleet()
-        {
-            var count = AssignedTrucks;
-            while (readyAt.Count < count) readyAt.Add(0f);
-            while (readyAt.Count > count) readyAt.RemoveAt(readyAt.Count - 1);
-        }
-
-        // 가장 먼저 돌아온 트럭. 없으면 −1
-        int FirstReady()
-        {
-            var best = -1;
-            for (var i = 0; i < readyAt.Count; i++)
-                if (readyAt[i] <= Time.time && (best < 0 || readyAt[i] < readyAt[best])) best = i;
-            return best;
-        }
-
-        // 정차 · 출발 중에도 대수가 늘거나 트럭이 돌아오면 글자를 맞춘다 (10프레임마다)
+        // 정차 · 출발 중에도 트럭이 돌아오면 아이콘을 맞춘다 (10프레임마다)
         void APC.Core.IUpdate.OnUpdate()
         {
-            if (Company == null && queueLabel == null && queueIcons == null) return; // Start 전
-            if (Time.frameCount % 10 != 0) return;
-            SyncFleet();
+            if (queueIcons == null || Time.frameCount % 10 != 0) return; // null = Start 전
             ShowQueue();
         }
 
         void ShowQueue()
         {
             if (queueIcons == null) queueIcons = Visuals.StorageGauge.Row(transform, spawnPoint.localPosition + Vector3.up * 4f, Visuals.StorageGauge.Icon.Truck, 5);
-            Visuals.StorageGauge.SetRow(queueIcons, Waiting);
+            Visuals.StorageGauge.SetRow(queueIcons, readyAt <= Time.time ? 1 : 0);
         }
 
         IEnumerator Start()
         {
             var gm = gameManager;
             var config = gm.Database.Logistics;
-            Company = ColorOf(transform); // 모듈 이름(Module_{id})은 Instantiate 뒤에 붙으므로 OnEnable이 아니라 여기서
+            Company = database.Objects.Get(GetComponentInParent<Site.PlacedObject>().Id).company; // 게이트 카드의 색 (M53-8)
             if (truckPrefab != null) TruckPool.Prewarm(truckPrefab, 2); // 임시: 트럭 TMP Awake 비용을 시작 때
 
             while (true)
             {
                 Order order = null;
                 current = null;
-                var slot = -1;
-                // 파트 진행 중 · 돌아온 트럭이 있으면 새 주문 (M26-1 — 모든 파트에 상차, 튜토리얼만 상차 파트에서)
+                // 트럭이 돌아와 있으면 새 주문
                 yield return new WaitUntil(() =>
                 {
-                    SyncFleet();
                     ShowQueue();
-                    if (!Economy.PartService.OutboundOpen(partService) || orderService == null) return false;
-                    if (BigOrder is { } bigOrder && bigOrder.Holds(this)) // 성 맵 큰 주문이 맡은 칸
-                    {
-                        slot = -1;
-                        return (order = bigOrder.Take()) != null;
-                    }
-                    return (slot = FirstReady()) >= 0
-                        && (order = orderService.CreateForTruck(Company)) != null;
+                    if (BigOrder is { } bigOrder && bigOrder.Holds(this)) return (order = bigOrder.Take()) != null; // 큰 주문이 맡은 칸
+                    if (readyAt > Time.time) return false;
+                    order = orderService.CreateForTruck(Company);
+                    return true;
                 });
                 var big = order.Big;
                 var size = big ? APC.Orders.BigOrder.TruckScale : 1f;
                 var outward = big ? parkPoint.localRotation * Vector3.forward * bigOffset : Vector3.zero;
-                if (!big) readyAt[slot] = float.MaxValue; // 나감
+                if (!big) readyAt = float.MaxValue; // 나감
                 ShowQueue();
                 var orders = orderService;
 
@@ -217,7 +152,7 @@ namespace APC.Logistics
                 // 마지막 상자가 뒷문에 들어갈 때까지 기다렸다가 출발한다. 출발하는 순간 출고 현금 (GDD 7.5).
                 yield return new WaitForSeconds(gm.Database.Carry.FlyDuration);
                 var reward = orders.Complete(order);
-                partService?.CountShipment(order.LoadedCount, reward); // 영수증 집계
+                day.CountShipment(order.LoadedCount); // 영수증 집계
                 Pay(wallet, reward, t.position);
                 if (cannonShow.Running) cannonShow.Shipped(order);
                 if (big) BigOrder.Finish();
@@ -231,9 +166,8 @@ namespace APC.Logistics
                     .Append(t.DOScale(0f, AppearDuration).SetEase(Ease.InBack))
                     .SetLink(truck.gameObject)
                     .OnComplete(() => TruckPool.Release(truck));
-                // 이 트럭은 돌아오는 시간 뒤 다시 대기열 (M46-5 그 색 단계, 2026-12-12 트럭마다 따로). 다음 트럭은 나간 트럭이 빠진 뒤 바로
-                SyncFleet();
-                if (!big && slot < readyAt.Count) readyAt[slot] = Time.time + order.Lines[0].Company.GetOutboundReturn(playerUpgrades.LoadStage);
+                // 돌아오는 시간 뒤 다시 들어온다 (M46-5 그 색 · 단계)
+                if (!big) readyAt = Time.time + order.Lines[0].Company.GetOutboundReturn(playerUpgrades.LoadStage);
                 yield return new WaitForSeconds(config.OutboundLeaveDuration + AppearDuration);
             }
         }

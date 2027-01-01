@@ -12,7 +12,6 @@ namespace APC.Logistics
     public sealed class Warehouse : MonoBehaviour
     {
         [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
-        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Orders.OrderService orderService; // R2-5
         [Inject] CarriedIndex carried; // R3-1
@@ -43,16 +42,6 @@ namespace APC.Logistics
                 best = shelf;
             }
             return best;
-        }
-
-        /// <summary>그 품목 선반이 하나라도 있나 (= 그 색 보관 구역이 지어졌나, GDD 6.2).</summary>
-        public bool HasShelf(ItemDefinition item)
-        {
-            foreach (var shelf in shelves)
-            {
-                if (shelf.Item == item) return true;
-            }
-            return false;
         }
 
         /// <summary>선반 오브젝트(랙 1개, M31-2)를 자리의 품목 · 용량으로 설정하고 등록한다 (팝 연출). ShelfSlot.Start가 부른다.</summary>
@@ -133,22 +122,6 @@ namespace APC.Logistics
             return company != null && company.IsLarge;
         }
 
-        /// <summary>
-        /// D(노랑) 물류가 열렸나: 노랑 색 라인 + 노랑 선반이 있을 때 (2026-12-10 사용자, 옛 M31-8: 지게차 구역 + 지게차 1대도).
-        /// 열리면 하차 트럭의 미분류 상자가 스캔에서 D로도 정해진다 (D 전용 트럭은 없음).
-        /// </summary>
-        public static bool LargeOpen(Warehouse warehouse) // R2-5: 옛 정적 속성 — 창고를 인자로
-        {
-            if (warehouse == null) return false;
-            foreach (var company in warehouse.database.Companies)
-            {
-                if (company == null || !company.IsLarge || company.Items.Count == 0) continue;
-                var item = company.Items[0];
-                if (warehouse.HasShelf(item) && SharedStorage.HasSorted(warehouse.sharedStorages, item)) return true;
-            }
-            return false;
-        }
-
         /// <summary>그 사람이 그 품목을 다룰 수 있는가: 모두 다룸 (2026-12-10, 사용자 — D도 일반 상자와 같음, 지게차는 적재량만 많음).</summary>
         public static bool CanHandle(Interactor who, ItemDefinition item) => who != null; // D도 일반 상자와 같음 (2026-12-10, 사용자) — 옛: 지게차만
 
@@ -170,11 +143,10 @@ namespace APC.Logistics
         /// <summary>알바가 든 그 색 래핑 박스 수 (N5).</summary>
         public int CountWrapped(ItemDefinition item) => carried.Wrapped(item);
 
-        /// <summary>플레이어 · 알바가 지금 들고 있는 화물 + 벨트 위(GDD 7.7) · 기차에 실린 화물(전체 맵) 중 조건에 맞는 수.</summary>
-        public int CountCarried(ItemDefinition item, CargoOrigin origin) // R3-1: 인스턴스로 (벨트 목록 주입)
+        /// <summary>플레이어 · 알바가 지금 들고 있는 화물 + 기차에 실린 화물 중 조건에 맞는 수.</summary>
+        public int CountCarried(ItemDefinition item, CargoOrigin origin)
         {
-            // 인덱스로 돈다: IReadOnlyList foreach는 열거자 박싱 — 빈 상차 칸마다 매 프레임 불려 GC (2026-11-25)
-            return ConveyorBelt.CountOnBelts(conveyorBelts, item, origin) + carried.Count(item, origin) + rail.InTransit(item, origin); // 손에 든 수는 한 번 세어 둔 값 (2026-11-26)
+            return carried.Count(item, origin) + rail.InTransit(item, origin); // 손에 든 수는 한 번 세어 둔 값 (2026-11-26)
         }
     }
 }

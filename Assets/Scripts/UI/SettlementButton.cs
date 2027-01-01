@@ -27,7 +27,7 @@ namespace APC.UI
         void Awake() => button.onClick.AddListener(() =>
         {
             gameObject.SetActive(false);
-            popup.Review(result);
+            popup.Open(result);
         });
 
         /// <summary>여러 번 지나갔으면 마지막 정산만.</summary>

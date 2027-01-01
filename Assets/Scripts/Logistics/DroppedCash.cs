@@ -99,7 +99,7 @@ namespace APC.Logistics
                 var heap = heaps[i];
                 if (heap.HasGate && heap.Gate == null) // 게이트를 뺐거나 팔았다 — 그 자리에 다른 건물이 서면 못 주우니 바로 지갑으로
                 {
-                    wallet.AddToPiggy(heap.Pile.Amount);
+                    wallet.Earn(heap.Pile.Amount);
                     heaps.RemoveAt(i);
                     continue;
                 }
@@ -132,7 +132,7 @@ namespace APC.Logistics
         {
             var flight = flights[index];
             flights.RemoveAt(index);
-            wallet.AddToPiggy(flight.Value);
+            wallet.Earn(flight.Value);
             if (cashFly == null || flight.To == null) return;
             cashFly.PopAmount(flight.To.transform, flight.Value);
             if (arrived++ % IconEvery == 0) cashFly.Fly(flight.To.CatchPoint, null);

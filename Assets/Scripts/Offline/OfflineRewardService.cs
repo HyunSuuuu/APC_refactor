@@ -10,23 +10,20 @@ using VContainer;
 namespace APC.Offline
 {
     /// <summary>
-    /// 오프라인 수익 (GDD 8.5 · 하루 3파트 · 일평균 공과금 비례 차감 · 월급 봉투 팝업 수령).
-    /// 앱이 백그라운드로 가거나 꺼질 때 상태(종료 시각 · 알바 하루 수익 · 3파트 월급 · 일평균 공과금)를 저장하고,
+    /// 오프라인 수익 (GDD 8.5 · 월급 봉투 팝업 수령). 세이브를 쓰는 씬에서만 만든다 — NewGame은 아직 저장이 없어 꺼져 있다 (`GameLifetimeScope`).
+    /// 앱이 백그라운드로 가거나 꺼질 때 상태(종료 시각 · 알바 하루 수익 · 하루 일급)를 저장하고,
     /// 복귀 시 정산 결과를 계산해 OnRewardReady를 발행한다 (최소 0원 보장, 0원이어도 팝업 표시).
     /// 팝업에서 [보상 받기] 또는 [광고 보고 2배] 선택 시 AcceptReward로 지갑에 지급한다.
     /// </summary>
     public sealed class OfflineRewardService : MonoBehaviour
     {
-        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
-        [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Data.GameDatabase gameDatabase; // R2-5
-        [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         [Inject] StaffService staffService; // R2-5
-        [Inject] APC.Economy.PartService partService; // R2-5
+        [Inject] DayService day; // R2-5
         const string SnapshotKey = "APC.Offline.Snapshot";
 
-        /// <summary>임시 오프라인 이윤율 (2026-12-02): 지급 = Σ(알바 하루 월급 × 이 값). EconomyConfig는 다른 담당 파일이라 여기 둠.</summary>
+        /// <summary>임시 오프라인 이윤율 (2026-12-02): 지급 = Σ(알바 하루 일급 × 이 값). EconomyConfig는 다른 담당 파일이라 여기 둠.</summary>
         const float TempProfitRate = 0.5f;
         const string ModeKey = "APC.Offline.Mode.v2"; // 2026-12-04 기본값을 ServerTime으로 바꾸며 키 교체 — 예전 키(Local 선택)는 무시
 
@@ -67,10 +64,10 @@ namespace APC.Offline
         public bool HasServerTime => serverClock != null && serverClock.HasAnchor;
         public bool HasPendingSnapshot => PlayerPrefs.HasKey(SnapshotKey);
 
-        /// <summary>활성화 (2026-12-02: 3파트 · 공과금 차감 · 월급 봉투 팝업 · 광고 2배 반영).</summary>
+        /// <summary>활성화.</summary>
         public static bool Enabled = true;
 
-        /// <summary>씬마다 `GameLifetimeScope`가 만든다 (R2-5: 옛 AfterSceneLoad · sceneLoaded 생성 대신). 세이브 없는 시험 씬(TycoonTest)에는 안 만든다 — 시험 알바 수가 Game의 부재중 정산으로 새지 않게 (2026-12-14 사용자)</summary>
+        /// <summary>`GameLifetimeScope`가 만든다 (R2-5). 세이브를 안 쓰는 씬에는 안 만든다 — 시험 알바 수가 부재중 정산으로 새지 않게 (2026-12-14 사용자)</summary>
         public static OfflineRewardService CreateFor(UnityEngine.SceneManagement.Scene scene)
         {
             var go = new GameObject(nameof(OfflineRewardService), typeof(OfflineRewardService));
@@ -107,11 +104,10 @@ namespace APC.Offline
 
         void OnApplicationQuit() => SaveSnapshot();
 
-        /// <summary>지금 상태로 종료 스냅샷을 저장한다. 계약 전(파트 0) 또는 튜토리얼 중에는 저장하지 않는다.</summary>
+        /// <summary>지금 상태로 종료 스냅샷을 저장한다. 첫날 시계가 돌기 전에는 저장하지 않는다.</summary>
         public bool SaveSnapshot()
         {
-            if (partService == null || partService.Part.CurrentValue <= 0 || partService.Tutorial)
-                return false;
+            if (!day.Started.CurrentValue) return false;
 
             if (!ClockFor(mode).TryGetNow(out var now))
             {
@@ -131,8 +127,7 @@ namespace APC.Offline
         public async Task ClaimAsync()
         {
             if (claiming || PendingResult.HasValue || !TryLoad(out var snapshot)) return;
-            if (partService != null && (partService.Part.CurrentValue <= 0 || partService.Tutorial))
-                return;
+            if (!day.Started.CurrentValue) return;
 
             claiming = true;
             try
@@ -180,7 +175,7 @@ namespace APC.Offline
 
             var mul = Math.Max(1, multiplier);
             var amount = result.Net * mul;
-            if (amount > 0 && gameManager != null)
+            if (amount > 0)
                 wallet.Add((int)Math.Min(amount, int.MaxValue));
 
             Status = mul > 1 ? $"2배 지급 +{amount:N0}" : $"지급 +{amount:N0}";
@@ -229,40 +224,28 @@ namespace APC.Offline
         OfflineResult Calculate(OfflineSnapshot snapshot, long now, long latency)
         {
             var economy = gameDatabase.Economy;
-            var dayLength = economy.PartLengthSeconds * PartService.PartsPerDay; // 하루 = 3파트 (오전 · 오후 · 새벽)
-            return OfflineFormula.Calculate(snapshot, now, economy.OfflineMaxHours * 3600.0, dayLength, latency);
+            return OfflineFormula.Calculate(snapshot, now, economy.OfflineMaxHours * 3600.0, economy.DayLengthSeconds, latency);
         }
 
         /// <summary>
-        /// 현재 알바 명단 · 파트별 배치 · 부지/벨트/알바 공과금으로 하루 수익 · 3파트 월급 · 일평균 공과금을 스냅샷한다.
+        /// 현재 알바 명단으로 하루 수익 · 하루 일급을 스냅샷한다.
         /// </summary>
         OfflineSnapshot Capture(OfflineMode target, long exitUnixMs)
         {
-            var database = gameDatabase;
-            var economy = database.Economy;
             var snapshot = new OfflineSnapshot { mode = (int)target, exitUnixMs = exitUnixMs };
-            var staff = staffService;
-            if (staff != null)
+            // 간단 공식 (2026-12-02): 수익 = 일급 + 이윤, 이윤 = 알바 하루 일급 × 이윤율.
+            // 고용된 알바면 배치와 무관하게 이윤 — 지급이 늘 양수, 알바가 많을수록 커진다.
+            // shortcut: 실제 처리량 · 배치와 무관 — 온라인 처리량이 정해지면 처리량 기반(병목) 공식으로 바꾼다
+            var profit = 0f;
+            foreach (var worker in staffService.Workers)
             {
-                // 간단 공식 (2026-12-02): 수익 = 월급 + 공과금 + 이윤, 이윤 = 알바 하루 월급 × 이윤율.
-                // 고용된 알바면 배치(대기실 · 근무 파트)와 무관하게 이윤 — 지급이 늘 양수, 알바가 많을수록 커진다.
-                // shortcut: 실제 처리량 · 배치와 무관 — 알바 AI가 온라인에서 제대로 돌면 처리량 기반(병목) 공식으로 바꾼다
-                var profit = 0f;
-                foreach (var worker in staff.Workers)
-                {
-                    if (worker == null || worker.Fired) continue;
-                    var wage = database.Staff.GetWage(worker.Stats.Total) * PartService.PartsPerDay;
-                    profit += wage * TempProfitRate;
-                    snapshot.wagePerDay += wage;
-                    snapshot.workerCount++;
-                }
-                snapshot.grossPerDay = snapshot.wagePerDay + Mathf.FloorToInt(profit);
+                if (worker == null || worker.Fired) continue;
+                var wage = gameDatabase.Staff.GetWage(worker.Stats.Total);
+                profit += wage * TempProfitRate;
+                snapshot.wagePerDay += wage;
+                snapshot.workerCount++;
             }
-
-            var utilityPerCycle = PartService.EstimateUtilityPerCycle(gameDatabase.Economy, siteGrid, staffService, conveyorBelts);
-            var intervalDays = Mathf.Max(1, economy.UtilityIntervalDays);
-            snapshot.utilityPerDay = Mathf.RoundToInt((float)utilityPerCycle / intervalDays);
-            if (snapshot.workerCount > 0) snapshot.grossPerDay += snapshot.utilityPerDay; // 공과금도 수익으로 상쇄 — 알바가 있으면 적자 없음
+            snapshot.grossPerDay = snapshot.wagePerDay + Mathf.FloorToInt(profit);
             return snapshot;
         }
 

@@ -1,6 +1,5 @@
 using System;
 using APC.Characters;
-using APC.Contracts;
 using APC.Core;
 using R3;
 using TMPro;
@@ -52,7 +51,7 @@ namespace APC.UI
         [Inject] PlayerUpgrades upgrades;
         [Inject] Wallet wallet;
         [Inject] PlayerMover player;
-        [Inject] IDeskScreen deskScreen;
+        [Inject] ContractPopup desk;
         [Inject] DialogUI dialog;
 
         RenderTexture photo;
@@ -61,7 +60,7 @@ namespace APC.UI
         void Awake()
         {
             pageClose.onClick.AddListener(() => gameObject.SetActive(false));
-            facility.onClick.AddListener(() => deskScreen.Open(Desk.Office));
+            facility.onClick.AddListener(() => desk.Open(ContractPopup.Tab.Facility));
             for (var i = 0; i < rows.Length; i++)
             {
                 var index = i;

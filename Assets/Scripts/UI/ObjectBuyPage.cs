@@ -16,7 +16,7 @@ namespace APC.UI
     {
         public string Name, Size, Description;
         public Sprite Icon;
-        public Func<int, string> Lock; // 지금 레벨에서 잠긴 까닭 (살 수 있으면 null)
+        public Func<string> Lock; // 잠긴 까닭 (살 수 있으면 null)
         public Func<int> Owned, Max, Stage;
         public Func<int, int> Price; // 지금부터 n개 더 산 뒤의 다음 1개 값
         public Func<bool> Buy;
@@ -35,12 +35,10 @@ namespace APC.UI
     /// <summary>
     /// 오브젝트 구매 페이지 (2026-12-28, UI 문서 33): 사장실 주문 전화기 → 원목 기차(<see cref="BuyTrain"/>)가 들어온다. 칸 3개(주요 건물 · 하위 건물 · 꾸미기) + 카드 두 칸씩. 카드를 누르면 <see cref="ObjectInfoPopup"/>(34).
     /// 주요 건물 = 상하차장 · 역(벽 · 기찻길에 붙는 큰 시설), 하위 건물 = 나머지 기능 오브젝트 + 트럭 `임시`. 필수 오브젝트는 팔지 않는다.
-    /// UI는 씬 `HudTop/ObjectShop`에 꺼진 채 있고, 카드만 `cardTemplate`을 복제한다. 시험 씬은 아직 옛 클립보드(<see cref="ObjectShopPanel"/>)를 쓴다.
+    /// UI는 씬 `HudTop/ObjectShop`에 꺼진 채 있고, 카드만 `cardTemplate`을 복제한다.
     /// </summary>
     public sealed class ObjectBuyPage : MonoBehaviour
     {
-        const string StationId = "RailStation";
-
         [Serializable]
         struct TruckCard
         {
@@ -62,8 +60,7 @@ namespace APC.UI
         [Inject] ObjectInventory inventory;
         [Inject] PlayerUpgrades upgrades;
         [Inject] Wallet wallet;
-        [Inject] LevelProgress level;
-        [Inject] CenterShop shop; // 새 물류센터에만 — 잠긴 까닭 (N1-5)
+        [Inject] CenterShop shop; // 잠긴 까닭 (N1-5)
         [Inject] Rail.IRailDrawing drawing;
         [Inject] GameManager gameManager;
         [Inject] BossRoomView bossRoom;
@@ -85,7 +82,7 @@ namespace APC.UI
             sorted.Sort((a, b) => shop.LevelOf(a.id) != shop.LevelOf(b.id) ? shop.LevelOf(a.id).CompareTo(shop.LevelOf(b.id)) : a.price.CompareTo(b.price)); // 먼저 열리는 것부터
             foreach (var definition in sorted)
             {
-                if (definition.required || definition.id == UpgradePanel.ForkliftId) continue;
+                if (definition.required) continue;
                 items[TabOf(definition, shop)].Add(Of(definition));
             }
 
@@ -99,23 +96,21 @@ namespace APC.UI
                 }
 
             wallet.Cash.Subscribe(_ => Refresh()).AddTo(this);
-            level.Level.Subscribe(_ => Refresh()).AddTo(this);
             inventory.Changed.Subscribe(_ => Refresh()).AddTo(this);
             upgrades.TrucksChanged.Subscribe(_ => Refresh()).AddTo(this);
         }
 
         /// <summary>탭 번호 — 0 주요 건물 · 1 하위 건물 · 2 꾸미기 (배치 페이지와 같이 씀).</summary>
         public static int TabOf(ObjectDefinition definition, CenterShop shop)
-            => definition.kind == ObjectKind.Decor ? 2 : shop != null ? shop.IsMain(definition.id) ? 0 : 1 // 새 물류센터: 게이트 · 선반 · 기찻길도 하위 건물 (GDD 4.6)
-                : definition.required || definition.mount != WallMount.None || definition.id == StationId ? 0 : 1;
+            => definition.kind == ObjectKind.Decor ? 2 : shop.IsMain(definition.id) ? 0 : 1; // 게이트 · 선반 · 기찻길도 하위 건물 (GDD 4.6)
 
         ShopItem Of(ObjectDefinition definition) => new()
         {
             Name = definition.displayName, Description = definition.description, Icon = definition.icon,
-            Lock = now => shop.LockOf(definition.id, inventory.Owned),
+            Lock = () => shop.LockOf(definition.id, inventory.Owned),
             Size = $"{definition.Cells.x} × {definition.Cells.y}칸", BoughtText = definition.id == CenterMap.TrainCar ? "기찻길을 바로 달려요" : "보관함에 넣었어요",
             PriceText = definition.id == CenterLayoutTable.Rail ? $"1m {definition.price:N0}" : null, Run = definition.id == CenterLayoutTable.Rail ? DrawRail : null,
-            Owned = () => inventory.OwnedForLimit(definition), Max = () => inventory.MaxOf(definition), Stage = () => 1,
+            Owned = () => inventory.Owned(definition.id), Max = () => inventory.MaxOf(definition), Stage = () => 1,
             Price = n => inventory.PriceOf(definition, n), Buy = () => inventory.Buy(definition.id),
         };
 
@@ -191,7 +186,7 @@ namespace APC.UI
             if (!isActiveAndEnabled) return; // 닫힌 동안은 안 고친다 — 열 때 다시 부른다
             cash.text = wallet.Cash.CurrentValue.ToString("N0");
             foreach (var car in cards)
-                foreach (var card in car) card.Refresh(level.Level.CurrentValue);
+                foreach (var card in car) card.Refresh();
             if (info.isActiveAndEnabled) info.Refresh();
         }
     }

@@ -12,7 +12,7 @@ namespace APC.UI
 {
     /// <summary>
     /// 알바 정보 시트 (M50-14, GDD 10 `확정` 2026-12-14): 게임 화면에서 알바를 짧게 탭하면(`StaffDragger`) 화면 아래에 보기만 시트 —
-    /// 이름 · 직무 · 능력치 · 일급 · 밀린 일급 · 스트레스. 게임은 멈추지 않는다. 바닥 탭 · ✕ · 팝업 · 해고 · 퇴근이면 닫힘.
+    /// 이름 · 직무 · 능력치 · 일급 · 밀린 일급 · 스트레스. 게임은 멈추지 않는다. 바닥 탭 · ✕ · 팝업 · 해고면 닫힘.
     /// 명찰 모양 (2026-12-16 사용자 샘플): 왼쪽 증명사진(<see cref="StaffPortrait"/>) · 능력치 캡슐 게이지 4개 · 일급 돈 그림.
     /// 처음 쓸 때 코드로 만든다 (씬 수정 없음). 트윈은 DOTween 무료 기능만 쓴다.
     /// </summary>
@@ -21,7 +21,6 @@ namespace APC.UI
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
-        [Inject] APC.Economy.PartService partService; // R2-5
         static StaffInfoSheet instance;
         StaffWorker worker;
         GameObject panel;
@@ -196,7 +195,7 @@ namespace APC.UI
 
         // ── 글 (바뀔 때만) ──
 
-        (StaffWorker worker, Data.StaffRole? role, bool key, int unpaid, int days, int stress, bool rest) shownInfo;
+        (StaffWorker worker, Data.StaffRole role, int unpaid, int days, int stress, bool rest) shownInfo;
 
         void Refresh()
         {
@@ -204,22 +203,21 @@ namespace APC.UI
             if (landscape != laidLandscape) Layout(landscape); // 화면 회전
 
             var rules = database.Staff;
-            var part = partService != null ? Mathf.Max(1, partService.Part.CurrentValue) : 1;
-            var duty = worker.Duty;
-            var role = duty.GetRoleForPart(part);
+            var role = worker.Role;
+            var unplaced = role == Data.StaffRole.Idle;
             var stress = worker.Stress;
-            var info = (worker, role, role != null && duty.HasKeyForPart(part), duty.UnpaidWage, duty.UnpaidDays, Mathf.FloorToInt(stress.Value), stress.Full);
+            var info = (worker, role, worker.UnpaidWage, worker.UnpaidDays, Mathf.FloorToInt(stress.Value), stress.Full);
             if (info.Equals(shownInfo)) return;
             shownInfo = info;
 
-            header.color = role is { } r ? Color.Lerp(rules.GetRoleColor(r), Dark, 0.25f) : SubText; // 밝은 직무 색 위에서도 크림색 글이 읽히게
+            header.color = unplaced ? SubText : Color.Lerp(rules.GetRoleColor(role), Dark, 0.25f); // 밝은 직무 색 위에서도 크림색 글이 읽히게
             codeLabel.text = $"STAFF #{worker.Number:00}";
-            roleLabel.text = role is { } named ? database.RoleName(named) + (info.Item3 ? "  <color=#FFD75E>열쇠</color>" : "") : "미분류";
+            roleLabel.text = unplaced ? "미분류" : Data.StaffRules.RoleName(role);
             nameLabel.text = worker.DisplayName;
             wageLabel.text = $"일급 ₩{rules.GetWage(worker.Stats.Total):N0}";
-            var stressText = $"스트레스 {info.Item6}/{Mathf.RoundToInt(stress.Max)}";
+            var stressText = $"스트레스 {info.Item5}/{Mathf.RoundToInt(stress.Max)}";
             stateLabel.text = (stress.Full ? $"<color=#C8372D>{stressText}</color>" : stressText)
-                + (duty.UnpaidWage > 0 ? $"    <color=#C4551A>밀린 일급 ₩{duty.UnpaidWage:N0} · {duty.UnpaidDays}일</color>" : "");
+                + (worker.UnpaidWage > 0 ? $"    <color=#C4551A>밀린 일급 ₩{worker.UnpaidWage:N0} · {worker.UnpaidDays}일</color>" : "");
 
             // 머리띠: 왼쪽 번호 · 직무, 오른쪽 일급 · ✕
             var x = 34f + codeLabel.preferredWidth + 18f;

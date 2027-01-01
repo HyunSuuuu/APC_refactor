@@ -46,7 +46,6 @@ namespace APC.UI
             public TMP_Text grossTitleLabel;
             public TMP_Text grossValueLabel;
             public TMP_Text wageValueLabel;
-            public TMP_Text utilityValueLabel;
             public TMP_Text progressTextLabel;
             public Image progressFillBar;
 
@@ -212,7 +211,6 @@ namespace APC.UI
             if (v.grossTitleLabel != null) v.grossTitleLabel.text = $"알바 {result.WorkerCount}명 수익";
             if (v.grossValueLabel != null) v.grossValueLabel.text = $"+{result.Gross:N0}₩";
             if (v.wageValueLabel != null) v.wageValueLabel.text = $"-{result.Wages:N0}₩";
-            if (v.utilityValueLabel != null) v.utilityValueLabel.text = $"-{result.Utility:N0}₩";
             if (v.progressTextLabel != null) v.progressTextLabel.text = $"{countedText} / {maxHours:0.#}시간";
 
             if (v.progressFillBar != null)

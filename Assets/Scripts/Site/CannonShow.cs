@@ -285,7 +285,7 @@ namespace APC.Site
         {
             var spread = Random.insideUnitCircle * 1.5f;
             var beside = WaitPoint + new Vector3(spread.x, 0f, spread.y);
-            if (worker.Role == StaffRole.Idle) return ShowWalker.Ground(siteGrid, beside);
+            if (worker.Role == StaffRole.Idle) return StaffNav.Ground(siteGrid, beside);
             var zone = worker.WorkZone;
             var id = zone switch
             {
@@ -297,9 +297,9 @@ namespace APC.Site
             var seen = 0;
             foreach (var placed in placedObjects) // 같은 것이 여럿이면 고르게 하나
                 if (placed.Id.StartsWith(id) && (zone is not (WorkZone.Middle or WorkZone.Lower) || network.DistrictAt(placed.transform.position, true) == (int)zone) && Random.Range(0, ++seen) == 0) at = placed.transform.position;
-            if (seen == 0) return ShowWalker.Ground(siteGrid, beside); // 일터를 아직 안 놓았다 — 성 안이 아니라 대포 앞에
+            if (seen == 0) return StaffNav.Ground(siteGrid, beside); // 일터를 아직 안 놓았다 — 성 안이 아니라 대포 앞에
             var inward = (castle - at).normalized * LandRadius; // 벽 밖에 떨어지지 않게 성 쪽으로
-            return ShowWalker.Ground(siteGrid, at + inward + new Vector3(spread.x, 0f, spread.y));
+            return StaffNav.Ground(siteGrid, at + inward + new Vector3(spread.x, 0f, spread.y));
         }
 
         /// <summary>가장 가까운 담장 너머.</summary>

@@ -74,11 +74,11 @@ namespace APC.Staff
         }
     }
 
-    /// <summary>해고 · 퇴근 후 빈손: 생성 지점(인사 책상 앞)으로 걸어가 사라진다 (퇴근이면 꺼 둔다).</summary>
+    /// <summary>해고 후 빈손: 생성 지점으로 걸어가 사라진다. 임시 알바는 대포로 걸어가 올라탄다.</summary>
     sealed class LeaveTripState : StaffState
     {
         const float GiveUp = 30f; // `임시`
-        const float CommuteGiveUp = 60f; // 성 맵: 10 × 10칸 끝에서 가운데 대포까지 `임시`
+        const float CommuteGiveUp = 60f; // 10 × 10칸 끝에서 가운데 대포까지 `임시`
         const float CannonReach = 3.2f;  // 대포 가운데에서 올라타는 자리까지 (m)
 
         public override StaffWorker.Phase Phase => StaffWorker.Phase.Moving;
@@ -93,11 +93,11 @@ namespace APC.Staff
                 var foot = w.cannonShow.Foot;
                 var side = w.transform.position - foot;
                 side.y = 0f;
-                w.mover.SetPath(ShowWalker.Ground(w.siteGrid, foot + side.normalized * CannonReach));
+                w.mover.SetPath(StaffNav.Ground(w.siteGrid, foot + side.normalized * CannonReach));
             }
             else
             {
-                if (w.Fired && w.cannonShow.Running) w.cannonShow.SayGoodbye(w);
+                w.cannonShow.SayGoodbye(w);
                 var spawn = StaffSpawnPoint.Current;
                 w.mover.SetPath(spawn != null ? spawn.transform.position : w.transform.position);
             }
@@ -115,79 +115,7 @@ namespace APC.Staff
                 w.Enter(Idle);
                 w.Commute.Board();
             }
-            else w.Vanish(); // 해고면 지우고, 퇴근(M26-2)이면 다음 근무 파트까지 꺼 둔다
-        }
-    }
-
-    /// <summary>
-    /// 지게차 구역으로 가는 중 (2026-12-10 사용자, 기획 `알바 규칙 1210` · GDD 7.8): 열쇠를 받으면 걸어가 타고,
-    /// 열쇠를 잃거나(다른 직무 · 빼기) 쉬러 · 퇴근 · 해고면 든 상자를 배달한 뒤 구역에 세우고 내린다.
-    /// </summary>
-    sealed class YardTripState : StaffState
-    {
-        public override StaffWorker.Phase Phase => StaffWorker.Phase.Moving;
-        public override StaffState Released => WorkTrip;
-
-        /// <summary>지게차에 대해 할 일: 열쇠가 있는데 안 탔으면 타러, 탔는데 열쇠가 없거나 쉬러 · 퇴근 · 해고면 세우러 (빈손일 때만).</summary>
-        internal static bool NeedsYard(StaffWorker w) => w.stack.Count.CurrentValue == 0
-            && (w.riding ? !w.HasKey || w.Fired || w.OffDuty || w.Stress.Full
-                         : w.HasKey && !w.Fired && !w.OffDuty && !w.Stress.Full);
-
-        /// <summary>지게차 구역으로 간다: 타고 있으면 빈 주차 자리에 세우러, 아니면 서 있는 지게차를 타러. 구역이 없으면 그 자리에서 바로.</summary>
-        internal static void Begin(StaffWorker w)
-        {
-            w.ReleaseAll();
-            if (!w.forkliftYards.TryGetSpot(!w.riding, w.transform.position, out var spot) || !w.mover.SetPath(spot.position))
-            {
-                Arrive(w);
-                return;
-            }
-            w.Enter(YardTrip);
-        }
-
-        public override void Tick(StaffWorker w, float deltaTime, bool think)
-        {
-            if (w.mover.PathFailed || !w.mover.OnNav || w.mover.Remaining <= StaffWorker.ArriveDistance) Arrive(w);
-        }
-
-        static void Arrive(StaffWorker w)
-        {
-            w.mover.Stop();
-            w.Enter(Idle);
-            w.ScatterNextThink();
-            if (w.riding)
-            {
-                w.riding = false; // 세움 — 구역에 지게차가 하나 더 선다
-                w.ApplyRide();
-                return;
-            }
-            if (w.forkliftYards.FreeCount <= 0) // 옛 운전자가 아직 세우러 오는 중 — 구역 앞에서 기다린다 (Q12)
-            {
-                w.waitingAtYard = true; // 말풍선은 구역 앞에 선 뒤부터 (2026-12-10 사용자)
-                w.Hold();
-                w.IdleBackoff();
-                return;
-            }
-            var spot = w.forkliftYards.ClaimForBoard(w.transform.position); // 가장 가까이 서 있는 지게차 (2026-12-10 사용자 — 옛: 늘 마지막 자리)
-            if (spot != null)
-            {
-                w.Warp(spot.position);
-                w.transform.rotation = spot.rotation;
-            }
-            w.riding = true;
-            w.ApplyRide();
-        }
-
-        /// <summary>지게차 대기 말풍선 (Q12): 열쇠가 있고 안 탔는데 구역에 서 있는 지게차가 없어 구역 앞에서 기다릴 때 (쉬러 · 퇴근 · 끌기 중은 빼고).</summary>
-        internal static void UpdateWaitBubble(StaffWorker w)
-        {
-            var yards = w.forkliftYards;
-            var wait = !w.riding && !w.Dragged && w.HasKey && !w.Fired && !w.OffDuty && !w.Stress.Full && w.state != Rest
-                       && yards.Open && yards.FreeCount <= 0;
-            if (!wait) w.waitingAtYard = false;
-            wait &= w.waitingAtYard;
-            if (wait && w.waitBubble == null && w.gameManager != null) w.waitBubble = ForkliftWaitBubble.Create(w.transform, w.database.Logistics);
-            if (w.waitBubble != null) w.waitBubble.Show(wait);
+            else w.Vanish();
         }
     }
 }

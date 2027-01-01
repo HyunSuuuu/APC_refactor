@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.IO;
-using APC.Economy;
 using APC.Site;
 using UnityEditor;
 using UnityEngine;
@@ -27,7 +26,7 @@ namespace APC.EditorTools
         };
 
         // 구울 때 줄이는 비율: 기본 카메라(거리 14 · 초점 높이 3.58)의 세로 화면 폭 약 7.9m(9:16) · 6.3m(9:20)에 성이 통째로 들어온다 (2026-12-23 사용자)
-        static readonly float[] Sizes = { 0.48f, 0.45f, 0.4f, 0.5f }; // 작은 · 중간 · 큰 성 · 동전 `임시`
+        static readonly float[] Sizes = { 0.48f, 0.45f, 0.4f }; // 작은 · 중간 · 큰 성 `임시`
 
         static List<Vector3> v;
         static List<Vector3> n;
@@ -41,15 +40,14 @@ namespace APC.EditorTools
             var material = BuildMaterial(Folder, "Castle", Palette);
             var names = new[] { "Castle_Small", "Castle_Medium", "Castle_Large" };
             var shapes = new System.Action[] { Small, Medium, Large };
-            var meshes = new Mesh[4];
+            var meshes = new Mesh[3];
             var report = "";
-            for (var i = 0; i < 4; i++)
+            for (var i = 0; i < 3; i++)
             {
                 (v, n, uv, t) = (new(), new(), new(), new());
-                if (i < 3) shapes[i]();
-                else CoinPile();
+                shapes[i]();
                 for (var k = 0; k < v.Count; k++) v[k] *= Sizes[i];
-                meshes[i] = Save(i < 3 ? names[i] : "Castle_Coins");
+                meshes[i] = Save(names[i]);
                 report += $" {meshes[i].name} 정점 {meshes[i].vertexCount}";
             }
 
@@ -67,29 +65,11 @@ namespace APC.EditorTools
                 models[i] = Model(names[i], meshes[i], material, jar);
                 models[i].SetActive(i == 0);
             }
-            var vault = new GameObject("Vault").transform; // 발판 · 말풍선 기준 자리
-            vault.SetParent(root.transform, false);
-            vault.localPosition = new Vector3(3.3f, 0f, 0.3f); // 발판(앞 3.6m)이 카메라 쪽 모서리 (3.3, −3.3)에 — 밟고 서면 성이 바로 뒤에 다 보인다
             var spawn = new GameObject("StaffSpawn", typeof(APC.Staff.StaffSpawnPoint)).transform; // 고용한 알바가 나타나는 자리 (발판 앞)
             spawn.SetParent(root.transform, false);
             spawn.SetLocalPositionAndRotation(new Vector3(-1f, 0f, -5f), Quaternion.Euler(0f, 180f, 0f));
-            var layers = new GameObject[3];
-            var spots = new[] { new Vector3(-6.3f, 0f, -3.2f), new Vector3(0.6f, 0f, -1.2f), new Vector3(-6.9f, 0f, -2f) };
-            for (var i = 0; i < 3; i++)
-            {
-                layers[i] = Model($"Coins_{i}", meshes[3], material, vault);
-                layers[i].transform.localPosition = spots[i];
-                layers[i].transform.localRotation = Quaternion.Euler(0f, i * 70f, 0f);
-            }
-            var piggy = vault.gameObject.AddComponent<PiggyBankView>();
-            var so = new SerializedObject(piggy);
-            SetArray(so, "layers", layers);
-            so.FindProperty("jar").objectReferenceValue = jar;
-            so.FindProperty("hintText").stringValue = "발판에 돈을 넣으면\n성이 자라고 땅이 넓어져요";
-            so.FindProperty("hintRadius").floatValue = 4f;
-            so.ApplyModifiedPropertiesWithoutUndo();
             var view = root.AddComponent<CastleView>();
-            so = new SerializedObject(view);
+            var so = new SerializedObject(view);
             SetArray(so, "models", models);
             var bodies = so.FindProperty("bodies");
             bodies.arraySize = 3;
@@ -416,18 +396,6 @@ namespace APC.EditorTools
             Vector3 a = at + Vector3.up * size * 1.1f, b = at + Vector3.up * size * 0.5f, tip = at + new Vector3(size * 0.95f, size * 0.82f, size * 0.12f);
             Quad(a, tip, b, b, Vector3.back, color);
             Quad(b, tip, a, a, Vector3.forward, color);
-        }
-
-        static void CoinPile()
-        {
-            for (var i = 0; i < 16; i++)
-            {
-                var a = i * 137.5f;
-                var d = 0.14f * Mathf.Sqrt(i) * 1.7f;
-                var stack = Mathf.Max(1, 6 - Mathf.FloorToInt(d * 5f));
-                for (var k = 0; k < stack; k++)
-                    Tube(Quaternion.Euler(0f, a, 0f) * new Vector3(0f, k * 0.1f, d) + new Vector3(Hash(i * 3 + k) * 0.05f, 0f, 0f), 0.2f, 0.2f, 0.085f, 10, k % 2 == 0 ? C.Gold : C.GoldDark);
-            }
         }
 
         // ── 기본 도형 ─────────────────────────────────────────

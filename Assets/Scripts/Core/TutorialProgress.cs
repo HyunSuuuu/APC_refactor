@@ -4,18 +4,23 @@ using System.Collections.Generic;
 namespace APC.Core
 {
     /// <summary>
-    /// 튜토리얼 진행 (R5-2: 옛 `UI.TutorialGuide`의 정적 `doneGuides` · `Guiding`을 Game 층 씬 서비스로).
-    /// 끝낸 열림 안내 키는 세이브 `progress.guides`(GameSave), 안내 중인지는 보관소 넘침(StorageOverflow)이 본다. 화면(`UI.TutorialGuide`)이 채운다.
+    /// 튜토리얼 진행 (R5-2): 끝낸 열림 안내 키는 세이브 `guides`(GameSave)가 저장하고, 안내 중인지는 보관소 넘침(StorageOverflow)이 본다. 화면(`UI.TutorialGuide`)이 채운다.
     /// </summary>
     public sealed class TutorialProgress
     {
         readonly HashSet<string> done = new();
         Func<bool> guiding;
-        Action skipAll;
 
         public bool Contains(string key) => done.Contains(key);
 
         public bool Add(string key) => done.Add(key);
+
+        /// <summary>그 안내를 한 번이라도 끝냈나 (다시 열리는 안내의 키 = `안내@장`).</summary>
+        public bool Seen(string guide)
+        {
+            foreach (var key in done) if (key == guide || key.StartsWith(guide + "@")) return true;
+            return false;
+        }
 
         /// <summary>세이브: 끝낸 열림 안내 키.</summary>
         public List<string> Export() => new(done);
@@ -31,14 +36,5 @@ namespace APC.Core
 
         /// <summary>안내 화면이 자기 상태를 알려 준다 (씬에 하나).</summary>
         public void BindGuide(Func<bool> isGuiding) => guiding = isGuiding;
-
-        /// <summary>안내 화면이 깔렸는가 — 깔리기 전에는 <see cref="SkipAll"/>이 아무것도 안 한다.</summary>
-        public bool CanSkip => skipAll != null;
-
-        /// <summary>안내 화면이 "튜토리얼 끝 + 지금 열림 안내 모두 끝" 동작을 알려 준다 (R14: 전체 맵 시작이 게임 층에서 부름 — 원본은 UI.TutorialGuide.Instance).</summary>
-        public void BindSkip(Action stopAndSkipGuides) => skipAll = stopAndSkipGuides;
-
-        /// <summary>튜토리얼을 끝내고 열림 안내도 끝낸 것으로 친다 (전체 맵 새 게임).</summary>
-        public void SkipAll() => skipAll?.Invoke();
     }
 }

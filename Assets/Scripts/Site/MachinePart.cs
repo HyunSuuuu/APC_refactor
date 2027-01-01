@@ -62,7 +62,7 @@ namespace APC.Site
             {
                 if (target() is { } home && home.position != machineAt) // 처음 나올 때 · 기계가 옮겨졌을 때 — 건물에 묻히지 않게 기계 앞으로
                 {
-                    transform.position = Staff.ShowWalker.Ground(grid, home.position + home.forward * -6f);
+                    transform.position = Staff.StaffNav.Ground(grid, home.position + home.forward * -6f);
                     machineAt = home.position;
                 }
                 if (held == null) works.Pointing = transform;

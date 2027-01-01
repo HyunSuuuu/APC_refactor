@@ -5,7 +5,7 @@ using UnityEngine;
 namespace APC.Data
 {
     /// <summary>
-    /// 튜토리얼 · 열림 안내 단계 표 (R7, `Assets/Data/Tables/TutorialStep.csv`). 한 줄 = 한 단계(글 · 탭 잠금 · 화살표 대상 · 끝 조건), 같은 `guide`끼리 파일 순서대로.
+    /// 튜토리얼 · 열림 안내 단계 표 (R7, `Assets/Data/Tables/TutorialStep.csv`). 한 줄 = 한 단계(글 · 화살표 대상 · 끝 조건), 같은 `guide`끼리 파일 순서대로.
     /// 단계를 돌리는 코드(`TutorialGuide`)는 종류(`TutorialTarget` · `TutorialDone`)만 안다 — 순서 · 글을 바꾸려면 CSV만 고친다.
     /// </summary>
     [CreateAssetMenu(menuName = "APC/Data/Tutorial Step Table", fileName = "TutorialStepTable")]

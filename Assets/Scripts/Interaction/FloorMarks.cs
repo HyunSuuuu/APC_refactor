@@ -5,7 +5,7 @@ namespace APC.Interaction
 {
     /// <summary>
     /// 바닥 사각 표시 (옅은 칠 + 진한 테두리, 2026-12-14 사용자) — 선반 상호작용 자리(ShelfZone) · 알바를 끄는 동안 놓을 수 있는 자리(StaffDragger).
-    /// 재질은 배치 격자와 같은 `BeltOverlayMaterial`(정점 색 · 반투명). 사각형은 부모 로컬 XZ.
+    /// 재질은 배치 격자와 같은 `OverlayMaterial`(정점 색 · 반투명). 사각형은 부모 로컬 XZ.
     /// </summary>
     public sealed class FloorMarks : MonoBehaviour
     {
@@ -27,7 +27,7 @@ namespace APC.Interaction
             view.enabled = (near.position - transform.position).sqrMagnitude < NearDistance * NearDistance;
         }
 
-        public static FloorMarks Create(Transform parent, Material overlay, bool bottom = false, Transform nearTo = null) // R2-5: 재질(LogisticsConfig.BeltOverlayMaterial)을 인자로 · R14: bottom = 전체 맵 (옛 FullMap.Instance) · nearTo = 성 맵에서 가까울 때만 보일 기준(플레이어)
+        public static FloorMarks Create(Transform parent, Material overlay, bool bottom = false, Transform nearTo = null) // R2-5: 재질(LogisticsConfig.OverlayMaterial)을 인자로 · R14: bottom = 전체 맵 (옛 FullMap.Instance) · nearTo = 성 맵에서 가까울 때만 보일 기준(플레이어)
         {
             var go = new GameObject(nameof(FloorMarks));
             go.transform.SetParent(parent, false);

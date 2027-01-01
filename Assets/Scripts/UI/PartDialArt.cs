@@ -10,7 +10,6 @@ namespace APC.UI
     {
         public static readonly Color InkBrown = new(0.231f, 0.153f, 0.102f, 1f);   // #3B271A
         public static readonly Color PanelBeige = new(0.937f, 0.878f, 0.761f, 1f); // #EFE0C2
-        public static readonly Color PanelIvory = new(1.000f, 0.992f, 0.965f, 1f); // #FFFDF6
         public static readonly Color Kraft = new(0.851f, 0.655f, 0.416f, 1f);      // #D9A76A
         public static readonly Color PhaseAm = new(0.961f, 0.761f, 0.259f, 1f);    // #F5C242
         public static readonly Color PhasePm = new(0.918f, 0.463f, 0.157f, 1f);    // #EA7628

@@ -26,9 +26,9 @@ namespace APC.UI
             button.onClick.AddListener(() => open(item));
         }
 
-        public void Refresh(int level)
+        public void Refresh()
         {
-            var locked = item.Lock?.Invoke(level);
+            var locked = item.Lock?.Invoke();
             coin.SetActive(locked == null);
             price.margin = locked == null ? Vector4.zero : new Vector4(-64f, 0f, -8f, 0f);
             price.text = locked ?? (item.Owned() >= item.Max() ? "최대" : item.PriceText ?? item.Price(0).ToString("N0"));

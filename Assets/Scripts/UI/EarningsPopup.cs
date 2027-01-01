@@ -15,7 +15,6 @@ namespace APC.UI
     /// </summary>
     public sealed class EarningsPopup : MonoBehaviour
     {
-
         [SerializeField, Tooltip("HUD 돈 칸")] Button openButton;
         [SerializeField] GameObject panel;
         [SerializeField] RectTransform window;
@@ -23,7 +22,6 @@ namespace APC.UI
         [SerializeField] Button ok;
 
         [Inject] GameManager game;
-        [Inject] LevelProgress level;
         [Inject] Wallet wallet;
         [Inject] SiteExpansion expansion;
 
@@ -36,7 +34,7 @@ namespace APC.UI
             ok.onClick.AddListener(Close);
         }
 
-        void Start() => Observable.Merge(level.Xp, wallet.Cash, expansion.Stage).Subscribe(_ => { if (IsOpen) Refresh(); }).AddTo(this);
+        void Start() => Observable.Merge(wallet.TotalEarned, wallet.Cash, expansion.Stage).Subscribe(_ => { if (IsOpen) Refresh(); }).AddTo(this);
 
         void Open()
         {
@@ -56,7 +54,7 @@ namespace APC.UI
 
         void Refresh()
         {
-            earned.SetGrouped(level.TotalXp, "₩");
+            earned.SetGrouped(wallet.TotalEarned.CurrentValue, "₩");
             var left = expansion.UpgradePrice - wallet.Cash.CurrentValue;
             if (expansion.IsMaxStage) next.text = "최고 레벨";
             else if (left <= 0) next.text = "지금 넓힐 수 있어요";

@@ -235,7 +235,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4520895614891705947}
-  - component: {fileID: 1836764541021653587}
   m_Layer: 0
   m_Name: ComputerDesk
   m_TagString: Untagged
@@ -266,25 +265,6 @@ Transform:
   - {fileID: 5222833886516867341}
   m_Father: {fileID: 3017477646920236844}
   m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
---- !u!114 &1836764541021653587
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7527572853321727011}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 47e20af90b7e1be438f783405f52adbf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::APC.Contracts.ContractPC
-  size: {x: 2.2, y: 2.2}
-  floor: {fileID: 0}
-  idleColor: {r: 0.75, g: 0.68, b: 0.5, a: 1}
-  activeColor: {r: 1, g: 0.85, b: 0.3, a: 1}
-  duration: 1
-  room: 1
-  unlockLevel: 1
 --- !u!1001 &328628726396673799
 PrefabInstance:
   m_ObjectHideFlags: 0

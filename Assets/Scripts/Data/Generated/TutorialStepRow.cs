@@ -10,9 +10,7 @@ namespace APC.Data
         public string guide;
         public bool brief;
         public string message;
-        public string tab;
         public TutorialTarget target;
-        public string targetArg;
         public TutorialDone done;
         public string doneArg;
         public string place;

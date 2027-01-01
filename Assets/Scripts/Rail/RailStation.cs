@@ -30,8 +30,6 @@ namespace APC.Rail
         [SerializeField, Tooltip("사람이 서는 자리 — 레일 반대쪽으로 돌린다")] PlatformZone platform;
         [SerializeField, Tooltip("기찻길 건너편에서 사람이 서는 자리 — 새 물류센터에서 자리가 비어 있는 동안만 켠다")] PlatformZone across;
 
-        /// <summary>레일과 이만큼(m) 안이어야 한다.</summary>
-        public const float RailReach = 1f;
         const float CrewOffset = 1.25f; // 레일 가운데에서 역원이 서는 줄까지 (m)
         static readonly Vector2 HalfSize = new(2f, 1f); // 레일 옆 승강장 · 기찻길 위 정차 지점
         const float PlatformOffset = 2f; // 기찻길 가운데에서 승강장 모형까지 (m)

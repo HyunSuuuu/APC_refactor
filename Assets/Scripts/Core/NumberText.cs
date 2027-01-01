@@ -19,16 +19,6 @@ namespace APC.Core
             text.SetCharArray(buffer, 0, n);
         }
 
-        /// <summary>두 숫자: prefix + a + middle + b. 예: SetGrouped(label, "₩", 1240, "/₩", 2000) = "₩1,240/₩2,000".</summary>
-        public static void SetGrouped(this TMP_Text text, string prefix, int a, string middle, int b)
-        {
-            var n = Put(buffer, 0, prefix);
-            n = PutGrouped(buffer, n, a);
-            n = Put(buffer, n, middle);
-            n = PutGrouped(buffer, n, b);
-            text.SetCharArray(buffer, 0, n);
-        }
-
         /// <summary>prefix + `mm:ss` (예: "1일 새벽 · 03:25"). 음수는 0.</summary>
         public static void SetClock(this TMP_Text text, int seconds, string prefix = null)
         {

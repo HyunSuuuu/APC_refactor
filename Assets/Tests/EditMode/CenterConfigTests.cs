@@ -112,7 +112,7 @@ namespace APC.Tests
         public void Inbound_IsRedBeforeAnyLoadGate() // 상차 게이트가 하나도 없으면 빨강 (GDD 6.2)
         {
             var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset");
-            for (var i = 0; i < 20; i++) Assert.AreEqual("A", Logistics.SharedStorage.PickInboundItem(null, null, null, database, 15).Id);
+            for (var i = 0; i < 20; i++) Assert.AreEqual("A", Logistics.SharedStorage.PickInboundItem(null, database).Id);
         }
 
         [Test]
@@ -134,15 +134,14 @@ namespace APC.Tests
             var center = 1;
             var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset");
             using var wallet = new Core.Wallet(1200 + 4500 + 12000);
-            using var upgrades = new Core.PlayerUpgrades(database.Player, database.Logistics, wallet, null, centerLevel: () => center);
-            upgrades.RestoreTrucks(new[] { 1, 1 }, new[] { 1, 1 });
-            for (var stage = 2; stage <= 4; stage++)
+            using var upgrades = new Core.PlayerUpgrades(database.Player, wallet, () => center);
+                        for (var stage = 2; stage <= 4; stage++)
             {
                 Assert.IsFalse(upgrades.TryUpgradeLoadTrucks(), $"{stage}단계는 센터 레벨 {stage} 전에 잠김");
                 Assert.IsFalse(upgrades.CanUpgradeUnloadTrucks);
                 center = stage;
                 Assert.IsTrue(upgrades.TryUpgradeLoadTrucks());
-                upgrades.RestoreTrucks(new[] { 1, 1 }, new[] { stage, stage });
+                upgrades.RestoreTrucks(stage, stage);
             }
             Assert.AreEqual(0, wallet.Cash.CurrentValue);
         }

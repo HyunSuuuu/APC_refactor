@@ -8,7 +8,7 @@ namespace APC.Staff
     {
         public abstract StaffWorker.Phase Phase { get; }
 
-        /// <summary>ReleaseAll이 이 상태의 목적(대기 위치 · 지게차 구역 · 휴게 자리)을 지우면 바뀌는 상태. null = 그대로 (옛: 플래그만 끄고 Phase는 그대로).</summary>
+        /// <summary>ReleaseAll이 이 상태의 목적(대기 위치 · 휴게 자리)을 지우면 바뀌는 상태. null = 그대로 (옛: 플래그만 끄고 Phase는 그대로).</summary>
         public virtual StaffState Released => null;
 
         public abstract void Tick(StaffWorker w, float deltaTime, bool think);
@@ -20,14 +20,11 @@ namespace APC.Staff
         // 일
         public static readonly StaffState WorkTrip = new WorkTripState();
         public static readonly StaffState Work = new WorkState();
-        // 할 일 없음 · 퇴근 · 지게차
+        // 할 일 없음 · 나가기
         public static readonly StaffState ParkTrip = new ParkTripState();
         public static readonly StaffState LeaveTrip = new LeaveTripState();
-        public static readonly StaffState YardTrip = new YardTripState();
         // 휴게
         public static readonly StaffState RestTrip = new RestTripState();
-        public static readonly StaffState RestQueue = new RestQueueState();
-        public static readonly StaffState QueueWaiting = new QueueWaitingState();
         public static readonly StaffState Rest = new RestState();
         // 측정 전용
         public static readonly StaffState Roam = new RoamState();

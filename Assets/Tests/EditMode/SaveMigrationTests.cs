@@ -24,16 +24,12 @@ namespace APC.Tests
             Assert.That(data.region.level, Is.EqualTo(15));
             Assert.That(data.region.xp, Is.EqualTo(474500));
             Assert.That(data.user.day, Is.EqualTo(1));
-            Assert.That(data.user.part, Is.EqualTo(1));
             Assert.That(data.user.guides.Length, Is.EqualTo(21));
-            Assert.That(data.user.truckCounts, Is.EqualTo(new[] { 50, 18 }));
-            Assert.That(data.user.forklifts, Is.EqualTo(4));
             Assert.That(data.staff.Length, Is.EqualTo(39));
             Assert.That(data.modules.Length, Is.EqualTo(98));
             var objects = 0;
             foreach (var m in data.modules) objects += m.objects.Length;
             Assert.That(objects, Is.EqualTo(330));
-            Assert.That(data.region.belts.belts.Length, Is.EqualTo(6));
         }
 
         [Test]

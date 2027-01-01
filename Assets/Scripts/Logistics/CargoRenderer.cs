@@ -7,7 +7,7 @@ using VContainer.Unity;
 
 namespace APC.Logistics
 {
-    /// <summary>그려질 상자 묶음 (R9) — 더미(`CargoPile`) · 벨트(`ConveyorBelt`). 처음 상자가 생길 때 `CargoPool.Drawn`에 스스로 넣는다.</summary>
+    /// <summary>그려질 상자 묶음 (R9) — 더미(`CargoPile`). 처음 상자가 생길 때 `CargoPool.Drawn`에 스스로 넣는다.</summary>
     internal interface ICargoDrawn
     {
         Transform Root { get; }
@@ -28,8 +28,6 @@ namespace APC.Logistics
     {
         /// <summary>Root 로컬 위치 · 크기 · 칸 회전 (더미 — 하차장 구덩이만 회전, 나머지는 identity).</summary>
         void Visit(in CargoInfo info, Vector3 local, float scale, Quaternion rotation);
-        /// <summary>월드 위치 · 방향 (크기 1 — 벨트).</summary>
-        void VisitWorld(in CargoInfo info, Vector3 position, Quaternion rotation);
     }
 
     /// <summary>
@@ -211,14 +209,6 @@ namespace APC.Logistics
                     m.m23 += offset.z;
                     group.Matrices.Add(m);
                 }
-            }
-
-            // 벨트: 꺾이는 곳마다 방향이 달라 상자마다 행렬을 곱한다 (벨트 위 상자는 더미보다 훨씬 적음)
-            public void VisitWorld(in CargoInfo info, Vector3 position, Quaternion rotation)
-            {
-                Look(in info);
-                var pose = Matrix4x4.TRS(position, rotation, Vector3.one);
-                for (var i = 0; i < lastLook.Length; i++) lastGroups[i].Matrices.Add(pose * lastLook[i].Local);
             }
 
             void Look(in CargoInfo info)

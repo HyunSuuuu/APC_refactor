@@ -20,7 +20,6 @@ MonoBehaviour:
   baseMoveSpeed: 2.5
   maxMoveSpeed: 3.5
   pickInterval: 0.25
-  forkliftCarryMultiplier: 4
   carryByStrength: 0400000006000000080000000a0000000c000000
   interactionDelay: 0.5
   workIdleTimeout: 0.5
@@ -36,20 +35,12 @@ MonoBehaviour:
   stressPerTrip: 3
   sortsPerStress: 3
   stressPerSort: 1
-  stressPerForkliftTrip: 5
-  restRunawaySeconds: 30
-  unpaidRunawayChance: 0.5
-  unpaidRunawayDays: 2
   candidateCount: 3
-  candidateRefreshSeconds: 1800
-  manualRefreshCost: 20
-  manualRefreshCostStep: 10
   hireCostPerStat: 9
   wagePerStat: 3
   costumeChance: 0.2
   unloadColor: {r: 0.95, g: 0.55, b: 0.15, a: 1}
   sortColor: {r: 0.15, g: 0.75, b: 0.75, a: 1}
   pickColor: {r: 0.55, g: 0.35, b: 0.8, a: 1}
-  forkliftColor: {r: 0.95, g: 0.8, b: 0.15, a: 1}
   scanColor: {r: 0.3, g: 0.6, b: 0.95, a: 1}
   idleColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}

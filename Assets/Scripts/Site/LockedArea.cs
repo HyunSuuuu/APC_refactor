@@ -11,7 +11,6 @@ namespace APC.Site
     /// <summary>
     /// 잠긴 구역 (N2-3, GDD 4.5): 첫 상차 게이트를 놓으면 그 옆 벽 자리에 자물쇠와 돈 발판이 생긴다. 값(`CenterConfig.LockedAreaPrice`)은 나눠 내도 된다.
     /// 다 내면 `CenterShop.AreaOpen` — 두 번째 상차 게이트부터 살 수 있고 파랑이 열린다. 자리는 게이트를 따라다니고, 다른 물건이 서면 옆 빈자리로 비킨다.
-    /// 새 물류센터에만 있다.
     /// </summary>
     public sealed class LockedArea : MonoBehaviour
     {
@@ -97,7 +96,7 @@ namespace APC.Site
 
         void Build()
         {
-            pad = Spawn.Instantiate(grid.GetComponent<SiteUnlocker>().PadPrefab, transform); // 주입 (발판도 상호작용 구역)
+            pad = Spawn.Instantiate(database.Center.LockPad, transform).GetComponent<ExpansionPad>(); // 주입 (발판도 상호작용 구역)
             pad.name = "LockedAreaPad";
             pad.Setup(null, "잠긴 구역\n<size=70%>돈 넣기</size>", database.Center.LockedAreaPrice);
             pad.SetOpensSpace("두 번째 상차 게이트를 놓을 수 있어요!\n파랑 게이트와 선반도 상점에 열렸어요."); // 누르면 개방 말풍선, 다 내면 알림창 (UI 문서 12)

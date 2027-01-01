@@ -29,7 +29,6 @@ namespace APC.Site
 
         /// <summary>배치 id (SiteLayout). 잠긴 · 빠진 공간이면 null.</summary>
         public string Id => owner.IdOf(module);
-        public string Name => module.name;
         public Transform Root => module.transform;
         /// <summary>놓인 오브젝트의 부모 — 공간을 옮기면 같이 간다.</summary>
         public Transform Content => content;
@@ -41,8 +40,6 @@ namespace APC.Site
         public ObjectZone Zone => IsOpenFloor ? ObjectZone.Empty : owner.ZoneOf(Id);
         /// <summary>놓는 것은 방 벽 안쪽에만 (데이터: SiteLayout.insideWalls, R4-2).</summary>
         public bool InsideWalls => !IsOpenFloor && owner.InsideWallsOf(Id);
-        /// <summary>벽으로 둘러싼 방 (사무실 · 휴게실).</summary>
-        public bool IsRoom => module.transform.Find("Walls/OfficeWall_side_N") != null;
 
         /// <summary>바닥 사각형 (월드 XZ, m).</summary>
         public Rect Bounds
@@ -64,11 +61,10 @@ namespace APC.Site
         /// <summary>c가 이 공간 안에 놓인 것인가.</summary>
         public bool Owns(Component c) => c != null && c.GetComponentInParent<SiteModule>(true) == module;
 
-        /// <summary>공간 안 기능 (꺼진 것 포함). 캐시하지 않는다 — 하차 · 상차 칸 · 지게차 구역은 놓는 오브젝트라 붙고 빠진다.</summary>
+        /// <summary>공간 안 기능 (꺼진 것 포함). 캐시하지 않는다 — 하차 · 상차 칸은 놓는 오브젝트라 붙고 빠진다.</summary>
         public T Find<T>() where T : Component => module.GetComponentInChildren<T>(true);
         public Logistics.InboundBay Inbound => Find<Logistics.InboundBay>();
         public Logistics.OutboundBay Outbound => Find<Logistics.OutboundBay>();
-        public Staff.ForkliftYard Yard => Find<Staff.ForkliftYard>();
         public RoomFloor Floor => Find<RoomFloor>();
         /// <summary>하차 또는 상차 칸 (주차장이 붙는 공간).</summary>
         public bool HasBay => Inbound != null || Outbound != null;

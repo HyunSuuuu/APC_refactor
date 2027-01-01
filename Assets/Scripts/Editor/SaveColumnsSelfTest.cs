@@ -18,9 +18,9 @@ namespace APC.EditorTools
         {
             var json = JsonUtility.ToJson(new SaveDto
             {
-                user = new UserDto { uid = "u", remaining = 41.5f, bankrupt = true, truckCounts = new[] { 1, 2 }, guides = new[] { "a,b" }, version = 7, savedAt = "2026-12-15 11:00:23", candidates = new[] { new CandidateDto { role = StaffRole.Pick, strength = 3 } } },
-                region = new RegionDto { level = 3, cash = -120, belts = new BeltsDto { belts = new[] { new BeltDto { points = new[] { Vector3.one, Vector3.zero }, gates = new[] { 1.5f } } } }, inventory = new[] { new StoredObjectDto { id = "Sofa", stage = 2, count = 1 } } },
-                staff = new[] { new StaffDto { id = 1, role = StaffRole.Scan, part = -1, state = StaffDayState.Tomorrow, currentStress = 12.5f } },
+                user = new UserDto { uid = "u", remaining = 41.5f, truckStages = new[] { 1, 2 }, guides = new[] { "a,b" }, version = 7, savedAt = "2026-12-15 11:00:23", candidates = new[] { new CandidateDto { strength = 3, hired = true } } },
+                region = new RegionDto { level = 3, cash = -120, inventory = new[] { new StoredObjectDto { id = "Sofa", stage = 2, count = 1 } } },
+                staff = new[] { new StaffDto { id = 1, role = StaffRole.Scan, costume = true, currentStress = 12.5f } },
                 modules = new[] { new ModuleDto { id = "Store2", col = 4, row = 2, yaw = 90, placed = true, objects = new[] { new PlacedObjectDto { id = "ShelfBrown", position = new Vector3(0.5f, 0f, -1f), yaw = 90f, stage = 2 } } } },
             });
             var original = JObject.Parse(json);

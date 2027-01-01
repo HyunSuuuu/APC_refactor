@@ -19,11 +19,11 @@ namespace APC.Site
         public string Id => id;
 
         /// <summary>강화 단계 (선반 · 휴게 물건 M46-8, 나머지 1 — 쓰레기통 강화는 M53-6에서 삭제).</summary>
-        public int Stage => TryGetComponent<Logistics.Shelf>(out var shelf) ? shelf.Stage : TryGetComponent<Staff.RestSeat>(out var seat) ? seat.Stage : 1;
+        public int Stage => TryGetComponent<Logistics.Shelf>(out var shelf) ? shelf.Stage : 1;
 
 
-        /// <summary>놓기 판정에서 작업 자리를 칸 단위로 지키지 않는 존 — 구매 발판, 방 컴퓨터(ContractPC: 알바는 안 가고, 플레이어가 닿는지는 [적용] 동선 검사만, 2026-12-08 사용자).</summary>
-        public static bool Unguarded(Interaction.InteractionZone zone) => zone is Interaction.PurchasePad || zone is Contracts.ContractPC || zone is Rail.PlatformZone platform && platform.Station.Platform != platform; // 기찻길 건너편 승강장은 건물에 자리를 내준다
+        /// <summary>놓기 판정에서 작업 자리를 칸 단위로 지키지 않는 존 — 구매 발판, 기찻길 건너편 승강장.</summary>
+        public static bool Unguarded(Interaction.InteractionZone zone) => zone is Interaction.PurchasePad || zone is Rail.PlatformZone platform && platform.Station.Platform != platform; // 기찻길 건너편 승강장은 건물에 자리를 내준다
 
         /// <summary>root(놓인 오브젝트 또는 프리팹) 아래 상호작용 존들을 center · yaw에 놓았을 때의 월드 사각형.</summary>
         public static void ZoneRects(Transform root, Vector3 center, float yaw, List<Rect> result)

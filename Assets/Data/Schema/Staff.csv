@@ -1,3 +1,3 @@
-﻿id,name,role,part,costume,personalities,hasForkliftKey,state,currentStress,unpaidDays,unpaidWage,strength,accuracy,moveSpeed,stressMax,workSpeed
-int,string,StaffRole,int,bool,Personality[],bool,StaffDayState,float,int,int,int,int,int,int,int
-#ID,이름 (예정),직무,파트 (-1 = 대기 명단 · 0 ~ 2),리소스(코스튬),성격,지게차 탑승여부,상태 (0 오늘 안 일함 · 1 일함 · 2 내일부터),현재 스트레스,불만지수 (밀린 날 수),밀린 금액,힘,정확도,이동속도,스트레스 최대치,작업속도 (안 씀 = -1)
+﻿id,name,role,costume,personalities,currentStress,unpaidDays,unpaidWage,strength,accuracy,moveSpeed,stressMax,workSpeed
+int,string,StaffRole,bool,Personality[],float,int,int,int,int,int,int,int
+#ID,이름 (예정),직무 (Idle = 아직 배치 안 함),리소스(코스튬),성격,현재 스트레스,불만지수 (밀린 날 수),밀린 금액,힘,정확도,이동속도,스트레스 최대치,작업속도 (안 씀 = -1)

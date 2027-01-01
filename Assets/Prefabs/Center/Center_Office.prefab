@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7268993374966283125}
   - component: {fileID: 6163979610780004097}
   - component: {fileID: 6844390648718140017}
+  - component: {fileID: 2475576430818298337}
   m_Layer: 0
   m_Name: Center_Office
   m_TagString: Untagged
@@ -68,6 +69,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 9.3, y: 3, z: 9.3}
   m_Center: {x: 0, y: 1.5, z: 1.2}
+--- !u!114 &2475576430818298337
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 363856767035497961}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f67c4cf7c8ac49ea968c5fdcd5d7e0f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::APC.Site.BossRoomSpot
+  size: {x: 2, y: 2}
+  floor: {fileID: 0}
+  idleColor: {r: 1, g: 1, b: 1, a: 1}
+  activeColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!1001 &6227268028759833951
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -19,7 +19,7 @@ namespace APC.Rail
 
         void Start()
         {
-            var mark = FloorMarks.Create(transform, database.Logistics.BeltOverlayMaterial, true, MarksNear);
+            var mark = FloorMarks.Create(transform, database.Logistics.OverlayMaterial, true, MarksNear);
             mark.Add(new Rect(-Size * 0.5f, Size), new Color(1f, 1f, 1f, 0.8f), 0.2f); // `임시`
             mark.Apply();
         }

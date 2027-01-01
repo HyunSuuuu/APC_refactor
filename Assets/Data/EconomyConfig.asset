@@ -13,32 +13,14 @@ MonoBehaviour:
   m_Name: EconomyConfig
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.EconomyConfig
   startingCash: 0
-  startBuildCosts: 140000000a0000000a0000000a0000000a00000064000000
   padFillDuration: 1.5
-  playerCarryUpgradeCosts: 64000000c80000005e010000
-  playerSpeedUpgradeCosts: 64000000c80000005e010000
   shelfStageCosts: c8000000bc020000d0070000
-  restStageCosts: 2c010000ee020000dc050000
-  restStageBonus: 0.2
-  storageCapacityUpgradeCosts: 960000002c010000
-  forkliftCost: 750
   cashPerBundle: 10
   cashMaxVisibleBundles: 40
   cashPickupRadius: 1.5
   cashAbsorbInterval: 0.05
   cashFlyDuration: 0.3
-  partLengthSeconds: 180
-  piggyStepCount: 3
-  piggyFullMin: 300
-  piggyFullRatio: 1.2
-  utilityIntervalDays: 3
-  landTaxPerCell: 30
-  electricityPerBeltTile: 5
-  beltTileLength: 1
-  waterPerStaff: 20
-  arrearsInterest: 0.015
-  bankruptMisses: 3
-  bankruptLight: 0.3
+  dayLengthSeconds: 540
   offlineMaxHours: 5
   offlineMinSeconds: 600
   offlineIncomePerStat: 10

@@ -61,8 +61,8 @@ namespace APC.Visuals
             }
             if (player != null) Walk(player.transform, true);
             var workers = staffWorkers;
-            foreach (var worker in workers) Walk(worker.transform, !worker.Riding && !worker.Dragged);
-            if (steps.Count > workers.Count + 1) steps.Clear(); // 퇴근 · 퇴사한 알바 — 남은 사람은 반 걸음만 늦어진다
+            foreach (var worker in workers) Walk(worker.transform, !worker.Dragged);
+            if (steps.Count > workers.Count + 1) steps.Clear(); // 나간 알바 — 남은 사람은 반 걸음만 늦어진다
         }
 
         void Walk(Transform walker, bool onFoot)

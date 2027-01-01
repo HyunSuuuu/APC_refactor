@@ -16,11 +16,9 @@ namespace APC.UI
         [Inject] APC.Core.Wallet playerWallet; // R2-5
         [SerializeField] TMP_Text label;
         [SerializeField, Tooltip("현금이 오를 때 튀는 대상")] RectTransform punchTarget;
-        [SerializeField, Tooltip("저금통 줄 (없어도 됨)")] TMP_Text piggyLabel;
         [SerializeField, Min(0.05f)] float countDuration = 0.4f;
 
         readonly Counter cash = new();
-        readonly Counter piggy = new();
 
         void Start()
         {
@@ -28,9 +26,6 @@ namespace APC.UI
             cash.Bind(this, label, null, punchTarget);
             wallet.Cash.Subscribe(cash.CountTo).AddTo(this);
 
-            if (piggyLabel == null) return;
-            piggy.Bind(this, piggyLabel, "+", piggyLabel.rectTransform);
-            wallet.Piggy.Subscribe(piggy.CountTo).AddTo(this);
         }
 
         /// <summary>숫자 하나를 굴려 보여 준다.</summary>

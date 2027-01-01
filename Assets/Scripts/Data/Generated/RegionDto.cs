@@ -7,13 +7,12 @@ namespace APC.Data
     public sealed class RegionDto
     {
         public int id; // ID
-        public int level; // 지역레벨 (= 확장 단계)
-        public int xp; // 경험치 (누적 번 돈)
+        public int level; // 센터 단계 (= 확장 단계)
+        public int xp; // 누적 번 돈
         public int cash; // 지역재화
         public int[] staffIds; // 알바 리스트 (알바 ID)
         public string[] moduleIds; // 모듈리스트 (모듈 ID)
         public int reputation; // 평판 (예정)
-        public BeltsDto belts; // 컨베이어벨트 설치 현황 (벨트 + 합류 · 분리 지점)
         public StoredObjectDto[] inventory; // 보관중인 오브젝트 목록
     }
 }

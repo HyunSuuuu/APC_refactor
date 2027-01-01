@@ -41,7 +41,7 @@ namespace APC.EditorTools
             {
                 preview.camera.fieldOfView = 25f;
                 preview.camera.clearFlags = CameraClearFlags.SolidColor;
-                // shortcut: 정적 미리보기는 알파를 남기지 않아 투명 대신 카드 바탕색(ObjectShopPanel 카드 크림)으로 찍는다 — 카드 색을 바꾸면 다시 굽기
+                // shortcut: 정적 미리보기는 알파를 남기지 않아 투명 대신 카드 바탕색(크림)으로 찍는다 — 카드 색을 바꾸면 다시 굽기
                 preview.camera.backgroundColor = new Color(1f, 0.98f, 0.93f, 1f);
                 preview.camera.nearClipPlane = 0.1f;
                 preview.camera.farClipPlane = 100f;

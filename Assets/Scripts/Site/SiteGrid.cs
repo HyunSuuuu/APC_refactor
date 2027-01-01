@@ -31,7 +31,6 @@ namespace APC.Site
         readonly Subject<string> unlocked = new();
         readonly Subject<Unit> movedSubject = new();
         readonly HashSet<Vector2Int> openCells = new(); // (열, 행)
-        readonly HashSet<Vector2Int> extraWalkable = new(); // 시작 전 빈 땅 + 입구 (StartSequence, 옛 GDD 9.6)
         readonly Dictionary<string, SiteModule> parked = new(); // 씬에 미리 놓였지만 아직 안 지은 시작 모듈 (꺼 둠)
         SiteLayout layout;
 
@@ -64,8 +63,6 @@ namespace APC.Site
             movedSubject.Dispose();
         }
 
-        public bool IsUnlocked(string id) => Find(id)?.instance != null;
-
         /// <summary>모듈 인스턴스의 배치 id (없으면 null).</summary>
         public string IdOf(SiteModule module)
         {
@@ -76,21 +73,8 @@ namespace APC.Site
             return null;
         }
 
-        /// <summary>
-        /// 잠긴 모듈을 붙인다 (팝 연출). **같이 해금되는 묶음 전체**(SiteLayout.unlockWith)가 한꺼번에 열린다 —
-        /// 묶음 안의 어느 id를 넘겨도 같다. 비용 · 레벨 · 인접 조건은 부르는 쪽(구매 패드, M5)이 대표 배치 기준으로 확인한다.
-        /// 새로 붙은 모듈이 없으면 false.
-        /// </summary>
+        /// <summary>땅 칸(모듈) 하나를 깔고 연다 (팝 연출). 이미 열려 있거나 config에 없으면 false.</summary>
         public bool Unlock(string id)
-        {
-            var attached = false;
-            foreach (var member in layout.GetUnlockGroup(layout.GetUnlockRoot(id)))
-                attached |= Attach(member);
-            return attached;
-        }
-
-        /// <summary>모듈 하나를 붙이고 칸을 연다. 이미 열려 있거나 config에 없으면 false.</summary>
-        bool Attach(string id)
         {
             var entry = Find(id);
             if (entry == null || entry.instance != null) return false;
@@ -257,51 +241,13 @@ namespace APC.Site
             return best < float.MaxValue;
         }
 
-        // 방 문(모듈 로컬 −z)이 회전 0/90/180/270에서 가리키는 칸 방향
-        static readonly Vector2Int[] DoorSide = { Vector2Int.up, Vector2Int.left, Vector2Int.down, Vector2Int.right };
-
-        /// <summary>
-        /// 문이 막힌 방(문 앞이 닫힌 칸 — 2026-12-12: 다른 방은 둘레 복도가 있어 막힘 아님)을 문이 열리는 첫 방향(시계 90° 차례)으로 돌린다 (2026-12-11 사용자 — 휴게실에 벽이 생겨 옛 세이브의 휴게실 문이 막혀 있었음).
-        /// 세이브 불러오기 뒤 NotifyMoved 전에 부른다. 오브젝트는 모듈 Content 기준이라 같이 돈다. 맞는 방향이 없으면 그대로.
-        /// </summary>
-        public void FixRoomDoors()
-        {
-            foreach (var entry in entries)
-            {
-                var module = entry.instance;
-                if (module == null || !module.gameObject.activeSelf || !SiteWalls.IsRoom(module)) continue;
-                var cell = WorldToCell(module.transform.position);
-                var yaw = YawOf(module);
-                for (var step = 0; step < 4; step++)
-                {
-                    var candidate = (yaw + step * 90) % 360;
-                    var front = cell + DoorSide[candidate / 90];
-                    if (!IsCellOpen(front)) continue;
-                    if (step > 0)
-                    {
-                        module.transform.rotation = Quaternion.Euler(0f, candidate, 0f);
-                        GameLog.Info($"[SiteGrid] {module.name} 문이 막혀 회전 {yaw} → {candidate}");
-                    }
-                    break;
-                }
-            }
-        }
-
         /// <summary>모듈의 Y 회전을 90° 단위로 (0 / 90 / 180 / 270).</summary>
         public static int YawOf(SiteModule module) => ((Mathf.RoundToInt(module.transform.eulerAngles.y / 90f) % 4 + 4) % 4) * 90;
 
-        /// <summary>그 위치가 열린 칸 안인가 (시작 전에는 빈 땅 · 입구 칸도).</summary>
+        /// <summary>그 위치가 열린 칸 안인가.</summary>
         public bool IsWalkable(Vector3 worldPosition)
         {
-            var cell = WorldToCell(worldPosition);
-            return openCells.Contains(cell) || extraWalkable.Contains(cell);
-        }
-
-        /// <summary>열린 칸이 아니어도 걸을 수 있는 칸 (시작 전 빈 땅 · 입구). 빈 목록이면 끈다.</summary>
-        public void SetExtraWalkable(IEnumerable<Vector2Int> cells)
-        {
-            extraWalkable.Clear();
-            extraWalkable.UnionWith(cells);
+            return openCells.Contains(WorldToCell(worldPosition));
         }
 
         /// <summary>반지름 radius인 원(네 모서리)이 모두 열린 칸 안인가.</summary>

@@ -47,7 +47,7 @@ namespace APC.Site
             hands = player.GetComponent<Interactor>();
             carried = player.GetComponent<CarryStack>();
             pose = player.GetComponent<CharacterAnimator>();
-            trail = StaffFlight.AddTrail(gameObject, database.Logistics.BeltOverlayMaterial);
+            trail = StaffFlight.AddTrail(gameObject, database.Logistics.OverlayMaterial);
             button = ShowLabel.Create(canvas, "대포 타기", new Color(0.93f, 0.33f, 0.27f), Color.white, new Vector2(230f, 78f), 36f, Board);
             button.gameObject.SetActive(false);
         }
@@ -66,7 +66,7 @@ namespace APC.Site
         internal void Launch(int target)
         {
             var away = Random.insideUnitCircle.normalized * CannonShow.LandRadius;
-            Hop(State.Fly, show.Muzzle, ShowWalker.Ground(grid, show.Spot(target) + new Vector3(away.x, 0f, away.y)), show.ArcHeight * 1.8f, 2f / show.FlySpeed);
+            Hop(State.Fly, show.Muzzle, StaffNav.Ground(grid, show.Spot(target) + new Vector3(away.x, 0f, away.y)), show.ArcHeight * 1.8f, 2f / show.FlySpeed);
             transform.position = from;
             StaffFlight.StartTrail(trail, show.Zones[target].color);
         }
@@ -139,7 +139,7 @@ namespace APC.Site
         void OnDestroy()
         {
             if (!Riding || player == null) return;
-            if (state != State.Ground) player.transform.position = ShowWalker.Ground(grid, show.Foot + Vector3.back * Reach) + Vector3.up * 0.1f;
+            if (state != State.Ground) player.transform.position = StaffNav.Ground(grid, show.Foot + Vector3.back * Reach) + Vector3.up * 0.1f;
             Release();
         }
     }

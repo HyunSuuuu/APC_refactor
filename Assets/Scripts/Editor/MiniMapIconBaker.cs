@@ -74,7 +74,6 @@ namespace APC.EditorTools
                 foreach (var text in go.GetComponentsInChildren<TMPro.TMP_Text>(true)) text.gameObject.SetActive(false);
                 if (go.transform.Find("Art") != null) // 건물 몸체만 — 바닥 자리 · 줄은 뺀다
                     foreach (Transform child in go.transform) child.gameObject.SetActive(child.name == "Art");
-                if (go.transform.Find("Vault") is { } vault) vault.gameObject.SetActive(false); // 성 옆 동전 더미
                 if (go.transform.Find("Models") is { } models)
                     for (var i = 0; i < models.childCount; i++) models.GetChild(i).gameObject.SetActive(i == castleStage);
                 if (go.GetComponentInChildren<ShelfSlot>(true) is { } slot)

@@ -19,8 +19,6 @@ namespace APC.Visuals
     public sealed partial class WallCutout : MonoBehaviour
     {
         [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // R3-1
-        [Inject] APC.Core.GameManager gameManager; // R2-5
-        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
         const string CutoutKeyword = "_WALL_CUTOUT";
         const string MatCapToonShader = "APC/MatCapToon"; // _WALL_CUTOUT이 multi_compile이라 빌드 변형은 재질 참조 없이도 들어간다
@@ -58,7 +56,6 @@ namespace APC.Visuals
             "wall_", "pillar_", "window_", "blind", "DoorPost", "DoorLintel", // 벽 · 기둥 · 창문 · 문틀
             "parking", "truck_parking",                                        // 주차장 구조물
             "street_lamp", "background",                                       // 배경 (공장 밖 나무는 안 뚫음, 2026-12-12 사용자)
-            "ConstructionFence",                                               // 잠긴 칸 울타리
         };
         [SerializeField, Tooltip("이름과 상관없이 구멍을 뚫을 벽. 아래 렌더러 전부가 바뀐다")] Transform[] extraWalls;
         [SerializeField, Min(0f), Tooltip("플레이어 구멍 반지름 (m)")] float radius = 1.5f;
@@ -207,14 +204,13 @@ namespace APC.Visuals
 
         void Start()
         {
-            // 구조물은 해금(벽 다시 세움 · 모듈) · 모듈 이동 · 레벨업(공사 울타리) 때만 생긴다 — 모두 그 프레임 안에서 만들어지므로 LateUpdate에서 찾으면 된다
+            // 구조물은 센터 확장(벽 다시 세움 · 모듈) · 모듈 이동 때만 생긴다 — 모두 그 프레임 안에서 만들어지므로 LateUpdate에서 찾으면 된다
             var grid = siteGrid;
             if (grid != null)
             {
                 grid.OnUnlocked.Subscribe(_ => dirty = true).AddTo(this);
                 grid.OnMoved.Subscribe(_ => dirty = true).AddTo(this);
             }
-            if (gameManager != null) levelProgress.Level.Subscribe(_ => dirty = true).AddTo(this);
         }
 
         void LateUpdate()

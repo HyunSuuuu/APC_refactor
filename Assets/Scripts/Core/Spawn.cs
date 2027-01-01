@@ -31,7 +31,6 @@ namespace APC.Core
 
         public static GameObject Instantiate(GameObject prefab) => Create(prefab, prefab, p => Object.Instantiate(p));
         public static GameObject Instantiate(GameObject prefab, Transform parent) => Create(prefab, prefab, p => Object.Instantiate(p, parent));
-        public static GameObject Instantiate(GameObject prefab, Transform parent, bool worldPositionStays) => Create(prefab, prefab, p => Object.Instantiate(p, parent, worldPositionStays));
         public static GameObject Instantiate(GameObject prefab, Vector3 position, Quaternion rotation) => Create(prefab, prefab, p => Object.Instantiate(p, position, rotation));
         public static GameObject Instantiate(GameObject prefab, Vector3 position, Quaternion rotation, Transform parent) => Create(prefab, prefab, p => Object.Instantiate(p, position, rotation, parent));
 

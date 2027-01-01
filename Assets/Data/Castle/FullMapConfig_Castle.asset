@@ -12,53 +12,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f47f797e0e5aaec4ea22a79a31092470, type: 3}
   m_Name: FullMapConfig_Castle
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.FullMapConfig
-  castle: 1
-  unloadCaps: 04000000060000000a000000
-  loadCaps: 030000000500000009000000
-  mainStaff: 10
-  annexStaff: 10
-  lateUnloadStaff: 10
   railStraight: {fileID: 1777729948505387927, guid: 461b2269cc127bf4091dd9a8f17712aa, type: 3}
   railCurve: {fileID: 6803478247019964496, guid: 5f69371e16bbc9e4bb3a44f90f949c13, type: 3}
   trainEngine: {fileID: 6143635085672403628, guid: af5ba1b19de5f794b912773533819e2f, type: 3}
   trainCar: {fileID: 5144518527327318482, guid: e5e30f16dca71e74fb43ff552d493cb1, type: 3}
-  shelfLandmark: {fileID: 4495187942710891318, guid: 658458984024e2647b49f61a2f801aeb, type: 3}
   paletteMaterial: {fileID: 2100000, guid: b5cce6ce82c4fe640aef80cae8318dac, type: 2}
-  trainUnlockPrice: 2000
   trainCars: 4
   trainSpeed: 5
   stationWait: 10
-  stationCrew: {fileID: 3900006928470608752, guid: 15cfdb93b69cda448b285f075296189f, type: 3}
-  staffCarry: 5
-  carPrices: f401000084030000
-  trainPrices: dc050000b80b000088130000
-  speedPrices: 58020000e803000040060000
-  defaultRail:
-  - {x: 40, y: -28}
-  - {x: 75, y: -28}
-  - {x: 75, y: -65}
-  - {x: 82, y: -65}
-  - {x: 82, y: -80}
-  - {x: 46, y: -80}
-  - {x: 46, y: -72}
-  - {x: 40, y: -72}
-  defaultStations:
-  - at: {x: 60, y: 0, z: -25.5}
-    yaw: 180
-  - at: {x: 73, y: 0, z: -54}
-    yaw: 270
-  - at: {x: 66, y: 0, z: -78}
-    yaw: 180
   sorterPartPrices: 900100008403000008070000
-  untrainedCarry: 2
   sorterSteps:
   - 0.3
   - 0.7
   - 1.7
   - 4
-  trainSpeedStep: 2
-  coldPrice: 6000
-  greenPrice: 12000
   annexShare: 0.2
   annexBonus: 0.5
   coldBox: {fileID: 3724412990121253789, guid: 63c3a42b37982fc4e8d8bfa4afdaff78, type: 3}

@@ -1,45 +1,24 @@
-﻿id,price,unlockLevel,priceRate,#종류,#이름
-string,int,int,float,string,string
-#ID,"가격 (₩, 상자 = 1개당 수입, 오브젝트 = 첫 개)",해금 레벨,살수록 오르는 비율 (n번째 = 가격 × 비율^(n−1)),종류,이름
-BoxA,10,1,,상자,빨강 상자
-BoxB,40,6,,상자,초록 상자
-BoxC,15,1,,상자,파랑 상자
-BoxD,25,3,,상자,노랑 상자
-BossRoom,0,1,,모듈,"사장실 · 사무실 · 인사 담당실 (3 × 1, 고정)"
-ShelfBrown,40,1,1.015,오브젝트,빨강 선반 (일반)
-ShelfGreen,70,6,1.015,오브젝트,초록 선반 (음식)
-ShelfBlue,50,1,1.015,오브젝트,파랑 선반 (전자)
-ShelfPurple,60,3,1.015,오브젝트,노랑 선반 (가구)
-BossComputer,0,1,1,오브젝트,컴퓨터
-OfficeComputer,0,1,1,오브젝트,센터 모형 탁자
-HrDesk,0,1,1,오브젝트,인사 책상
-PiggyBank,0,1,1,오브젝트,돼지 저금통
-Sofa,90,1,1.1,오브젝트,휴게실 의자 (2자리)
-Table,90,4,1.1,오브젝트,테이블
-VendingMachine,150,1,1.1,오브젝트,자판기
-SnackBasket,0,1,1,오브젝트,간식 바구니
-TrashBin,60,1,1.1,오브젝트,쓰레기통
-DecorSofa,60,1,1,오브젝트,소파
-DecorSofaTable,30,1,1,오브젝트,소파 탁자
-DecorWaterPurifier,40,1,1,오브젝트,정수기
-DecorTrashBin,20,1,1,오브젝트,쓰레기통 (꾸미기)
-DecorVending,50,1,1,오브젝트,자판기 (꾸미기)
-DecorOfficeShelfBox,40,1,1,오브젝트,사무실 책장 (상자)
-DecorOfficeShelfDocs,40,1,1,오브젝트,사무실 책장 (서류)
-DecorPlantPot,20,1,1,오브젝트,화분
-DecorTulip,30,1,1,오브젝트,튤립
-DecorTreeSmall,60,1,1,오브젝트,작은 나무
-DecorTreeLarge,90,1,1,오브젝트,큰 나무
-DecorPalmTree,150,1,1,오브젝트,야자수
-DecorHandPallet,50,1,1,오브젝트,핸드 파렛트 트럭
-DecorRolltainer,60,1,1,오브젝트,롤테이너
-DecorWagon,40,1,1,오브젝트,왜건
-DecorPalletBlue,30,1,1,오브젝트,빈 팔레트 (파랑)
-DecorPalletPurple,30,1,1,오브젝트,빈 팔레트 (보라)
-Forklift,750,4,1.5,오브젝트,지게차
-Unload,300,1,1.35,오브젝트,하차
-LoadBrown,300,1,1.35,오브젝트,상차 빨강
-LoadGreen,300,6,1.35,오브젝트,상차 초록
-LoadBlue,300,1,1.35,오브젝트,상차 파랑
-LoadPurple,300,3,1.35,오브젝트,상차 노랑
-SortStation,300,99,1.25,오브젝트,분류 작업대
+﻿id,price,priceRate,#종류,#이름
+string,int,float,string,string
+#ID,"가격 (₩, 상자 = 1개당 수입, 꾸미기 = 첫 개)",살수록 오르는 비율 (n번째 = 가격 × 비율^(n−1)),종류,이름
+BoxA,10,,상자,빨강 상자
+BoxB,40,,상자,초록 상자
+BoxC,15,,상자,파랑 상자
+BoxD,25,,상자,노랑 상자
+DecorSofa,60,1,꾸미기,소파
+DecorSofaTable,30,1,꾸미기,소파 탁자
+DecorWaterPurifier,40,1,꾸미기,정수기
+DecorTrashBin,20,1,꾸미기,쓰레기통 (꾸미기)
+DecorVending,50,1,꾸미기,자판기 (꾸미기)
+DecorOfficeShelfBox,40,1,꾸미기,사무실 책장 (상자)
+DecorOfficeShelfDocs,40,1,꾸미기,사무실 책장 (서류)
+DecorPlantPot,20,1,꾸미기,화분
+DecorTulip,30,1,꾸미기,튤립
+DecorTreeSmall,60,1,꾸미기,작은 나무
+DecorTreeLarge,90,1,꾸미기,큰 나무
+DecorPalmTree,150,1,꾸미기,야자수
+DecorHandPallet,50,1,꾸미기,핸드 파렛트 트럭
+DecorRolltainer,60,1,꾸미기,롤테이너
+DecorWagon,40,1,꾸미기,왜건
+DecorPalletBlue,30,1,꾸미기,빈 팔레트 (파랑)
+DecorPalletPurple,30,1,꾸미기,빈 팔레트 (보라)

@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.CompanyDefinition
   id: A
   displayName: "\uBE68\uAC15"
-  unlockLevel: 1
   weight: 40
   isLarge: 0
   items:

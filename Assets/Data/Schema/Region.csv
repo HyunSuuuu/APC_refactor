@@ -1,3 +1,3 @@
-﻿id,level,xp,cash,staffIds,moduleIds,reputation,belts,inventory
-int,int,int,int,int[],string[],int,BeltsDto,StoredObjectDto[]
-#ID,지역레벨 (= 확장 단계),경험치 (누적 번 돈),지역재화,알바 리스트 (알바 ID),모듈리스트 (모듈 ID),평판 (예정),컨베이어벨트 설치 현황 (벨트 + 합류 · 분리 지점),보관중인 오브젝트 목록
+﻿id,level,xp,cash,staffIds,moduleIds,reputation,inventory
+int,int,int,int,int[],string[],int,StoredObjectDto[]
+#ID,센터 단계 (= 확장 단계),누적 번 돈,지역재화,알바 리스트 (알바 ID),모듈리스트 (모듈 ID),평판 (예정),보관중인 오브젝트 목록

@@ -4,9 +4,8 @@ using UnityEngine;
 
 namespace APC.Core
 {
-    /// <summary>Toast 순위 (알바 기획서 v1.7 2.11, 숫자가 작을수록 먼저). 색 = 1 ~ 3 빨강 · 4 ~ 5 남색.</summary>
-    /// <remarks>새 물류센터 (GDD 10.7): Broken 선반 고장 > Tired 알바 지침 > Trained 교육 끝 > Info 고용 · 배치.</remarks>
-    public enum ToastKind { Runaway = 1, Unpaid = 2, Broken = Runaway, Tired = Unpaid, TrashFull = 3, Shift = 4, Trained = Shift, Info = 5 }
+    /// <summary>Toast 순위 (GDD 10.7, 숫자가 작을수록 먼저): 선반 고장 > 일급 밀림 · 알바 지침 > 교육 끝 > 고용 · 배치.</summary>
+    public enum ToastKind { Broken = 1, Unpaid = 2, Tired = Unpaid, Trained = 4, Info = 5 }
 
     /// <summary>줄에 선 Toast 하나. at = 일이 일어난 곳(없으면 탭해도 그대로), label = 가장자리 화살표 이름표.</summary>
     public readonly struct Toast

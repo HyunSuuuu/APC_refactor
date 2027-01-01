@@ -32,7 +32,7 @@ static class GogoPopupSkin
         foreach (Transform child in hud) if (!Skip.Contains(child.name)) roots.Add(child);
         var tutorial = GameObject.Find("TutorialCanvas");
         if (tutorial != null) roots.Add(tutorial.transform);
-        foreach (var view in hud.GetComponentsInChildren<ContractPopupView>(true)) SkinBoard(view.transform.Find("Panel"));
+        foreach (var view in hud.GetComponentsInChildren<ContractPopup>(true)) SkinBoard(view.transform.Find("BodyPortrait/Panel"));
         Canvas.preWillRenderCanvases -= Paint;
         Canvas.preWillRenderCanvases += Paint;
         EditorApplication.playModeStateChanged += End;
@@ -150,7 +150,7 @@ static class GogoPopupSkin
             _ => Map(from),
         };
         if (sprite is "PillBar" && to == Kraft) to = GogoSkinPreview.Disabled; // 게이지 바탕
-        if (to == GogoSkinPreview.Cream && small is > 90f and < 600f && !image.TryGetComponent<TMP_InputField>(out _) && image.GetComponentInParent<ContractPopupView>() != null) to = GogoSkinPreview.Cell; // 창 바탕과 구분되는 카드
+        if (to == GogoSkinPreview.Cream && small is > 90f and < 600f && !image.TryGetComponent<TMP_InputField>(out _) && image.GetComponentInParent<ContractPopup>() != null) to = GogoSkinPreview.Cell; // 창 바탕과 구분되는 카드
         if (!round && sprite != null) to = Color.Lerp(to, GogoSkinPreview.Ink, 0.08f); // 봉투 덮개처럼 색만 입힌 그림은 바탕과 구분되게
         if (image.transform.parent != null && image.transform.parent.name == "TabsBehind") to = Color.Lerp(to, GogoSkinPreview.Disabled, 0.55f); // 안 고른 탭
         image.color = WithAlpha(to, v < 0.3f && from.a > 0.5f ? 0.97f : from.a);

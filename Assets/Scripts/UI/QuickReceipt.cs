@@ -58,11 +58,11 @@ namespace APC.UI
         [SerializeField, Tooltip("합계")] TMP_Text cost;
         [SerializeField] TMP_Text after;
         [SerializeField, Tooltip("프린터 화면의 보유 재화")] TMP_Text purse;
-        [SerializeField, Tooltip("달력 날짜를 물어볼 HUD")] PartDialHud calendar;
+        [SerializeField, Tooltip("달력 날짜를 물어볼 HUD")] DayHud calendar;
 
         [Inject] Wallet wallet;
         [Inject] BossRoomView bossRoom;
-        [Inject] PartService parts;
+        [Inject] DayService day;
         [Inject] GameManager gameManager;
 
         readonly List<(SpendKind kind, string what, int count, int amount)> bought = new(); // 사장실에서 쓴 내역 (같은 것은 한 줄로)
@@ -141,7 +141,7 @@ namespace APC.UI
             }
             for (var i = 0; i < rows.Length; i++) rows[i].root.SetActive(i < shownRows);
             paper.sizeDelta = new Vector2(paper.sizeDelta.x, HeadHeight + RowHeight * shownRows + FootHeight);
-            dateLabel.text = $"{calendar.DateOf(parts.Day):M월 d일}";
+            dateLabel.text = $"{calendar.DateOf(day.Day):M월 d일}";
             cost.text = $"-₩{total:N0}";
             after.text = purse.text = $"₩{wallet.Cash.CurrentValue:N0}";
 

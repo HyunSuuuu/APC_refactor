@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: AlbaMessageTable
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.AlbaMessageTable
   importErrors: []
-  sourceHash: 2a2359ccfb78fa9a2048034581661b82
+  sourceHash: ba9b70ce84fa6f0ddaca652abab5cf83
   source: {fileID: 4900000, guid: 445d6c0db023644429c9bc21c7a716db, type: 3}
   rows:
   - key: msg_alba_hired
@@ -22,40 +22,8 @@ MonoBehaviour:
   - key: msg_alba_placed
     text: "{0} \uC54C\uBC14\uB97C \uC790\uB9AC\uC5D0 \uB193\uC558\uC5B4\uC694"
     showType: Toast
-  - key: msg_no_money
-    text: "\uB3C8\uC774 \uBD80\uC871\uD569\uB2C8\uB2E4"
-    showType: Toast
-  - key: msg_hire_full
-    text: "\uC54C\uBC14 \uC790\uB9AC\uAC00 \uAF49 \uCC3C\uC5B4\uC694"
-    showType: Toast
-  - key: msg_shift
-    text: "{0} \uD30C\uD2B8 \uC2DC\uC791 \xB7 \uD1F4\uADFC {1} \xB7 \uCD9C\uADFC
-      {2}"
-    showType: Toast
   - key: msg_unpaid
     text: "\uC77C\uAE09\uC744 \uBABB \uC900 \uC54C\uBC14\uAC00 {0}\uBA85 \uC788\uC5B4\uC694"
-    showType: Toast
-  - key: msg_runaway
-    text: "{0} \uC54C\uBC14\uAC00 \uB3C4\uB9DD\uAC14\uC5B4\uC694 ({1})"
-    showType: Toast
-  - key: msg_trash_full
-    text: "\uD734\uAC8C\uC2E4 \uC4F0\uB808\uAE30\uD1B5\uC774 \uAF49 \uCC3C\uC5B4\uC694"
-    showType: Toast
-  - key: msg_key_wrong_job
-    text: "\uBCF4\uAD00 \xB7 \uC0C1\uCC28 \uC54C\uBC14\uB9CC \uC9C0\uAC8C\uCC28\uB97C
-      \uD0C8 \uC218 \uC788\uC5B4\uC694"
-    showType: Toast
-  - key: msg_view_only
-    text: "\uC778\uC0AC \uB2F4\uB2F9\uC2E4\uC5D0\uC11C \uD560 \uC218 \uC788\uC5B4\uC694"
-    showType: Toast
-  - key: msg_tomorrow
-    text: "\uB0B4\uC77C\uBD80\uD130"
-    showType: Head
-  - key: msg_runaway_unpaid
-    text: "\uC77C\uAE09 \uBC00\uB9BC"
-    showType: Toast
-  - key: msg_runaway_no_rest
-    text: "\uBABB \uC27C"
     showType: Toast
   - key: msg_tired
     text: "{0} \uC54C\uBC14\uAC00 \uC9C0\uCCE4\uC5B4\uC694. \uC274 \uC790\uB9AC\uAC00

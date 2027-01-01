@@ -1,47 +1,30 @@
 using System.Collections.Generic;
 using APC.Core;
 using APC.Data;
-using APC.Logistics;
 using UnityEngine;
 
 namespace APC.Site
 {
     /// <summary>
-    /// 지금의 바닥 차지 (R4-3): 열린 바닥 = SiteGrid 모듈 칸, 몸체 = ObjectDefinition.body(m) 사각형,
-    /// 벨트 자리 = 경로가 지나는 1m 칸. 몸체 · 벨트는 목록을 그때그때 훑는다 (놓기 화면에서만 묻는다).
+    /// 지금의 바닥 차지 (R4-3): 열린 바닥 = SiteGrid 모듈 칸, 몸체 = ObjectDefinition.body(m) 사각형.
+    /// 몸체는 목록을 그때그때 훑는다 (놓기 화면에서만 묻는다).
     /// </summary>
     public sealed class GridPlacementSpace : IPlacementSpace
     {
         readonly SiteGrid grid;
         readonly GameDatabase database;
         readonly Registry<PlacedObject> placed;
-        readonly Registry<ConveyorBelt> belts;
 
-        public GridPlacementSpace(SiteGrid grid, GameDatabase database, Registry<PlacedObject> placed, Registry<ConveyorBelt> belts)
+        public GridPlacementSpace(SiteGrid grid, GameDatabase database, Registry<PlacedObject> placed)
         {
             this.grid = grid;
             this.database = database;
             this.placed = placed;
-            this.belts = belts;
         }
 
         public bool IsOpen(Vector3 point) => grid != null && grid.IsCellOpen(grid.WorldToCell(point));
 
         public bool IsWalkable(Vector3 point) => grid == null || grid.IsWalkable(point); // 부지 없는 씬(TycoonTest 등) = 막지 않음
-
-        public IEnumerable<Rect> OpenRects
-        {
-            get
-            {
-                if (grid == null) yield break;
-                var size = grid.CellSize;
-                foreach (var cell in grid.OpenedCells)
-                {
-                    var c = grid.CellCenter(cell);
-                    yield return new Rect(c.x - size * 0.5f, c.z - size * 0.5f, size, size);
-                }
-            }
-        }
 
         /// <summary>
         /// 몸체 = 원점 가운데 body(m) 사각형 (M32-3). 배치 겹침 · 경계 판정은 몸체만 본다 —
@@ -69,28 +52,6 @@ namespace APC.Site
                 if (rect.Overlaps(body)) return other;
             }
             return null;
-        }
-
-        /// <summary>벨트 경로가 지나는 1m 칸과 겹치나 (경로를 0.25m씩 따라가며 칸을 본다).</summary>
-        public bool OverlapsBelt(Rect rect)
-        {
-            foreach (var belt in belts)
-            {
-                var points = belt.Points;
-                for (var i = 1; i < points.Count; i++)
-                {
-                    var a = points[i - 1];
-                    var b = points[i];
-                    var steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(a, b) / 0.25f));
-                    for (var s = 0; s <= steps; s++)
-                    {
-                        var p = Vector3.Lerp(a, b, (float)s / steps);
-                        var tile = new Rect(Mathf.Floor(p.x), Mathf.Floor(p.z), 1f, 1f);
-                        if (rect.Overlaps(tile)) return true;
-                    }
-                }
-            }
-            return false;
         }
     }
 }

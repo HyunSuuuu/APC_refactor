@@ -37,11 +37,10 @@ namespace APC.Logistics
     /// 공용 보관소 본체 (GDD 7.2). 트럭에서 꺼낸 화물만 받고, 품목을 섞어 바닥 팔레트에 쌓는다.
     /// 존은 따로 있다 — 내려놓기 존(트럭 쪽) / 집기 존(선반 쪽). 분류 작업대 팔레트도 같은 더미를 쓴다 (`kind`).
     /// </summary>
-    public sealed partial class SharedStorage : MonoBehaviour, IBeltStart, IBeltEnd, IOverflowStorage
+    public sealed partial class SharedStorage : MonoBehaviour, IOverflowStorage
     {
         APC.Core.Registration<SharedStorage> registration; // 켜진 동안 Registry<SharedStorage>에 (R3-1, 옛 정적 목록)
         [Inject] void BindRegistry(APC.Core.Registry<SharedStorage> registry) => registration.Bind(registry, this);
-        [Inject] APC.Core.Registry<APC.Logistics.ConveyorBelt> conveyorBelts; // R3-1
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] Warehouse warehouse; // R2-5
         [Inject] CarriedIndex carried; // R3-1
@@ -76,9 +75,6 @@ namespace APC.Logistics
         const int PitSeed = 1217; // 늘 같은 모양으로
         Vector3[] pitSlots; // 더미 기준점 = 모델 바닥 가운데 (Cargo.ShowModel)
         Quaternion[] pitRotations;
-
-        /// <summary>분류 작업대 판 위 자리 (M54-2). 작업대가 없는 더미는 null — 벨트 설치는 이것으로 임시 보관함을 알아본다(M54-3).</summary>
-        public Transform Bench => bench != null ? bench : null; // 비운 직렬화 필드는 C# null이 아님 — `is { }` 검사가 통과해 버림
 
         Cargo onBench; // 작업대 판 위에서 분류를 기다리는 상자 (더미 목록에는 남아 있음 — CargoPile.Detach)
 
@@ -436,7 +432,7 @@ namespace APC.Logistics
             return kind switch
             {
                 StorageKind.Pallet => cargo.Origin == CargoOrigin.Truck && (cargo.Home == this || cargo.Home == null), // 들고 있는 동안 그 하차장을 치웠으면(null) 아무 팔레트나 (M58)
-                StorageKind.Scan => cargo.Origin == IntakeOrigin, // 미분류 · 벨트 스캔 구역에서 색이 정해진 상자 (M20-5)
+                StorageKind.Scan => cargo.Origin == IntakeOrigin, // 미분류 상자
                 _ => false,
             };
         }
@@ -444,52 +440,8 @@ namespace APC.Logistics
         /// <summary>여기서 꺼낸 상자를 그대로 되돌려 놓을 수 있는가 (플레이어만 — StorageZone, 2026-12-02).</summary>
         public bool CanTakeBack(Cargo cargo) => pile.Count < Limit && ReferenceEquals(cargo.TakenFrom, this) && cargo.Origin == OriginOnTake(cargo.Info);
 
-        /// <summary>벨트 End: 받는 종류이고, 이 더미로 벨트에서 오는 수를 빼도 자리가 남음.</summary>
-        public bool Wants(in CargoInfo cargo) => CanAccept(in cargo) && BeltRoom > 0;
-
-        /// <summary>벨트로 받을 빈자리 = 용량 − 위 − 이 더미로 바로 들어오는 벨트 위 상자 (분리 지점이 줄을 고를 때도, M40-4).</summary>
-        public int BeltRoom
-        {
-            get
-            {
-                var room = Limit - pile.Count;
-                var belts = conveyorBelts;
-                for (var i = 0; i < belts.Count; i++) // 벨트 · 지점이 매 프레임 묻는다 — 람다 · foreach 박싱 없이
-                {
-                    if (ReferenceEquals(belts[i].End, this)) room -= belts[i].CargoCount;
-                }
-                return room;
-            }
-        }
-
-        public bool HasBeltSpace => BeltRoom > 0;
-
-        public bool CanTakeFromBelt(ConveyorBelt from, in CargoInfo cargo) => CanAccept(in cargo);
-
-        /// <summary>
-        /// 벨트 Start (GDD 7.7): 사람이 집는 것과 같은 조건(FindForShelves)인 화물 중 End가 원하는 것을 최근 것부터.
-        /// </summary>
-        public Cargo TakeForBelt(IBeltEnd end)
-        {
-            for (var i = pile.Count - 1; i >= 0; i--)
-            {
-                var candidate = pile[i]; // 사본 — End는 꺼낸 뒤 출처로 받을지 정한다
-                if (!CanGive(in candidate) || !ConveyorBelt.Settled(candidate.LandedAt, database.Logistics)) continue;
-                candidate.Origin = OriginOnTake(in candidate);
-                if (!end.Wants(in candidate)) continue;
-                var cargo = Take(i);
-                cargo.Origin = OriginOnTake(cargo.Info);
-                count.Value = pile.Count;
-                return cargo;
-            }
-            return null;
-        }
-
-        /// <summary>벨트 끝 자리에서 GameObject로 만들어 더미로 날린다 (R9-1).</summary>
-        public void ReceiveFromBelt(ConveyorBelt from, in CargoInfo cargo) => Store(from.Spawn(in cargo, from.Length));
-
-        /// <summary>벨트 철거 · 회차: 이 더미 출처로 되돌려 쌓는다 (넘침 허용). 하차 팔레트는 트럭 화물로.</summary>
-        public void ReturnFromBelt(Cargo cargo)
+        /// <summary>이 더미 출처로 쌓는다 (넘침 허용). 하차 팔레트는 트럭 화물로.</summary>
+        public void PutBack(Cargo cargo)
         {
             if (kind == StorageKind.Pallet)
             {
@@ -501,7 +453,7 @@ namespace APC.Logistics
 
         public void Store(Cargo cargo)
         {
-            // 분류 작업대에 색이 정해진 상자가 오면(스캔 완료 · 벨트 스캔 구역) 그 색 라인으로 (M24-2). 색 라인이 없으면 작업대에 남김
+            // 분류 작업대에 색이 정해진 상자가 오면(스캔 완료) 그 색 라인으로 (M24-2). 색 라인이 없으면 작업대에 남김
             if (kind == StorageKind.Scan && !cargo.Unsorted && cargo.State == CargoState.Normal && SortedNear(cargo.Item) is { } sorted)
             {
                 sorted.Put(cargo);
@@ -514,7 +466,7 @@ namespace APC.Logistics
         /// 선반에 빈자리가 남은 품목만 꺼낸다 (선반 빈자리 − 이미 들고 가는 수, GDD 7.2 확정 규칙).
         /// 최근에 들어온 것부터 찾는다 (착지한 것 먼저). 없으면 null.
         /// </summary>
-        /// <param name="who">집는 사람 — 그 사람이 at 존에 잡아 둔 예약은 빼지 않는다 (2026-11-26). 벨트 · 플레이어 확인은 null.</param>
+        /// <param name="who">집는 사람 — 그 사람이 at 존에 잡아 둔 예약은 빼지 않는다 (2026-11-26). 플레이어 확인은 null.</param>
         public Cargo TakeForShelves(APC.Interaction.Interactor who = null, APC.Interaction.InteractionZone at = null)
         {
             var i = FindForShelves(who, at);
@@ -671,39 +623,13 @@ namespace APC.Logistics
             return flying;
         }
 
-        /// <summary>
-        /// 하차 때 상자 색 (M45-2 — 옛: 스캔할 때). 들어올 수 있는 색 중 색 가중치(6.2)로 무작위.
-        /// 새 지역 조건 (M45-5): 지역이 열렸고(회사 해금 레벨) · 그 색 선반 · 그 색 상차 칸(`OutboundBay.HasBayFor`, 2026-12-11)이 있고 · 분류 작업대가 있어야. 해금 Lv.1 색(빨강 · 파랑)만 분류 작업대 없이 (GDD 6.2).
-        /// 들어올 색이 하나도 없으면 첫 회사 색.
-        /// </summary>
-        public static ItemDefinition PickInboundItem(Core.Registry<SharedStorage> storages, Core.Registry<OutboundBay> bays, Warehouse warehouse, GameDatabase database, int level) // R2-5: 창고 · 설정 · 레벨을 인자로, R3-1: 목록도
+        /// <summary>트럭에서 꺼낸 상자의 품목: 상차 게이트가 놓인 색 중 가중치로 (선반 · 분류기는 안 본다, GDD 6.2). 게이트가 하나도 없으면 첫 회사(빨강).</summary>
+        public static ItemDefinition PickInboundItem(Core.Registry<OutboundBay> bays, GameDatabase database)
         {
-            if (database.Center != null) // 새 물류센터: 상차 게이트가 놓인 색만, 선반 · 분류기는 안 본다 (GDD 6.2)
-            {
-                ScanColors.Clear();
-                foreach (var company in database.Companies)
-                    if (company.Weight > 0 && OutboundBay.HasBayFor(bays, company)) ScanColors.Add(company);
-                return (ScanColors.Count > 0 ? PickColor(ScanColors, null) : database.Companies[0]).Items[0];
-            }
-            CollectScanColors(ScanColors, warehouse, database);
-            var sorting = HasSortTable(storages);
-            ScanColors.RemoveAll(c => c.UnlockLevel > level || (!sorting && c.UnlockLevel > 1) || !OutboundBay.HasBayFor(bays, c)); // 그 색 상차 칸도 있어야 (2026-12-11)
-            if (ScanColors.Count > 0) return PickColor(ScanColors, null).Items[0];
-            var companies = database.Companies;
-            return companies.Count > 0 && companies[0].Items.Count > 0 ? companies[0].Items[0] : null;
-        }
-
-        /// <summary>스캔 결과로 나올 수 있는 색 = 선반이 놓인 색. D 가구는 `Warehouse.LargeOpen`일 때만 (M31-8 — 옛: D 제외, D 전용 트럭).</summary>
-        static void CollectScanColors(List<CompanyDefinition> into, Warehouse warehouse, GameDatabase database)
-        {
-            into.Clear();
-            if (warehouse == null) return;
-            var largeOpen = Warehouse.LargeOpen(warehouse);
+            ScanColors.Clear();
             foreach (var company in database.Companies)
-            {
-                if (company == null || (company.IsLarge && !largeOpen) || company.Items.Count == 0 || company.Weight <= 0) continue; // 무게 0 = 창고에서만 나오는 상자
-                if (warehouse.HasShelf(company.Items[0])) into.Add(company);
-            }
+                if (company.Weight > 0 && OutboundBay.HasBayFor(bays, company)) ScanColors.Add(company);
+            return (ScanColors.Count > 0 ? PickColor(ScanColors, null) : database.Companies[0]).Items[0];
         }
 
         static readonly List<CompanyDefinition> ScanColors = new();
@@ -787,16 +713,6 @@ namespace APC.Logistics
                 sorted.Put(cargo, Eject(cargo));
             }
             count.Value = pile.Count;
-        }
-
-        /// <summary>그 색 라인이 하나라도 있나 (분류 작업대가 놓였나).</summary>
-        public static bool HasSorted(Core.Registry<SharedStorage> all, ItemDefinition item) // R3-1: 목록을 인자로
-        {
-            foreach (var storage in all ?? None)
-            {
-                if (storage.kind == StorageKind.Sorted && storage.item == item) return true;
-            }
-            return false;
         }
 
         /// <summary>같은 분류 작업대끼리 묶기 (M54-1: 분류 작업대 오브젝트 = `PlacedObject`, 옛 분류 모듈 = 그 공간 루트).</summary>
@@ -895,8 +811,8 @@ namespace APC.Logistics
             => who != null && !who.RestrictToTarget
                && orderService.GetDemand(item) - CarriedIndex.HeldByPlayer(who, item, CargoOrigin.Unscanned) - CarriedIndex.HeldByPlayer(who, item, CargoOrigin.Shelf) > 0;
 
-        /// <summary>스캔 팔레트에 더 보낼 수 있는 미분류 상자 수 = 스캔 팔레트 빈자리 합 − 들고 가는 · 벨트 위 미분류.</summary>
-        public int ScanAllowance() // R3-1: 인스턴스로 (벨트 목록 주입)
+        /// <summary>스캔 팔레트에 더 보낼 수 있는 미분류 상자 수 = 스캔 팔레트 빈자리 합 − 들고 가는 · 기차에 실린 미분류.</summary>
+        public int ScanAllowance()
         {
             var free = 0;
             foreach (var storage in Storages)
@@ -904,7 +820,6 @@ namespace APC.Logistics
                 if (storage.kind == StorageKind.Scan && storage.branch == CargoBranch.Main) free += storage.capacity - storage.pile.Count;
             }
             if (free <= 0) return 0;
-            free -= ConveyorBelt.CountOnBelts(conveyorBelts, _ => true, c => c.Unsorted);
             return free - carried.Unsorted - rail.UnsortedInTransit;
         }
 

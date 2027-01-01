@@ -35,24 +35,8 @@ namespace APC.Core
         /// <summary>조이스틱 · 존 상호작용을 막아야 하는 상태인가.</summary>
         public bool IsGameplayInputBlocked => state.Value != GameState.Playing;
 
-        // 상태 서비스 = 컨테이너 것 (R2-2). 밖에서는 각자 주입받는다 (R2-5: 다리 속성 닫음)
-        Wallet Wallet { get; set; }
-        LevelProgress Level { get; set; }
-        PlayerUpgrades Upgrades { get; set; }
-
-        /// <summary>오브젝트 보관함 (M31-3). 목록(`GameDatabase.Objects`)이 비면 null.</summary>
-        Site.ObjectInventory Objects { get; set; }
-
         /// <summary>컨테이너가 Awake 전에 부른다 (스코프 실행 순서 −5000).</summary>
-        [Inject]
-        void Construct(Wallet wallet, LevelProgress level, PlayerUpgrades upgrades, Site.ObjectInventory objects, APC.Rules.IAds ads)
-        {
-            this.ads = ads;
-            Wallet = wallet;
-            Level = level;
-            Upgrades = upgrades;
-            Objects = objects;
-        }
+        [Inject] void Construct(APC.Rules.IAds ads) => this.ads = ads;
 
         void Awake()
         {
@@ -74,7 +58,6 @@ namespace APC.Core
                 ads.ShowStarted += OnAdStarted;
                 ads.ShowEnded += OnAdEnded;
             }
-            Wallet.Earned.Subscribe(Level.AddXp).AddTo(this); // 누적 번 돈 = 장 확장 조건 (M46-1, 레벨은 장)
             ApplyState();
             StartCoroutine(Visuals.GraphicsTier.Watch());
         }
@@ -91,7 +74,6 @@ namespace APC.Core
                 }
             }
 
-            // Wallet · Level · Upgrades · Objects는 컨테이너가 Dispose (R2-2)
             state.Dispose();
             gameSpeed.Dispose();
         }

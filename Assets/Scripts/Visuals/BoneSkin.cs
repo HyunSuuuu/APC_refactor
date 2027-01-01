@@ -73,7 +73,7 @@ namespace APC.Visuals
             }
             var play = first ? new Vector4(next, now, next, now) : new Vector4(next, now, clip, started);
             (clip, started) = (next, now);
-            view.GetPropertyBlock(block); // 지게차 지붕 높이(_ClipY)를 지우지 않게
+            view.GetPropertyBlock(block); // 다른 곳이 넣은 값을 지우지 않게
             block.SetVector(BonePlayId, play);
             view.SetPropertyBlock(block);
         }

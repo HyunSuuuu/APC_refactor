@@ -32,9 +32,6 @@ namespace APC.Site
         /// </summary>
         public Func<bool> FinishGate { get; set; }
 
-        /// <summary>이름 글자 바꾸기 (누적 금액 진행 표시).</summary>
-        public void Retitle(string title) => SetTitle(title);
-
         protected override bool CanProgress(Interactor who)
             => base.CanProgress(who) && (FinishGate == null || FinishGate()); // 누적 금액 조건 전엔 못 넣음 (M46-1)
 

@@ -68,36 +68,22 @@ namespace APC.Tests
             Assert.That(ledger.Total(2), Is.EqualTo(0));
         }
 
-        // G3: 레벨 = 번 돈 누계 표 (SiteLayout.asset)
-        static readonly int[] EarnedBaseline = { 0, 4000, 8000, 17000, 27000, 40500, 57500, 81500, 108500, 145000, 187500, 242500, 306500, 387000, 474500 };
-
-        [Test]
-        public void G3_LevelTable_MatchesBaseline()
-        {
-            var stages = AssetDatabase.LoadAssetAtPath<SiteLayout>("Assets/Data/SiteLayout.asset").Stages;
-            Assert.That(stages.Count, Is.EqualTo(EarnedBaseline.Length), "최대 레벨");
-            for (var lv = 1; lv <= stages.Count; lv++)
-                Assert.That(Rules.LevelTable.EarnedFor(stages, s => s.earnedRequired, lv), Is.EqualTo(EarnedBaseline[lv - 1]), "Lv." + lv);
-            Assert.That(Rules.LevelTable.EarnedFor(stages, s => 1, 0), Is.EqualTo(0));
-            Assert.That(Rules.LevelTable.EarnedFor(stages, s => 1, stages.Count + 1), Is.EqualTo(0));
-        }
-
         // G6: 오프라인 공식. 원본 G6 금액(13,619 · 68,099)은 그때 알바 상태라 다시 만들 수 없어 같은 공식을 손계산 값으로 본다
         [Test]
         public void G6_OfflineFormula()
         {
-            var snap = new OfflineSnapshot { mode = 0, exitUnixMs = 1_000_000, grossPerDay = 120_000, wagePerDay = 60_000, utilityPerDay = 20_000, workerCount = 5 };
+            var snap = new OfflineSnapshot { mode = 0, exitUnixMs = 1_000_000, grossPerDay = 120_000, wagePerDay = 80_000, workerCount = 5 };
             const double day = 1200, max = 5 * 3600;
             var oneHour = OfflineFormula.Calculate(snap, snap.exitUnixMs + 3_600_000, max, day); // 3일
-            Assert.That(oneHour.Net, Is.EqualTo(360_000 - 180_000 - 60_000));
+            Assert.That(oneHour.Net, Is.EqualTo(360_000 - 240_000));
             var eight = OfflineFormula.Calculate(snap, snap.exitUnixMs + 8 * 3_600_000L, max, day); // 상한 5시간 = 15일
             Assert.That(eight.CountedSeconds, Is.EqualTo(max));
             Assert.That(eight.Net, Is.EqualTo(15 * 40_000));
             var rewound = OfflineFormula.Calculate(snap, snap.exitUnixMs - 60_000, max, day); // 시계를 되돌림
             Assert.That(rewound.ElapsedSeconds, Is.EqualTo(0));
-            var loss = new OfflineSnapshot { grossPerDay = 10, wagePerDay = 100, utilityPerDay = 0 };
+            var loss = new OfflineSnapshot { grossPerDay = 10, wagePerDay = 100 };
             Assert.That(OfflineFormula.Calculate(loss, 3_600_000, max, day).Net, Is.EqualTo(0)); // 최소 0원
-            // 내림 · 올림: 하루 7원 × 0.5일 → 번 돈 3, 월급 4
+            // 내림 · 올림: 하루 7원 × 0.5일 → 번 돈 3, 일급 4
             var half = OfflineFormula.Calculate(new OfflineSnapshot { grossPerDay = 7, wagePerDay = 7 }, 600_000, max, day);
             Assert.That(half.Gross, Is.EqualTo(3));
             Assert.That(half.Wages, Is.EqualTo(4));

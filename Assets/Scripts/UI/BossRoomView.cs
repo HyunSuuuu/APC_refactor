@@ -1,6 +1,5 @@
 using System;
 using APC.Characters;
-using APC.Contracts;
 using APC.Core;
 using APC.Site;
 using DG.Tweening;
@@ -16,6 +15,9 @@ namespace APC.UI
     /// </summary>
     public sealed class BossRoomView : MonoBehaviour
     {
+        /// <summary>방 안의 물건 (씬에 번호로 저장된다 — 순서를 바꾸지 않는다).</summary>
+        enum Desk { Hr, Office, Boss, Phone }
+
         [Serializable]
         struct Item
         {
@@ -40,7 +42,6 @@ namespace APC.UI
         [Inject] Areas areas;
         [Inject] PlayerMover player;
         [Inject] GameManager gameManager;
-        [Inject] IDeskScreen deskScreen;
         [Inject] ObjectPlacer placer;
         [Inject] Toasts toasts;
         Camera view;
@@ -57,7 +58,7 @@ namespace APC.UI
             return null;
         }
 
-        /// <summary>화면이 떠 있는 동안 파트 교대 배너 · 정산 창은 뜨지 않고, 쓴 돈은 빠른 영수증에 모인다.</summary>
+        /// <summary>화면이 떠 있는 동안 정산 창은 뜨지 않고, 쓴 돈은 빠른 영수증에 모인다.</summary>
         public bool IsOpen => body.activeSelf || wipe.IsPlaying;
 
         int viewMask;
@@ -204,13 +205,12 @@ namespace APC.UI
             }
             else if (item.desk == Desk.Hr) staffPage.Open();
             else if (item.desk == Desk.Boss) upgradePage.Open();
-            else if (item.desk == Desk.Office) // 센터 모형 탁자 = 배치 페이지 (UI 문서 35). 플레이어는 방 안에 그대로라 닫으면 사장실 화면이 다시 뜬다
+            else // 센터 모형 탁자 = 배치 페이지 (UI 문서 35). 플레이어는 방 안에 그대로라 닫으면 사장실 화면이 다시 뜬다
             {
                 placing = true;
                 Close();
                 placer.Begin();
             }
-            else deskScreen.Open(item.desk);
         }
     }
 }

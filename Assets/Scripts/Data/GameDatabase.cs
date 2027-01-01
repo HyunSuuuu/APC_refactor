@@ -9,7 +9,6 @@ namespace APC.Data
     {
         [Header("설정 파일 목차 — 연결만, 바꾸지 않음")]
         [SerializeField] List<CompanyDefinition> companies = new();
-        [SerializeField] LevelTable levels;
         [SerializeField] EconomyConfig economy;
         [SerializeField] OrderRules orders;
         [SerializeField] SiteLayout site;
@@ -27,7 +26,7 @@ namespace APC.Data
         [SerializeField, Tooltip("알바 A* 길찾기 격자 (DEBUG `Path A*`일 때). 비면 기본값")] NavGridConfig navGrid;
         [SerializeField, Tooltip("오브젝트 목록 (M31-1 — 기능 · 꾸미기)")] ObjectCatalog objects;
         [SerializeField, Tooltip("배치 화면 카메라 (M31-1). 비면 기본값")] PlacementCameraConfig placementCamera;
-        [SerializeField, Tooltip("새 물류센터 설정 (N0-4). NewGame만 — 비면 옛 Game · 시안 씬")] CenterConfig center;
+        [SerializeField, Tooltip("물류센터 설정 — 건물 · 레벨 · 배치 표와 크기 (N0-4)")] CenterConfig center;
 
         public List<CompanyDefinition> Companies => companies; // 읽기만 한다 — 구체 타입은 foreach 박싱 방지 (스캔 색 찾기, 2026-11-26)
 
@@ -42,9 +41,6 @@ namespace APC.Data
         public PlacementCameraConfig PlacementCamera => PlacementCameraConfig.OrDefault(placementCamera);
         public CenterConfig Center => center;
 
-        /// <summary>화면에 쓰는 직무 이름. 새 물류센터에서는 Sort가 운반 (GDD 10.3), 옛 Game은 보관.</summary>
-        public string RoleName(StaffRole role) => center != null && role == StaffRole.Sort ? "운반" : StaffRules.RoleName(role);
-
         /// <summary>품목이 속한 회사. 없으면 null.</summary>
         public CompanyDefinition GetCompanyOf(ItemDefinition item)
         {
@@ -58,7 +54,6 @@ namespace APC.Data
             }
             return null;
         }
-        public LevelTable Levels => levels;
         /// <summary>열림 안내 목록 (R7-3, 파일 순서 = 같이 열릴 때 순서). 표가 없으면 빈 목록.</summary>
         public IReadOnlyList<TutorialGuideRow> TutorialGuides => tutorialGuides != null ? tutorialGuides.Rows : System.Array.Empty<TutorialGuideRow>();
 
@@ -81,8 +76,7 @@ namespace APC.Data
         /// <summary>비어 있는 참조를 찾는다. 문제가 없으면 true.</summary>
         public bool Validate(out string error)
         {
-            error = levels == null ? nameof(levels)
-                : economy == null ? nameof(economy)
+            error = economy == null ? nameof(economy)
                 : orders == null ? nameof(orders)
                 : site == null ? nameof(site)
                 : staff == null ? nameof(staff)
@@ -92,6 +86,7 @@ namespace APC.Data
                 : logistics == null ? nameof(logistics)
                 : tutorialSteps == null ? nameof(tutorialSteps)
                 : tutorialGuides == null ? nameof(tutorialGuides)
+                : center == null ? nameof(center)
                 : companies.Count == 0 || companies.Contains(null) ? nameof(companies)
                 : null;
             return error == null;

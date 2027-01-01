@@ -438,7 +438,6 @@ GameObject:
   - component: {fileID: 3798968988639289377}
   - component: {fileID: 3556304948544606651}
   - component: {fileID: 5739667593701797651}
-  - component: {fileID: 4244081797473388713}
   m_Layer: 0
   m_Name: Shelf_Purple
   m_TagString: Untagged
@@ -481,9 +480,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::APC.Logistics.ShelfSlot
   item: {fileID: 11400000, guid: dead8f60eb668074498a6a352e3a3862, type: 2}
   capacity: 0
-  unlockLevel: 1
   order: 0
-  footprintHalf: {x: 1.5, y: 1}
 --- !u!114 &3556304948544606651
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -522,20 +519,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.Site.PlacedObject
   id: ShelfPurple
---- !u!114 &4244081797473388713
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5673437376717348233}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d53bf219ad5265a459c9b62937922c31, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::APC.Staff.StaffSeat
-  role: 1
-  count: 1
 --- !u!1 &5791827234845903365
 GameObject:
   m_ObjectHideFlags: 0

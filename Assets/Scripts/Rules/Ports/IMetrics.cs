@@ -10,12 +10,10 @@ namespace APC.Rules
     /// <summary>지표 이벤트 이름 — 두 서버 대시보드에 같은 이름으로 쌓이게 (2026-12-10).</summary>
     public static class MetricEvents
     {
-        public const string SessionStart = "session_start"; // level, day
-        public const string LevelUp = "level_up";           // level, day
+        public const string SessionStart = "session_start"; // day
         public const string TutorialStep = "tutorial_step"; // step(끝낸 단계 1부터), total
-        public const string Bankrupt = "bankrupt";          // day, cash
         public const string AdView = "ad_view";             // placement
-        public const string Hire = "hire";                  // role, cost
+        public const string Hire = "hire";                  // cost
         public const string Place = "place";                // kind
         public const string Error = "error";                // type, message(앞 120자), where(첫 스택 줄) — R10-2 App.ErrorReporter
     }

@@ -8,7 +8,6 @@ namespace APC.Staff
     /// <summary>
     /// 알바 머리 위 스트레스 표시 (UI 문서 15, GDD 10.5): 표정 100 + 게이지 120 × 18, 위에 짧은 글(`지침` · `₩ n일`). 알바 프리팹 안에 있고 늘 보인다.
     /// 월드 스프라이트라 크기는 1 = 문서 100px로 만들고, 화면에서 문서 크기가 되게 카메라 넓이에 맞춰 키운다.
-    /// 새 물류센터에서만 — 다른 씬은 옛 막대(`StressGauge`) 그대로.
     /// </summary>
     public sealed class StressTag : MonoBehaviour, APC.Core.ILateUpdate
     {
@@ -49,7 +48,7 @@ namespace APC.Staff
             billboards.PlaceTag(transform, owner.position + Vector3.up * (lift * owner.lossyScale.y * size), Pull, fullSizeUntil, smallest);
             var stress = worker.Stress;
             ShowRatio(stress.Max > 0f ? Mathf.Clamp01(stress.Value / stress.Max) : 0f);
-            ShowNote(worker.Tired ? -1 : worker.Duty.UnpaidDays);
+            ShowNote(worker.Tired ? -1 : worker.UnpaidDays);
         }
 
         void ShowRatio(float ratio)

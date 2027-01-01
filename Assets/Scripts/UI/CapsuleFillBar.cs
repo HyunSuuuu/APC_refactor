@@ -11,7 +11,7 @@ namespace APC.UI
     [RequireComponent(typeof(RectTransform))]
     public sealed class CapsuleFillBar : MonoBehaviour
     {
-        [SerializeField, Tooltip("fillAmount를 읽을 Image (보통 부모, LevelView가 움직임)")] Image source;
+        [SerializeField, Tooltip("fillAmount를 읽을 Image (보통 부모)")] Image source;
         [SerializeField] Image bar;
 
         RectTransform rect;

@@ -8,7 +8,7 @@ using UnityEngine;
 namespace APC.Site
 {
     /// <summary>
-    /// 오브젝트 보관함 (M31-3, GDD 4.3 2026-11-30): 산 오브젝트 · 배치에서 뺀 오브젝트를 **종류 + 단계별 개수**로 든다. 칸 제한 없음. 판매는 새 물류센터만 (`SellPriceOf`).
+    /// 오브젝트 보관함 (M31-3, GDD 4.3 2026-11-30): 산 오브젝트 · 배치에서 뺀 오브젝트를 **종류 + 단계별 개수**로 든다. 칸 제한 없음. 팔면 `SellPriceOf`만큼 돌려받는다.
     /// 가진 개수 = 보관함 + 부지에 놓인 것(`PlacedObject`). 처음엔 카탈로그 `startCount`만 든다 (빨강 선반 4, M33-3 — 시작 구역에 깔린 것은 '놓인 것').
     /// 게임 중 메모리만 — 세이브(M31-9)는 `Export` · `Import`를 쓴다. `GameManager.Objects`.
     /// </summary>
@@ -19,26 +19,21 @@ namespace APC.Site
 
         readonly ObjectCatalog catalog;
         readonly Wallet wallet;
-        readonly LevelProgress level;
         readonly Dictionary<(string id, int stage), int> counts = new();
         readonly Subject<Unit> changed = new();
 
-        readonly Core.Registry<PlacedObject> placed; // 놓인 것 (R3-1, 옛 정적 목록) — 없으면 0개
+        readonly Core.Registry<PlacedObject> placed; // 놓인 것 (R3-1)
 
         readonly float sellRate;
-        readonly Func<WallMount, int?> dockCap; // 상하차 최대 수를 땅 단계로 (전체 맵만, R14: 옛 FullMap.Instance 분기) — null이면 레벨 표
+        readonly CenterShop shop; // 잠김 · 최대 개수는 건물 표 (N1-5)
 
-        readonly CenterShop shop; // 새 물류센터: 잠김 · 최대 개수는 건물 표 (N1-5) — 다른 씬은 null
-
-        public ObjectInventory(ObjectCatalog catalog, Wallet wallet, LevelProgress level, Core.Registry<PlacedObject> placed = null, Func<WallMount, int?> dockCap = null, float sellRate = 0f, CenterShop shop = null)
+        public ObjectInventory(ObjectCatalog catalog, Wallet wallet, Core.Registry<PlacedObject> placed, CenterShop shop, float sellRate)
         {
-            this.shop = shop;
-            this.sellRate = sellRate;
-            this.dockCap = dockCap;
-            this.placed = placed;
             this.catalog = catalog;
             this.wallet = wallet;
-            this.level = level;
+            this.placed = placed;
+            this.shop = shop;
+            this.sellRate = sellRate;
             foreach (var definition in catalog.Objects)
             {
                 if (definition.startCount > 0) counts[(definition.id, 1)] = definition.startCount; // 새 게임 시작 물건 (세이브를 불러오면 Import가 덮음)
@@ -80,19 +75,8 @@ namespace APC.Site
             return list;
         }
 
-        /// <summary>지금 레벨의 최대 개수 (M46-10: `maxPerLevel`, 없으면 `maxCount`). 새 물류센터는 건물 표, 제한 없으면 int.MaxValue.</summary>
-        public int MaxOf(ObjectDefinition definition)
-            => shop.MaxOf(definition.id) is { } max ? max
-                : definition.mount != WallMount.None && dockCap?.Invoke(definition.mount) is { } dock ? dock // 상하차는 땅 단계로 (GDD 13.1)
-                : definition.maxPerLevel != null && definition.maxPerLevel.Length > 0
-                ? definition.maxPerLevel[Mathf.Clamp(level.Level.CurrentValue - 1, 0, definition.maxPerLevel.Length - 1)]
-                : definition.maxCount;
-
-        /// <summary>최대 개수에 세는 수 = 같은 `limitGroup` 종류 합 (선반 4색, M46-10). 그룹 없으면 그 종류만.</summary>
-        public int OwnedForLimit(ObjectDefinition definition)
-        {
-            return Owned(definition.id);
-        }
+        /// <summary>최대 개수 = 건물 표, 제한 없으면 int.MaxValue. 표에 없는 꾸미기는 카탈로그 값.</summary>
+        public int MaxOf(ObjectDefinition definition) => shop.MaxOf(definition.id) ?? definition.maxCount;
 
         /// <summary>다음 1개 값 (M56-4): price × priceRate^(가진 수 − 시작 무료 수). 같은 `priceGroup`은 합쳐 셈. ahead = 그만큼 더 산 뒤의 값 (여러 개 살 때 합계).</summary>
         public int PriceOf(ObjectDefinition definition, int ahead = 0) => NextPrice(definition, -ahead);
@@ -117,13 +101,13 @@ namespace APC.Site
         /// <summary>id로 다음 1개 값. 없으면 int.MaxValue.</summary>
         public int PriceOf(string id) => catalog.Get(id) is { } d ? PriceOf(d) : int.MaxValue;
 
-        /// <summary>지금 살 수 있나 (해금 레벨 · 최대 개수 · 돈).</summary>
+        /// <summary>지금 살 수 있나 (잠김 · 최대 개수 · 돈).</summary>
         public BuyBlock CanBuy(string id)
         {
             var definition = catalog.Get(id);
             if (definition == null) return BuyBlock.Unknown;
             if (shop.LockOf(id, Owned) != null) return BuyBlock.Locked;
-            if (OwnedForLimit(definition) >= MaxOf(definition)) return BuyBlock.Max;
+            if (Owned(id) >= MaxOf(definition)) return BuyBlock.Max;
             if (wallet.Cash.CurrentValue < PriceOf(definition)) return BuyBlock.NoMoney;
             return BuyBlock.None;
         }

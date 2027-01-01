@@ -9,13 +9,11 @@ namespace APC.Logistics
     /// <summary>
     /// 정사각형 선반 둘레 존 (GDD 7.4, 7.4). 근처에서 멈추면 내려놓기를 먼저 하고(그 품목 · 공용 보관소에서 집은 화물),
     /// 내려놓을 것이 없으면 **주문 수요만큼만** 집는다 (정차 트럭 남은 수 − 이미 들고 있는 수, GDD 7.5).
-    /// 상차 시간이 아니면(2파트가 끝나 회차한 뒤) 선반에서 꺼내 들고 있던 상자도 되돌려 받는다 (M17-1, GDD 7.5). 그 자리는 들고 있는 동안 잡혀 있다(`SharedStorage.ShelfAllowance`).
     /// 검수 · 오분류 옮기기는 없앴다 (M45-2 — 옛 M25-2/3). 플레이어는 분류 전 상자를 하차 팔레트에서 바로 가져와 넣을 수 있다 (분류 건너뛰기).
     /// </summary>
     public sealed class ShelfZone : CargoZone
     {
         [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
-        [Inject] APC.Economy.PartService partService; // R2-5
         [Inject] APC.Orders.OrderService orderService; // R2-5
         [Inject] Rail.RailNetwork network; // 전체 맵에만 (R15, 원본 정적 RailStation.InDistrict)
         [Inject] APC.Site.CannonShow cannonShow; // 대포 출퇴근(성 맵)에만 (R15, 원본 CannonShow.Commutes)
@@ -29,7 +27,7 @@ namespace APC.Logistics
         // 어디 서야 넣고 꺼내는지 바닥에 늘 보인다 (2026-12-14 사용자)
         void Start()
         {
-            var mark = FloorMarks.Create(transform, database.Logistics.BeltOverlayMaterial, true, MarksNear);
+            var mark = FloorMarks.Create(transform, database.Logistics.OverlayMaterial, true, MarksNear);
             mark.Add(new Rect(-Size * 0.5f, Size), MarkColor, 0.2f);
             mark.Apply();
         }
@@ -54,7 +52,6 @@ namespace APC.Logistics
             => cargo.Item == shelf.Item
                && (cargo.Origin == CargoOrigin.ToWrap && WrapHall.Accepting(wrapHalls, cargo.Item) == null // 랩핑 건물이 없어졌거나 꽉 참 → 되돌림
                    || cargo.Origin == CargoOrigin.Storage // 색 라인에서 온 상자 (분류 작업대)
-                   || (cargo.Origin == CargoOrigin.Shelf && !Economy.PartService.OutboundOpen(partService)) // 상차 시간이 아니면 꺼낸 상자를 되돌림 (M17-1, GDD 7.5)
                    || (cargo.Origin == CargoOrigin.Shelf && !who.RestrictToTarget && ReferenceEquals(cargo.TakenFrom, shelf)) // 플레이어는 이 선반에서 집은 상자를 되돌려 놓음 (2026-12-02)
                    || (cargo.Origin == CargoOrigin.Shelf && cannonShow.Running && orderService.GetDockedRemaining(cargo.Item) == 0) // 큰 주문이 시간이 다 돼 떠났다 (성 맵)
                    || (cargo.Origin == CargoOrigin.Unscanned && (!who.RestrictToTarget || !SharedStorage.HasSortTable(sharedStorages)))) // 플레이어는 분류를 건너뛰고 하차 상자를 바로 (M45-2), 분류 테이블이 없으면 알바도 (M45-3)

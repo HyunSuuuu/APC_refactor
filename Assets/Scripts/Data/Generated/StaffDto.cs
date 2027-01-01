@@ -8,12 +8,9 @@ namespace APC.Data
     {
         public int id; // ID
         public string name; // 이름 (예정)
-        public StaffRole role; // 직무
-        public int part; // 파트 (-1 = 대기 명단 · 0 ~ 2)
+        public StaffRole role; // 직무 (Idle = 아직 배치 안 함)
         public bool costume; // 리소스(코스튬)
         public Personality[] personalities; // 성격
-        public bool hasForkliftKey; // 지게차 탑승여부
-        public StaffDayState state; // 상태 (0 오늘 안 일함 · 1 일함 · 2 내일부터)
         public float currentStress; // 현재 스트레스
         public int unpaidDays; // 불만지수 (밀린 날 수)
         public int unpaidWage; // 밀린 금액

@@ -39,11 +39,8 @@ namespace APC.Logistics
         [Inject] void BindRegistry(APC.Core.Registry<StorageOverflow> registry) => registration.Bind(registry, this);
 
         [Inject] APC.Core.Registry<APC.Logistics.OutboundBay> outboundBays; // R3-1
-        [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
-        [Inject] APC.Core.LevelProgress levelProgress; // R2-5
         [Inject] Vfx.VfxPool vfx; // R14: 공용 이펙트 풀
         [Inject] APC.Data.GameDatabase database; // R2-5
-        [Inject] Warehouse warehouse; // R2-5
         [Inject] APC.Core.TutorialProgress tutorial; // R5-2: 옛 UI.TutorialGuide
         [Inject] CargoPool cargoPool; // R2-5
         [Inject] APC.Cameras.CameraRig cameraRig; // R14: 게이지 줌아웃 (옛 StorageGauge 안 CameraRig.Instance)
@@ -168,13 +165,13 @@ namespace APC.Logistics
             {
                 var before = storage.Stored;
                 var cargo = cargoPool.Spawn(item, CargoState.Normal, null, transform.position + Vector3.up * 2f);
-                if (unsorted) cargo.MarkUnsorted(SharedStorage.PickInboundItem(sharedStorages, outboundBays, warehouse, database, levelProgress.Level.CurrentValue));
+                if (unsorted) cargo.MarkUnsorted(SharedStorage.PickInboundItem(outboundBays, database));
                 if (storage is Shelf s)
                 {
                     cargo.Origin = CargoOrigin.Storage;
                     s.Store(cargo);
                 }
-                else ((SharedStorage)storage).ReturnFromBelt(cargo);
+                else ((SharedStorage)storage).PutBack(cargo);
                 if (storage.Stored == before) break; // 다른 곳으로 갔음 (분류 작업대 → 색 라인)
             }
             if (now) Burst();

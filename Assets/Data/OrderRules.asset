@@ -12,11 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a28c7770ffe03834c84d7712f1ec44c4, type: 3}
   m_Name: OrderRules
   m_EditorClassIdentifier: Assembly-CSharp::APC.Data.OrderRules
-  brackets:
-  - minLevel: 1
-    spawnInterval: 15
-  - minLevel: 4
-    spawnInterval: 12
   quantityWeights:
   - quantity: 3
     weight: 40
@@ -26,4 +21,3 @@ MonoBehaviour:
     weight: 20
   - quantity: 6
     weight: 10
-  maxQueuedOrders: 8

@@ -3,8 +3,7 @@ using UnityEngine;
 namespace APC.Staff
 {
     /// <summary>
-    /// 대포로 오기 (새 물류센터 `CannonShow`, R15 나눔 — 옛 StaffWorker 필드). 다른 맵은 모두 기본값 그대로다.
-    /// 등장 = 포구에서 날아와 `Land`. 대방출 임시 알바만 걸어가 대포에 올라타 떠난다(`Board`). 퇴근 · 체력 · 일당은 없앴다 (N0-3).
+    /// 대포로 오기 (`CannonShow`, R15 나눔). 등장 = 포구에서 날아와 `Land`. 대방출 임시 알바만 걸어가 대포에 올라타 떠난다(`Board`).
     /// </summary>
     public sealed class StaffCommute
     {
@@ -27,7 +26,7 @@ namespace APC.Staff
         {
             Flying = true; // 켜기 전에 — OnEnable이 공중에서 길찾기에 등록하지 않게
             w.transform.position = muzzle;
-            w.SetOffDuty(false);
+            w.Appear();
         }
 
         internal void Land(Vector3 ground)
@@ -44,7 +43,5 @@ namespace APC.Staff
             w.mover.Release();
             w.cannonShow.Board(w);
         }
-
-        internal void Vanished() => Flying = false;
     }
 }

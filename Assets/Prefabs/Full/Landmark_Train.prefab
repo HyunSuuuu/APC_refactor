@@ -391,13 +391,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::APC.Rail.TrainLandmark
   art: {fileID: 3036034299820971709}
-  lockedMaterial: {fileID: 2100000, guid: c79fbf5035c4f27408bbc3ee3f474a50, type: 2}
   openParts:
   - {fileID: 938937950985538243}
-  padSpots:
-  - {x: -1.5, y: 0, z: -3.8}
-  - {x: 1.5, y: 0, z: -3.8}
-  - {x: -4.5, y: 0, z: -3.8}
 --- !u!1001 &1215650748035308789
 PrefabInstance:
   m_ObjectHideFlags: 0

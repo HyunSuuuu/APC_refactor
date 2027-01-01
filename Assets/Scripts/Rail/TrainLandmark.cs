@@ -1,33 +1,38 @@
+using System.Collections;
 using APC.Site;
+using DG.Tweening;
 using R3;
+using UnityEngine;
 using VContainer;
 
 namespace APC.Rail
 {
-    /// <summary>
-    /// 새 물류센터 (N7, GDD 7.8): 놓으면 바로 열리고 정차 지점 2개를 준다. 기찻길은 그리고, 기차는 상점에서 산 수만큼 달린다. 발판 · 강화 없음.
-    /// 그 밖의 전체 맵 (GDD 13.1): 발판에 돈을 내면 기본 레일 · 역 3곳 · 기차 1대가 생기고,
-    /// 그 뒤로 짐칸 · 기차 · 속도 발판과 [레일 그리기] 자리가 나온다. 값은 `FullMapConfig` `임시`.
-    /// R14: 역 놓기 · 그리기 화면은 UI 층이라 포트(`IObjectPlacing` · `IRailDrawing`)로 부른다 (원본 `ObjectPlacer` · `RailPlacer` 정적 호출).
-    /// </summary>
-    public sealed class TrainLandmark : LockedLandmark
+    /// <summary>기차역 (N7, GDD 7.8): 놓으면 바로 열리고 정차 지점 2개를 준다. 기찻길은 그리고, 기차는 상점에서 산 수만큼 달린다.</summary>
+    public sealed class TrainLandmark : MonoBehaviour
     {
+        [SerializeField, Tooltip("열릴 때 톡 튀는 모습")] Transform art;
+        [SerializeField, Tooltip("열리면 켜지는 것")] GameObject[] openParts;
+
         [Inject] TrainService trains;
         [Inject] ObjectInventory inventory;
-        [Inject] Site.CenterArranger center; // 새 물류센터에만
+        [Inject] CenterArranger center;
+        [Inject] FullMap fullMap;
 
-        protected override bool OpensFree => true;
+        bool opened;
 
-        protected override string Title => "기차 열기";
-        protected override int Price => Config.TrainUnlockPrice;
-        protected override string OpenedMessage => "기차역이 열렸어요.";
-
-        /// <summary>강화 단계 = 1 + 산 기차 · 짐칸 · 끼운 부품 수.</summary>
-        public int Level => trains.Owned + trains.Cars - Config.TrainCars + UnityEngine.Mathf.RoundToInt((trains.Speed - Config.TrainSpeed) / Config.TrainSpeedStep);
-
-        /// <summary>기본 레일 자리에 이미 무엇이 놓였으면 역은 보관함으로 주고 바로 그리게 한다.</summary>
-        protected override void Opened()
+        IEnumerator Start()
         {
+            foreach (var part in openParts) part.SetActive(opened);
+            yield return new WaitForSeconds(0.1f); // 배치 화면(멈춘 시간)에서 저장한 뒤
+            Open();
+        }
+
+        void Open()
+        {
+            if (opened) return;
+            opened = true;
+            art.DOPunchScale(Vector3.one * 0.15f, 0.5f, 6, 0.5f).SetLink(gameObject);
+            foreach (var part in openParts) part.SetActive(true);
             inventory.Changed.Subscribe(_ => MatchBought()).AddTo(this);
             MatchBought();
             center.GiveStations();
@@ -37,11 +42,13 @@ namespace APC.Rail
         void MatchBought()
         {
             var bought = inventory.CountAll(CenterMap.TrainCar);
-            if (bought != trains.Owned) trains.Configure(bought, Config.TrainCars, Config.TrainSpeed);
+            if (bought != trains.Owned) trains.Configure(bought, fullMap.Config.TrainCars, fullMap.Config.TrainSpeed);
         }
 
-        protected override void Maxed()
+        /// <summary>디버그 [최종 형태]: 바로 열고 기찻길을 깔고 기차를 채운다.</summary>
+        public void DebugMax()
         {
+            Open();
             center.LayRail();
             center.FillTrains();
         }

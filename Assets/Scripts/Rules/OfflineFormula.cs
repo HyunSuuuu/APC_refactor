@@ -21,12 +21,10 @@ namespace APC.Offline
         public int mode;
         /// <summary>종료 시각 (Unix ms). 모드의 시계 기준 (1 = 기기, 2 = 서버).</summary>
         public long exitUnixMs;
-        /// <summary>알바 전원이 하루(3파트)에 버는 돈 (배치된 파트 비율 반영).</summary>
+        /// <summary>알바 전원이 하루에 버는 돈.</summary>
         public int grossPerDay;
-        /// <summary>알바 전원의 하루 월급 (3파트 기준).</summary>
+        /// <summary>알바 전원의 하루 일급.</summary>
         public int wagePerDay;
-        /// <summary>일평균 공과금 (1회 공과금 ÷ 공과금 주기일).</summary>
-        public int utilityPerDay;
         public int workerCount;
 
         public OfflineMode Mode => (OfflineMode)mode;
@@ -35,14 +33,13 @@ namespace APC.Offline
     /// <summary>정산 결과 (지급 · 팝업 · 비교 로그).</summary>
     public readonly struct OfflineResult
     {
-        public OfflineResult(OfflineMode mode, double elapsedSeconds, double countedSeconds, long gross, long wages, long utility, int workerCount, long latencyMs)
+        public OfflineResult(OfflineMode mode, double elapsedSeconds, double countedSeconds, long gross, long wages, int workerCount, long latencyMs)
         {
             Mode = mode;
             ElapsedSeconds = elapsedSeconds;
             CountedSeconds = countedSeconds;
             Gross = gross;
             Wages = wages;
-            Utility = utility;
             WorkerCount = workerCount;
             LatencyMs = latencyMs;
         }
@@ -54,20 +51,19 @@ namespace APC.Offline
         public double CountedSeconds { get; }
         public long Gross { get; }
         public long Wages { get; }
-        public long Utility { get; }
         public int WorkerCount { get; }
-        /// <summary>지급액 = 번 돈 − 월급 − 공과금, 최소 0원 보장.</summary>
-        public long Net => Math.Max(0, Gross - Wages - Utility);
+        /// <summary>지급액 = 번 돈 − 일급, 최소 0원 보장.</summary>
+        public long Net => Math.Max(0, Gross - Wages);
         /// <summary>시각을 받아오는 데 걸린 시간 (ms, 1번은 0).</summary>
         public long LatencyMs { get; }
 
         public override string ToString()
-            => $"{(int)Mode + 1}.{Mode} 경과 {ElapsedSeconds / 60.0:0.#}분(인정 {CountedSeconds / 60.0:0.#}분) 수익 {Gross:N0} − 월급 {Wages:N0} − 공과금 {Utility:N0} = {Net:N0} ({LatencyMs}ms)";
+            => $"{(int)Mode + 1}.{Mode} 경과 {ElapsedSeconds / 60.0:0.#}분(인정 {CountedSeconds / 60.0:0.#}분) 수익 {Gross:N0} − 일급 {Wages:N0} = {Net:N0} ({LatencyMs}ms)";
     }
 
     /// <summary>
-    /// 오프라인 정산 공식 (GDD 8.5 · 3파트 · 공과금 비례 차감).
-    /// 지급액 = MAX(0, 내림(알바 하루 수익 × 인정 일수) − 올림(알바 하루 월급 × 인정 일수) − 올림(일평균 공과금 × 인정 일수)).
+    /// 오프라인 정산 공식 (GDD 8.5).
+    /// 지급액 = MAX(0, 내림(알바 하루 수익 × 인정 일수) − 올림(알바 하루 일급 × 인정 일수)).
     /// </summary>
     public static class OfflineFormula
     {
@@ -78,8 +74,7 @@ namespace APC.Offline
             var days = dayLengthSeconds > 0 ? counted / dayLengthSeconds : 0.0;
             var gross = (long)Math.Floor(snapshot.grossPerDay * days);
             var wages = (long)Math.Ceiling(snapshot.wagePerDay * days);
-            var utility = (long)Math.Ceiling(snapshot.utilityPerDay * days);
-            return new OfflineResult(snapshot.Mode, elapsed, counted, gross, wages, utility, snapshot.workerCount, latencyMs);
+            return new OfflineResult(snapshot.Mode, elapsed, counted, gross, wages, snapshot.workerCount, latencyMs);
         }
     }
 }
