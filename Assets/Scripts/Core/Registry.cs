@@ -34,7 +34,7 @@ namespace APC.Core
         Registry<T> registry;
         bool waiting; // 켜졌는데 아직 주입 전
 
-        /// <summary>주입받은 목록 (주입 전 · 컨테이너 없는 씬 = null).</summary>
+        /// <summary>주입받은 목록 (주입 전 = null).</summary>
         public Registry<T> Registry => registry;
 
         public void Bind(Registry<T> target, T owner)

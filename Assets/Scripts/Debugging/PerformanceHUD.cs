@@ -13,7 +13,7 @@ namespace APC.Debugging
     /// 성능 측정 패널 (2026-11-20, 사용자 제공 코드). 왼쪽 아래 [PERF] 버튼 · F2로 열고 닫는다.
     /// 2026-12-01 최적화용으로 다시 짬: 병목(CPU 메인 · 렌더 스레드 · GPU) · 배치 · SetPass · 삼각형 · 텍스처/메시 메모리 · GC ·
     /// 스크립트 시간 · 알바 · 길찾기 · 벽 컷아웃 · 그림자 굽기. 빌드에도 들어간다 (2026-12-01, 옛 Android 빌드 제외 삭제).
-    /// 닫혀 있으면 글자를 만들지 않고 프로파일러 기록도 끈다. UI는 TycoonTestBuilder가 TycoonTest 씬에 만든다 (Game 씬에도 있음).
+    /// 닫혀 있으면 글자를 만들지 않고 프로파일러 기록도 끈다. UI는 씬의 `PerformanceHUD`.
     /// </summary>
     public sealed class PerformanceHUD : MonoBehaviour
     {

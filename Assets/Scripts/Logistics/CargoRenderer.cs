@@ -31,7 +31,7 @@ namespace APC.Logistics
     }
 
     /// <summary>
-    /// 쌓인 상자를 한꺼번에 그린다 (R9-2). 더미(`CargoPile`) · 벨트의 데이터를 모델 조각(메시 · 재질)별로 모아 `Graphics.RenderMeshInstanced`.
+    /// 쌓인 상자를 한꺼번에 그린다 (R9-2). 더미(`CargoPile`)의 데이터를 모델 조각(메시 · 재질)별로 모아 `Graphics.RenderMeshInstanced`.
     /// 모양은 종류(품목 · 상태 — 금 포함)마다 `Cargo` 하나를 풀에서 꺼내 실제로 꾸민 결과를 읽어 둔다 → GameObject 상자와 같은 모델 · 재질 · 테이프 색.
     /// 더미마다 행렬을 캐시하고 바뀐 더미(쌓기 · 빼기 · 연출 중 · 옮김)만 다시 계산한다.
     /// </summary>
@@ -72,7 +72,7 @@ namespace APC.Logistics
             public Matrix4x4 Root;
             public bool Visible;
             public readonly List<Group> Groups = new();
-            public readonly Dictionary<Part[], Group[]> LookGroups = new(); // 모양마다 묶음 배열 — 다시 모을 때 새로 만들지 않게 (R10 GC: 움직이는 벨트는 매 프레임 다시 모음)
+            public readonly Dictionary<Part[], Group[]> LookGroups = new(); // 모양마다 묶음 배열 — 다시 모을 때 새로 만들지 않게 (R10 GC)
             public bool LookCut; // LookGroups를 만든 구멍 여부 — 바뀌면 비움
         }
 
@@ -84,7 +84,7 @@ namespace APC.Logistics
             public float BaseScale = float.NaN;
         }
 
-        readonly Dictionary<(ItemDefinition, CargoState, bool unsorted, CargoBranch branch), Part[]> looks = new();
+        readonly Dictionary<(ItemDefinition, CargoState, bool unsorted), Part[]> looks = new();
         readonly List<Batch> batches = new();
         readonly Dictionary<Material, Material> instanced = new();
 
@@ -180,7 +180,6 @@ namespace APC.Logistics
             ItemDefinition lastItem;
             CargoState lastState;
             bool lastUnsorted;
-            CargoBranch lastBranch;
             Part[] lastLook; // 같은 품목이 이어지면 모양 · 묶음을 다시 찾지 않는다 (선반 · 라인은 한 색)
             Group[] lastGroups;
 
@@ -213,11 +212,10 @@ namespace APC.Logistics
 
             void Look(in CargoInfo info)
             {
-                if (lastLook != null && ReferenceEquals(info.Item, lastItem) && info.State == lastState && info.Unsorted == lastUnsorted && info.Branch == lastBranch) return; // UnityEngine.Object != 는 네이티브 검사라 느림
+                if (lastLook != null && ReferenceEquals(info.Item, lastItem) && info.State == lastState && info.Unsorted == lastUnsorted) return; // UnityEngine.Object != 는 네이티브 검사라 느림
                 lastItem = info.Item;
                 lastState = info.State;
                 lastUnsorted = info.Unsorted;
-                lastBranch = info.Branch;
                 lastLook = Renderer.LookOf(in info);
                 if (Cache.LookGroups.TryGetValue(lastLook, out lastGroups)) return;
                 lastGroups = new Group[lastLook.Length];
@@ -247,13 +245,13 @@ namespace APC.Logistics
             return batch;
         }
 
-        // 모양 = 품목 · 상태 · 분류 전(캡슐, M57-8 — 옛 M45-2는 품목 모델 그대로) · 갈래(전체 맵 창고 캡슐)
+        // 모양 = 품목 · 상태 · 분류 전(캡슐, M57-8)
         Part[] LookOf(in CargoInfo info)
         {
-            var key = (info.Item, info.State, info.Unsorted && info.State != CargoState.Gold, info.Branch);
+            var key = (info.Item, info.State, info.Unsorted && info.State != CargoState.Gold);
             if (looks.TryGetValue(key, out var parts)) return parts;
             var cargo = pool.Spawn(info.Item, info.State, null, new Vector3(0f, -1000f, 0f));
-            if (key.Item3) cargo.MarkUnsorted(info.Item, info.Branch);
+            if (key.Item3) cargo.MarkUnsorted(info.Item);
             var toCargo = cargo.transform.worldToLocalMatrix;
             var list = new List<Part>();
             foreach (var r in cargo.GetComponentsInChildren<MeshRenderer>())

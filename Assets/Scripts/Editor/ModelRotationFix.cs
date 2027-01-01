@@ -42,7 +42,7 @@ namespace APC.EditorTools
             var lines = targets.Select(p => (used.Contains(p) ? "[사용 중] " : "") + Path.GetFileName(p)).ToList();
             var shown = string.Join("\n", lines.Take(25)) + (lines.Count > 25 ? $"\n… 외 {lines.Count - 25}개" : "");
             var warn = used.Count > 0 ? $"\n\n[사용 중] {used.Count}개는 프리팹 · 씬에서 쓰고 있습니다 — 렌더러가 자식으로 내려가 루트에 건 재질 · 회전 오버라이드가 풀릴 수 있습니다." : "";
-            var message = $"{scope}: {targets.Count}개를 Preserve Hierarchy로 고칩니다.\n\n{shown}{warn}\n\n에디터 빌더(SiteBuilder · ModuleFloorEditor · OfficeWalls 등)가 경로로 불러오는 모델은 [사용 중]에 안 잡힙니다 — 기존 모델보다 새로 받은 모델에 쓰세요.";
+            var message = $"{scope}: {targets.Count}개를 Preserve Hierarchy로 고칩니다.\n\n{shown}{warn}\n\n에디터 빌더(ModuleFloorEditor · CenterPropBuilder 등)가 경로로 불러오는 모델은 [사용 중]에 안 잡힙니다 — 기존 모델보다 새로 받은 모델에 쓰세요.";
             if (used.Count == 0)
             {
                 if (!EditorUtility.DisplayDialog("모델 회전 0으로", message, "고치기", "취소")) return;

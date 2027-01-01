@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using APC.Core;
 using APC.Data;
-using APC.Logistics;
 using APC.Rail;
 using APC.Staff;
 using DG.Tweening;
@@ -10,10 +9,10 @@ using UnityEngine;
 namespace APC.Site
 {
     /// <summary>
-    /// 대포 등장 (새 물류센터, GDD 10.1): 센터 확장 건물 옆 대포가 고용한 알바를 한 번 쏜다 — 바로 옆에 내려 배치를 기다린다(직무가 이미 있으면 일터로). 퇴근 · 체력 · 일당은 없다 (N0-3, 옛 규칙은 git `5401c89a`).
+    /// 대포 등장 (GDD 10.1): 센터 확장 건물 옆 대포가 고용한 알바를 한 번 쏜다 — 바로 옆에 내려 배치를 기다린다(직무가 이미 있으면 일터로). 퇴근 · 체력 · 일당은 없다 (N0-3, 옛 규칙은 git `5401c89a`).
     /// 플레이어 탑승(`CannonRide`)과 대방출 · 큰 주문(`MassLaunch` · `BigOrder`)은 코드만 두고 꺼 둔다 — 대방출 임시 알바만 대포로 떠난다.
     /// `FullMapStart`가 `Begin`, `CenterArranger`가 `Follow`를 부른다.
-    /// R14 · R15: 원본 정적 Instance · Commutes · Smoke → 씬 스코프 등록 + 인스턴스 (Game 씬 = null). 탑승 · 대방출 · 큰 주문은 만든 뒤 주입한다.
+    /// R14 · R15: 씬 서비스. 탑승 · 대방출 · 큰 주문은 만든 뒤 주입한다.
     /// </summary>
     public sealed class CannonShow : MonoBehaviour
     {
@@ -76,7 +75,7 @@ namespace APC.Site
         readonly List<(Transform part, float y, float scale)> parts = new(); // 프리팹에서의 높이
         Vector3?[] spots; // 구역 자리. 건물이 아직 없으면 null
         Transform root, tower, barrel, muzzle;
-        CenterSizeConfig sizes; // 새 물류센터에만
+        CenterSizeConfig sizes;
         Vector3 castle;
         CannonRide ride;    // playerRide가 꺼져 있으면 null
         MassLaunch release; // bigEvents가 꺼져 있으면 null
@@ -120,7 +119,7 @@ namespace APC.Site
             barrel = FindDeep(tower, "Barrel");
             muzzle = FindDeep(tower, "Muzzle");
             foreach (Transform part in FindDeep(tower, "Art")) parts.Add((part, part.localPosition.y, part.localScale.y));
-            sizes = database.Center != null ? database.Center.Sizes : null;
+            sizes = database.Center.Sizes;
             if (sizes != null) sizes.EditorValuesChanged += FitHeight;
             FitHeight();
             spots = new Vector3?[zones.Length];
@@ -327,7 +326,7 @@ namespace APC.Site
             barrel.DOPunchScale(new Vector3(0.25f, 0.25f, -0.3f), 0.35f, 6, 0.5f).SetLink(barrel.gameObject);
         }
 
-        /// <summary>착지 · 발사 연기 (성 맵 소품이 함께 쓴다).</summary>
+        /// <summary>착지 · 발사 연기 (분류기 · 톱니바퀴가 함께 쓴다).</summary>
         public void Smoke(Vector3 at, float scale) =>
             vfx?.Play(database.Logistics.OverflowSmoke, at, scale, 12, 0.15f, showZoomedOut: true);
 

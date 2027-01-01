@@ -1,7 +1,5 @@
 using System.Collections.Generic;
-using APC.Core;
 using APC.Economy;
-using APC.Staff;
 using DG.Tweening;
 using R3;
 using TMPro;
@@ -27,7 +25,6 @@ namespace APC.UI
     public sealed class SettlementPopup : MonoBehaviour, IPointerClickHandler
     {
         [Inject] APC.Core.GameManager gameManager; // R2-5
-        [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Economy.DayService day; // R2-5
         [Inject] BossRoomView bossRoom;
         [SerializeField, Tooltip("사장실에 있는 동안 지나간 정산을 다시 보는 버튼")] SettlementButton passedButton;

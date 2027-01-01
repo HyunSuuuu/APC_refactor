@@ -15,9 +15,7 @@ namespace APC.Logistics
         [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         [Inject] APC.Core.Registry<APC.Logistics.OutboundBay> outboundBays; // R3-1
         [Inject] APC.Data.GameDatabase database; // R2-5
-        [Inject] APC.Site.FullMap fullMap; // 전체 맵 프로토타입 씬에만 (R14)
         [Inject] CargoPool cargoPool; // R2-5
-        [Inject] APC.Core.Registry<LandmarkSorter> sorters; // R14: 전체 맵 분류기 (냉동 · 온실 상자 섞기)
         APC.Core.Registration<InboundTruck> registration; // 켜진 동안 Registry<InboundTruck>에 (적재량 말풍선)
         [Inject] void BindRegistry(APC.Core.Registry<InboundTruck> registry) => registration.Bind(registry, this);
         [SerializeField, Tooltip("화물이 튀어나오는 위치 (픽업 존 쪽 옆면)")] Transform cargoExit;
@@ -63,11 +61,7 @@ namespace APC.Logistics
 
         void Awake() => remaining.Subscribe(n => countLabel.SetText("{0}", n)).AddTo(this);
 
-        // 전체 맵은 이 글자를 안 쓴다 — 새 물류센터는 `UI.LoadTags` 말풍선 (UI 문서 14)
-        void Start()
-        {
-            countLabel.enabled = false; // 줌아웃하면 남은 개수 글자 숨김 (2026-11-30, Start = 풀이 먼저 만들어도 카메라 Awake 뒤)
-        }
+        void Start() => countLabel.enabled = false; // 남은 수는 `UI.LoadTags` 말풍선이 보인다 (UI 문서 14)
 
         void OnEnable() { registration.Enable(this); tick.Start(this); }
         void OnDisable() { registration.Disable(this); tick.Stop(this); }
@@ -220,7 +214,7 @@ namespace APC.Logistics
             var cargo = cargoPool.Spawn(item, Golden ? CargoState.Gold : CargoState.Normal, null, cargoExit.position);
             cargo.Origin = CargoOrigin.Truck;
             if (!Golden) TakenCount++;
-            if (Company == null && !Golden) cargo.MarkUnsorted(SharedStorage.PickInboundItem(outboundBays, database), LandmarkSorter.PickBranch(fullMap, sorters));
+            if (Company == null && !Golden) cargo.MarkUnsorted(SharedStorage.PickInboundItem(outboundBays, database));
             return cargo;
         }
     }

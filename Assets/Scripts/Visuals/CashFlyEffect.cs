@@ -1,5 +1,4 @@
 using APC.Core;
-using System;
 using System.Collections.Generic;
 using APC.Data;
 using DG.Tweening;
@@ -10,8 +9,8 @@ using UnityEngine.UI;
 namespace APC.Visuals
 {
     /// <summary>
-    /// 주운 현금이 HUD 저금통 아이콘으로 날아가는 연출 (GDD 7.5 · 12.1). 달러 아이콘(`Art/Temp/Dollor`)이 플레이어 위치 둘레 원(`startRadius`) 안 무작위 지점에서
-    /// 포물선(2차 베지어)을 그리며 저금통 아이콘으로 날아가고, 도착하면 콜백(저금통 += 금액)과 아이콘 튐.
+    /// 주운 현금이 HUD 돈 칸 아이콘으로 날아가는 연출 (GDD 7.5 · 12.1). 달러 아이콘(`Art/Temp/Dollor`)이 플레이어 위치 둘레 원(`startRadius`) 안 무작위 지점에서
+    /// 포물선(2차 베지어)을 그리며 날아가고, 도착하면 아이콘이 튄다. 돈은 줍는 순간 지갑에 이미 들어갔다.
     /// DOTween으로 움직인다 (파티클은 움직이는 UI 목표 · 도착 콜백을 다루기 어려움). 값은 CashFlyConfig (속도 · 크기 그래프 포함).
     /// HUD Canvas(Screen Space Overlay)에 둔다.
     /// 상차장 현금 · 금 줍기는 아이콘을 날리지 않고 <see cref="PopAmount"/>로 머리 위에 `+금액`을 띄운다 (2026-12-07 사용자, M41-9).
@@ -19,7 +18,7 @@ namespace APC.Visuals
     public sealed class CashFlyEffect : MonoBehaviour
     {
         [SerializeField, Tooltip("달러 아이콘 원본 (꺼진 채, 풀에서 복제)")] Image iconTemplate;
-        [SerializeField, Tooltip("날아갈 곳 = HUD 저금통 아이콘")] RectTransform target;
+        [SerializeField, Tooltip("날아갈 곳 = HUD 돈 칸 아이콘")] RectTransform target;
         [SerializeField, Tooltip("연출 값 (Assets/Data/CashFlyConfig) — 시간 · 속도 그래프 · 포물선 · 크기 그래프")] CashFlyConfig config;
         [Header("머리 위 +금액 (M41-9)")]
         [SerializeField, Tooltip("+금액 글자 원본 (꺼진 채, 풀에서 복제)")] TMP_Text amountTemplate;
@@ -42,7 +41,6 @@ namespace APC.Visuals
         readonly Stack<TMP_Text> textPool = new();
         Canvas canvas;
         Camera worldCamera;
-
 
         void Awake()
         {
@@ -107,15 +105,11 @@ namespace APC.Visuals
             p.text.alpha = screen.z > 0f ? Mathf.Clamp01((1f - t) / 0.4f) : 0f;
         }
 
-        /// <summary>월드 위치에서 저금통 아이콘으로 날린다. 도착하면 onArrive.</summary>
-        public void Fly(Vector3 worldPosition, Action onArrive)
+        /// <summary>월드 위치에서 HUD 돈 칸 아이콘으로 지폐 한 장을 날린다.</summary>
+        public void Fly(Vector3 worldPosition)
         {
             if (worldCamera == null) worldCamera = Camera.main;
-            if (worldCamera == null || target == null)
-            {
-                onArrive?.Invoke();
-                return;
-            }
+            if (worldCamera == null || target == null) return;
 
             var c = CashFlyConfig.OrDefault(config);
             var scale = canvas != null ? canvas.scaleFactor : 1f;
@@ -142,7 +136,6 @@ namespace APC.Visuals
                 .OnComplete(() =>
                 {
                     Release(icon);
-                    onArrive?.Invoke();
                     if (c.TargetPunch <= 0f) return;
                     target.DOKill(true);
                     target.DOPunchScale(Vector3.one * c.TargetPunch, c.TargetPunchDuration, 6, 0.5f).SetLink(target.gameObject);

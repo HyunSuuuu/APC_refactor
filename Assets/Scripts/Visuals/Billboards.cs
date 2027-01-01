@@ -8,7 +8,7 @@ namespace APC.Visuals
     /// <summary>
     /// 카메라를 보는 월드 글자 · 머리 위 표시를 한 곳에서 돌린다 (R9-5). 옛: `Billboard`마다 LateUpdate에서 `Camera.main`을 찾고 회전 · 위치를 매 프레임 썼다(337개).
     /// 카메라 방향은 프레임마다 한 번 읽고(`Facing` · `Forward` …), 글자는 회전 · 위치가 실제로 달라질 때만 transform에 쓴다.
-    /// 모든 LateUpdate(카메라 이동 `CameraRig` 포함) 뒤에 돈다 (VContainer PostLateTick). 머리 위 표시(`StressTag` · `ScanIndicator`)도 같은 방향을 쓴다.
+    /// 모든 LateUpdate(카메라 이동 `CameraRig` 포함) 뒤에 돈다 (VContainer PostLateTick). 머리 위 표시(`StressTag`)도 같은 방향을 쓴다.
     /// </summary>
     public sealed class Billboards : IPostLateTickable
     {

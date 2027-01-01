@@ -554,7 +554,6 @@ MonoBehaviour:
   - 3
   - 5
   - 8
-  branch: 0
 --- !u!1 &1065909729205088896
 GameObject:
   m_ObjectHideFlags: 0
@@ -1254,8 +1253,6 @@ MonoBehaviour:
     layerHeight: 0.8
     rowSpacing: 0
   countLabel: {fileID: 560315691537545268}
-  bench: {fileID: 0}
-  ballPit: 0
   visibleMax: 12
   pit: 0
   pitSize: {x: 3.5, y: 3.5}
@@ -1266,7 +1263,6 @@ MonoBehaviour:
   pitPacking: 0.95
   pitSpread: 0.6
   pitTries: 6
-  branch: 0
 --- !u!1 &4429938881870173840
 GameObject:
   m_ObjectHideFlags: 0
@@ -2312,8 +2308,6 @@ MonoBehaviour:
     layerHeight: 0.8
     rowSpacing: 0
   countLabel: {fileID: 2830214665649660229}
-  bench: {fileID: 0}
-  ballPit: 0
   visibleMax: 12
   pit: 0
   pitSize: {x: 3.5, y: 3.5}
@@ -2324,7 +2318,6 @@ MonoBehaviour:
   pitPacking: 0.95
   pitSpread: 0.6
   pitTries: 6
-  branch: 0
 --- !u!1 &6404803057869439045
 GameObject:
   m_ObjectHideFlags: 0
@@ -2958,8 +2951,6 @@ MonoBehaviour:
     layerHeight: 0.8
     rowSpacing: 0
   countLabel: {fileID: 64806812652980208}
-  bench: {fileID: 0}
-  ballPit: 0
   visibleMax: 48
   pit: 0
   pitSize: {x: 3.5, y: 3.5}
@@ -2970,7 +2961,6 @@ MonoBehaviour:
   pitPacking: 0.95
   pitSpread: 0.6
   pitTries: 6
-  branch: 0
 --- !u!1 &7702989404249439214
 GameObject:
   m_ObjectHideFlags: 0
@@ -3160,8 +3150,6 @@ MonoBehaviour:
     layerHeight: 0.8
     rowSpacing: 0
   countLabel: {fileID: 3909169826929756014}
-  bench: {fileID: 0}
-  ballPit: 0
   visibleMax: 12
   pit: 0
   pitSize: {x: 3.5, y: 3.5}
@@ -3172,7 +3160,6 @@ MonoBehaviour:
   pitPacking: 0.95
   pitSpread: 0.6
   pitTries: 6
-  branch: 0
 --- !u!1 &8257066178611414543
 GameObject:
   m_ObjectHideFlags: 0
@@ -3433,8 +3420,6 @@ MonoBehaviour:
     layerHeight: 0.8
     rowSpacing: 0
   countLabel: {fileID: 7313907969073720035}
-  bench: {fileID: 0}
-  ballPit: 0
   visibleMax: 12
   pit: 0
   pitSize: {x: 3.5, y: 3.5}
@@ -3445,7 +3430,6 @@ MonoBehaviour:
   pitPacking: 0.95
   pitSpread: 0.6
   pitTries: 6
-  branch: 0
 --- !u!1 &8805128109706002925
 GameObject:
   m_ObjectHideFlags: 0

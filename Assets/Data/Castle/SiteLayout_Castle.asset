@@ -814,7 +814,6 @@ MonoBehaviour:
     stage: 4
     zone: 0
     insideWalls: 0
-  background: []
   stages:
   - size: {x: 3, y: 3}
   - size: {x: 5, y: 5}

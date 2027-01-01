@@ -1,6 +1,4 @@
 using System.Collections.Generic;
-using APC.Core;
-using APC.Site;
 using DG.Tweening;
 using UnityEngine;
 using VContainer;
@@ -183,7 +181,7 @@ namespace APC.Logistics
             if (capacity <= 0) return; // 고장 중 (용량 0)
             var config = database.Logistics;
             var stored = storage.Stored;
-            if (!isShelf) // 터짐 · 수리 없이 표시만: 발표 시안 전부 · 새 물류센터의 팔레트 · 분류기 (GDD 7.2 — 선반만 터진다)
+            if (!isShelf) // 팔레트 · 분류기는 터짐 · 수리 없이 표시만 (GDD 7.2 — 선반만 터진다)
             {
                 if (storage is SharedStorage { Kind: StorageKind.Pallet }) // 하차 팔레트는 휘청이기만
                 {
@@ -198,7 +196,7 @@ namespace APC.Logistics
                 return;
             }
             var guiding = tutorial.Guiding; // 안내 중엔 시간 · 확률 판정을 멈춘다 (경고 흔들림은 그대로) — 2026-12-12 사용자
-            var limit = storage is Shelf shelf ? shelf.Limit : storage is SharedStorage shared ? shared.Limit : capacity;
+            var limit = ((Shelf)storage).Limit;
             if (limit > capacity)
             {
                 RollUpdate(config, stored, capacity, limit, guiding);
@@ -219,21 +217,21 @@ namespace APC.Logistics
         float nextMark;
         Visuals.StorageGauge gauge;
 
-        // 전체 맵 (2026-12-22 사용자): 글자 없이 아이콘 + 게이지. 90%부터 빨강 + 느낌표, 분류기 입구는 자리가 막힌 색을 아이콘에
+        // 글자 없이 아이콘 + 게이지 (2026-12-22 사용자). 90%부터 빨강 + 느낌표, 분류기 입구는 자리가 막힌 색을 아이콘에
         void UpdateMark(int stored, int capacity, float warnRatio)
         {
-            var shared = storage as SharedStorage;
+            var shared = (SharedStorage)storage;
             if (gauge == null)
             {
                 if (storage.CountLabel == null) return;
-                var item = shared != null ? shared.Item : ((Shelf)storage).Item;
-                gauge = Visuals.StorageGauge.Replace(storage.CountLabel, shared != null ? shared.GaugeIcon : Visuals.StorageGauge.Icon.Box, item != null ? item.TapeColor : Color.white);
+                var item = shared.Item;
+                gauge = Visuals.StorageGauge.Replace(storage.CountLabel, Visuals.StorageGauge.Icon.Box, item != null ? item.TapeColor : Color.white);
             }
-            var blocked = shared != null && shared.Kind == StorageKind.Scan ? shared.BlockedItem() : null;
+            var blocked = shared.Kind == StorageKind.Scan ? shared.BlockedItem() : null;
             gauge.Show((float)stored / capacity, blocked != null || stored >= capacity * warnRatio, cameraRig != null && cameraRig.ZoomedOut.CurrentValue, blocked != null ? blocked.TapeColor : null);
         }
 
-        // 선반 · 하차 팔레트 (2026-12-12 사용자): 정량까지는 안 터짐, 정량 × 1.5까지 더 넣을 수 있고 넘은 동안 10초마다 확률(넘친 비율)로 터짐. 정량 이하로 내려가면 시간 처음부터
+        // 선반 (2026-12-12 사용자): 정량까지는 안 터짐, 정량 × 1.5까지 더 넣을 수 있고 넘은 동안 10초마다 확률(넘친 비율)로 터짐. 정량 이하로 내려가면 시간 처음부터
         void RollUpdate(Data.LogisticsConfig config, int stored, int capacity, int limit, bool guiding)
         {
             if (stored <= capacity)

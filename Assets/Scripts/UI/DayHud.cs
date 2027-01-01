@@ -9,7 +9,7 @@ using VContainer;
 
 namespace APC.UI
 {
-    /// <summary>오른쪽 위 날짜 · 시각 HUD (GDD 8.1): 달력 날짜, 흐르는 시각(24시간), 시각에 맞는 오전 · 오후 · 새벽 그림. 씬 `HudTop/PartDialHud`.</summary>
+    /// <summary>오른쪽 위 날짜 · 시각 HUD (GDD 8.1): 달력 날짜, 흐르는 시각(24시간), 시각에 맞는 오전 · 오후 · 새벽 그림. 씬 `HudTop/DayHud`.</summary>
     public sealed class DayHud : MonoBehaviour
     {
         [SerializeField] GameObject root;

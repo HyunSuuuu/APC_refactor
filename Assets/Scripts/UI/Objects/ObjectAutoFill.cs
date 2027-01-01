@@ -1,9 +1,6 @@
-using System.Collections.Generic;
 using APC.Core;
-using APC.Data;
 using APC.Interaction;
 using APC.Site;
-using DG.Tweening;
 using UnityEngine;
 
 namespace APC.UI
@@ -14,21 +11,14 @@ namespace APC.UI
     sealed class ObjectAutoFill
     {
         readonly ObjectRules rules;
-        readonly ObjectRoutes routes;
         readonly Areas areas;
-        readonly SiteGrid siteGrid;
-        readonly Registry<PlacedObject> placedObjects;
         readonly Registry<InteractionZone> interactionZones;
         readonly ObjectInventory inventory;
 
-        public ObjectAutoFill(ObjectRules rules, ObjectRoutes routes, Areas areas, SiteGrid siteGrid, Registry<PlacedObject> placedObjects,
-            Registry<InteractionZone> interactionZones, ObjectInventory inventory)
+        public ObjectAutoFill(ObjectRules rules, Areas areas, Registry<InteractionZone> interactionZones, ObjectInventory inventory)
         {
             this.rules = rules;
-            this.routes = routes;
             this.areas = areas;
-            this.siteGrid = siteGrid;
-            this.placedObjects = placedObjects;
             this.interactionZones = interactionZones;
             this.inventory = inventory;
         }

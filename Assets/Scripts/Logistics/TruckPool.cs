@@ -17,7 +17,7 @@ namespace APC.Logistics
     /// </summary>
     public sealed class TruckPool : MonoBehaviour
     {
-        const int MaxSize = 64; // 임시 — 동시에 나와 있는 트럭보다 커야 회차 때 지우지 않는다 (TycoonTest 하차 줄 30대)
+        const int MaxSize = 64; // 임시 — 동시에 나와 있는 트럭보다 커야 회차 때 지우지 않는다
 
         static TruckPool instance;
 

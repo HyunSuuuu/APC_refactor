@@ -16,8 +16,8 @@ namespace APC.UI
 {
     /// <summary>
     /// 레일 그리기 화면 (GDD 13.1): 바닥을 끌면 가로 · 세로로 레일이 따라오고 6m 넘게 옆으로 꺾으면 모서리가 생긴다. 처음 자리로 돌아오면 이어져 [저장]이 켜진다.
-    /// 손을 떼도 남고, 끝을 다시 잡으면 이어 그린다. 다른 곳을 끌면 화면 이동. 저장 전에는 지금 레일이 그대로. 입력은 `BeltPlacer`와 같은 방식.
-    /// R14: 게임 층은 포트 `Rail.IRailDrawing`으로 연다 (원본 정적 Instance). 깔 수 있는지는 `RailTrack.Block` · `Obstacles` (원본 ObjectPlacer 정적 함수).
+    /// 손을 떼도 남고, 끝을 다시 잡으면 이어 그린다. 다른 곳을 끌면 화면 이동. 저장 전에는 지금 레일이 그대로.
+    /// R14: 게임 층은 포트 `Rail.IRailDrawing`으로 연다. 깔 수 있는지는 `RailTrack.Block` · `Obstacles`.
     /// </summary>
     public sealed class RailPlacer : MonoBehaviour, IRailDrawing
     {
@@ -122,7 +122,7 @@ namespace APC.UI
             }
         }
 
-        /// <summary>새 물류센터: 지금 기찻길보다 늘어난 길이만큼 낸다 (1m마다, GDD 7.8). 줄여도 돌려받지 않는다. 다른 맵은 0.</summary>
+        /// <summary>지금 기찻길보다 늘어난 길이만큼 낸다 (1m마다, GDD 7.8). 줄여도 돌려받지 않는다.</summary>
         int PriceOf(List<Vector2Int> corners, out int meters)
         {
             meters = 0;

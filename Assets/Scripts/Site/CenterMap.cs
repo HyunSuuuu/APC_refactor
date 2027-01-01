@@ -4,11 +4,11 @@ using UnityEngine;
 
 namespace APC.Site
 {
-    /// <summary>보관 알바와 기차가 나눠 맡는 구역 (새 물류센터). 순서 = 사람이 모자랄 때 채우는 순서.</summary>
+    /// <summary>보관 알바와 기차가 나눠 맡는 구역. 순서 = 사람이 모자랄 때 채우는 순서.</summary>
     public enum WorkZone { None, Sorter, Lower, Middle }
 
     /// <summary>
-    /// 새 물류센터(NewGame) 땅 · 배치의 셈 (N1-7, 2026-12-28 — 옛 정해진 단계 배치 `CastleStages` 대신). 순수 계산만 — 놓기는 <see cref="CenterArranger"/>.
+    /// 땅 · 배치의 셈 (N1-7, 2026-12-28). 순수 계산만 — 놓기는 <see cref="CenterArranger"/>.
     /// 배치표(`CenterLayout.csv`)는 땅 좌표(왼쪽 위 = (0, 0), m, y는 아래로), 월드는 <see cref="ToWorld"/>.
     /// </summary>
     public static class CenterMap

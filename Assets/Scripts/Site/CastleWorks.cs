@@ -7,7 +7,6 @@ namespace APC.Site
     /// <summary>
     /// 분류기 부품 (GDD 7.3, 옛 구역 건물 강화까지 — N2-5에서 분류기만 남김): 강화 단계와 첫 톱니바퀴.
     /// 톱니바퀴는 분류기를 놓으면 공짜로 나와 들고 가 끼우고, 그다음 단계는 분류기 원형 메뉴(`BuildingMenu`)에서 사는 즉시 오른다 (2026-12-29 사용자 — 엔진 · 로켓 모양 없앰).
-    /// 전체 맵 씬 스코프에만 있고 Game 씬은 null — 부르는 쪽이 null이면 강화 없음(배율 1).
     /// </summary>
     public sealed class CastleWorks
     {
@@ -54,7 +53,7 @@ namespace APC.Site
             var go = new GameObject("MachinePart");
             waiting = go.AddComponent<MachinePart>();
             Spawn.Inject(go);
-            waiting.Setup(() => LandmarkSorter.Of(sorters, Data.CargoBranch.Main) is { } sorter ? sorter.transform : null, () => SorterLevel++);
+            waiting.Setup(() => LandmarkSorter.In(sorters) is { } sorter ? sorter.transform : null, () => SorterLevel++);
         }
 
         /// <summary>디버그 [최종 형태]: 남은 톱니바퀴를 치우고 끝까지 강화한 것으로.</summary>

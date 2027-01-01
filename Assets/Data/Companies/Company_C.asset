@@ -15,7 +15,6 @@ MonoBehaviour:
   id: C
   displayName: "\uD30C\uB791"
   weight: 30
-  isLarge: 0
   items:
   - {fileID: 11400000, guid: ee05991652f7dac4e9fdcedf47461252, type: 2}
   inboundTruckCapacity: 30

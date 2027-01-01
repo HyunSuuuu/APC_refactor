@@ -1,7 +1,5 @@
 using APC.Data;
 using System.Collections.Generic;
-using APC.Core;
-using APC.Logistics;
 using R3;
 using UnityEngine;
 using VContainer;
@@ -11,7 +9,7 @@ namespace APC.Site
     /// <summary>
     /// 부지 바깥 벽 (M14-2). 열린 칸과 열리지 않은 칸 · 부지 밖 사이 변에만 세운다. 하차 · 상차장 모듈의 주차장 쪽(모듈 로컬 −x) 변은 가운데 Exit 폭만 비운다 (트럭 출입).
     /// **바뀜** (2026-12-11 사용자): 모든 변이 같은 P4 Wall (낮은 벽 · 기둥 없음), 변 구간마다 직선 조각 하나를 길이만큼 늘인다. 볼록 모서리는 P4 Wall_curve, 오목 모서리는 두 직선이 맞물린다.
-    /// 해금(SiteGrid.OnUnlocked)마다 다시 세운다 — 칸 사이 벽이 사라지고 새 바깥 테두리에 생긴다. 허물어지는 연출은 나중에.
+    /// 땅을 열 때(SiteGrid.OnUnlocked)마다 다시 세운다 — 칸 사이 벽이 사라지고 새 바깥 테두리에 생긴다. 허물어지는 연출은 나중에.
     /// 충돌체는 없다 (걷는 범위는 SiteGrid.IsWalkable · 네비메시가 정함).
     /// </summary>
     public sealed class SiteWalls : MonoBehaviour
@@ -40,11 +38,8 @@ namespace APC.Site
             public float alpha = 1f;
             public bool hidden;   // 지금 플레이어를 가림
             public bool swapped;  // 반투명 재질로 바뀐 상태
-            public bool whole;    // 반투명 대신 통째로 숨김 (사무실 Wall_L 방 벽)
-            public Transform room; // whole: 같은 방(`Walls`) 벽은 하나로 본다 — 하나라도 가리면 다 숨김
         }
 
-        readonly HashSet<Transform> hiddenRooms = new();
 
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int GradientBottomId = Shader.PropertyToID("_WallGradientBottom");
@@ -159,7 +154,7 @@ namespace APC.Site
                         if (s > 0f) to -= CornerReach;
                         else from += CornerReach;
                         var diagonal = outward + along * Mathf.Sign(s);
-                        // P4 Wall_curve: 회전 0이면 둥근 쪽이 −x−z → 바깥 대각(+x+z = LookRotation 45°)이 180°가 되게 135° 더함 (OfficeWalls cornerYaw와 같음)
+                        // P4 Wall_curve: 회전 0이면 둥근 쪽이 −x−z → 바깥 대각(+x+z = LookRotation 45°)이 180°가 되게 135° 더함
                         corners[PillarKey(end)] = (end - diagonal * (CornerReach - WallHalf) * 0.5f, Quaternion.LookRotation(diagonal) * Quaternion.Euler(0f, 135f, 0f));
                     }
 
@@ -266,7 +261,7 @@ namespace APC.Site
         }
 
         /// <summary>
-        /// 사무실 방 벽 (M36-2 D2, OfficeWalls 메뉴) `OfficeWall_`. 여기선 열린 방과 그 벽 조각(뚫을 변 비트 · 모서리 곡선 충돌체)을 다시 모은다.
+        /// 방 벽 (M36-2 D2) = 이름이 `OfficeWall_`로 시작하는 조각. 여기선 열린 방과 그 벽 조각(뚫을 변 비트 · 모서리 곡선 충돌체)을 다시 모은다.
         /// **바뀜** (2026-12-07, M41-3 사용자): 방 안 · 밖 모두 플레이어를 가리는 변만 컷아웃 — 낮은 벽 · 방별 비교 삭제.
         /// </summary>
         void MarkOfficeWalls(SiteGrid grid)
@@ -409,7 +404,7 @@ namespace APC.Site
             return curve.Raycast(new Ray(a, d), out _, d.magnitude);
         }
 
-        /// <summary>조각 이름 꼬리로 속한 변 비트 (cap_X_Y = X, corner_XY = X | Y, side_X = X, 아니면 0). 이름 규칙은 OfficeWalls 메뉴.</summary>
+        /// <summary>조각 이름 꼬리로 속한 변 비트 (cap_X_Y = X, corner_XY = X | Y, side_X = X, 아니면 0).</summary>
         static int PieceBits(string name)
         {
             int i;
@@ -428,7 +423,7 @@ namespace APC.Site
 
         /// <summary>
         /// 사무실 방 변이 바깥 벽(열리지 않은 칸 쪽)에 닿으면 그 변 · 양 모서리를 끄고 바깥 벽만 남긴다. 옆 변은 꺼 둔 늘림 조각 `cap_{변}_{쪽}`을 켜
-        /// 바깥 벽 안쪽 면까지 잇는다 (2026-12-02 사용자). 이름 규칙(side_X · corner_XY · cap_X_Y, 막기도 같은 이름 꼬리)은 OfficeWalls 메뉴가 만든다.
+        /// 바깥 벽 안쪽 면까지 잇는다 (2026-12-02 사용자). 조각은 이름으로 찾는다(side_X · corner_XY · cap_X_Y, 막기도 같은 이름 꼬리).
         /// **바뀜** (2026-12-09 사용자 — 방 안 늘 8 × 8): 그때 방이 바깥 벽 쪽으로 1줄 늘어나는 만큼 벽 전체(막기 · 모서리 충돌체 · 방 이름 포함)를
         /// 바깥 벽 쪽으로 OfficeShift 옮겨 반대쪽 변이 1줄 안으로 들어오게 한다. cap은 끝이 바깥 벽에 그대로 닿게 그만큼 줄인다. 바닥은 RoomFloor 한 층의 메시만 바꾼다 (2026-12-11).
         /// cut (M41-3, 비트 = OfficeSides 순서): 그 변 · cap · 닿은 모서리 조각을 `WallCutout.Force`로 플레이어 구멍을 뚫는다(나머지는 안 뚫음).
@@ -491,7 +486,7 @@ namespace APC.Site
             return true;
         }
 
-        /// <summary>칸이 아니라 물건으로 놓인 방 (새 물류센터 사장실) — 칸에 안 맞으니 바깥 벽에 붙이거나 늘리지 않는다.</summary>
+        /// <summary>칸이 아니라 물건으로 놓인 방 (사장실) — 칸에 안 맞으니 바깥 벽에 붙이거나 늘리지 않는다.</summary>
         static bool Standalone(SiteModule module) => IsRoom(module) && module.GetComponentInParent<PlacedObject>() != null;
 
         Vector2Int SideNeighbor(SiteGrid grid, Vector2Int cell, Vector3 direction)
@@ -506,7 +501,7 @@ namespace APC.Site
 
         /// <summary>
         /// 벽 조각을 처음 자리에서 shift만큼 옮긴다. 켜질 cap(`cap_X_Y`, Y = 바깥 벽 쪽)은 바깥 벽 쪽 끝을 그대로 두고 옮긴 만큼 줄인다
-        /// — 조각 · 막기 모두 회전 없이 walls 로컬에 놓여 있어 축 하나만 늘이면 된다 (OfficeWalls 메뉴).
+        /// — 조각 · 막기 모두 회전 없이 walls 로컬에 놓여 있어 축 하나만 늘이면 된다.
         /// </summary>
         void PlaceShifted(Transform t, Vector3 shift)
         {
@@ -548,8 +543,7 @@ namespace APC.Site
         static Vector2Int PillarKey(Vector3 end) => new(Mathf.RoundToInt(end.x * 10f), Mathf.RoundToInt(end.z * 10f));
 
         /// <summary>
-        /// 벽으로 둘러싼 방 모듈인가 — OfficeWalls 메뉴가 세운 방 벽이 있다 (사장실 · 사무실 · 인사 담당실 · 휴게실). 프리팹 에셋에도 쓴다.
-        /// **바뀜** (2026-12-11 사용자 — 휴게실도 사무실 벽 규칙): 옛 판정 = 사장실 책상이 있는 모듈.
+        /// 벽으로 둘러싼 방 모듈인가 — 방 벽 조각이 있다 (사장실). 프리팹 에셋에도 쓴다.
         /// </summary>
         public static bool IsRoom(SiteModule module) => module != null && module.transform.Find("Walls/OfficeWall_side_N") != null;
 
@@ -567,7 +561,7 @@ namespace APC.Site
 
         static bool IsModuleBay(Component bay) => bay != null && bay.GetComponentInParent<PlacedObject>(true) == null;
 
-        /// <summary>변 위 from ~ to(변 가운데 기준 m) 구간을 직선 조각 하나로 (OfficeWalls.Row처럼 — 1m 조각을 이으면 컷아웃 구멍 안에 이음매 줄이 보였다).</summary>
+        /// <summary>변 위 from ~ to(변 가운데 기준 m) 구간을 직선 조각 하나로 (1m 조각을 이으면 컷아웃 구멍 안에 이음매 줄이 보였다).</summary>
         readonly List<(float from, float to)> doorGaps = new();
 
         /// <summary>벽에 붙는 오브젝트의 문(`WallDoor`, M53-7)이 이 변 줄 위에 있으면 그 폭만 비우고 나머지를 세운다. 문은 칸 경계에 걸쳐도 된다.</summary>
@@ -622,7 +616,7 @@ namespace APC.Site
                 }
                 fades[r] = new Fade { original = r.sharedMaterials };
                 if (!cutout) r.renderingLayerMask |= Visuals.WallCutout.KeepLayerBit; // 스캔도 건너뛰고, 처음부터 컷아웃 셰이더인 M_Wall도 안 뚫림
-                if (cutout) Visuals.WallCutout.Adopt(r); // 바로 컷아웃 재질로 — 해금 프레임 스캔이 벽을 다시 찾지 않게 (2026-11-30)
+                if (cutout) Visuals.WallCutout.Adopt(r); // 바로 컷아웃 재질로 — 땅을 여는 프레임의 스캔이 벽을 다시 찾지 않게 (2026-11-30)
             }
         }
 
@@ -641,7 +635,7 @@ namespace APC.Site
 
         /// <summary>
         /// 벽 · 창문 · 기둥 밑면(y 0)을 바닥 타일 윗면 아래까지 늘인다 (윗면 높이는 그대로).
-        /// 밑면이 바닥보다 0.4m 떠 있어 그 틈으로 건너편 바닥 타일 가장자리가 보였다 — 밤엔 안쪽 빛이 밖으로, 아침 · 파산엔 바깥 빛이 안으로 새는 줄 (2026-12-02 사용자).
+        /// 밑면이 바닥보다 0.4m 떠 있어 그 틈으로 건너편 바닥 타일 가장자리가 보였다 — 밤엔 안쪽 빛이 밖으로, 아침엔 바깥 빛이 안으로 새는 줄 (2026-12-02 사용자).
         /// </summary>
         static void SinkBelowFloor(Transform t)
         {
@@ -714,11 +708,6 @@ namespace APC.Site
                 }
                 var hidden = on && fade.hidden;
                 if (hidden) settled = false;
-                if (fade.whole)
-                {
-                    r.forceRenderingOff = hidden;
-                    continue;
-                }
                 var goal = hidden ? config.FadedAlpha : 1f;
                 if (Mathf.Approximately(fade.alpha, goal) && fade.swapped == hidden) continue;
                 settled = false;
@@ -746,16 +735,8 @@ namespace APC.Site
                 bounds.Expand(margin);
                 var hide = false;
                 for (var i = 0; i < heights.Length && !hide; i++) hide = Blocks(bounds, from, player.position + Vector3.up * heights[i], config.IgnoreNear);
-                // 통째로 숨기는 벽: 플레이어보다 북 · 서쪽(중심 x 작음 · z 큼)이면 안 가림 (2026-12-02 사용자)
-                if (pair.Value.whole) hide &= r.bounds.center.x >= player.position.x && r.bounds.center.z <= player.position.z;
                 pair.Value.hidden = hide;
             }
-            // 사무실 방 벽은 하나로: 한 조각이라도 가리면 그 방 벽 전부 숨김 (방 안에서 조각마다 따로 사라지던 것, 2026-12-02 사용자)
-            hiddenRooms.Clear();
-            foreach (var fade in fades.Values)
-                if (fade.whole && fade.hidden && fade.room != null) hiddenRooms.Add(fade.room);
-            foreach (var fade in fades.Values)
-                if (fade.whole) fade.hidden = fade.room != null && hiddenRooms.Contains(fade.room);
         }
 
         void Apply(Renderer r, Fade fade, Data.WallFadeConfig config)

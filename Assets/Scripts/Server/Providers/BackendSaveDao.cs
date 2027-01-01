@@ -9,7 +9,7 @@ namespace APC.Server
     /// <summary>
     /// 뒤끝 Base 세이브 DAO (2026-12-10 BackendServer에서 분리). 세이브는 게임 정보 테이블 `Save`(개인 테이블)의 행 하나 — 테이블은 뒤끝 콘솔에서 만들어야 한다.
     /// 컬럼 규칙(나누기 · 합치기 · 바이트 로그)은 <see cref="SaveColumns"/> — Firebase(<see cref="FirebaseSaveDao"/>)와 같다. 쓸 때는 지난번과 달라진 컬럼만 보낸다.
-    /// 정기 저장(파트 변경 · 배치)의 Update는 비동기, 백그라운드 · 종료 저장과 Load · Insert · Delete는 동기 (2026-12-10).
+    /// 정기 저장(하루 끝 · 배치)의 Update는 비동기, 백그라운드 · 종료 저장과 Load · Insert · Delete는 동기 (2026-12-10).
     /// </summary>
     public sealed class BackendSaveDao : ISaveDao
     {

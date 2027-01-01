@@ -21,7 +21,7 @@ namespace APC.Staff
         /// <summary>분류 작업대 1개에 분류 알바 1명 (M54-1, GDD 7.3 — 옛: 같이 스캔 최대 `MaxScanners`). 플레이어는 같이 할 수 있다.</summary>
         const int StaffPerSortStation = 1;
 
-        // 직무별로 볼 존을 미리 나눠 둔다 (2026-11-27). 판단마다 존 전체(TycoonTest 약 190개)를 돌며 직무와 상관없는 존까지 확인하던 것.
+        // 직무별로 볼 존을 미리 나눠 둔다 (2026-11-27). 판단마다 존 전체(약 190개)를 돌며 직무와 상관없는 존까지 확인하던 것.
         // 종류(타입 · 보관 종류)만으로 나눈다 — IsRoleZone은 상태와 무관해 목록 안이면 그대로 맞다 (R6-1: 옛 IsRoleZone · CouldBeRoleZone 둘을 하나로)
         internal static readonly List<CargoZone> DropZones = new();
         static readonly List<CargoZone>[] RoleZones = ZoneListPerRole(); // 칸 번호 = StaffRole 값 (3 = 옛 반품 · 5 = 스캔 · 6 = 검수 · 7 = 대기실, 비어 있음 — TryScan · M35-1)
@@ -55,7 +55,7 @@ namespace APC.Staff
             var bestScore = float.MaxValue;
             var from = w.transform.position;
 
-            var zones = w.zones.Active ? w.zones : null; // 성 맵 보관 알바 구역 담당 (원본 R15)
+            var zones = w.zones.Active ? w.zones : null; // 보관 알바 구역 담당
             var zoned = !drop && w.Role == StaffRole.Sort && zones != null;
             var leaveToUnload = zoned && EnoughCarry(w.trains.CountFor((int)w.WorkZone));
             var ride = drop ? RideFrom(from) : null;
@@ -83,7 +83,7 @@ namespace APC.Staff
             return bestZone != null;
         }
 
-        /// <summary>든 상자를 기차에 태울 역 (전체 맵). 걸어갈 상자면 null. 하차 알바는 분류기보다 충분히 가까울 때만 (`TrainRules.Rides`).</summary>
+        /// <summary>든 상자를 기차에 태울 역. 걸어갈 상자면 null. 하차 알바는 분류기보다 충분히 가까울 때만 (`TrainRules.Rides`).</summary>
         Rail.RailStation RideFrom(Vector3 from)
         {
             if (w.onFoot || w.interactor.PutsBack) return null;
@@ -228,7 +228,7 @@ namespace APC.Staff
                 if (!slot.isActiveAndEnabled) continue;
                 var p = ClampInside(target, slot.transform.position);
                 // 사방 작업 지점(2026-12-01) 중 부지 밖 · 닫힌 칸 쪽은 건너뜀. A* 칸은 안 봄 — 몸체 둘레 장애물 부풀림에 앞 지점도 걸려 있고 길찾기가 가까운 칸으로 붙인다
-                if (!w.space.IsWalkable(p) || w.OnTrack(p)) continue; // 레일 위(전체 맵)에는 서지 않음
+                if (!w.space.IsWalkable(p) || w.OnTrack(p)) continue; // 레일 위에는 서지 않음
                 var crowd = CountNear(p, spacing);
                 var distance = FlatDistance(p, from);
                 if (crowd > bestCrowd || (crowd == bestCrowd && distance >= bestDistance)) continue;
@@ -304,7 +304,7 @@ namespace APC.Staff
             zoneListVersion = InteractionZone.ListVersion;
             DropZones.Clear();
             foreach (var list in RoleZones) list.Clear();
-            if (all == null) return; // 컨테이너 없는 씬
+            if (all == null) return; // 주입 전
             for (var i = 0; i < all.Count; i++)
             {
                 if (all[i] is not CargoZone zone || zone.Slots.Length == 0) continue;
@@ -319,7 +319,7 @@ namespace APC.Staff
         {
             StaffRole.Unload => zone is TruckPickupZone, // 하차 = 트럭 → 하차 팔레트만 (M58)
             StaffRole.Scan => zone is Rail.PlatformZone or StorageZone { Storage: { Kind: StorageKind.Pallet } }, // 분류 = 하차 팔레트 · 분류기 옆 정차 지점(N7-3, `Wants`) → 분류 작업대 (+ TryScan, M58)
-            StaffRole.Sort => zone is Rail.PlatformZone or StorageZone { Storage: { Kind: StorageKind.Sorted or StorageKind.Pallet or StorageKind.Transfer } }, // 운반 = 색 라인 · 승강장 → 선반, 작업대가 없으면 하차 팔레트 → 선반도 (M58)
+            StaffRole.Sort => zone is Rail.PlatformZone or StorageZone { Storage: { Kind: StorageKind.Sorted or StorageKind.Pallet } }, // 운반 = 색 라인 · 승강장 → 선반, 작업대가 없으면 하차 팔레트 → 선반도 (M58)
             StaffRole.Pick => zone is ShelfZone or WrapDoneZone, // 상차 = 선반 → 트럭 바로 (2026-12-11, 옛 M24-3 중간 공간 삭제)
             StaffRole.Wrap => zone is ShelfZone, // 랩핑 = 선반 → 랩핑 건물 (+ TryScan으로 묶기, N5)
             _ => false,
@@ -336,7 +336,7 @@ namespace APC.Staff
             return best < float.MaxValue ? best : FlatDistance(target.transform.position, from);
         }
 
-        /// <summary>존이 제자리 크기(1)인가. 해금 · 재배치 팝 연출 중(크기 0 → 1)인 존은 위치 계산이 틀어지므로 쓰지 않는다.</summary>
+        /// <summary>존이 제자리 크기(1)인가. 땅 열기 · 재배치 팝 연출 중(크기 0 → 1)인 존은 위치 계산이 틀어지므로 쓰지 않는다.</summary>
         public static bool IsSettled(InteractionZone target) => Mathf.Abs(target.transform.lossyScale.x - 1f) < 0.01f;
 
         public static float FlatDistance(Vector3 a, Vector3 b)

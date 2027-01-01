@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using APC.Core;
 using APC.Data;
-using APC.Interaction;
 using DG.Tweening;
 using UnityEngine;
 using VContainer;
@@ -11,22 +10,12 @@ namespace APC.Logistics
     /// <summary>창고 전체의 선반 목록과 재고 집계. 씬에 하나 둔다.</summary>
     public sealed class Warehouse : MonoBehaviour
     {
-        [Inject] APC.Core.Registry<APC.Logistics.SharedStorage> sharedStorages; // R3-1
         [Inject] APC.Data.GameDatabase database; // R2-5
-        [Inject] APC.Orders.OrderService orderService; // R2-5
         [Inject] CarriedIndex carried; // R3-1
-        [Inject] Rail.RailNetwork rail; // 전체 맵에만 (R14) — 기차 · 역에 탄 상자도 센다
+        [Inject] Rail.RailNetwork rail; // 기차 · 역에 탄 상자도 센다
         readonly List<Shelf> shelves = new();
 
         public List<Shelf> Shelves => shelves; // 읽기만 한다 — 구체 타입은 foreach 박싱 방지
-
-        void Awake()
-        {
-        }
-
-        void OnDestroy()
-        {
-        }
 
         /// <summary>그 품목 선반 중 빈자리가 있고 from에서 가장 가까운 것 (같은 색 선반이 여럿, GDD 7.4). 없으면 null.</summary>
         public Shelf NearestShelfWithSpace(ItemDefinition item, Vector3 from)
@@ -60,7 +49,6 @@ namespace APC.Logistics
         public void Unregister(Shelf shelf) => shelves.Remove(shelf);
 
         // ── 선반 단계 (GDD 7.4 · 19b, M31-2 2026-11-30: 선반마다 따로 — 옛 보관 모듈 단위). 용량 = Shelf.CapacityAt → 랙 1개 6 · 8 · 10 `임시`
-        public int GetShelfStage(Shelf shelf) => shelf.Stage;
 
         /// <summary>그 선반을 다음 단계로 (돈 · 최대 확인은 부르는 쪽).</summary>
         public void RaiseShelfStage(Shelf shelf)
@@ -92,7 +80,6 @@ namespace APC.Logistics
             return free;
         }
 
-        /// <summary>재고 = 선반 + 공용 보관소에 있는 그 품목 수 (교착 방지 가중치용, 옛 GDD 7.8).</summary>
         /// <summary>선반(팔레트 랙 포함)에 올라가 있는 그 품목 수만 (상차 트럭 조건, 2026-11-19).</summary>
         public int GetShelfCount(ItemDefinition item)
         {
@@ -102,42 +89,6 @@ namespace APC.Logistics
                 if (shelf.Item == item) count += shelf.Count.CurrentValue;
             }
             return count;
-        }
-
-        public int GetStock(ItemDefinition item)
-        {
-            var stock = 0;
-            foreach (var shelf in shelves)
-            {
-                if (shelf.Item == item) stock += shelf.Count.CurrentValue;
-            }
-            foreach (var storage in sharedStorages) stock += storage.CountOf(item);
-            return stock;
-        }
-
-        /// <summary>D 가구(대형) 품목인가 (CompanyDefinition.IsLarge, GDD 5.1).</summary>
-        public bool IsLarge(ItemDefinition item)
-        {
-            var company = item != null ? database.GetCompanyOf(item) : null;
-            return company != null && company.IsLarge;
-        }
-
-        /// <summary>그 사람이 그 품목을 다룰 수 있는가: 모두 다룸 (2026-12-10, 사용자 — D도 일반 상자와 같음, 지게차는 적재량만 많음).</summary>
-        public static bool CanHandle(Interactor who, ItemDefinition item) => who != null; // D도 일반 상자와 같음 (2026-12-10, 사용자) — 옛: 지게차만
-
-        /// <summary>D 하차 트럭에서 더 꺼낼 수 있는 수 = 팔레트 랙 빈자리 − 트럭에서 꺼내 든 수. 예외(바로 상차)면 상차 수요까지 (GDD 10.3).</summary>
-        public int LargeRoom(ItemDefinition item)
-        {
-            var room = GetShelfFreeSpace(item) - CountCarried(item, CargoOrigin.Truck) - CountCarried(item, CargoOrigin.Shelf); // 꺼내 든 상차용 D는 되돌릴 자리 (M17-1)
-            if (DirectLoad(item)) room = Mathf.Max(room, orderService.GetDemand(item) - CountCarried(item, CargoOrigin.Truck));
-            return room;
-        }
-
-        /// <summary>예외: 팔레트 랙에 D가 없고 상차 트럭이 D를 요구 중 → 하차 트럭에서 꺼낸 D를 랙을 거치지 않고 바로 상차 (GDD 10.3).</summary>
-        public bool DirectLoad(ItemDefinition item)
-        {
-            var orders = orderService;
-            return orders != null && GetStock(item) == 0 && orders.GetDemand(item) > 0;
         }
 
         /// <summary>알바가 든 그 색 래핑 박스 수 (N5).</summary>

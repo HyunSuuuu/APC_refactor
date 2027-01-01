@@ -16,7 +16,6 @@ MonoBehaviour:
   displayName: "\uB0C9\uB3D9"
   unlockLevel: 1
   weight: 0
-  isLarge: 0
   items:
   - {fileID: 11400000, guid: 342bbb0724792e0448c89f5a7e43c33c, type: 2}
   inboundTruckCapacity: 30

@@ -8,9 +8,9 @@ using UnityEngine;
 namespace APC.Site
 {
     /// <summary>
-    /// 새 물류센터의 물건을 한꺼번에 놓고 옮긴다 (N1-7, 옛 `CastleArranger`): 새 게임의 시작 세트, [최종 형태]의 가득 찬 배치(`CenterLayout.csv`), 기찻길 · 정차 지점, 구역 선 테두리.
+    /// 물건을 한꺼번에 놓고 옮긴다 (N1-7, 옛 `CastleArranger`): 새 게임의 시작 세트, [최종 형태]의 가득 찬 배치(`CenterLayout.csv`), 기찻길 · 정차 지점, 구역 선 테두리.
     /// 표 읽기는 <see cref="CenterMap"/>(순수), 놓기 · 옮기기는 배치 화면 포트(`IObjectPlacing`), 레일은 RailTrack.
-    /// 전체 맵 씬 서비스 (FullMapLifetimeScope, 다른 씬은 null). 게임 시작(FullMapStart) · 센터 확장(SiteExpansion) · 기차 열기(TrainLandmark) · [최종 형태]가 부른다.
+    /// 씬 서비스. 게임 시작(FullMapStart) · 센터 확장(SiteExpansion) · 기차 열기(TrainLandmark) · [최종 형태]가 부른다.
     /// </summary>
     public sealed class CenterArranger : System.IDisposable
     {

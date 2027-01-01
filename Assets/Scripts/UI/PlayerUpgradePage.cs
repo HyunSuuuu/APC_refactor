@@ -37,7 +37,7 @@ namespace APC.UI
         [Header("40 페이지")]
         [SerializeField] GameObject pagePanel;
         [SerializeField] Button pageClose;
-        [SerializeField, Tooltip("[설비 · 트럭] — 옛 컴퓨터 창의 나머지 탭")] Button facility;
+        [SerializeField, Tooltip("[설비 · 트럭] — 책상 창(`ContractPopup`)을 연다")] Button facility;
         [SerializeField] RawImage face;
         [SerializeField] Color faceBack;
         [SerializeField, Tooltip("이동 속도 · 힘 · 정확도 순서")] Row[] rows;

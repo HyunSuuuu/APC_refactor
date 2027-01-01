@@ -26,7 +26,7 @@ namespace APC.Logistics
 
         readonly Transform root;
         readonly Func<int, Vector3> slotPosition;
-        readonly Func<CarryConfig> config; // 쓸 때 읽는다 — 주인이 주입받기 전에 만들 수 있어서 (R2-5: 옛 GameManager.Instance)
+        readonly Func<CarryConfig> config; // 쓸 때 읽는다 — 주인이 주입받기 전에 만들 수 있어서 (R2-5)
         readonly Func<CargoPool> pool;
         Entry[] entries = new Entry[8];
         int count;
@@ -103,7 +103,7 @@ namespace APC.Logistics
 
         Quaternion RotationAt(int index) => SlotRotation != null ? SlotRotation(index) : Quaternion.identity;
 
-        /// <summary>기계가 삼킨다 (성 맵 분류기): 날아 들어가면 안 그리고, 빠질 때 뒤 화물을 당기지 않는다.</summary>
+        /// <summary>기계가 삼킨다 (분류기): 날아 들어가면 안 그리고, 빠질 때 뒤 화물을 당기지 않는다.</summary>
         public bool Swallow
         {
             get => swallow;
@@ -119,7 +119,7 @@ namespace APC.Logistics
         public void Add(Cargo cargo) => Add(cargo, Config.JumpPower, Config.FlyDuration);
 
         /// <summary>튀는 높이 · 비행 시간을 직접 정해 쌓는다 (황금 트럭 금 쏟기). 착지하면 GameObject는 풀로 돌아가고 데이터만 남는다.</summary>
-        /// <param name="slide">먼저 여기까지 미끄러진 뒤 튄다 (월드, 성 맵 분류기 미끄럼틀).</param>
+        /// <param name="slide">먼저 여기까지 미끄러진 뒤 튄다 (월드, 분류기 미끄럼틀).</param>
         public void Add(Cargo cargo, float jumpPower, float flyDuration, Vector3? slide = null)
         {
             cargo.RodeTrain = false; // 새 자리에 놓였으면 다음 길은 다시 기차로

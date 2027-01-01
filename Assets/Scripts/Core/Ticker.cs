@@ -19,7 +19,7 @@ namespace APC.Core
     }
 
     /// <summary>
-    /// 게임 객체 틱 (R9-4). 수가 많은 게임 객체(선반 · 존 · 알바 · 벨트 …)의 Update · LateUpdate를 Unity가 하나씩 부르지 않고 목록 하나로 돈다.
+    /// 게임 객체 틱 (R9-4). 수가 많은 게임 객체(선반 · 존 · 알바 …)의 Update · LateUpdate를 Unity가 하나씩 부르지 않고 목록 하나로 돈다.
     /// 할 일이 없을 때는 아예 빠진다 (수리 = 고장 동안만, 존 = 사람이 있는 동안만).
     /// 같은 단계 맨 뒤에 돈다 (VContainer PostTick = 모든 Update 뒤, PostLateTick = 모든 LateUpdate 뒤) — 옛 Update끼리 순서는 원래 정해져 있지 않았다.
     /// 한 객체가 예외를 내도 나머지는 돈다 (Unity와 같게). 프로파일러에는 형마다 `Tick.형이름`으로 보인다.

@@ -15,7 +15,7 @@ namespace APC.Logistics
 
         public WrapHall Hall => hall;
 
-        void Start() => WrapZone.Mark(this, database, fullMap);
+        void Start() => WrapZone.Mark(this, database);
 
         public Data.ItemDefinition Wanted(Interactor who) => hall.Wanted(orderService, who, this);
 

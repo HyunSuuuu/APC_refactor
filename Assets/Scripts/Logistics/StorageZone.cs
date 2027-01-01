@@ -1,6 +1,5 @@
 using APC.Interaction;
 using UnityEngine;
-using VContainer;
 
 namespace APC.Logistics
 {
@@ -11,7 +10,6 @@ namespace APC.Logistics
     public sealed class StorageZone : CargoZone
     {
         [SerializeField] SharedStorage storage;
-        [Inject] APC.Core.Registry<SharedStorage> storages;
 
         public SharedStorage Storage => storage;
 
@@ -26,26 +24,16 @@ namespace APC.Logistics
             storage.Store(cargo);
         }
 
-        protected override CargoOrigin GiveOrigin => storage.Kind switch
-        {
-            StorageKind.Pallet => CargoOrigin.Unscanned, // 하차 팔레트 = 미분류만 줌 (SharedStorage.OriginOnTake와 같게 — 다르면 작업 고정에 걸려 1개만 집힘)
-            StorageKind.Transfer => storage.IntakeOrigin,
-            _ => CargoOrigin.Storage,
-        };
+        // 하차 팔레트 = 미분류만 줌 (SharedStorage.OriginOnTake와 같게 — 다르면 작업 고정에 걸려 1개만 집힘)
+        protected override CargoOrigin GiveOrigin => storage.Kind == StorageKind.Pallet ? CargoOrigin.Unscanned : CargoOrigin.Storage;
 
         public override bool HasCargoFor(Interactor who) => storage.HasCargoForShelves(who, this);
 
         protected override bool TryGive(Interactor who, out Cargo cargo)
         {
-            cargo = null;
             cargo = storage.TakeForShelves(who, this);
-            // 상자는 있는데 하나도 못 집음 (플레이어만): 스캔 팔레트 = 그 색 선반이 다 참(GDD 7.4), 하차 팔레트 = 스캔 팔레트가 다 참
-            if (cargo == null && storage.Count.CurrentValue > 0)
-            {
-                if (storage.Kind == StorageKind.Sorted) Notice(who, storage.CountLabel, LabelPosition, "선반 가득"); // 색 라인 (M24-2)
-                else if (storage.Kind == StorageKind.Pallet) Notice(who, storage.CountLabel, LabelPosition, SharedStorage.HasSortTable(storages) ? "분류기 가득" : "놓을 곳 없음");
-                else if (storage.Kind == StorageKind.Transfer) Notice(who, storage.CountLabel, LabelPosition, "창고 입구 가득");
-            }
+            // 상자는 있는데 하나도 못 집음 (플레이어만): 분류기의 색 자리 = 그 색 선반이 다 참(GDD 7.4), 하차 팔레트 = 분류기가 다 참
+            if (cargo == null && storage.Kind != StorageKind.Scan && storage.Count.CurrentValue > 0) Notice(who, LabelPosition);
             return cargo != null;
         }
 

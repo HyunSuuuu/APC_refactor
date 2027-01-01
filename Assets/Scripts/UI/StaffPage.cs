@@ -13,7 +13,7 @@ namespace APC.UI
 {
     /// <summary>
     /// 알바 페이지 (2026-12-28, UI 문서 37 · 38 · 39 · 42): 사장실 인사 책상 → 고용 · 관리 카드 → 고용 팝업 · 관리 팝업 → 능력치 화면.
-    /// 고용한 알바는 미분류로 맵에 나오고, 끌어다 놓은 곳(<see cref="Controls.StaffDragger"/>)의 직무가 된다. 직무별 인원수는 [인원수 조절]이 여는 옛 화면(<see cref="HeadcountPanel"/>)에서.
+    /// 고용한 알바는 미분류로 맵에 나오고, 끌어다 놓은 곳(<see cref="Controls.StaffDragger"/>)의 직무가 된다. 직무별 인원수는 [인원수 조절]이 여는 화면(<see cref="HeadcountPanel"/>)에서.
     /// UI는 씬 `HudTop/Staff`에 꺼진 채 있고, 알바 줄만 `rowTemplate`을 복제한다.
     /// </summary>
     public sealed class StaffPage : MonoBehaviour

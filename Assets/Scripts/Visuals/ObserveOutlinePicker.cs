@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using APC.Controls;
-using APC.Core;
 using UnityEngine;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 using VContainer;
@@ -60,7 +59,7 @@ namespace APC.Visuals
         void Pick(Vector2 screenPosition)
         {
             var camera = Camera.main;
-            if (camera == null || observeOutlines == null) return; // 컨테이너가 없는 씬 (Worker)
+            if (camera == null || observeOutlines == null) return;
             var ray = camera.ScreenPointToRay(screenPosition);
 
             ObserveOutline hit = null;

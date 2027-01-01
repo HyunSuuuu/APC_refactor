@@ -12,7 +12,7 @@ namespace APC.Logistics
 
         // 1 · 2 = 옛 찌그러진 상자 · 포장 쓰레기 (M23-1 반품 · 쓰레기장 삭제, 2026-11-28) — 번호는 비워 둠
 
-        /// <summary>금덩이 (황금 트럭, GDD 7.9). 하차 팔레트 칸을 차지하고, 근처를 지나는 사람이 흡수 → 저금통. 옮기지 않는다. 숫자 고정 — 끝에만 더한다.</summary>
+        /// <summary>금덩이 (황금 트럭, GDD 7.9). 하차 팔레트 칸을 차지하고, 근처를 지나는 사람이 흡수 → 지갑. 옮기지 않는다. 숫자 고정 — 끝에만 더한다.</summary>
         Gold = 3,
 
         /// <summary>래핑 박스 (N5, GDD 7.7): 같은 색 상자 4개를 묶은 것. 손에서 2칸, 상차 트럭만 받는다.</summary>
@@ -33,17 +33,8 @@ namespace APC.Logistics
         /// <summary>분류 선반에 있거나 거기서 꺼냄 → 출고 트럭 상차 존만 받는다.</summary>
         Shelf,
 
-        // 4 · 5 = 옛 반품 팔레트 · 쓰레기 출처 (M23-1 삭제) — 번호는 비워 둠
-
         /// <summary>하차 팔레트에서 집은 분류 전 상자 → 분류 작업대 보관함, 플레이어는 선반 · 상차 트럭에도 (분류 건너뛰기, Wiki 3.2).</summary>
         Unscanned = 6,
-
-        /// <summary>옛 상차 구역 중간 공간에서 꺼냄 (M24-3) — 2026-12-11 삭제, 번호만 남김.</summary>
-        Loading = 7,
-
-        /// <summary>메인 분류기를 거친 냉동 · 온실 상자 (전체 맵, 아직 분류 전) → 그 창고 분류기 입구와 역만 받는다.</summary>
-        Cold = 8,
-        Green = 9,
 
         /// <summary>랩핑 알바가 선반에서 꺼낸 상자 → 랩핑 건물 (N5). 받을 건물이 없어지면 선반에 되돌린다.</summary>
         ToWrap = 10,
@@ -56,7 +47,6 @@ namespace APC.Logistics
     public sealed class Cargo : MonoBehaviour
     {
         [Inject] APC.Data.GameDatabase database; // R2-5
-        [Inject] APC.Site.FullMap fullMap; // 전체 맵 프로토타입 씬에만 — 창고 갈래 캡슐 모델 (R14)
         [SerializeField, Tooltip("상자 + 테이프. 흔들림·펀치는 여기에만 적용")] Transform visual;
         [SerializeField] Renderer tapeRenderer;
         [SerializeField, Tooltip("상자 몸통 (모델이 없을 때)")] Renderer boxRenderer;
@@ -84,19 +74,13 @@ namespace APC.Logistics
         /// <summary>트럭에서 꺼낸 화물이 가야 할 하차 팔레트 (하차 칸마다 따로, GDD 7.2). 그 밖에는 null.</summary>
         public SharedStorage Home { get => info.Home; set => info.Home = value; }
 
-        /// <summary>어느 분류기에서 나뉘나 (전체 맵).</summary>
-        public CargoBranch Branch => info.Branch;
-
-        /// <summary>냉동 · 온실 창고를 거쳤다 — 상차 때 값을 더 받는다 (`FullMapConfig.AnnexBonus`).</summary>
-        public bool Premium { get => info.Premium; set => info.Premium = value; }
-
-        /// <summary>방금 기차에서 내린 상자 — 다음 자리에 놓일 때까지 다시 태우지 않는다 (전체 맵).</summary>
+        /// <summary>방금 기차에서 내린 상자 — 다음 자리에 놓일 때까지 다시 태우지 않는다.</summary>
         public bool RodeTrain { get => info.RodeTrain; set => info.RodeTrain = value; }
 
         /// <summary>기차에 실을 때 정한 내릴 구역 (`RailStation.District`, 0 = 없음). 놓이면 지운다.</summary>
         public int District { get => info.District; set => info.District = value; }
 
-        /// <summary>더미 · 선반에 착지하는 게임 시각 (CargoPile.Add). 벨트는 착지 후 잠깐 지난 상자만 가져간다 (GDD 7.7).</summary>
+        /// <summary>더미 · 선반에 착지하는 게임 시각 (CargoPile.Add) — 아직 날아오는 중인 상자는 나중에 집는다.</summary>
         public float LandedAt { get => info.LandedAt; set => info.LandedAt = value; }
 
         /// <summary>마지막으로 꺼낸 더미 · 선반 (SharedStorage · Shelf). 플레이어가 같은 곳에 되돌려 놓을 수 있다 (2026-12-02).</summary>
@@ -118,7 +102,7 @@ namespace APC.Logistics
             visual.DOPunchScale(Vector3.one * amount, duration, 6, 0.5f);
         }
 
-        /// <summary>상자 크기 배율 (CarryConfig.BoxScale). 에디터 기즈모처럼 설정이 없으면 1 (R14: 옛 GameManager.Instance — 설정을 인자로).</summary>
+        /// <summary>상자 크기 배율 (CarryConfig.BoxScale). 에디터 기즈모처럼 설정이 없으면 1 (R14: 설정을 인자로).</summary>
         internal static float ScaleOf(APC.Data.GameDatabase db) => db != null ? db.Carry.BoxScale : 1f;
         internal float SizeScale => ScaleOf(database);
 
@@ -165,22 +149,21 @@ namespace APC.Logistics
         }
 
         /// <summary>분류 전 상자로 만든다 (일반 트럭에서 꺼낼 때, GDD 7.3). 색은 하차 때 정한다 (M45-2).</summary>
-        public void MarkUnsorted(ItemDefinition item, CargoBranch branch = CargoBranch.Main)
+        public void MarkUnsorted(ItemDefinition item)
         {
-            info.Branch = branch;
             if (item != null) info.Item = item;
             info.Unsorted = true;
             ApplyLook();
         }
 
-        /// <summary>분류 결과 (GDD 7.3): 색 · 상태는 바로 정하고, 겉모습은 delay초 뒤 팝 연출과 함께 바꾼다.</summary>
-        public void Reveal(ItemDefinition item, CargoState state, float delay)
+        /// <summary>분류 결과 (GDD 7.3): 색은 바로 정하고, 겉모습은 다음 프레임에 팝 연출과 함께 바꾼다.</summary>
+        public void Reveal(ItemDefinition item)
         {
             info.Item = item;
-            info.State = state;
+            info.State = CargoState.Normal;
             info.Unsorted = false;
             revealTween?.Kill();
-            revealTween = DOVirtual.DelayedCall(delay, () =>
+            revealTween = DOVirtual.DelayedCall(0f, () =>
             {
                 revealTween = null;
                 ApplyLook();
@@ -204,7 +187,7 @@ namespace APC.Logistics
             visual.localRotation = Quaternion.identity;
             visual.localScale = Vector3.one;
             visual.gameObject.SetActive(true); // CargoPile.VisibleMax로 숨긴 채 풀로 온 상자
-            info = default; // Branch = Main · Premium · RodeTrain = false · District = 0 포함
+            info = default; // RodeTrain = false · District = 0 포함
             revealTween?.Kill();
             revealTween = null;
             ApplyLook();
@@ -220,7 +203,7 @@ namespace APC.Logistics
             if (goldModel != null) goldModel.SetActive(isGold);
 
             var config = database.Logistics;
-            var capsule = Unsorted && !isGold ? Branch != CargoBranch.Main ? fullMap.Config.BoxModel(Branch) : config.UnsortedBoxModel : null; // 분류 전 = 캡슐 (M57-8, 까면 품목 상자)
+            var capsule = Unsorted && !isGold ? config.UnsortedBoxModel : null; // 분류 전 = 캡슐 (M57-8, 까면 품목 상자)
             var wrapped = State == CargoState.Wrapped;
             var prefab = isGold || Item == null ? null : wrapped ? database.Center.WrapBoxModel : capsule != null ? capsule : Item.BoxModel;
             ShowModel(prefab, wrapped ? 1f : capsule != null ? config.UnsortedBoxScale : Item != null ? Item.ModelScale : 1f, wrapped || capsule != null);

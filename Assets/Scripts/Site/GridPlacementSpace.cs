@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using APC.Core;
 using APC.Data;
 using UnityEngine;
@@ -24,7 +23,7 @@ namespace APC.Site
 
         public bool IsOpen(Vector3 point) => grid != null && grid.IsCellOpen(grid.WorldToCell(point));
 
-        public bool IsWalkable(Vector3 point) => grid == null || grid.IsWalkable(point); // 부지 없는 씬(TycoonTest 등) = 막지 않음
+        public bool IsWalkable(Vector3 point) => grid == null || grid.IsWalkable(point); // 부지가 없으면 막지 않음
 
         /// <summary>
         /// 몸체 = 원점 가운데 body(m) 사각형 (M32-3). 배치 겹침 · 경계 판정은 몸체만 본다 —

@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using APC.Core;
-using APC.Interaction;
 using APC.Site;
 using R3;
 using UnityEngine;
@@ -23,11 +21,11 @@ namespace APC.Visuals
         const string CutoutKeyword = "_WALL_CUTOUT";
         const string MatCapToonShader = "APC/MatCapToon"; // _WALL_CUTOUT이 multi_compile이라 빌드 변형은 재질 참조 없이도 들어간다
         const string MatteShader = "APC/Matte"; // 품목 상자 M_BoxMatte (셰이더 그래프, 2026-12-18)
-        const string ToyToneShader = "APC/ToyTone"; // 전체 맵 장난감 재질
+        const string ToyToneShader = "APC/ToyTone"; // 장난감 재질
         const string PropToneShader = "APC/PropTone"; // 옛 소품 언릿 3톤
         const string FlatShader = "APC/Flat"; // 간판 · 유리 통 (2026-12-28)
         const string ToonShader = "APC/Toon"; // 동물 트럭 (2026-12-28)
-        const string SignPrefix = "sign"; // 간판(sign_색 · 공사 울타리 Sign)은 안 뚫음 (2026-12-28 사용자)
+        const string SignPrefix = "sign"; // 간판(sign_색)은 안 뚫음 (2026-12-28 사용자)
         const string SoftToneShader = "APC/SoftTone"; // 소품 언릿 부드러운 톤 (2026-12-23)
         const int MaxTargets = 8; // WallCutout.hlsl WALL_CUTOUT_MAX와 같아야 한다
         // 기둥 표시 (WallCutout.hlsl WALL_CUTOUT_WHOLE_BIT). 재질을 나누지 않아 SRP Batcher 그대로, 이름 있는 레이어(0~3)와 안 겹침 (2026-12-01)
@@ -68,8 +66,8 @@ namespace APC.Visuals
         [SerializeField, Min(0f), Tooltip("플레이어보다 이만큼(m) 카메라 쪽에 있는 벽부터 뚫는다")] float depthBias = 0.3f;
         [SerializeField, Min(0f), Tooltip("앞뒤 경계 디더 폭 (m). 카메라 쪽으로 이만큼 갈수록 점점 비운다 — 플레이어 옆 기둥이 한 번에 뚝 사라지지 않게 (2026-11-30 임시)")] float depthSoftness = 0.8f;
         [SerializeField, Min(0f), Tooltip("뚫어도 남기는 밑동 높이 (m, 바닥에서). 벽 · 기둥 · 선반에 막힌 자리가 보이게. 0 = 바닥까지 다 뚫음 (2026-12-14 임시)")] float baseHeight = 0.4f;
-        [SerializeField, Min(0f), Tooltip("해금 발판(ExpansionPad) 구멍 반지름 (m). 0이면 발판은 뚫지 않는다 (2026-11-27 임시 — 발판을 벽이 가림)")] float padRadius = 1.6f;
-        [SerializeField, Tooltip("해금 발판 구멍 중심 높이 (발판에서 m)")] float padHeight = 0.3f;
+        [SerializeField, Min(0f), Tooltip("잠긴 구역 발판(ExpansionPad) 구멍 반지름 (m). 0이면 발판은 뚫지 않는다 (2026-11-27 임시 — 발판을 벽이 가림)")] float padRadius = 1.6f;
+        [SerializeField, Tooltip("잠긴 구역 발판 구멍 중심 높이 (발판에서 m)")] float padHeight = 0.3f;
 
         [SerializeField, Min(0f), Tooltip("선반에 뚫는 플레이어 구멍 반지름 (m) (2026-12-13 임시)")] float shelfRadius = 3.4f;
         [SerializeField, Min(0f), Tooltip("선반 구멍 가장자리 디더 폭 (m). 판 · 상자 무늬가 촘촘해 벽처럼 넓으면 지저분하다 (2026-12-13 임시)")] float shelfSoftness = 1.2f;
@@ -110,7 +108,7 @@ namespace APC.Visuals
         }
 
         /// <summary>
-        /// 구조물을 만드는 쪽(SiteWalls)이 만든 즉시 컷아웃 재질로 바꾼다 — 해금 프레임 스캔이 벽 조각 수백 개를 다시 찾지 않게 (2026-11-30).
+        /// 구조물을 만드는 쪽(SiteWalls)이 만든 즉시 컷아웃 재질로 바꾼다 — 땅을 여는 프레임의 스캔이 벽 조각 수백 개를 다시 찾지 않게 (2026-11-30).
         /// 컷아웃이 아직 없으면 아무것도 안 함 (켜질 때 스캔이 찾는다).
         /// 이미 본 렌더러도 바꾼다 — 처음엔 컷아웃 제외(Keep)라 스캔이 건너뛴 주차장이 시점 회전으로 풀렸을 때 (2026-12-07 사용자, 하차장 회전 뒤 안 뚫림).
         /// </summary>
@@ -215,7 +213,7 @@ namespace APC.Visuals
 
         void LateUpdate()
         {
-            // [0] = 플레이어 몸, [1] = 발, [2..] = 해금 발판 (트럭 대상은 2026-11-23 삭제)
+            // [0] = 플레이어 몸, [1] = 발, [2..] = 잠긴 구역 발판
             var center = transform.position + Vector3.up * height;
             centers[0] = new Vector4(center.x, center.y, center.z, radius);
             var feet = transform.position + Vector3.up * feetHeight;
@@ -239,7 +237,7 @@ namespace APC.Visuals
 
             UpdateOccluders();
 
-            // 예전엔 0.5초마다 훑었다 — 실기기 TycoonTest에서 1회 12.7ms · GC 절반이라 바꿈 (2026-11-20)
+            // 예전엔 0.5초마다 훑었다 — 실기기에서 1회 12.7ms · GC 절반이라 바꿈 (2026-11-20)
             if (!dirty || cutoutMaterial == null) return;
             dirty = false;
 
@@ -255,14 +253,14 @@ namespace APC.Visuals
 
         void Scan()
         {
-            // 해금 때 지워진 옛 벽 조각은 목록에서 뺀다
+            // 땅을 열 때 지워진 벽 조각은 목록에서 뺀다
             stale.Clear();
             foreach (var r in originals.Keys)
                 if (r == null) stale.Add(r);
             foreach (var r in stale) originals.Remove(r);
             checkedRenderers.RemoveWhere(Destroyed);
 
-            // 부지가 바뀔 때만 불린다 (타이쿤 시험 실기기 약 7ms, 해금 프레임에 한 번). 이름 비교는 처음 보는 렌더러만 (2026-11-30)
+            // 부지가 바뀔 때만 불린다 (실기기 약 7ms, 땅을 여는 프레임에 한 번). 이름 비교는 처음 보는 렌더러만 (2026-11-30)
             foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                 if (checkedRenderers.Add(r) && !originals.ContainsKey(r) && (r.renderingLayerMask & KeepLayerBit) == 0 && IsWall(r.transform)) Swap(r);
             if (extraWalls == null) return;

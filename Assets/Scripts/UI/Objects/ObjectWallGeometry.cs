@@ -82,7 +82,7 @@ namespace APC.UI
             return result;
         }
 
-        /// <summary>글자(TMP) · 그림(SpriteRenderer) 표시 — 모델이 아니다. 쓰레기통 머리 위 글자(3.2m)가 방 모서리 벽에 닿아 쓰레기통이 밀리던 것 (2026-12-11).</summary>
+        /// <summary>글자(TMP) · 그림(SpriteRenderer) 표시 — 모델이 아니다. 머리 위 글자가 방 모서리 벽에 닿아 물건이 밀리던 것 (2026-12-11).</summary>
         static bool IsLabel(Renderer r) => r is SpriteRenderer || r.TryGetComponent<TMPro.TMP_Text>(out _);
 
         /// <summary>모델(렌더러) 범위. 바닥에 붙은 납작한 표시(작업 자리 등) · 글자 · 그림은 뺀다.</summary>
@@ -153,7 +153,7 @@ namespace APC.UI
                 if (!r.enabled || r is not MeshRenderer) continue; // 방 이름표(글자) 등은 뺌
                 var b = r.bounds;
                 if (b.size.y < 0.5f) continue; // 바닥 표시
-                // 모서리 곡선 조각 OfficeWall_corner_XY ↔ 막기 CornerCollider_corner_XY (OfficeWalls 메뉴 이름 규칙)
+                // 모서리 곡선 조각 OfficeWall_corner_XY ↔ 막기 CornerCollider_corner_XY
                 var at = r.name.IndexOf("corner_", System.StringComparison.Ordinal);
                 var curve = at >= 0 ? root.Find("CornerCollider_" + r.name.Substring(at))?.GetComponent<Collider>() : null;
                 if (curve != null && (!curve.enabled || !curve.gameObject.activeInHierarchy)) curve = null; // 꺼진 막기면 상자로

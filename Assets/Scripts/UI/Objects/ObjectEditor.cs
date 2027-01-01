@@ -13,7 +13,7 @@ namespace APC.UI
     readonly struct ObjectEditorView
     {
         public readonly GameObject SelectPanel;
-        public readonly Button RemoveButton, UpgradeButton, SellButton; // 뒤 둘은 배치 페이지만 (UI 문서 36)
+        public readonly Button RemoveButton, UpgradeButton, SellButton; // UI 문서 36
         public readonly Vector2 PanelOffset;
         public readonly int SpotSearch, RotateSearch;
         public readonly float EdgePan, EdgePanSpeed;
@@ -33,7 +33,7 @@ namespace APC.UI
     }
 
     /// <summary>
-    /// 배치 화면 편집 동작 (M31-5 2단계, R6-3에서 ObjectPlacer.Edit을 클래스로): 고르기 · 끌기 · 보관함에서 꺼내기 · [확인] · 돌리기 · 빼기.
+    /// 배치 화면 편집 동작 (M31-5 2단계, R6-3): 고르기 · 끌기 · 보관함에서 꺼내기 · [배치] · 돌리기 · 보관 · 판매.
     /// 판정은 `ObjectRules`, 원래 자리 기록 · 적용은 `ObjectEdits`. 실제 오브젝트를 바로 움직인다(게임은 멈춤).
     /// </summary>
     sealed class ObjectEditor
@@ -44,8 +44,7 @@ namespace APC.UI
         readonly Registry<PlacedObject> placedObjects;
         readonly ObjectInventory inventory;
         readonly ObjectEditorView view;
-        readonly System.Action<string, bool> hint;
-        readonly bool saveLater; // 배치 페이지(UI 문서 35): [배치 저장] 때 한꺼번에 적용 — 옛 화면은 [확인]마다
+        readonly System.Action<string> hint;
         readonly DialogUI dialog; // [판매] 확인창
         readonly Wallet wallet;
 
@@ -62,9 +61,8 @@ namespace APC.UI
         Vector3 lastValid; // 끄는 중 마지막으로 놓을 수 있던 자리 — 못 놓는 곳에서 떼면 여기로 (3단계: 못 놓는 배치는 미리 막음)
 
         public ObjectEditor(ObjectRules rules, ObjectEdits edits, Areas areas, Registry<PlacedObject> placedObjects, ObjectInventory inventory, ObjectEditorView view,
-            System.Action<string, bool> hint, bool saveLater, DialogUI dialog, Wallet wallet)
+            System.Action<string> hint, DialogUI dialog, Wallet wallet)
         {
-            this.saveLater = saveLater;
             this.dialog = dialog;
             this.wallet = wallet;
             this.rules = rules;
@@ -81,7 +79,7 @@ namespace APC.UI
         public bool DraggingObject { get; private set; }
         ObjectCatalog Catalog => rules.Catalog;
 
-        /// <summary>배치 화면 시작 · 끝: 고른 것 · 끌기를 비운다.</summary>
+        /// <summary>배치 화면 시작: 고른 것 · 끌기를 비운다.</summary>
         public void Reset()
         {
             Selected = null;
@@ -103,10 +101,9 @@ namespace APC.UI
             var hit = PickAt(ground);
             if (hit == null)
             {
-                if (saveLater || !edits.HasChanges) Select(null); // 확인 안 한 것이 있으면 [확인]이 남게 고른 채로 (2026-12-15)
+                Select(null);
                 return;
             }
-            if (hit != Selected && !Settle()) return; // 다른 것을 잡으면 지금 것부터 확인 — 막히면 그대로
             edits.BlockedRects.Clear(); // 오브젝트를 다시 잡으면 막힘 표시를 지운다 (빈 곳 = 화면 이동은 그대로 둠)
             Select(hit);
             DraggingObject = true;
@@ -170,7 +167,7 @@ namespace APC.UI
             Attach(t);
             foreach (var sub in family) Attach(sub.transform);
             if (Selected.GetComponentInChildren<WallDoor>() != null) WallDoor.MarkDirty(); // 벽 문 자리가 바뀜 (M53-7)
-            if (!ok) hint($"{why} — 원래 자리로 돌렸어요", true);
+            if (!ok) hint($"{why} — 원래 자리로 돌렸어요");
         }
 
         /// <summary>선 칸에 딸리게 — 모듈을 옮기면 같이 감.</summary>
@@ -225,24 +222,13 @@ namespace APC.UI
             if (view.UpgradeButton != null) view.UpgradeButton.gameObject.SetActive(obj.TryGetComponent<Shelf>(out _)); // 단계가 있는 것 = 선반
         }
 
+        /// <summary>고른 것 위 아이콘 줄: 몸체 바로 위. 화면 옆과 위쪽 띠를 넘지 않게 민다 (UI 문서 36).</summary>
         public void PlaceSelectPanel()
         {
             if (Selected == null || view.SelectPanel == null || !view.SelectPanel.activeSelf) return;
-            var screen = Camera.main.WorldToScreenPoint(Selected.transform.position);
             var canvas = view.SelectPanel.GetComponentInParent<Canvas>();
             var scale = canvas != null ? canvas.scaleFactor : 1f;
             var rt = (RectTransform)view.SelectPanel.transform;
-            if (saveLater)
-            {
-                PlaceAboveBody(rt, scale);
-                return;
-            }
-            rt.position = (Vector2)screen + view.PanelOffset * scale;
-        }
-
-        /// <summary>배치 페이지: 몸체 바로 위 한 줄. 화면 옆과 위쪽 띠를 넘지 않게 민다 (UI 문서 36).</summary>
-        void PlaceAboveBody(RectTransform rt, float scale)
-        {
             const float topStrip = 560f; // 제목 · 탭 · 목록 높이
             const float margin = 20f;
             var body = rules.BodyOf(Selected);
@@ -261,19 +247,16 @@ namespace APC.UI
         /// <summary>바뀐 것을 반영한다. 막히면 안내하고(동선이면 그 작업 자리로 화면) false.</summary>
         public bool Apply()
         {
-            if (!edits.TryApply(out var message, out var warn, out var blocked))
+            if (!edits.TryApply(out var message, out var blocked))
             {
-                hint(message, warn);
+                hint(message);
                 if (blocked != null) Rig.PanTopDown(Camera.main.WorldToScreenPoint(blocked.transform.position), new Vector2(Screen.width * 0.5f, Screen.height * 0.5f));
                 return false;
             }
             Select(null);
-            hint(message, false);
+            hint(message);
             return true;
         }
-
-        /// <summary>다른 것을 잡거나 꺼내기 전: 옛 화면은 지금 것부터 적용(막히면 false), 배치 페이지는 저장 때까지 모아 둔다.</summary>
-        bool Settle() => saveLater || !edits.HasChanges || Apply();
 
         public void Revert()
         {
@@ -294,56 +277,23 @@ namespace APC.UI
                 hint(rules.MissingParent(definition) is { } parent ? $"{parent}부터 놓으세요 — {definition.displayName}은(는) 그 범위 안에만 놓을 수 있어요"
                     : definition.mount != WallMount.None
                     ? $"{ObjectRules.MountName(definition)} 바깥 벽에 {definition.displayName}을(를) 놓을 자리가 없어요 — 벽 근처 바닥으로 화면을 옮기세요"
-                    : $"화면 가운데 근처에 {definition.displayName}을(를) 놓을 자리가 없어요 — 놓을 구역으로 화면을 옮기세요", true);
+                    : $"화면 가운데 근처에 {definition.displayName}을(를) 놓을 자리가 없어요 — 놓을 구역으로 화면을 옮기세요");
                 return;
             }
-            if (!Settle()) return; // 꺼내기 전에 지금 것부터 확인
             if (!inventory.Take(id, stage)) return;
             Select(edits.Spawn(definition, stage, position));
-            hint(saveLater ? "끌어서 옮기고 [배치]를 누르세요 — 다 놓으면 [배치 저장]" : "끌어서 옮기고 [확인] · 오브젝트 위 아이콘 = 확인 · 돌리기 · 빼기", false);
+            hint("끌어서 옮기고 [배치]를 누르세요 — 다 놓으면 [배치 저장]");
         }
 
-        /// <summary>
-        /// [확인] (2026-12-15 사용자): 적용하고, 보관함에서 꺼낸 것이었으면 같은 것을 옆에 하나 더 꺼낸다 (연속 배치 — 옛: 카드 한 번에 줄줄이 놓여 2개가 바로 나옴).
-        /// 다음 자리 = 오른쪽(+x)으로 열린 바닥 끝까지, 없으면 그 근처 · 벽 오브젝트는 벽을 따라.
-        /// </summary>
-        public void ConfirmSelected()
-        {
-            if (saveLater)
-            {
-                Select(null);
-                return;
-            }
-            var last = Selected;
-            var edit = last != null ? edits.Find(last) : null;
-            var chain = edit != null && edit.isNew;
-            var stage = edit != null ? edit.stage : 1;
-            var id = last != null ? last.Id : null;
-            var position = last != null ? last.transform.position : Vector3.zero;
-            if (edits.HasChanges)
-            {
-                if (!Apply()) return;
-            }
-            else Select(null);
-            if (!chain || ObjectPlacer.HintRect != null) return; // 첫 튜토리얼은 하나씩 (M56-12)
-            var definition = Catalog.Get(id);
-            if (definition == null || inventory == null || inventory.Count(id, stage) == 0) return;
-            if (!rules.NextSpot(definition, position, view.SpotSearch, out var next))
-            {
-                hint($"옆에 {definition.displayName}을(를) 이어 놓을 자리가 없어요 — 카드를 눌러 꺼내세요", true);
-                return;
-            }
-            if (!inventory.Take(id, stage)) return;
-            Select(edits.Spawn(definition, stage, next));
-            hint($"다음 {definition.displayName} · 남은 {inventory.Count(id, stage)}개 · 옮기고 [확인]", false);
-        }
+        /// <summary>[배치]: 지금 자리로 정하고 고르기를 푼다 — 실제 적용은 [배치 저장]에서.</summary>
+        public void ConfirmSelected() => Select(null);
 
         public void RotateSelected()
         {
             if (Selected == null) return;
             if (Catalog.Get(Selected.Id) is { mount: not WallMount.None })
             {
-                hint("벽에 붙는 오브젝트는 돌릴 수 없어요", true);
+                hint("벽에 붙는 오브젝트는 돌릴 수 없어요");
                 return;
             }
             var t = Selected.transform;
@@ -357,7 +307,7 @@ namespace APC.UI
             origin.y = t.position.y;
             if (!rules.FindRotateSpot(Selected, origin, yaw, view.RotateSearch, out var position, out var why))
             {
-                hint($"돌리면 놓을 수 없어요 — {why}", true);
+                hint($"돌리면 놓을 수 없어요 — {why}");
                 return;
             }
             edits.Remember(Selected);
@@ -365,7 +315,7 @@ namespace APC.UI
             var module = areas.At(position);
             if (module != null) t.SetParent(module.Content, true); // 옆으로 옮겨 다른 모듈에 들어가면 그 모듈과 같이 감 (EndDrag와 같음)
             Visuals.PaletteShade.Refresh(t);
-            hint("돌렸어요", false); // 옆으로 옮겨도 안내 안 함 (2026-12-13 사용자)
+            hint("돌렸어요"); // 옆으로 옮겨도 안내 안 함 (2026-12-13 사용자)
         }
 
         /// <summary>[취소]: 고른 것만 (딸린 하위 건물과 함께) 처음대로 돌리고 고르기를 푼다.</summary>
@@ -373,7 +323,7 @@ namespace APC.UI
         {
             if (Selected == null) return;
             if (edits.Cancel(Selected, family, out var why)) Select(null);
-            else hint($"원래 자리로 돌릴 수 없어요 — {why}", true);
+            else hint($"원래 자리로 돌릴 수 없어요 — {why}");
         }
 
         /// <summary>하위 건물이 있는 주요 건물은 제자리에서만 돌린다 (하위 건물은 그대로).</summary>
@@ -385,11 +335,11 @@ namespace APC.UI
             if (!Check(out var why, out _))
             {
                 t.rotation = before;
-                hint($"돌리면 놓을 수 없어요 — {why}", true);
+                hint($"돌리면 놓을 수 없어요 — {why}");
                 return;
             }
             Visuals.PaletteShade.Refresh(t);
-            hint("돌렸어요", false);
+            hint("돌렸어요");
         }
 
         /// <summary>[판매] (GDD 4.4): 확인창 → 바로 없애고 마지막으로 산 값의 일부를 돌려받는다. 되돌릴 수 없다. 저장 안 한 다른 변경은 그대로 둔다.</summary>
@@ -401,7 +351,7 @@ namespace APC.UI
             if (definition == null || definition.required) return;
             if (!rules.CanRemove(target, out var why))
             {
-                hint(why, true);
+                hint(why);
                 return;
             }
             var broken = IsBroken(target);
@@ -416,7 +366,7 @@ namespace APC.UI
                 Select(null);
                 edits.Sell(target);
                 wallet.Add(price);
-                hint($"{Korean.Object(definition.displayName)} 팔았어요 — +{price:N0}", false);
+                hint($"{Korean.Object(definition.displayName)} 팔았어요 — +{price:N0}");
             });
         }
 
@@ -432,12 +382,12 @@ namespace APC.UI
             if (definition == null || definition.required) return;
             if (!rules.CanRemove(Selected, out var why))
             {
-                hint(why, true);
+                hint(why);
                 return;
             }
-            if (saveLater && IsBroken(Selected)) // 넣었다 꺼내면 고쳐진다 — 새 물류센터는 수리하거나 판다 (GDD 7.6)
+            if (IsBroken(Selected)) // 넣었다 꺼내면 고쳐진다 — 수리하거나 판다 (GDD 7.6)
             {
-                hint("고장 난 선반은 보관함에 넣을 수 없어요 — 판매하거나 수리하세요", true);
+                hint("고장 난 선반은 보관함에 넣을 수 없어요 — 판매하거나 수리하세요");
                 return;
             }
             var target = Selected;
@@ -453,9 +403,7 @@ namespace APC.UI
             }
             else edit.removed = true;
             Select(null);
-            // [빼기]는 바로 확인 (2026-12-15 — [적용] 버튼이 없어짐). 원래 있던 것은 올라간 상자가 사라진다
-            if (!saveLater && edits.HasChanges) Apply();
-            hint(boxes > 0 ? $"보관함에 넣었어요 — 올라간 상자 {boxes}개는 사라졌어요" : "보관함에 넣었어요", false);
+            hint(boxes > 0 ? $"보관함에 넣었어요 — 올라간 상자 {boxes}개는 사라졌어요" : "보관함에 넣었어요");
         }
     }
 }

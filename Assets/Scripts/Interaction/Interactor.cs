@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using APC.Logistics;
 using UnityEngine;
 using VContainer;
@@ -51,11 +50,10 @@ namespace APC.Interaction
         /// </summary>
         public bool RestrictToTarget { get; set; }
 
-
         /// <summary>RestrictToTarget일 때 상호작용할 존 (작업 지점에 도착하면 알바가 정한다).</summary>
         public InteractionZone Target { get; set; }
 
-        /// <summary>알바가 기차에 못 실은 상자를 집은 자리에 되돌려 놓는 중 (전체 맵).</summary>
+        /// <summary>알바가 기차에 못 실은 상자를 집은 자리에 되돌려 놓는 중.</summary>
         internal bool PutsBack { get; set; }
 
         /// <summary>
@@ -170,7 +168,7 @@ namespace APC.Interaction
             // 존이 겹친 곳에 선 알바는 자기 목표 존을 먼저 — 이웃 선반 존에 잡혀 영영 못 내려놓았다 (2026-12-02)
             SetZone(RestrictToTarget && Target != null && Target.isActiveAndEnabled && Target.Contains(position) ? Target : InteractionZone.FindAt(interactionZones, position));
 
-            if (zone == null || IsBlockedHere || !(zone.TicksWhileMoving || (zone.WaitsForReadyDelay ? IsReady : IsStill)))
+            if (zone == null || IsBlockedHere || !(zone.WaitsForReadyDelay ? IsReady : IsStill))
             {
                 TransferTimer = transferInterval;
                 return;

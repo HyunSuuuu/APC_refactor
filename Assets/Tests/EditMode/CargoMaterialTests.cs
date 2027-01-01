@@ -33,13 +33,9 @@ namespace APC.Tests
                     foreach (var m in r.sharedMaterials) used.Add(PropPalette.Pick(m, modern, legacy)); // Cargo가 런타임에 갈아 끼우는 재질
             }
 
-            // 분류 전 캡슐 · 냉동 · 온실 상자는 에셋 재질 그대로 그린다 (Cargo.ShowModel asIs, M57-8 · R14)
+            // 분류 전 캡슐은 에셋 재질 그대로 그린다 (Cargo.ShowModel asIs, M57-8 · R14)
             foreach (var config in new[] { "Assets/Data/LogisticsConfig.asset", "Assets/Data/Full/LogisticsConfig_Full.asset" })
                 AddModel(used, AssetDatabase.LoadAssetAtPath<LogisticsConfig>(config)?.UnsortedBoxModel);
-            var full = AssetDatabase.LoadAssetAtPath<FullMapConfig>("Assets/Data/Full/FullMapConfig.asset");
-            Assert.That(full, Is.Not.Null);
-            AddModel(used, full.BoxModel(CargoBranch.Cold));
-            AddModel(used, full.BoxModel(CargoBranch.Green));
             var missing = new List<string>();
             foreach (var m in used)
                 if (m != null && !m.enableInstancing) missing.Add(AssetDatabase.GetAssetPath(m));

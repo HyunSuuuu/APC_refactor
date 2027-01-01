@@ -5,13 +5,13 @@ using UnityEngine;
 namespace APC.Visuals
 {
     /// <summary>
-    /// 전체 맵의 월드 표시 (2026-12-22 사용자: 맵 안 글자는 전부 아이콘으로): 작은 아이콘 + 게이지 바. 옛 글자(`CountLabel` 등) 자리에 붙고 그 글자는 끈다.
-    /// R14: 게임 층(창고 · 상차 · 레일 자리)이 쓰므로 UI 어셈블리에서 Visuals로 옮겼다. 줌아웃 여부는 부르는 쪽이 넘긴다 (옛 CameraRig.Instance).
+    /// 월드 표시 (2026-12-22 사용자: 맵 안 글자는 전부 아이콘으로): 작은 아이콘 + 게이지 바. 옛 글자(`CountLabel` 등) 자리에 붙고 그 글자는 끈다.
+    /// R14: 게임 층(창고 · 상차 · 레일 자리)이 쓰므로 UI 어셈블리에서 Visuals로 옮겼다. 줌아웃 여부는 부르는 쪽이 넘긴다.
     /// 비면 안 보이고, 거의 찼으면(`warn`) 빨강 + 느낌표로 커진다. 줌아웃하면 경고만 남는다. 그림은 코드로 그린 한 장이라 모두 같은 재질을 쓴다.
     /// </summary>
     public sealed class StorageGauge : MonoBehaviour
     {
-        public enum Icon { Box, Cold, Green, Truck, Rail, Warn }
+        public enum Icon { Box, Truck, Rail, Warn }
 
         static readonly Color Ink = new(0.239f, 0.165f, 0.098f);
         static readonly Color Paper = new(1f, 0.98f, 0.93f);
@@ -24,7 +24,6 @@ namespace APC.Visuals
         static UnityEngine.Sprite round;
 
         SpriteRenderer icon, back, fill, warnMark;
-        Icon shown;
         Color tint = Color.white;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -43,7 +42,6 @@ namespace APC.Visuals
         void Build(Icon kind, Color color)
         {
             if (icons == null) Draw();
-            shown = kind;
             tint = color;
             back = Part("Back", round, Ink, new Vector2(0.3f, 0f), 0);
             back.drawMode = SpriteDrawMode.Sliced;
@@ -178,27 +176,13 @@ namespace APC.Visuals
                     if (p.sqrMagnitude > 0.68f) return Paper;
                     return Mathf.Abs(p.x) < 0.14f && (p.y > -0.12f && p.y < 0.55f || p.y > -0.5f && p.y < -0.26f) ? Paper : Alert;
             }
-            // 둥근 배지 + 흰 그림
+            // 둥근 배지 + 흰 그림: 레일 두 줄 + 침목
             if (p.sqrMagnitude > 0.9f) return Color.clear;
             if (p.sqrMagnitude > 0.68f) return Ink;
             var a = Mathf.Abs(p.x);
-            switch (kind)
-            {
-                case Icon.Rail: // 레일 두 줄 + 침목
-                    var rail = Mathf.Abs(a - 0.27f) < 0.07f && Mathf.Abs(p.y) < 0.6f;
-                    var tie = a < 0.45f && Mathf.Abs(p.y) < 0.55f && Mathf.Abs(Mathf.Repeat(p.y + 0.15f, 0.3f) - 0.15f) < 0.06f;
-                    return rail || tie ? Paper : new Color(0.85f, 0.4f, 0.25f);
-                case Icon.Cold: // 눈송이
-                    for (var i = 0; i < 3; i++)
-                    {
-                        var angle = i * Mathf.PI / 3f + Mathf.PI / 2f;
-                        if (Mathf.Abs(p.x * Mathf.Sin(angle) - p.y * Mathf.Cos(angle)) < 0.09f && p.sqrMagnitude < 0.38f) return Paper;
-                    }
-                    return new Color(0.3f, 0.65f, 0.9f);
-                default: // 잎
-                    var leaf = (p - new Vector2(0.32f, -0.32f)).sqrMagnitude < 0.55f && (p - new Vector2(-0.32f, 0.32f)).sqrMagnitude < 0.55f;
-                    return leaf && Mathf.Abs(p.x - p.y) > 0.07f ? Paper : new Color(0.3f, 0.65f, 0.3f);
-            }
+            var rail = Mathf.Abs(a - 0.27f) < 0.07f && Mathf.Abs(p.y) < 0.6f;
+            var tie = a < 0.45f && Mathf.Abs(p.y) < 0.55f && Mathf.Abs(Mathf.Repeat(p.y + 0.15f, 0.3f) - 0.15f) < 0.06f;
+            return rail || tie ? Paper : new Color(0.85f, 0.4f, 0.25f);
         }
     }
 }

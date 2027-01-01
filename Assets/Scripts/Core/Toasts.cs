@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -36,9 +35,6 @@ namespace APC.Core
         readonly List<Toast> queue = new();
         int nextOrder;
 
-        /// <summary>줄에 새로 들어왔을 때 (화면은 처음 들어올 때 만든다).</summary>
-        public event Action Posted;
-
         public int Waiting => queue.Count;
 
         public void Show(ToastKind kind, string text, Vector3? at = null, string label = null)
@@ -54,7 +50,6 @@ namespace APC.Core
                 }
                 queue.RemoveAt(drop);
             }
-            Posted?.Invoke();
         }
 
         /// <summary>다음에 보여 줄 것 (순위 높은 것, 같으면 오래된 것)을 꺼낸다.</summary>

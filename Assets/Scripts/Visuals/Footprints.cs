@@ -1,14 +1,12 @@
 using System.Collections.Generic;
-using APC.Cameras;
 using APC.Characters;
-using APC.Staff;
 using UnityEngine;
 using VContainer;
 
 namespace APC.Visuals
 {
     /// <summary>
-    /// 발자국 (2026-12-14, 사용자): 플레이어 · 걷는 알바가 걸음마다 왼발 · 오른발 자국을 찍고 1초 동안 옅어진다. **Game 씬에만** 둔다(TycoonTest는 `TycoonTestBuilder`가 지움).
+    /// 발자국 (2026-12-14, 사용자): 플레이어 · 걷는 알바가 걸음마다 왼발 · 오른발 자국을 찍고 1초 동안 옅어진다.
     /// 화면 안에 있을 때만 찍고, 줌아웃(`CameraRig.ZoomedOut` — 외곽선 · 용량 글자와 같은 기준)이면 아무도 안 찍는다 (LOD).
     /// 파티클 시스템 하나를 모두가 같이 쓴다 (캐릭터마다 붙이면 드로가 사람 수만큼). 수명 · 크기 · 색 · 옅어짐은 같은 오브젝트의 ParticleSystem에서 조정.
     /// 걷기 먼지(2026-12-17)도 같은 걸음에 같은 방식 — `walkDust` 프리팹 사본 하나를 자식으로 만들어 걸음마다 발밑에 Emit (먼지 모양은 프리팹에서 조정).

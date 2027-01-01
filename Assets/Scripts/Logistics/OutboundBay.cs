@@ -1,8 +1,5 @@
 using System.Collections;
-using System.Collections.Generic;
-using APC.Core;
 using APC.Data;
-using APC.Site;
 using APC.Orders;
 using DG.Tweening;
 using R3;
@@ -22,7 +19,6 @@ namespace APC.Logistics
         [Inject] void BindTicker(APC.Core.Ticker ticker) => tick.Bind(ticker, this);
         APC.Core.Registration<OutboundBay> registration; // 켜진 동안 Registry<OutboundBay>에 (R3-1, 옛 정적 목록)
         [Inject] void BindRegistry(APC.Core.Registry<OutboundBay> registry) => registration.Bind(registry, this);
-        [Inject] APC.Core.Wallet wallet; // R2-5
         [Inject] APC.Core.GameManager gameManager; // R2-5
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
@@ -41,10 +37,8 @@ namespace APC.Logistics
         /// <summary>정차해서 상차를 받는 중인 트럭. 없으면 null.</summary>
         public OutboundTruck DockedTruck { get; private set; }
 
-
         /// <summary>이번 실행에서 출고한 트럭 수 (튜토리얼 '첫 돈').</summary>
         public static int ShippedCount { get; private set; }
-
 
         /// <summary>주차 위치 · 방향 (앞 = 바깥쪽). 밤 문 빛(DayLighting)이 문 자리를 잰다.</summary>
         public Transform ParkPoint => parkPoint;
@@ -78,7 +72,6 @@ namespace APC.Logistics
         void OnEnable() { registration.Enable(this); tick.Start(this); }
         void OnDisable() { registration.Disable(this); tick.Stop(this); }
 
-        Order current;
         float readyAt; // 이 게이트 트럭이 다시 들어올 수 있는 시각. 나가 있으면 MaxValue
         GameObject queueIcons; // 돌아와 기다리는 트럭 아이콘
 
@@ -105,7 +98,6 @@ namespace APC.Logistics
             while (true)
             {
                 Order order = null;
-                current = null;
                 // 트럭이 돌아와 있으면 새 주문
                 yield return new WaitUntil(() =>
                 {
@@ -125,7 +117,6 @@ namespace APC.Logistics
                 // 로컬 좌표로 움직인다 (확장 모듈이 커지는 중에 나와도 제자리로, InboundBay와 같음)
                 var truck = TruckPool.Get(truckPrefab, transform);
                 truck.Assign(order);
-                current = order;
 
                 var t = truck.transform;
                 t.SetLocalPositionAndRotation(spawnPoint.localPosition + outward, parkPoint.localRotation);
@@ -153,7 +144,7 @@ namespace APC.Logistics
                 yield return new WaitForSeconds(gm.Database.Carry.FlyDuration);
                 var reward = orders.Complete(order);
                 day.CountShipment(order.LoadedCount); // 영수증 집계
-                Pay(wallet, reward, t.position);
+                Pay(reward);
                 if (cannonShow.Running) cannonShow.Shipped(order);
                 if (big) BigOrder.Finish();
                 if (rig != null) // 문을 닫고 나서 출발
@@ -172,10 +163,8 @@ namespace APC.Logistics
             }
         }
 
-        /// <summary>
-        /// 출고 돈은 지갑에 바로 (M53-9, GDD 7.5). 금액은 바로 더하고(종료돼도 안 사라지게) 트럭에서 HUD 지갑으로 지폐 몇 장을 날린다.
-        /// </summary>
-        void Pay(Wallet wallet, int reward, Vector3 from)
+        /// <summary>출고 돈은 게이트 앞에 떨어진다 (N2-2, GDD 7.5) — 줍는 것은 `DroppedCash`.</summary>
+        void Pay(int reward)
         {
             ShippedCount++;
             if (reward <= 0) return;

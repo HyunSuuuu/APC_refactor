@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using APC.Data;
 using APC.Site;
 using TMPro;
@@ -8,7 +7,7 @@ using UnityEngine;
 namespace APC.EditorTools
 {
     /// <summary>
-    /// 새 물류센터 임시 모형 (N1-6, GDD 14.3): 기본 도형을 한 메시로 굽고 이름표를 붙여 프리팹으로 만든 뒤 `ObjectCatalog_Castle`에 올린다 (메뉴 `APC/Art/Build Center Props`).
+    /// 임시 모형 (N1-6, GDD 14.3): 기본 도형을 한 메시로 굽고 이름표를 붙여 프리팹으로 만든 뒤 `ObjectCatalog_Castle`에 올린다 (메뉴 `APC/Art/Build Center Props`).
     /// 성과 같은 도형 · 팔레트 · 재질을 쓴다. 모델이 오면 카탈로그의 프리팹만 바꾸고 여기서 그 줄을 지운다. 다시 구워도 프리팹 GUID는 그대로. 앞 = −z.
     /// </summary>
     static partial class CastleBuilder
@@ -194,7 +193,7 @@ namespace APC.EditorTools
 
         static readonly string[] LoadGates = { "LoadBrown", "LoadBlue", "LoadPurple", "LoadGreen" };
 
-        /// <summary>고양이 상차 게이트 (N1-6): 전체 맵 상차 게이트(`LoadDock_*_Full`)에 고양이 얼굴 · 발을 얹은 변형 프리팹.</summary>
+        /// <summary>고양이 상차 게이트 (N1-6): 상차 게이트(`LoadDock_*_Full`)에 고양이 얼굴 · 발을 얹은 변형 프리팹.</summary>
         static void BuildCatGates(Material material)
         {
             (v, n, uv, t) = (new(), new(), new(), new());
@@ -231,16 +230,11 @@ namespace APC.EditorTools
             Ball(new Vector3(0f, y - 0.1f, -0.52f), new Vector3(0.12f, 0.08f, 0.07f), C.Red, 8);
         }
 
-        // 새 물류센터에 없는 것 (GDD v0.5): 냉온 창고와 그 상자
-        static readonly string[] Dropped = { "LandmarkGreen", "LandmarkCold", "ShelfWarm", "ShelfCold", "LoadWarm", "LoadCold" };
-
         /// <summary>카탈로그를 `CenterBuilding.csv`에 맞춘다: 없는 줄은 더하고, 이름 · 크기 · 값을 표에서 옮긴다. 표에 없는 줄(꾸미기 · 사무실 가구)은 그대로.</summary>
         static void UpdateCatalog(CenterBuildingTable buildings)
         {
             var so = new SerializedObject(AssetDatabase.LoadAssetAtPath<ObjectCatalog>(CatalogPath));
             var list = so.FindProperty("objects");
-            for (var i = list.arraySize - 1; i >= 0; i--)
-                if (System.Array.IndexOf(Dropped, list.GetArrayElementAtIndex(i).FindPropertyRelative("id").stringValue) >= 0) list.DeleteArrayElementAtIndex(i);
             foreach (var row in buildings.Rows)
             {
                 SerializedProperty item = null;

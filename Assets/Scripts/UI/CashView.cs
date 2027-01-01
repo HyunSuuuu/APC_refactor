@@ -8,8 +8,7 @@ using VContainer;
 namespace APC.UI
 {
     /// <summary>
-    /// HUD 좌상단 돈 (GDD 11.1, 9.1): **지갑 한 칸**(크게) + 옆 작은 저금통 아이콘 `+180`(이번 파트 주운 돈, 쓸 수 없음).
-    /// 값이 바뀌면 숫자가 굴러가듯 바뀌고, 오를 때 튄다. 정산 때 저금통이 줄고 지갑이 오르는 모습이 그대로 보인다.
+    /// 가진 돈 숫자 (GDD 11.1, 9.1): 값이 바뀌면 숫자가 굴러가듯 바뀌고, 오를 때 튄다.
     /// </summary>
     public sealed class CashView : MonoBehaviour
     {
@@ -23,9 +22,8 @@ namespace APC.UI
         void Start()
         {
             var wallet = playerWallet;
-            cash.Bind(this, label, null, punchTarget);
+            cash.Bind(this, label, punchTarget);
             wallet.Cash.Subscribe(cash.CountTo).AddTo(this);
-
         }
 
         /// <summary>숫자 하나를 굴려 보여 준다.</summary>
@@ -33,17 +31,15 @@ namespace APC.UI
         {
             CashView owner;
             TMP_Text text;
-            string prefix; // 쉼표 숫자 앞 글자 (R10-1: 굴리는 동안 매 프레임 문자열을 만들지 않음)
             RectTransform punch;
             int shown;
             bool bound;
             Tween tween;
 
-            public void Bind(CashView view, TMP_Text target, string numberPrefix, RectTransform punchRect)
+            public void Bind(CashView view, TMP_Text target, RectTransform punchRect)
             {
                 owner = view;
                 text = target;
-                prefix = numberPrefix;
                 punch = punchRect;
             }
 
@@ -54,7 +50,7 @@ namespace APC.UI
                     // 처음 값은 바로 보여 준다
                     bound = true;
                     shown = target;
-                    text.SetGrouped(shown, prefix);
+                    text.SetGrouped(shown);
                     return;
                 }
                 if (target == shown && tween == null) return;
@@ -66,7 +62,7 @@ namespace APC.UI
                         var next = Mathf.RoundToInt(value);
                         if (next == shown) return; // 같은 숫자면 TMP를 다시 그리지 않음
                         shown = next;
-                        text.SetGrouped(shown, prefix);
+                        text.SetGrouped(shown);
                     })
                     .SetEase(Ease.OutCubic)
                     .SetUpdate(true) // 멈춘 시간에도 굴림 — 클립보드 팝업은 게임을 멈춘 채 돈을 쓴다 (2026-12-13 사용자)
@@ -74,7 +70,7 @@ namespace APC.UI
                     .OnComplete(() =>
                     {
                         shown = target;
-                        text.SetGrouped(target, prefix);
+                        text.SetGrouped(target);
                         tween = null;
                     });
 

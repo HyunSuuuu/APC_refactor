@@ -10,7 +10,7 @@ using VContainer;
 namespace APC.Debugging
 {
     /// <summary>
-    /// 새 물류센터 [구간 건너뛰기] (N8-3, GDD 15.3): 씬을 새로 열고, 고른 구간의 앞까지 플레이어가 할 일(놓기 · 잠긴 구역 · 넓히기 · 고용)을 차례로 해 준 뒤 그 구간에 쓸 돈을 준다.
+    /// [구간 건너뛰기] (N8-3, GDD 15.3): 씬을 새로 열고, 고른 구간의 앞까지 플레이어가 할 일(놓기 · 잠긴 구역 · 넓히기 · 고용)을 차례로 해 준 뒤 그 구간에 쓸 돈을 준다.
     /// 놓기 · 넓히기는 진짜 규칙 그대로(`IObjectPlacing.PlaceAt` · `SiteExpansion.Expand`)라, 규칙이나 건물 크기가 바뀌어 못 놓게 되면 에러로 알린다.
     /// 구간 13 · 14는 확정 배치도 (`FullMapFinalForm` — 13은 기차를 뺀 것). 고르는 단추는 `DebugMenu`.
     /// </summary>

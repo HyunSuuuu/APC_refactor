@@ -6,7 +6,7 @@ namespace APC.Logistics
 {
     /// <summary>
     /// 고장 난 선반 위 표시 (UI 문서 16, GDD 7.6): 고장 = 깜빡이는 경고 아이콘 120, 수리 중 = 렌치 100 + 진행 게이지 300 × 36.
-    /// 선반 프리팹 안에 꺼진 채 있고 `StorageRepair`가 켜고 끈다. 월드 스프라이트, 크기 1 = 문서 100px. 새 물류센터에서만.
+    /// 선반 프리팹 안에 꺼진 채 있고 `StorageRepair`가 켜고 끈다. 월드 스프라이트, 크기 1 = 문서 100px.
     /// </summary>
     public sealed class RepairTag : MonoBehaviour, APC.Core.ILateUpdate
     {

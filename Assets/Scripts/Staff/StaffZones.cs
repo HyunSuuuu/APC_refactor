@@ -10,9 +10,9 @@ using UnityEngine;
 namespace APC.Staff
 {
     /// <summary>
-    /// 보관 알바 구역 담당제 (성 맵 · 기차가 있을 때, GDD 13.1): 구역마다 2명부터 채우고 남는 알바는 밀린 구역으로 보낸다.
+    /// 보관 알바 구역 담당제 (기차가 있을 때, GDD 13.1): 구역마다 2명부터 채우고 남는 알바는 밀린 구역으로 보낸다.
     /// 집기는 자기 구역에서만, 내려놓기는 어디든. 임시 알바(대방출)는 나누지 않고 어디서나 일한다.
-    /// R15: 원본 정적 클래스 → 전체 맵 씬 서비스 (FullMapLifetimeScope, 메인 · 다른 씬은 null). 나누는 규칙(`Split` · `Order`)만 정적.
+    /// 씬 서비스 (R15). 나누는 규칙(`Split` · `Order`)만 정적.
     /// </summary>
     public sealed class StaffZones
     {
@@ -32,16 +32,14 @@ namespace APC.Staff
         float next;
         int openMask;
 
-        readonly FullMap fullMap;
         readonly Rail.RailTrack track;
         readonly Rail.RailNetwork network;
         readonly Rail.TrainService trains;
         readonly Registry<LandmarkSorter> sorters;
         readonly Registry<RailStation> stations;
 
-        public StaffZones(FullMap fullMap, Rail.RailTrack track, Rail.RailNetwork network, Rail.TrainService trains, Registry<LandmarkSorter> sorters, Registry<RailStation> stations)
+        public StaffZones(Rail.RailTrack track, Rail.RailNetwork network, Rail.TrainService trains, Registry<LandmarkSorter> sorters, Registry<RailStation> stations)
         {
-            this.fullMap = fullMap;
             this.track = track;
             this.network = network;
             this.trains = trains;
@@ -49,13 +47,13 @@ namespace APC.Staff
             this.stations = stations;
         }
 
-        /// <summary>성 맵이고 레일이 깔렸다.</summary>
+        /// <summary>레일이 깔렸고 기차가 다닌다.</summary>
         public bool Active => track.Loop != null && trains.Running > 0;
 
         const float KeepOpen = 20f; // 짐이 끊긴 구역에서 알바를 빼기까지 (초) `임시`
         readonly float[] lastCargo = System.Array.ConvertAll(new int[All.Length + 1], _ => -KeepOpen);
 
-        /// <summary>알바를 둘 구역인가. 새 물류센터는 기차 짐이 오는 구역만 — 정차 지점이 있어도 아무것도 안 오면 알바가 서 있게 된다.</summary>
+        /// <summary>알바를 둘 구역인가. 기차 짐이 오는 구역만 — 정차 지점이 있어도 아무것도 안 오면 알바가 서 있게 된다.</summary>
         bool Needed(WorkZone zone)
         {
             if (!network.HasStop((int)zone)) return false;

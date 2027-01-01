@@ -5,8 +5,8 @@ using APC.Data;
 namespace APC.Site
 {
     /// <summary>
-    /// 새 물류센터 상점 규칙 (N1-5, GDD 4.6 · 9.2): 어느 탭 · 묶음에 보이나, 왜 잠겼나, 최대 몇 개인가. 값은 `CenterBuilding.csv`.
-    /// 표에 없는 것(꾸미기)은 잠기지 않고 카탈로그 값을 쓴다. 다른 씬은 null.
+    /// 상점 규칙 (N1-5, GDD 4.6 · 9.2): 어느 탭 · 묶음에 보이나, 왜 잠겼나, 최대 몇 개인가. 값은 `CenterBuilding.csv`.
+    /// 표에 없는 것(꾸미기)은 잠기지 않고 카탈로그 값을 쓴다.
     /// </summary>
     public sealed class CenterShop
     {

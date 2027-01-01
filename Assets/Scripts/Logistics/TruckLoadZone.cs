@@ -1,13 +1,11 @@
 using APC.Interaction;
-using APC.Site;
 using UnityEngine;
 
 namespace APC.Logistics
 {
     /// <summary>
-    /// 출고 트럭 뒷문 앞 상차 존 (GDD 7.5). 선반에서 꺼낸 화물(D는 지게차가 D 선반에서 바로, M31-8) · 중간 공간 화물 중
+    /// 출고 트럭 뒷문 앞 상차 존 (GDD 7.5). 선반에서 꺼낸 화물 · 하차 상자(플레이어만) 중
     /// **정차한 트럭 주문에 남은 품목만**, 남은 수량만큼 받는다. 받기만 하고 주지는 않는다.
-    /// 옛 (M11-8): 지게차가 트럭에서 꺼낸 D를 랙이 비면 바로 상차 — D 전용 하차 트럭이 없어져 삭제.
     /// </summary>
     public sealed class TruckLoadZone : CargoZone
     {
@@ -15,7 +13,7 @@ namespace APC.Logistics
 
         public OutboundBay Bay => bay;
 
-        /// <summary>이 트럭이 그 품목을 앞으로 받을 수 (성 맵 상차 알바는 적게 남은 트럭부터 채운다).</summary>
+        /// <summary>이 트럭이 그 품목을 앞으로 받을 수 (상차 알바는 적게 남은 트럭부터 채운다).</summary>
         public int RemainingFor(Data.ItemDefinition item) => bay.DockedTruck != null ? bay.DockedTruck.Order.GetRemaining(item) : 0;
 
         protected override bool CanReceive(Cargo cargo, Interactor who)

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace APC.Site
 {
     /// <summary>
-    /// 새 물류센터의 주요 · 하위 건물 규칙 (N1-3, GDD 4.3 · 4.4): 하위 건물은 제 주요 건물의 본체(모델이 선 자리 제외) · 범위 안에만 서고, 주요 건물을 따라다닌다.
+    /// 주요 · 하위 건물 규칙 (N1-3, GDD 4.3 · 4.4): 하위 건물은 제 주요 건물의 본체(모델이 선 자리 제외) · 범위 안에만 서고, 주요 건물을 따라다닌다.
     /// 값은 `CenterBuilding.csv`. 놓기 판정은 `ObjectRules`(배치 화면), 여기는 관계와 사각형만.
     /// </summary>
     public sealed class CenterRules

@@ -7,14 +7,14 @@ using UnityEngine;
 namespace APC.EditorTools
 {
     /// <summary>
-    /// 본 베이킹 툴 (2026-12-29): 알바 · 역원 프리팹의 모델마다 11개 동작을 Animator로 한 프레임씩 돌려 뼈 행렬을 텍스처로 적는다.
+    /// 본 베이킹 툴 (2026-12-29): 알바 프리팹의 모델마다 11개 동작을 Animator로 한 프레임씩 돌려 뼈 행렬을 텍스처로 적는다.
     /// 결과 = `Assets/Data/BoneSkinSet.asset` 하나 (텍스처는 그 안에). 모델 · 애니를 바꾸면 다시 굽는다 — 안 구우면 콘솔 경고와 `BoneSkinTests`가 알린다.
     /// </summary>
     public static class BoneSkinBaker
     {
         public const string SetPath = "Assets/Data/BoneSkinSet.asset";
         const string Menu = "APC/Art/Bake Worker Animations (본 베이킹)";
-        static readonly string[] Prefabs = { "Assets/Prefabs/StaffWorker.prefab", "Assets/Prefabs/Full/StationCrew.prefab" };
+        const string WorkerPrefab = "Assets/Prefabs/StaffWorker.prefab";
 
         [MenuItem(Menu)]
         public static void Bake()
@@ -62,18 +62,17 @@ namespace APC.EditorTools
         static BoneSkinSet.Model[] BakeModels()
         {
             var models = new Dictionary<string, BoneSkinSet.Model>();
-            foreach (var path in Prefabs)
-                foreach (var animator in AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentsInChildren<Animator>(true))
-                {
-                    if (models.ContainsKey(animator.name)) continue; // 역원은 알바와 같은 모델
-                    var copy = Object.Instantiate(animator.gameObject);
-                    copy.hideFlags = HideFlags.HideAndDontSave;
-                    copy.name = animator.name;
-                    copy.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-                    copy.SetActive(true);
-                    try { models[animator.name] = BakeModel(copy); }
-                    finally { Object.DestroyImmediate(copy); }
-                }
+            foreach (var animator in AssetDatabase.LoadAssetAtPath<GameObject>(WorkerPrefab).GetComponentsInChildren<Animator>(true))
+            {
+                if (models.ContainsKey(animator.name)) continue;
+                var copy = Object.Instantiate(animator.gameObject);
+                copy.hideFlags = HideFlags.HideAndDontSave;
+                copy.name = animator.name;
+                copy.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                copy.SetActive(true);
+                try { models[animator.name] = BakeModel(copy); }
+                finally { Object.DestroyImmediate(copy); }
+            }
             var result = new BoneSkinSet.Model[models.Count];
             models.Values.CopyTo(result, 0);
             return result;

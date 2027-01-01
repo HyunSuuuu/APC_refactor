@@ -2,7 +2,6 @@ namespace APC.Core
 {
     /// <summary>
     /// 공용 알림창 (N1-1, GDD 11.3): 센터 확장 · 새로운 공간 개방처럼 큰 소식. 게임 층이 UI를 모르게 하는 포트 — 구현 = `UI.CenterDialogs`.
-    /// 새 물류센터(`NewGame`)에만 있다. 다른 씬은 null.
     /// </summary>
     public interface INotices
     {

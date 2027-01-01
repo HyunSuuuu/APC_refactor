@@ -6,7 +6,7 @@ namespace APC.Site
 {
     /// <summary>
     /// 방 바닥 한 층 (2026-12-11 사용자 — 바닥 여러 층을 켜고 끄다 꼬여 다른 바닥이 보였다). 방이 바깥 벽 쪽으로 옮겨 간 방향(shift)마다
-    /// 미리 구운 바닥 메시 9개(안 붙음 · 한 변 4 · 구석 4) 중 하나로 메시만 바꾼다. 메시는 OfficeWalls 메뉴가 굽는다(`P4Room_RoomFloor_{x}{z}`).
+    /// 미리 구운 바닥 메시 9개(안 붙음 · 한 변 4 · 구석 4) 중 하나로 메시만 바꾼다 (`P4Room_RoomFloor_{x}{z}`).
     /// </summary>
     [RequireComponent(typeof(MeshFilter))]
     public sealed class RoomFloor : MonoBehaviour

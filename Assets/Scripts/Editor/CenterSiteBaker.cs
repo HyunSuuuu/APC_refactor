@@ -9,7 +9,7 @@ using UnityEngine;
 namespace APC.EditorTools
 {
     /// <summary>
-    /// 새 물류센터 땅 굽기 (N1-7 · N1-1, 메뉴 `APC/Setup/Bake Center Site`): `CenterLevel.csv`의 땅 크기로 `SiteLayout_Castle`의 칸 · 단계를 맞추고,
+    /// 땅 굽기 (N1-7 · N1-1, 메뉴 `APC/Setup/Bake Center Site`): `CenterLevel.csv`의 땅 크기로 `SiteLayout_Castle`의 칸 · 단계를 맞추고,
     /// 열린 `NewGame` 씬에 센터 레벨 1의 땅 · 시작 세트(`CenterMap.Start`)를 게임과 똑같이 깐다. 표나 시작 세트를 고치면 다시 누른다. 씬 저장은 손으로.
     /// </summary>
     static class CenterSiteBaker

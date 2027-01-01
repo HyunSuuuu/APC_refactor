@@ -61,11 +61,11 @@ namespace APC.Cameras
         float shownDefault; // 지난 프레임의 기본 거리 — 자유 모드에서도 인스펙터로 고친 값이 바로 보이게
         Tween returnTween;
         bool spotlight; // 튜토리얼 강조 중: 플레이어를 따라가지 않는다
-        bool topDown;   // 벨트 설치 상태 (GDD 7.7): 따라가지 않고 바깥(BeltPlacer)이 이동 · 줌
+        bool topDown;   // 위에서 보기 (배치 화면 · 기찻길 그리기): 따라가지 않고 그 화면이 이동 · 줌
         float topDownBlend; // 0 = config 각도, 1 = 위에서 보기 각도(topDownPitch · topDownYaw)
-        float topDownPitch = 90f; // 벨트 = 수직 90, 오브젝트 배치 = PlacementCameraConfig (M31-5)
+        float topDownPitch = 90f; // 기찻길 그리기 = 수직 90, 오브젝트 배치 = PlacementCameraConfig (M31-5)
         float topDownYaw;
-        bool topDownTurns; // 위에서 보기도 시점 회전(yawOffset)을 따르나 — 오브젝트 배치 = 예 (M43-3), 벨트 = 아니오 (격자가 화면과 나란히)
+        bool topDownTurns; // 위에서 보기도 시점 회전(yawOffset)을 따르나 — 오브젝트 배치 = 예 (M43-3), 기찻길 그리기 = 아니오 (격자가 화면과 나란히)
         float topDownMaxDistance;
         float yawOffset; // 시점 회전 (M38-1): 0 → 90 → 180 → 270, 도는 동안은 사이 값
         Tween rotateTween;
@@ -365,7 +365,7 @@ namespace APC.Cameras
         }
 
         /// <summary>
-        /// 벨트 설치 상태 (GDD 7.7): 위에서 수직으로 내려다보며(Yaw 0 = 격자가 화면과 나란히) area 전체가 보이게 줌아웃한다. 시간이 멈춰도 움직인다.
+        /// 위에서 보기 (배치 화면 · 기찻길 그리기): 내려다보며 area 전체가 보이게 줌아웃한다. 기본은 수직 · Yaw 0 (격자가 화면과 나란히). 시간이 멈춰도 움직인다.
         /// 이동 · 줌은 PanTopDown · ZoomTopDown, 끝나면 EndTopDown으로 플레이어에게 돌아온다.
         /// </summary>
         public void BeginTopDown(Bounds area, float duration, float pitch = 90f, float yaw = 0f, bool turns = false)
@@ -422,7 +422,7 @@ namespace APC.Cameras
         }
 
         /// <summary>
-        /// 알바를 끄는 동안(StaffDragger) · 벨트를 끌어 그리는 동안(BeltPlacer, M50-11) 매 프레임: 손가락이 화면 가장자리 띠 안이면 그쪽으로 화면을 민다 (깊이 들어갈수록 빠르게).
+        /// 알바를 끄는 동안(StaffDragger) · 기찻길을 끌어 그리는 동안(RailPlacer) 매 프레임: 손가락이 화면 가장자리 띠 안이면 그쪽으로 화면을 민다 (깊이 들어갈수록 빠르게).
         /// 그 방향 화면 끝의 바닥이 부지(열린 칸) 밖 반 칸(6m)을 넘으면 더 안 민다.
         /// </summary>
         public void DragEdgePan(Vector2 pointer)

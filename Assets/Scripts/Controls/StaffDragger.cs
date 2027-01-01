@@ -1,4 +1,3 @@
-using APC.Core;
 using APC.Data;
 using APC.Interaction;
 using APC.Site;
@@ -13,7 +12,7 @@ namespace APC.Controls
     /// 짧게 탭 = 정보 시트(`StaffInfoSheet`, M50-14). 알바 끌어다 배치 (M24-5): 게임 화면에서 알바를 꾹 누르면(0.35초, 머리 위 링이 참 — 2026-12-01) 들어 올려 끌고, **건물** 몸체에 놓는다 —
     /// 놓은 곳이 직무, 건물마다 자리 수 (GDD 10.3, `StaffService.AssignTo`). 건물이 아닌 곳에 놓으면 원래 자리로 돌아가고 직무는 그대로. 알바를 잡은 손가락은 조이스틱이 쓰지 않는다 (`ClaimsPointer`).
     /// 끄는 동안 표시 = UI 문서 11: 놓을 수 있는 구역만 초록, 손가락이 올라간 구역은 더 진하게, 알바는 손가락보다 살짝 위.
-    /// `NewGame`은 씬에 놓인 것(`StaffDragUI`)을 쓰고, 없는 씬은 스스로 생긴다.
+    /// 링 · 직무 이름은 씬의 `StaffDragUI`.
     /// </summary>
     [DefaultExecutionOrder(-50)] // 조이스틱(같은 프레임 Began)보다 먼저 손가락을 잡는다
     public sealed class StaffDragger : MonoBehaviour
@@ -49,7 +48,7 @@ namespace APC.Controls
         StaffWorker holdWorker;
         Vector2 holdStart;
         float holdTime;
-        [Header("화면 표시 — 비우면 코드가 만든다")]
+        [Header("화면 표시")]
         [SerializeField] UnityEngine.UI.Image ring;
         FloorMarks marks;   // 끄는 동안 놓을 수 있는 자리 전부 (2026-12-14 사용자)
         Transform dropSpot; // 지금 놓으면 설 바닥 (손가락 밑)
@@ -62,25 +61,7 @@ namespace APC.Controls
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => instance = null;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Bootstrap()
-        {
-            // 씬을 다시 열면(세이브 지우고 다시 시작) 옛 씬과 함께 지워지고 AfterSceneLoad는 다시 안 불린다 (2026-12-03)
-            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
-            UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
-            Create();
-        }
-
-        static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode) => Create();
-
-        static void Create()
-        {
-            if (instance != null || Spawn.Resolver == null) return; // 게임 컨테이너가 있는 씬만 (R2-5: 옛 GameManager.Instance)
-            instance = new GameObject(nameof(StaffDragger)).AddComponent<StaffDragger>();
-            Spawn.Inject(instance.gameObject); // R2-5 (Awake는 주입값을 안 씀)
-        }
-
-        void Awake() => instance = this; // 씬에 놓인 것이 있으면 Create가 새로 안 만든다
+        void Awake() => instance = this;
 
         void OnDestroy()
         {
@@ -141,8 +122,8 @@ namespace APC.Controls
 
         void HideRing()
         {
-            if (ring != null) ring.gameObject.SetActive(false);
-            if (roleLabel != null) roleLabel.gameObject.SetActive(false);
+            ring.gameObject.SetActive(false);
+            roleLabel.gameObject.SetActive(false);
         }
 
         static readonly Color ZoneColor = new(0.3f, 0.8f, 0.5f, 1f);  // 놓을 수 있는 구역 (UI 문서 11)
@@ -154,7 +135,7 @@ namespace APC.Controls
         {
             if (marks == null)
             {
-                marks = FloorMarks.Create(transform, database.Logistics.OverlayMaterial, true);
+                marks = FloorMarks.Create(transform, database.Logistics.OverlayMaterial);
                 dropSpot = new GameObject("DropSpot").transform;
                 dropSpot.SetParent(transform, false);
                 dropSpot.localScale = new Vector3(0.9f, 0.1f, 0.9f); // 원판 윗면 y = 크기 y
@@ -185,38 +166,9 @@ namespace APC.Controls
             dropSpot.gameObject.SetActive(false);
         }
 
-        /// <summary>알바 머리 위 화면 위치에 채워지는 링 (씬에 없으면 처음 쓸 때 만든다 — 텍스처는 코드로 그린 고리).</summary>
+        /// <summary>알바 머리 위 화면 위치에 채워지는 링 (텍스처는 코드로 그린 고리).</summary>
         void ShowRing(StaffWorker worker, float progress)
         {
-            if (ring == null)
-            {
-                var canvasGo = new GameObject("StaffHoldRing", typeof(Canvas));
-                canvasGo.transform.SetParent(transform, false);
-                var canvas = canvasGo.GetComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.sortingOrder = 500;
-                var imageGo = new GameObject("Ring", typeof(RectTransform), typeof(UnityEngine.UI.Image));
-                imageGo.transform.SetParent(canvasGo.transform, false);
-                ring = imageGo.GetComponent<UnityEngine.UI.Image>();
-                ring.type = UnityEngine.UI.Image.Type.Filled;
-                ring.fillMethod = UnityEngine.UI.Image.FillMethod.Radial360;
-                ring.fillOrigin = (int)UnityEngine.UI.Image.Origin360.Top;
-                ring.fillClockwise = true;
-                ring.raycastTarget = false;
-                var labelGo = new GameObject("Role", typeof(RectTransform), typeof(TMPro.TextMeshProUGUI));
-                labelGo.transform.SetParent(canvasGo.transform, false);
-                roleLabel = labelGo.GetComponent<TMPro.TextMeshProUGUI>();
-                roleLabel.alignment = TMPro.TextAlignmentOptions.Bottom;
-                var bold = System.Array.Find(Resources.FindObjectsOfTypeAll<TMPro.TMP_FontAsset>(), f => f.name == "TmoneyRoundWindExtraBold SDF"); // 씬 UI가 이미 불러 둔 굵은 한글 폰트
-                if (bold != null) roleLabel.font = bold;
-                else roleLabel.fontStyle = TMPro.FontStyles.Bold; // 못 찾으면 TMP 기본(SUITE)을 굵게
-                roleLabel.outlineWidth = 0.25f;
-                roleLabel.outlineColor = Color.black;
-                roleLabel.raycastTarget = false;
-                var labelRect = roleLabel.rectTransform; // 아래 가운데가 알바 머리 위 (ShowDropTarget)
-                labelRect.pivot = new Vector2(0.5f, 0f);
-                labelRect.sizeDelta = new Vector2(600f, 120f);
-            }
             if (ring.sprite == null) ring.sprite = RingSprite();
             ring.color = HoldColor;
             roleLabel.gameObject.SetActive(false);
@@ -246,7 +198,6 @@ namespace APC.Controls
                 HideRing();
                 return;
             }
-            if (ring == null) ShowRing(dragged, 1f); // 캔버스 · 이름표를 처음 만든다
             ring.gameObject.SetActive(false); // 링 없이 이름만 (2026-12-05 사용자)
             roleLabel.rectTransform.position = Camera.main.WorldToScreenPoint(dragged.transform.position + Vector3.up * HeadHeight);
             roleLabel.fontSize = RoleFontPx * Screen.height / 1920f;

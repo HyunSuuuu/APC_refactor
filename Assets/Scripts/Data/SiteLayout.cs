@@ -6,7 +6,7 @@ using UnityEngine.Serialization;
 namespace APC.Data
 {
     /// <summary>
-    /// 부지 배치 config (GDD 4.1, 9.1): 땅 칸마다 어떤 모듈을 깔고 몇 센터 레벨에 열리는지, 레벨마다 땅 크기, 바깥 배경.
+    /// 부지 배치 config (GDD 4.1, 9.1): 땅 칸마다 어떤 모듈을 깔고 몇 센터 레벨에 열리는지, 레벨마다 땅 크기.
     /// 값은 메뉴 `APC/Setup/…` 굽기(`CenterSiteBaker`)가 `CenterLevel.csv`에서 채운다. 행은 위에서 아래로, 열은 왼쪽에서 오른쪽으로 늘어난다.
     /// </summary>
     [CreateAssetMenu(menuName = "APC/Data/Site Layout", fileName = "SiteLayout")]
@@ -29,18 +29,6 @@ namespace APC.Data
 
         [SerializeField, FormerlySerializedAs("cells"), Tooltip("모듈 배치 목록 — 한 줄 = 모듈 하나 (칸 · 회전 · 열리는 레벨)")] List<ModulePlacement> modules = new();
 
-        /// <summary>배경 모듈 배치 (M14-7): 부지 밖 칸에 처음부터 놓는 장식 (주차장 바닥 · 도로 · 잔디). 걸을 수 없음, 해금 없음.</summary>
-        [System.Serializable]
-        public struct BackgroundPlacement
-        {
-            [Tooltip("배경 프리팹 (칸 하나 크기, 가운데 = 원점)")] public GameObject prefab;
-            [Tooltip("행 (부지 1~4, 바깥은 0 이하 · 5 이상도 됨)")] public int row;
-            [Tooltip("열 (부지 1~6, 바깥은 0 이하 · 7 이상도 됨)")] public int column;
-            [Tooltip("Y 회전 (0 / 90 / 180 / 270). 주차장 바닥은 그 칸을 쓰는 시작 하차 · 상차 모듈과 같은 회전")] public int rotation;
-        }
-
-        [SerializeField, Tooltip("배경 모듈 (M14-7). SiteBackground가 시작할 때 놓는다")] List<BackgroundPlacement> background = new();
-
         /// <summary>센터 레벨마다 땅 크기. 0번 = 레벨 1. 값(₩)은 `CenterLevel.csv`.</summary>
         [Serializable]
         public struct Stage
@@ -48,7 +36,7 @@ namespace APC.Data
             [Tooltip("부지 크기 (x = 열, y = 행). 왼쪽 위 = (1, 1)")] public Vector2Int size;
         }
 
-        [SerializeField, Tooltip("장 목록 (M28-1). 비어 있으면 장 확장 없음 (옛 부지)")] List<Stage> stages = new();
+        [SerializeField, Tooltip("센터 레벨마다 땅 크기 (0번 = 레벨 1)")] List<Stage> stages = new();
 
         public IReadOnlyList<Stage> Stages => stages;
 
@@ -62,7 +50,6 @@ namespace APC.Data
 
         public float CellSize => cellSize;
         public IReadOnlyList<ModulePlacement> Modules => modules;
-        public IReadOnlyList<BackgroundPlacement> Background => background;
 
         public bool TryGetPlacement(string id, out ModulePlacement placement)
         {

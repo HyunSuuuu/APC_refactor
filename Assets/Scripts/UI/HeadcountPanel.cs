@@ -1,7 +1,6 @@
 using System;
 using APC.Core;
 using APC.Data;
-using APC.Economy;
 using APC.Staff;
 using R3;
 using TMPro;
@@ -12,7 +11,7 @@ using VContainer;
 namespace APC.UI
 {
     /// <summary>
-    /// 알바 수 화면 (성 맵 인사 책상, 2026-12-23 사용자): 직무마다 원하는 수를 누르거나 직접 입력하고 [적용]하면 모자란 만큼 고용, 넘치는 만큼 해고한다.
+    /// 알바 수 화면 (인사 책상, 2026-12-23 사용자): 직무마다 원하는 수를 누르거나 직접 입력하고 [적용]하면 모자란 만큼 고용, 넘치는 만큼 해고한다.
     /// 씬 `ContractPopup/BodyPortrait`의 `HeadcountPage`에 꺼진 채 있고, 탭을 고르면 켜진다 (`ContractPopup.Tab.Headcount`).
     /// </summary>
     public sealed class HeadcountPanel : MonoBehaviour

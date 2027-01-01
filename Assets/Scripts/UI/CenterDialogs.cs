@@ -6,7 +6,7 @@ using UnityEngine;
 namespace APC.UI
 {
     /// <summary>
-    /// 새 물류센터의 확인창 · 공용 알림창 차례 (N1-1, GDD 11.3): 하나씩 띄우고, 떠 있는 동안 이동 · 상호작용만 막는다 (시간은 흐른다).
+    /// 확인창 · 공용 알림창 차례 (N1-1, GDD 11.3): 하나씩 띄우고, 떠 있는 동안 이동 · 상호작용만 막는다 (시간은 흐른다).
     /// 창 자체는 씬에 놓인 공용 <see cref="DialogUI"/> — 여기는 순서만. 다른 화면이 같은 창을 쓰는 중이면 닫힐 때까지 기다린다.
     /// </summary>
     public sealed class CenterDialogs : INotices, IUpdate

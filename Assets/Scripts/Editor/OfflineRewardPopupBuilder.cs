@@ -82,7 +82,7 @@ namespace APC.EditorTools
             var scene = SceneManager.GetActiveScene();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("[OfflineRewardPopupBuilder] 가로(Body) · 세로(BodyPortrait, 폭 1050) OfflineRewardPopup 생성 및 Game.unity 저장 완료.");
+            Debug.Log("[OfflineRewardPopupBuilder] 가로(Body) · 세로(BodyPortrait, 폭 1050) OfflineRewardPopup을 만들고 열린 씬을 저장했습니다.");
         }
 
         static void BuildView(SerializedProperty viewProp, string rootName, RectTransform parent, float scale,
@@ -196,7 +196,6 @@ namespace APC.EditorTools
             wageTitle.alignment = TextAlignmentOptions.MidlineLeft;
             var wageVal = AddText("WageValue", paperRt, "-₩600", font, S(28f), MinusRed, new Vector2(S(140f), S(-128f)), new Vector2(S(280f), S(42f)), FontStyles.Bold);
             wageVal.alignment = TextAlignmentOptions.MidlineRight;
-
 
             // 앞쪽 봉투 주머니 (Pocket)
             var pocketRt = NewRect("Pocket", openedRt, new Vector2(openW, S(270f)), new Vector2(0f, S(-250f)));

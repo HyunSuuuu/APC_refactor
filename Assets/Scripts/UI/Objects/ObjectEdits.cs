@@ -13,7 +13,7 @@ namespace APC.UI
     /// <summary>
     /// 이번 배치 화면에서 건드린 오브젝트의 원래 상태 + [적용] · [되돌리기] (R6-3, 옛 ObjectPlacer.Apply · Edit의 edits).
     /// 실제 오브젝트를 바로 움직이고(게임은 멈춤), 처음 건드릴 때 원래 자리를 남긴다.
-    /// [적용] = 필수 오브젝트가 모두 놓였고 동선이 안 막혔으면 반영: 뺀 것은 지우고(남은 상자 삭제), A* 격자를 다시 굽고, 알바는 다시 판단, 장 확장 발판은 저금통 앞으로.
+    /// [적용] = 필수 오브젝트가 모두 놓였고 동선이 안 막혔으면 반영: 뺀 것은 지우고(남은 상자 삭제), A* 격자를 다시 굽고, 알바는 다시 판단.
     /// [되돌리기] = 새로 꺼낸 것은 보관함으로, 옮긴 것은 원래 자리로, 뺀 것은 다시 켜고 보관함에서 뺀다.
     /// </summary>
     sealed class ObjectEdits
@@ -110,20 +110,18 @@ namespace APC.UI
             shelf.SetCapacity(shelf.CapacityAt(stage));
         }
 
-        /// <summary>바뀐 것을 반영한다. 막히면(바뀐 것 없음 · 필수 빠짐 · 동선) false + 안내 글(warn = 경고 모양) · 못 가게 된 첫 작업 자리.</summary>
-        public bool TryApply(out string message, out bool warn, out InteractionZone blocked)
+        /// <summary>바뀐 것을 반영한다. 막히면(바뀐 것 없음 · 필수 빠짐 · 동선) false + 안내 글 · 못 가게 된 첫 작업 자리.</summary>
+        public bool TryApply(out string message, out InteractionZone blocked)
         {
             blocked = null;
-            warn = true;
             if (!HasChanges)
             {
                 message = "바뀐 것이 없어요";
-                warn = false;
                 return false;
             }
             foreach (var definition in rules.Catalog.Objects)
             {
-                if (!definition.required || placedObjects.CountPlaced(definition.id) > 0 || inventory.CountAll(definition.id) == 0) continue; // 빼서 보관함에 있을 때만 (방을 아직 안 지었으면 컴퓨터도 없음, M46-3)
+                if (!definition.required || placedObjects.CountPlaced(definition.id) > 0 || inventory.CountAll(definition.id) == 0) continue; // 빼서 보관함에 있을 때만
                 message = $"필수 오브젝트 {definition.displayName}이(가) 빠져 있어요";
                 return false;
             }

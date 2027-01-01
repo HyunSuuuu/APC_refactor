@@ -11,7 +11,7 @@ using VContainer;
 namespace APC.Site
 {
     /// <summary>
-    /// 대방출 (성 맵, 2026-12-24 사용자): 출고한 상자로 게이지가 차면 [대방출!]을 눌러 임시 알바를 쏟아낸다. 공짜.
+    /// 대방출 (2026-12-24 사용자): 출고한 상자로 게이지가 차면 [대방출!]을 눌러 임시 알바를 쏟아낸다. 공짜.
     /// 임시 알바(`StaffCommute.Temp`)는 명단 · 정원 · 저장에 없고, 급한 직무를 골라 일하다 시간이 되면 해고처럼 대포로 떠난다. 값은 `CannonShow` Inspector.
     /// R15: CannonShow가 만든 뒤 주입한다 (원본 정적 StaffService · OrderService · Warehouse · All 목록). Update는 Ticker로.
     /// </summary>

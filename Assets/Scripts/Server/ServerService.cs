@@ -12,7 +12,7 @@ namespace APC.Server
     /// 세이브는 항상 로컬 파일(`persistentDataPath/save_local.json`)이 원본이다 — 서버가 없어도 게임은 로컬로 시작 · 저장한다.
     /// 서버(ServerConfig에서 고른 구현)는 뒤에서 초기화 → 로그인 → 서버 세이브와 savedAt 비교:
     ///   로컬이 더 새것(또는 서버에 없음) → 서버에 올림 / 서버가 더 새것(재설치 · 다른 기기) → 로컬에 받고 OnServerSaveNewer로 씬을 다시 연다.
-    /// 저장(WriteSave)은 로컬에 바로 쓰고, 연결돼 있으면 서버에도 올린다. 연결이 안 돼 있으면 다시 연결을 시도한다 (파트가 바뀔 때만 — 종료 직전엔 안 함).
+    /// 저장(WriteSave)은 로컬에 바로 쓰고, 연결돼 있으면 서버에도 올린다. 연결이 안 돼 있으면 다시 연결을 시도한다 (하루가 끝날 때만 — 종료 직전엔 안 함).
     /// 게임 코드는 SDK도 이 클래스도 직접 부르지 않는다 (Services 층).
     /// </summary>
     public sealed class ServerService : MonoBehaviour, ISaveStore, IServerClock

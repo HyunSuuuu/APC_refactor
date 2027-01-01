@@ -4,7 +4,6 @@ using APC.Data;
 using APC.Interaction;
 using APC.Logistics;
 using APC.Site;
-using DG.Tweening;
 using R3;
 using UnityEngine;
 using VContainer;
@@ -51,7 +50,7 @@ namespace APC.Staff
         [Inject] internal Rail.TrainService trains;
         [Inject] internal StaffZones zones; // 보관 알바 구역 담당
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        static readonly Registry<StaffWorker> None = new(); // 컨테이너 없는 씬 = 빈 목록
+        static readonly Registry<StaffWorker> None = new(); // 주입 전 = 빈 목록
         internal Registry<StaffWorker> Workers => registration.Registry ?? None; // 켜진 알바 전부 (R3-1, 옛 정적 Workers)
 
         internal const float ArriveDistance = 0.2f;

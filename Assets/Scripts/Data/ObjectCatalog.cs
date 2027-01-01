@@ -19,7 +19,7 @@ namespace APC.Data
         All = ~0,
     }
 
-    /// <summary>외곽 벽에 붙여 놓는 쪽 (M53-7 하차 = 왼쪽 · M53-8 상차 = 오른쪽, GDD 7.1 · 7.6). 붙는 것은 회전 없음 — 왼쪽 = 회전 0, 오른쪽 = 180, 북 = 90, 남 = 270 (로컬 −x = 바깥). 북 · 남은 전체 맵(FullMap)용.</summary>
+    /// <summary>외곽 벽에 붙여 놓는 쪽 (M53-7 하차 = 왼쪽 · M53-8 상차 = 오른쪽, GDD 7.1 · 7.6). 붙는 것은 회전 없음 — 왼쪽 = 회전 0, 오른쪽 = 180, 북 = 90, 남 = 270 (로컬 −x = 바깥).</summary>
     public enum WallMount { None, Left, Right, North, South }
 
     /// <summary>기능 = 업무에 쓰임, 일반 = 꾸미기 (GDD 4.3 오브젝트 배치).</summary>
@@ -45,7 +45,7 @@ namespace APC.Data
         [Tooltip("하는 일 한 줄 (구매 설명 팝업)")] public string description;
         public ObjectKind kind;
         [Tooltip("몸체 크기 (m, x = 가로 · y = 앞뒤). 회전 0° 기준 — 프리팹 원점 = 몸체 가운데. 상호작용 존은 안 들어감 (M32-3). 배치 칸(0.5m)은 여기서 뽑는다 (R4-2)")] public Vector2 body = Vector2.one;
-        [Tooltip("배치 간격 (m). 벨트가 붙는 하차 팔레트 · 분류 작업대 = 1 — 짝수 칸 축의 중심이 1m 격자에 (2026-12-16 사용자)"), Min(Cell)] public float snap = Cell;
+        [Tooltip("배치 간격 (m). 1이면 짝수 칸 축의 중심도 1m 격자에 (2026-12-16 사용자)"), Min(Cell)] public float snap = Cell;
         [Tooltip("몸체 위를 걷는 법 (R4-2)")] public BodyWalk walk;
         [Tooltip("놓을 수 있는 구역. 꾸미기는 All")] public ObjectZone zones = ObjectZone.All;
         [Tooltip("외곽 벽에 붙여 놓음 (M53-7): 몸체 바깥 변 = 그쪽 바깥 벽, 회전 없음, 벽 문(WallDoor)이 벽을 비움")] public WallMount mount;

@@ -10,7 +10,6 @@ namespace APC.Data
         [SerializeField, Tooltip("회사 ID (예: A) — 세이브 · 표에서 이 값으로 찾음")] string id;
         [SerializeField, Tooltip("화면에 보이는 회사 이름")] string displayName;
         [SerializeField, Min(0), Tooltip("입고 트럭 · 주문 회사를 고르는 가중치 (GDD 6.1). 상차 게이트가 놓인 색끼리 비율로 나눈다")] int weight = 100;
-        [SerializeField, Tooltip("대형 화물 회사 (지게차 전용, GDD 5.1 · M11-8). 지금은 표시만")] bool isLarge;
         [SerializeField, Tooltip("이 회사 품목 (1종)")] List<ItemDefinition> items = new();
         [SerializeField, Min(1), Tooltip("하차 트럭 1대 상자 수 (1단계, GDD 6.2)")] int inboundTruckCapacity = 8;
         [SerializeField, Min(1), Tooltip("하차 트럭 2단계 상자 수 (B책상에서 산 뒤, GDD 7.1). 노랑 = 1단계와 같게")] int inboundTruckCapacityStage2 = 15;
@@ -25,7 +24,6 @@ namespace APC.Data
         public string Id => id;
         public string DisplayName => displayName;
         public int Weight => weight;
-        public bool IsLarge => isLarge;
         public List<ItemDefinition> Items => items; // 읽기만 한다 — 구체 타입은 GetCompanyOf foreach 박싱을 없애려고 (알바 판단마다, 2026-11-25)
         public int InboundTruckCapacity => inboundTruckCapacity;
 

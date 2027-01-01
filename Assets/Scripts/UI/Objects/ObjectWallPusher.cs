@@ -11,7 +11,7 @@ namespace APC.UI
     /// <summary>
     /// 벽에 박힌 오브젝트 밀어내기 (2026-12-03 사용자, R6-3에서 ObjectPlacer.Walls를 클래스로): 오브젝트 모델이 벽(부지 바깥 벽 · 사무실 방 벽)과 겹치면
     /// 벽 안쪽의 가장 바깥 1m 격자로 옮긴다 — 몸체 바깥 끝 = 벽 안쪽 면을 넘는 첫 격자선, 다른 축은 지금 격자 그대로.
-    /// 모듈 이동 · 회전 · 해금(세이브 불러오기 끝의 NotifyMoved 포함)과 배치 화면을 나간 뒤, 팝 연출이 끝나면 한 번.
+    /// 모듈 이동 · 회전 · 땅 열기(세이브 불러오기 끝의 NotifyMoved 포함)과 배치 화면을 나간 뒤, 팝 연출이 끝나면 한 번.
     /// 사무실 방 벽은 변이 바깥을 보는지에 따라 켜지고 꺼져, 구역을 옮기면 겹칠 수 있다 → 여기서 민다.
     /// 밀어도 벽에 남으면(모듈 밖 · 한도) 가까운 놓을 수 있는 칸을 찾는다(M43-2). 벽에 붙는 오브젝트는 벽을 따라간다(M53-8).
     /// </summary>
@@ -93,7 +93,7 @@ namespace APC.UI
                 if (definition == null || definition.mount == WallMount.None) continue;
                 var t = placed.transform;
                 var yaw = ObjectRules.MountYaw(definition);
-                if (rules.StillOnWall(definition, t.position, yaw)) continue; // 옛: 놓기 검사 전체 — 자기 벨트가 몸체 밑으로 나가면 '벨트 위'로 걸려 불러올 때 보관함으로 갔다 (2026-12-22)
+                if (rules.StillOnWall(definition, t.position, yaw)) continue;
                 var before = t.position;
                 if (rules.SnapToWall(definition, before, out var onWall) && rules.CanPlaceAt(definition, placed, onWall, yaw, out _))
                 {

@@ -11,7 +11,7 @@ using UnityEngine;
 namespace APC.EditorTools
 {
     /// <summary>
-    /// 기차 상자 수 점검 (Play용, 전체 맵): 트럭 · 분류기를 멈추고 메인 색 자리에 상자를 넣은 뒤, 점검이 알바 대신 싣고 내리면서
+    /// 기차 상자 수 점검 (Play용): 트럭 · 분류기를 멈추고 메인 색 자리에 상자를 넣은 뒤, 점검이 알바 대신 싣고 내리면서
     /// 레일 바꾸기 10번 · 역 옮기기 5번 · 역 빼기 1번 · 기차 줄이기를 한다. 상자가 사라지거나 늘지 않고, 한 칸에 한 종류만 있고, 내린 상자는 다시 안 실려야 한다. 약 30초.
     /// R14: 원본 정적 Instance · 목록 → 실행 중 씬 컨테이너(`DebugServices`)에서 꺼낸다.
     /// </summary>
@@ -36,13 +36,13 @@ namespace APC.EditorTools
             var stopped = new List<Behaviour>();
             stopped.AddRange(Object.FindObjectsByType<InboundBay>(FindObjectsSortMode.None));
             stopped.AddRange(Object.FindObjectsByType<OutboundBay>(FindObjectsSortMode.None));
-            var main = LandmarkSorter.Of(Get<Core.Registry<LandmarkSorter>>(), CargoBranch.Main);
+            var main = LandmarkSorter.In(Get<Core.Registry<LandmarkSorter>>());
             var warehouse = Get<Warehouse>();
             var network = Get<RailNetwork>();
             foreach (var one in stopped) one.enabled = false;
 
             var baseline = Everywhere(trains, warehouse);
-            var lines = main.Lines.Where(l => l.Kind == StorageKind.Sorted && warehouse.GetShelfFreeSpace(l.Item) > 0).ToArray();
+            var lines = main.Lines.Where(l => warehouse.GetShelfFreeSpace(l.Item) > 0).ToArray();
             for (var i = 0; i < Boxes; i++)
             {
                 var line = lines[i % lines.Length];

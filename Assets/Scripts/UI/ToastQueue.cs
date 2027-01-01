@@ -7,7 +7,7 @@ namespace APC.UI
 {
     /// <summary>
     /// 공용 안내 메시지 (2026-12-28, UI 문서 4 — 옛 M50-15 알림 띠): 760 × 140 패널 한 장, 한 번에 1개, 2초. 줄(순위 · 3개까지)은 Game의 <see cref="Toasts"/>가 갖고, 여기는 꺼내 보여 주기만 한다 (R5-2).
-    /// UI는 프리팹 `Resources/NoticeUI` — NewGame은 씬에 놓여 있고(`panel`은 꺼진 채), 안 놓인 시험 씬은 처음 뜰 때 불러온다. 배치 화면 안내는 줄을 서지 않고 <see cref="ShowNow"/>로 바로 바꾼다.
+    /// UI는 씬의 `NoticeUI`(프리팹 `Resources/NoticeUI`, `panel`은 꺼진 채). 배치 화면 안내는 줄을 서지 않고 <see cref="ShowNow"/>로 바로 바꾼다.
     /// 대상이 있으면 탭 = 그곳으로 카메라(`CameraRig.LookAt`, 자유 모드 → '내 캐릭터로'), 대상이 화면 밖이면 가장자리 화살표 + 이름표 5초. 진동 · 소리는 아직 없음.
     /// </summary>
     public sealed class ToastQueue : MonoBehaviour
@@ -25,15 +25,6 @@ namespace APC.UI
         float shownUntil = -1f;
         Vector3 arrowTarget;
         float arrowUntil = -1f;
-
-        /// <summary>씬에 안내 UI(view)가 없으면 처음 들어올 때 프리팹을 불러온다.</summary>
-        public static void Attach(Toasts toasts, ToastQueue view)
-        {
-            toasts.Posted += () =>
-            {
-                if (view == null) view = Spawn.Instantiate(Resources.Load<ToastQueue>("NoticeUI"));
-            };
-        }
 
         void Awake() => panel.GetComponent<Button>().onClick.AddListener(OnTap);
 

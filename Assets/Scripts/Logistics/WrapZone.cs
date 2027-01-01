@@ -1,8 +1,6 @@
 using APC.Characters;
 using APC.Interaction;
-using APC.Site;
 using APC.Staff;
-using APC.Visuals;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -19,12 +17,12 @@ namespace APC.Logistics
 
         public WrapHall Hall => hall;
 
-        void Start() => Mark(this, database, fullMap);
+        void Start() => Mark(this, database);
 
         /// <summary>서는 자리 선 (선반 자리와 같은 모양).</summary>
-        internal static void Mark(InteractionZone zone, Data.GameDatabase database, FullMap fullMap)
+        internal static void Mark(InteractionZone zone, Data.GameDatabase database)
         {
-            var mark = FloorMarks.Create(zone.transform, database.Logistics.OverlayMaterial, true);
+            var mark = FloorMarks.Create(zone.transform, database.Logistics.OverlayMaterial);
             mark.Add(new Rect(-zone.Size * 0.5f, zone.Size), new Color(1f, 1f, 1f, 0.8f), 0f);
             mark.Apply();
         }

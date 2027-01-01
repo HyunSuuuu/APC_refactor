@@ -10,15 +10,12 @@ namespace APC.Site
 {
     /// <summary>
     /// 씬의 부지 (GDD 4.1, 9.3). SiteLayout config대로 붙은 모듈을 관리한다.
-    /// 잠긴 칸에는 아무것도 없고(보이지 않음 · 들어갈 수 없음), 해금(Unlock)하면 모듈 프리팹이 팝 연출과 함께 나타난다.
+    /// 아직 안 연 칸에는 아무것도 없고(보이지 않음 · 들어갈 수 없음), 열면(Unlock) 모듈 프리팹이 팝 연출과 함께 나타난다.
     /// 플레이어 · 알바는 열린 칸 안에서만 움직인다 (IsAreaWalkable).
     /// </summary>
     public sealed class SiteGrid : MonoBehaviour
     {
-        [Inject] APC.Core.GameManager gameManager; // R2-5
-        [Inject] APC.Site.ObjectInventory objectInventory; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
-        [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Serializable]
         public sealed class Entry
         {
@@ -36,7 +33,7 @@ namespace APC.Site
 
         public IReadOnlyList<Entry> Entries => entries;
 
-        /// <summary>모듈이 붙을 때마다 그 id를 보낸다 (네비메시 재굽기 · 저장 등). 묶음 해금이면 모듈마다 한 번씩.</summary>
+        /// <summary>모듈이 붙을 때마다 그 id를 보낸다 (네비메시 재굽기 · 저장 등). 여러 칸을 열면 모듈마다 한 번씩.</summary>
         public Observable<string> OnUnlocked => unlocked;
 
         /// <summary>모듈 재배치가 적용될 때 (네비메시 재굽기 · 알바 길 다시 찾기 · 발판 자리, GDD 4.3).</summary>
@@ -263,8 +260,6 @@ namespace APC.Site
         /// <summary>열린 칸 전부 (x = 열, y = 행). 벽(SiteWalls)이 바깥 테두리를 찾을 때 쓴다.</summary>
         public IReadOnlyCollection<Vector2Int> OpenedCells => openCells;
 
-        /// <summary>디버그 [최종 형태]로 잘라 낸 부지 (x = 열, y = 행). 자르지 않았으면 null.</summary>
-        public RectInt? Crop { get; private set; }
 
         void OpenCells(SiteLayout.ModulePlacement placement)
         {

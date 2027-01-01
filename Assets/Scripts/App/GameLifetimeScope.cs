@@ -17,12 +17,12 @@ namespace APC.App
             Scene<Site.CannonShow>(builder);
             Scene<Rail.RailTrack>(builder);
             Scene<Rail.TrainService>(builder);
-            // 함수 등록: 생성자로 받으면 VContainer 순환 검사가 Warehouse.rail(→ RailNetwork)과 고리로 본다 (앞서 Game 씬을 돌아 형 분석이 캐시된 뒤에만 드러남)
+            // 함수 등록: 생성자로 받으면 VContainer 순환 검사가 Warehouse.rail(→ RailNetwork)과 고리로 본다 (형 분석이 캐시된 뒤에만 드러남)
             builder.Register(r => new Rail.RailNetwork(r.Resolve<Core.Registry<Rail.RailStation>>(), r.Resolve<Core.Registry<Logistics.LandmarkSorter>>(),
-                r.Resolve<Core.Registry<Interaction.Interactor>>(), r.Resolve<Logistics.Warehouse>(), r.Resolve<Rail.TrainService>(), r.Resolve<Site.FullMap>()), Lifetime.Scoped);
-            // 성 맵 (R15, 분류기 부품 = CastleWorks · StaffZones · 배치 = CenterArranger) — 같은 까닭으로 함수 등록
+                r.Resolve<Core.Registry<Interaction.Interactor>>(), r.Resolve<Logistics.Warehouse>(), r.Resolve<Rail.TrainService>()), Lifetime.Scoped);
+            // 분류기 부품(CastleWorks) · 보관 알바 구역(StaffZones) · 배치(CenterArranger) — 같은 까닭으로 함수 등록
             builder.Register(r => new Site.CastleWorks(r.Resolve<Site.FullMap>(), r.Resolve<Core.Registry<Logistics.LandmarkSorter>>(), r.Resolve<Core.Wallet>()), Lifetime.Scoped);
-            builder.Register(r => new Staff.StaffZones(r.Resolve<Site.FullMap>(), r.Resolve<Rail.RailTrack>(), r.Resolve<Rail.RailNetwork>(), r.Resolve<Rail.TrainService>(),
+            builder.Register(r => new Staff.StaffZones(r.Resolve<Rail.RailTrack>(), r.Resolve<Rail.RailNetwork>(), r.Resolve<Rail.TrainService>(),
                 r.Resolve<Core.Registry<Logistics.LandmarkSorter>>(), r.Resolve<Core.Registry<Rail.RailStation>>()), Lifetime.Scoped);
             builder.Register(r => new Site.CenterArranger(r.Resolve<Site.SiteGrid>(), r.Resolve<Data.GameDatabase>(), r.Resolve<Site.ObjectInventory>(), r.Resolve<Site.FullMap>(),
                 r.Resolve<Core.Registry<Site.PlacedObject>>(), r.Resolve<Site.IObjectPlacing>(), r.Resolve<Rail.RailTrack>(), r.Resolve<Site.CannonShow>(),
@@ -45,7 +45,7 @@ namespace APC.App
                 if (resolver.Resolve<UI.StartScreen>() is { } start && resolver.Resolve<Data.GameDatabase>().Center.StartScreen) start.gameObject.SetActive(true);
             });
             // 씬 설정: 이 씬 GameManager의 GameDatabase가 루트 기본값을 덮는다
-            if (Find<GameManager>() is { Database: { } sceneDatabase }) builder.RegisterInstance(sceneDatabase);
+            if (InScene<GameManager>() is { Database: { } sceneDatabase }) builder.RegisterInstance(sceneDatabase);
             // 상태 서비스 (R2-2): 컨테이너가 만들고 씬이 닫힐 때 Dispose한다. 설정은 루트의 GameDatabase에서
             builder.Register(r => new Wallet(r.Resolve<GameDatabase>().Economy.StartingCash), Lifetime.Scoped);
             builder.Register(r => new Site.ObjectInventory(r.Resolve<GameDatabase>().Objects, r.Resolve<Wallet>(), r.Resolve<Registry<Site.PlacedObject>>(), r.Resolve<Site.CenterShop>(), r.Resolve<GameDatabase>().Center.SellRate), Lifetime.Scoped);
@@ -85,8 +85,7 @@ namespace APC.App
             Scene<Visuals.CashFlyEffect>(builder);
             Scene<UI.ContractPopup>(builder);
             Scene<UI.SettingsPopup>(builder);
-            var dialog = Find<UI.DialogUI>();
-            builder.Register(_ => dialog != null ? dialog : UnityEngine.Object.Instantiate(UnityEngine.Resources.Load<UI.DialogUI>("DialogUI")), Lifetime.Scoped); // 공용 확인창 · 알림창 — NewGame만 씬에 놓여 있다
+            Scene<UI.DialogUI>(builder); // 공용 확인창 · 알림창
             Scene<UI.BossRoomView>(builder);
             Scene<UI.ToastQueue>(builder);
             Scene<UI.SettlementPopup>(builder);
@@ -94,8 +93,8 @@ namespace APC.App
             Scene<Characters.PlayerMover>(builder);
             Scene<Site.SiteWalls>(builder);
             Scene<Visuals.DayLighting>(builder); // 씬에 따로 두면 그쪽 값 — 없으면 DayService가 붙인다
-            // 오프라인 수익 (R2-5): 세이브를 쓰는 씬에만 만들어 등록, 아니면 null — NewGame은 저장이 없어 꺼져 있다 (GDD 15.1)
-            if (Offline.OfflineRewardService.Enabled && Find<GameSave>() is { Saves: true })
+            // 오프라인 수익 (R2-5): 저장을 켰을 때만 만들어 등록, 아니면 null — 지금은 저장이 없어 꺼져 있다 (GDD 15.1)
+            if (Offline.OfflineRewardService.Enabled && InScene<GameSave>() is { Saves: true })
             {
                 var offline = Offline.OfflineRewardService.CreateFor(gameObject.scene);
                 builder.Register(_ => offline, Lifetime.Scoped);
@@ -106,7 +105,6 @@ namespace APC.App
             builder.RegisterBuildCallback(resolver =>
             {
                 Spawn.Bind(resolver);
-                UI.ToastQueue.Attach(resolver.Resolve<Toasts>(), resolver.Resolve<UI.ToastQueue>());
                 UI.StaffInfoSheet.Attach(resolver.Resolve<Staff.StaffTaps>());
                 foreach (var root in gameObject.scene.GetRootGameObjects()) resolver.InjectGameObject(root);
             });
@@ -115,11 +113,11 @@ namespace APC.App
         /// <summary>이 씬에서 T를 찾아 등록, 없으면 null로 등록 (VContainer에는 선택 주입이 없어서).</summary>
         void Scene<T>(IContainerBuilder builder) where T : UnityEngine.Component
         {
-            var found = Find<T>();
+            var found = InScene<T>();
             builder.Register<T>(_ => found, Lifetime.Scoped); // 함수 등록: 서로 [Inject] 필드로 가리켜도 순환 검사에 안 걸림 (주입은 빌드 콜백이 따로)
         }
 
-        T Find<T>() where T : UnityEngine.Component
+        T InScene<T>() where T : UnityEngine.Component
         {
             foreach (var found in FindObjectsByType<T>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None))
                 if (found.gameObject.scene == gameObject.scene) return found;

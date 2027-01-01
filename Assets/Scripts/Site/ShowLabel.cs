@@ -5,7 +5,7 @@ using APC.Visuals;
 
 namespace APC.Site
 {
-    /// <summary>발표용 화면(`CannonShow` · `TeamShow`)의 둥근 이름표 · 말풍선 · 버튼을 코드로 만든다.</summary>
+    /// <summary>대포 화면(`CannonShow`)의 둥근 이름표 · 말풍선 · 버튼을 코드로 만든다.</summary>
     static class ShowLabel
     {
         static readonly Color Line = new(0.24f, 0.16f, 0.1f);

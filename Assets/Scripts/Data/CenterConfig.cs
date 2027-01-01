@@ -3,7 +3,7 @@ using UnityEngine;
 namespace APC.Data
 {
     /// <summary>
-    /// 새 물류센터(`NewGame`) 설정 (N0-4, GDD v0.5). `GameDatabase_Castle`만 가리킨다 — 옛 Game · 시안 씬은 null.
+    /// 물류센터 설정 (N0-4, GDD v0.5). `GameDatabase_Castle`이 가리킨다.
     /// 건물 · 센터 레벨은 CSV 표, 나머지 값은 여기.
     /// </summary>
     [CreateAssetMenu(menuName = "APC/Data/Center Config", fileName = "CenterConfig")]

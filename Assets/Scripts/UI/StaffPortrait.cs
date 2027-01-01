@@ -17,7 +17,7 @@ namespace APC.UI
         {
             var copy = Object.Instantiate(model, Studio, Quaternion.identity);
             var cameraObject = new GameObject(nameof(StaffPortrait));
-            // 밤 · 파산에도 낮 색으로 찍는다 (`APC_DayTint.hlsl`). 값은 linear 그대로라 색이 아니라 벡터로 오간다
+            // 밤에도 낮 색으로 찍는다 (`APC_DayTint.hlsl`). 값은 linear 그대로라 색이 아니라 벡터로 오간다
             var (outside, inside, door, light) = (Shader.GetGlobalVector(OutsideShade), Shader.GetGlobalVector(InsideShade), Shader.GetGlobalFloat(DoorLight), Shader.GetGlobalVector(LightFrom));
             try
             {

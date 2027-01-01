@@ -51,7 +51,7 @@ namespace APC.EditorTools
             Check(!RailLoop.TryBuild(new[] { V(0, 0), V(20, 0), V(20, 10), V(5, 15) }, out _, out _), "비스듬함");
             ItemDefinition itemA = ScriptableObject.CreateInstance<ItemDefinition>(), itemB = ScriptableObject.CreateInstance<ItemDefinition>();
             BoxKind red = BoxKind.Of(itemA, CargoOrigin.Storage), blue = BoxKind.Of(itemB, CargoOrigin.Storage), raw = BoxKind.Of(itemA, CargoOrigin.Unscanned);
-            Check(!red.Equals(blue) && raw.Equals(BoxKind.Of(itemB, CargoOrigin.Unscanned)) && !raw.Equals(BoxKind.Of(itemA, CargoOrigin.Cold)), "분류 전은 색을 안 가림");
+            Check(!red.Equals(blue) && raw.Equals(BoxKind.Of(itemB, CargoOrigin.Unscanned)) && !raw.Equals(red), "분류 전은 색을 안 가림");
             Check(TrainRules.CarFor(new BoxKind?[] { null, red }, new[] { 8, 3 }, red) == 1, "같은 종류 칸부터");
             Check(TrainRules.CarFor(new BoxKind?[] { red, null }, new[] { 0, 8 }, red) == 1, "가득이면 빈 칸");
             Check(TrainRules.CarFor(new BoxKind?[] { red, blue }, new[] { 5, 5 }, raw) == -1, "다른 종류와 안 섞임");

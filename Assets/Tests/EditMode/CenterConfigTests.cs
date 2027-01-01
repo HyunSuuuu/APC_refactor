@@ -7,7 +7,7 @@ using UnityEditor;
 
 namespace APC.Tests
 {
-    /// <summary>새 물류센터 표 (N0-4): 가져오기 오류가 없고, 시작 돈으로 첫 트럭까지 갈 수 있다 (GDD v0.5 4.7).</summary>
+    /// <summary>건물 · 센터 레벨 표 (N0-4): 가져오기 오류가 없고, 시작 돈으로 첫 트럭까지 갈 수 있다 (GDD v0.5 4.7).</summary>
     public sealed class CenterConfigTests
     {
         static CenterConfig Config => AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset").Center;

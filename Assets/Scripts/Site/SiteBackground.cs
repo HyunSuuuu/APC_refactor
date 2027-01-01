@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using APC.Core;
 using R3;
 using UnityEngine;
 using VContainer;
@@ -8,12 +7,10 @@ using VContainer;
 namespace APC.Site
 {
     /// <summary>
-    /// 배경 모듈 (M14-7): 부지 밖 칸에 장식 프리팹을 놓는다.
-    /// - 장 확장(SiteLayout.Stages, M28-1)이 있으면 **지금 장 크기에 맞춰 둘레를 다시 깐다**(`Rebuild`, 장이 넓어질 때마다):
-    ///   하차 · 상차 구역이 바깥을 보는 칸 = 주차장 바닥(`parking`, 그 구역과 같은 회전), 위 · 아래 두 번째 줄 = 도로(`road`), 나머지 = 잔디.
-    /// - 장이 없으면 옛 방식: `SiteLayout.Background` 표 그대로 처음 한 번.
-    /// 걸을 수 없고 충돌체 · 해금 없음.
-    /// 해금 · 이동 · 장 확장은 `RequestRebuild`로 표시만 하고 LateUpdate에서 프레임당 한 번 다시 깐다 (2026-12-03 — 세이브 불러오기 한 프레임에 약 40번 다시 깔아 11초 · 메시 +1.3GB).
+    /// 배경 모듈 (M14-7): 부지 밖 칸에 장식 프리팹을 놓는다. **지금 땅 크기에 맞춰 둘레를 다시 깐다**(`Rebuild`, 땅이 넓어질 때마다):
+    /// 하차 · 상차 구역이 바깥을 보는 칸 = 주차장 바닥(`parking`, 그 구역과 같은 회전), 왼쪽 · 오른쪽 두 번째 줄 = 도로(`road`), 나머지 = 잔디.
+    /// 걸을 수 없고 충돌체 없음.
+    /// 땅 열기 · 이동 · 확장은 `RequestRebuild`로 표시만 하고 LateUpdate에서 프레임당 한 번 다시 깐다 (2026-12-03 — 세이브 불러오기 한 프레임에 약 40번 다시 깔아 11초 · 메시 +1.3GB).
     /// 실행 순서 −10: 같은 프레임 WallCutout.LateUpdate 스캔보다 먼저 깔아야 새 나무 · 가로등이 컷아웃 재질로 바뀐다.
     /// </summary>
     [DefaultExecutionOrder(-10)]
@@ -24,7 +21,7 @@ namespace APC.Site
         [Inject] APC.Cameras.CameraRig cameraRig; // R2-5
         [Inject] APC.Site.SiteExpansion siteExpansion; // R2-5
         [Inject] APC.Site.SiteGrid siteGrid; // R2-5
-        [Header("장 확장 둘레 (M28-1)")]
+        [Header("둘레 (M28-1)")]
         [SerializeField, Tooltip("주차장 바닥 (Module_BgParking_1)")] GameObject parking;
         [SerializeField, Tooltip("가로 직선 도로 (Module_BgRoad_1)")] GameObject road;
         [SerializeField, Tooltip("위쪽 도로 회전")] int roadTopYaw = 270;
@@ -39,11 +36,8 @@ namespace APC.Site
         void Start()
         {
             Rebuild();
-            // 하차 · 상차 구역을 옮기면 주차장 바닥도 따라간다
-            if (database.Site.Stages.Count > 0 && siteGrid != null)
-                siteGrid.OnMoved.Subscribe(_ => RequestRebuild()).AddTo(this);
-            if (database.Site.Stages.Count > 0 && siteGrid != null)
-                siteGrid.OnUnlocked.Subscribe(_ => RequestRebuild()).AddTo(this); // 구역을 지으면 (M28-2 배치)
+            siteGrid.OnMoved.Subscribe(_ => RequestRebuild()).AddTo(this); // 하차 · 상차 구역을 옮기면 주차장 바닥도 따라간다
+            siteGrid.OnUnlocked.Subscribe(_ => RequestRebuild()).AddTo(this);
         }
 
         /// <summary>이번 프레임 끝(LateUpdate)에 한 번 다시 깐다. 한 프레임에 여러 번 불러도 한 번.</summary>
@@ -55,7 +49,7 @@ namespace APC.Site
             Rebuild();
         }
 
-        /// <summary>배경을 지우고 다시 깐다 (장 확장 · 시작).</summary>
+        /// <summary>배경을 지우고 다시 깐다 (시작 · 땅이 넓어질 때).</summary>
         public void Rebuild()
         {
             dirty = false;
@@ -66,19 +60,7 @@ namespace APC.Site
             root = new GameObject("Background").transform;
             root.SetParent(transform, false);
 
-            var expansion = siteExpansion;
-            if (layout.Stages.Count == 0 || expansion == null || parking == null || road == null || grass == null)
-            {
-                foreach (var placement in layout.Background)
-                {
-                    if (placement.prefab == null) continue;
-                    Place(placement.prefab, placement.row, placement.column, placement.rotation);
-                }
-                MergeChunks();
-                return;
-            }
-
-            var bounds = siteGrid.Crop ?? layout.StageBounds(expansion.Stage.CurrentValue); // 오른쪽 · 아래로 넓어짐 (M52-4, 2026-12-11 ~ 12-15는 위 · 오른쪽)
+            var bounds = layout.StageBounds(siteExpansion.Stage.CurrentValue); // 오른쪽 · 아래로 넓어짐 (M52-4, 2026-12-11 ~ 12-15는 위 · 오른쪽)
             var lots = new System.Collections.Generic.Dictionary<Vector2Int, int>(); // 주차장 칸 → 회전
             var grid = siteGrid;
             foreach (var entry in grid.Entries)

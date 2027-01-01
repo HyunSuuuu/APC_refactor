@@ -5,7 +5,7 @@ namespace APC.Site
 {
     /// <summary>
     /// 공간 하나 (R4-1): 월드 사각형(m) · 구역 종류(데이터) · 놓인 것의 부모(Content) · 방 안쪽 사각형.
-    /// 바깥 코드(놓기 · 세이브 · 벨트 · 알바)는 이것만 본다 — 모듈 · 칸(SiteModule · SiteGrid)은 이 공간을 만드는 색인일 뿐.
+    /// 바깥 코드(놓기 · 세이브 · 알바)는 이것만 본다 — 모듈 · 칸(SiteModule · SiteGrid)은 이 공간을 만드는 색인일 뿐.
     /// 위치 · 회전은 그때그때 읽는다 (모듈 재배치 · 팝 중에도 맞게). 만드는 곳 = <see cref="Areas"/>.
     /// </summary>
     public sealed class Area

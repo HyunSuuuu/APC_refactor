@@ -1,7 +1,6 @@
 using APC.Core;
 using APC.Data;
 using APC.Logistics;
-using APC.Site;
 using UnityEngine;
 using VContainer;
 
@@ -9,7 +8,6 @@ namespace APC.UI
 {
     /// <summary>
     /// 트럭 · 하차 팔레트 위 적재량 말풍선 (UI 문서 14, GDD 11.4). 늘 보인다. 말풍선은 씬에 꺼진 채 놓아 두고 화면에 보이는 트럭 · 팔레트 수만큼 `SetActive`로 켠다.
-    /// 새 물류센터에서만 — 다른 씬은 옛 표시(`OrderBubble` · `StorageGauge`) 그대로.
     /// </summary>
     public sealed class LoadTags : MonoBehaviour
     {

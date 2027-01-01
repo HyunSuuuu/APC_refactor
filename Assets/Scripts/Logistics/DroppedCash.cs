@@ -8,9 +8,9 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 새 물류센터의 떨어진 돈 (N2-2, GDD 7.5 · 8.1): 상차 트럭이 떠나며 게이트 앞에 떨어뜨린 돈과 시작 돈.
+    /// 떨어진 돈 (N2-2, GDD 7.5 · 8.1): 상차 트럭이 떠나며 게이트 앞에 떨어뜨린 돈과 시작 돈.
     /// 플레이어가 가까이 가면 멈추지 않아도 다발이 하나씩 빨려 들어오고, 닿는 순간 지갑에 더한다. 저절로 사라지지 않고 알바는 줍지 않는다.
-    /// 다발은 GameObject 없이 한 번에 그린다 (게이트 10곳 × 40다발). 다른 씬에는 없다 — 상차 돈이 지갑에 바로.
+    /// 다발은 GameObject 없이 한 번에 그린다 (게이트 10곳 × 40다발).
     /// </summary>
     public sealed class DroppedCash : MonoBehaviour
     {
@@ -135,7 +135,7 @@ namespace APC.Logistics
             wallet.Earn(flight.Value);
             if (cashFly == null || flight.To == null) return;
             cashFly.PopAmount(flight.To.transform, flight.Value);
-            if (arrived++ % IconEvery == 0) cashFly.Fly(flight.To.CatchPoint, null);
+            if (arrived++ % IconEvery == 0) cashFly.Fly(flight.To.CatchPoint);
         }
 
         void LateUpdate()

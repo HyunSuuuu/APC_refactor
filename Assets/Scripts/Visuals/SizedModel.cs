@@ -6,8 +6,8 @@ using UnityEngine.AI;
 namespace APC.Visuals
 {
     /// <summary>
-    /// `CenterSizeConfig` 배율을 모델에만 건다 (새 물류센터, 2026-12-29). 모델과 같은 오브젝트에 붙은 충돌 상자 · 길찾기 장애물은 거꾸로 줄여 실제 크기를 지킨다.
-    /// 설정이 없는 씬(옛 Game · 시안)에서는 붙지 않는다. 기준 = 붙인 때의 크기 — 출렁 · 등장 연출이 도는 노드에는 붙이지 않는다.
+    /// `CenterSizeConfig` 배율을 모델에만 건다 (2026-12-29). 모델과 같은 오브젝트에 붙은 충돌 상자 · 길찾기 장애물은 거꾸로 줄여 실제 크기를 지킨다.
+    /// 기준 = 붙인 때의 크기 — 출렁 · 등장 연출이 도는 노드에는 붙이지 않는다.
     /// </summary>
     public sealed class SizedModel : MonoBehaviour
     {
@@ -27,7 +27,7 @@ namespace APC.Visuals
         /// <param name="raised">크기는 두고 로컬 자리만 배율만큼 옮길 것. null은 건너뛴다.</param>
         public static void Attach(GameObject owner, GameDatabase database, Func<CenterSizeConfig, float> pick, Transform model, Action<float> applied = null, params Transform[] raised)
         {
-            if (database == null || database.Center == null || database.Center.Sizes == null || model == null) return;
+            if (database == null || database.Center.Sizes == null || model == null) return;
             var sized = owner.AddComponent<SizedModel>();
             sized.config = database.Center.Sizes;
             sized.pick = pick;

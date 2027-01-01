@@ -404,7 +404,7 @@ namespace APC.Debugging
             DayService.Frozen = true; // 정산 창이 뜨지 않게
             gm.SetGameSpeed(1f);
 
-            if (FindFirstObjectByType<UI.StartScreen>() is { } screen) screen.Enter(); // 새 물류센터의 시작 화면이 카메라를 잡고 있다
+            if (FindFirstObjectByType<UI.StartScreen>() is { } screen) screen.Enter(); // 시작 화면이 카메라를 잡고 있다
             menu.StartCoroutine(menu.FinalForm(gm));
             yield return new WaitForSecondsRealtime(12f);
             DebugServices.Get<Wallet>().Add(1000000); // 밀린 일급으로 흐름이 바뀌지 않게

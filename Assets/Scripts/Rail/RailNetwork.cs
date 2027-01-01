@@ -9,7 +9,7 @@ using UnityEngine;
 namespace APC.Rail
 {
     /// <summary>
-    /// 역 · 기차 전체 질의 (R14 — 원본은 `RailStation`의 정적 목록 · 사전 · 수였다). 전체 맵 씬 스코프에만 있고, 다른 씬은 null.
+    /// 역 · 기차 전체 질의 (R14, 씬 서비스).
     /// ① 내릴 구역(`District`, 원본 2026-12-24): 상자는 역이 아니라 구역에 내린다. 받을 곳(분류기 투입구 · 그 품목 적재함)의 빈자리 − 그리로 정해진 상자(기차 + 손)가 가장 많은 구역 (`RouteLife`초 동안 기억).
     /// ② 오가는 수: 기차에 실린 상자 수 — 적재함 · 분류기가 넘치게 보내지 않도록 들고 있는 수처럼 센다 (바뀐 표시가 있을 때만 다시 셈).
     /// </summary>
@@ -22,7 +22,6 @@ namespace APC.Rail
         readonly Registry<Interactor> people;
         readonly Warehouse warehouse;
         readonly TrainService trains;
-        readonly FullMap fullMap;
 
         readonly Dictionary<BoxKind, (int district, float until)> routes = new();
         readonly Dictionary<(ItemDefinition, int origin), int> transit = new(); // 출처는 int로 — 튜플 안 enum은 해시할 때마다 박싱된다
@@ -30,23 +29,18 @@ namespace APC.Rail
         readonly System.Action<Cargo> countOne;
         int unsortedInTransit;
         bool transitDirty = true;
-        int lastStation;
 
-        public RailNetwork(Registry<RailStation> stations, Registry<LandmarkSorter> sorters, Registry<Interactor> people, Warehouse warehouse, TrainService trains, FullMap fullMap)
+        public RailNetwork(Registry<RailStation> stations, Registry<LandmarkSorter> sorters, Registry<Interactor> people, Warehouse warehouse, TrainService trains)
         {
             this.stations = stations;
             this.sorters = sorters;
             this.people = people;
             this.warehouse = warehouse;
             this.trains = trains;
-            this.fullMap = fullMap;
             countOne = Count; // 한 번 만들어 계속 씀 (셀 때마다 람다를 새로 만들지 않게)
         }
 
         public Registry<RailStation> Stations => stations;
-
-        /// <summary>역 구역 번호 = 놓인 차례 (원본 정적 lastNumber — 이 씬 서비스가 지니므로 씬마다 1부터).</summary>
-        internal int NextStationNumber() => ++lastStation;
 
         /// <summary>역이 놓이거나 치워지거나 레일이 바뀜 — 구역을 새로 고르고, 실린 상자의 내릴 구역도 다시 본다.</summary>
         internal void StationsMoved()
@@ -57,7 +51,7 @@ namespace APC.Rail
 
         // ── 내릴 구역 ─────────────────────────────────────────
 
-        /// <summary>그 자리가 든 구역 = 레일에 닿은 가장 가까운 역의 구역. 성 맵 적재함은 위 · 아래로 나뉜다.</summary>
+        /// <summary>그 자리가 든 구역 = 레일에 닿은 가장 가까운 역의 구역. 선반은 위 · 아래로 나뉜다.</summary>
         internal int DistrictAt(Vector3 at, bool shelf)
         {
             if (shelf) return (int)ShelfZone(at);
@@ -70,7 +64,7 @@ namespace APC.Rail
         /// <summary>선반은 위 · 아래 두 구역으로 나눈다 (배치표의 보관 구역 두 곳 사이) `임시`.</summary>
         static WorkZone ShelfZone(Vector3 at) => at.z > -55f ? WorkZone.Middle : WorkZone.Lower;
 
-        /// <summary>정차 지점이 맡을 구역 (새 물류센터): 가장 가까운 분류기 · 선반의 구역. at으로 가장 가까운 것의 자리도 준다. 아무것도 없으면 가운데 구역.</summary>
+        /// <summary>정차 지점이 맡을 구역: 가장 가까운 분류기 · 선반의 구역. at으로 가장 가까운 것의 자리도 준다. 아무것도 없으면 가운데 구역.</summary>
         internal WorkZone ZoneBeside(Vector3 from, out Vector3 at)
         {
             var best = float.MaxValue;
@@ -128,10 +122,10 @@ namespace APC.Rail
         {
             rooms.Clear();
             if (stations.Count == 0) return;
-            if (origin is CargoOrigin.Unscanned or CargoOrigin.Cold or CargoOrigin.Green)
+            if (origin == CargoOrigin.Unscanned)
             {
                 foreach (var sorter in sorters)
-                    if (LandmarkSorter.OriginOf(sorter.Branch) == origin) AddRoom(DistrictAt(sorter.transform.position, false), sorter.Intake.Capacity - sorter.Intake.Pile.Count);
+                    AddRoom(DistrictAt(sorter.transform.position, false), sorter.Intake.Capacity - sorter.Intake.Pile.Count);
             }
             else if (origin == CargoOrigin.Storage && warehouse != null)
             {
@@ -182,7 +176,7 @@ namespace APC.Rail
             return best;
         }
 
-        /// <summary>걸어서 나르기보다 기차가 충분히 나은가 (새 물류센터, GDD 7.8): 가장 가까운 받을 곳까지와 정차 지점까지를 견준다.</summary>
+        /// <summary>걸어서 나르기보다 기차가 충분히 나은가 (GDD 7.8): 가장 가까운 받을 곳까지와 정차 지점까지를 견준다.</summary>
         public bool WorthRiding(ItemDefinition item, CargoOrigin origin, Vector3 from, Vector3 station)
         {
             var near = float.MaxValue;
@@ -192,16 +186,16 @@ namespace APC.Rail
                     foreach (var shelf in warehouse.Shelves)
                         if (shelf.Item == item && shelf.FreeSpace > 0) near = Mathf.Min(near, Flat(shelf.transform.position - from));
             }
-            else
+            else if (origin == CargoOrigin.Unscanned)
                 foreach (var sorter in sorters)
-                    if (LandmarkSorter.OriginOf(sorter.Branch) == origin) near = Mathf.Min(near, Flat(sorter.transform.position - from));
+                    near = Mathf.Min(near, Flat(sorter.transform.position - from));
             return TrainRules.Rides(near, Flat(station - from));
         }
 
         static float Flat(Vector3 d) => new Vector2(d.x, d.z).magnitude;
 
-        /// <summary>기차에서 내린 상자를 그 자리에 놓아도 되는가 — 정해진 구역 안의 적재함 · 투입구만.</summary>
-        internal bool InDistrict(in CargoInfo cargo, Vector3 at, bool shelf) => cargo.District == 0 || cargo.District == DistrictAt(at, shelf);
+        /// <summary>기차에서 내린 상자를 그 자리 선반에 놓아도 되는가 — 정해진 구역의 선반만.</summary>
+        internal bool InDistrict(in CargoInfo cargo, Vector3 shelf) => cargo.District == 0 || cargo.District == DistrictAt(shelf, true);
 
         /// <summary>그 구역의 분류기. 없으면 null.</summary>
         public LandmarkSorter SorterIn(int district)
@@ -210,18 +204,13 @@ namespace APC.Rail
             return null;
         }
 
-        /// <summary>기차에 실렸던 상자를 되돌려 놓을 자리: 분류 전 → 메인 투입구, 창고행 → 메인 옆 창고행 자리, 분류됨 → 그 종류가 나오는 자리 (원본 `SharedStorage.HomeOf`).</summary>
+        /// <summary>기차에 실렸던 상자를 되돌려 놓을 자리: 분류 전 → 투입구, 분류됨 → 그 종류가 나오는 자리.</summary>
         public SharedStorage HomeOf(Cargo cargo)
         {
-            var main = LandmarkSorter.Of(sorters, CargoBranch.Main);
-            if (cargo.Origin is CargoOrigin.Cold or CargoOrigin.Green && main.Intake.TransferOf(cargo.Branch) is { } transfer) return transfer;
+            var sorter = LandmarkSorter.In(sorters);
             if (cargo.Origin == CargoOrigin.Storage)
-            {
-                foreach (var line in main.Lines) if (line.Kind == StorageKind.Sorted && line.Item == cargo.Item) return line;
-                foreach (var sorter in sorters)
-                    foreach (var line in sorter.Lines) if (line.Kind == StorageKind.Sorted && line.Item == cargo.Item) return line;
-            }
-            return main.Intake;
+                foreach (var line in sorter.Lines) if (line.Item == cargo.Item) return line;
+            return sorter.Intake;
         }
 
         // ── 기차에 실린 상자 수 ─────────────────────────────
@@ -246,15 +235,6 @@ namespace APC.Rail
         {
             CountTransit();
             return transit.TryGetValue((item, (int)origin), out var n) ? n : 0;
-        }
-
-        /// <summary>그 출처 전부 (품목 상관없이).</summary>
-        public int InTransit(CargoOrigin origin)
-        {
-            CountTransit();
-            var n = 0;
-            foreach (var pair in transit) if (pair.Key.origin == (int)origin) n += pair.Value;
-            return n;
         }
 
         void CountTransit()

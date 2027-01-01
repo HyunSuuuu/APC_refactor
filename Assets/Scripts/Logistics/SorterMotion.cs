@@ -1,5 +1,4 @@
 using APC.Core;
-using APC.Data;
 using APC.Site;
 using DG.Tweening;
 using UnityEngine;
@@ -8,7 +7,7 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 분류기 움직임 (성 맵, 2026-12-24 사용자): 상자가 들어 있는 동안 꼭대기 손잡이와 기둥 스프링이 한 바퀴씩 돌고 별이 빨라지고, 내보낼 색 자리가 꽉 차면 모두 멈춘다.
+    /// 분류기 움직임 (2026-12-24 사용자): 상자가 들어 있는 동안 꼭대기 손잡이와 기둥 스프링이 한 바퀴씩 돌고 별이 빨라지고, 내보낼 색 자리가 꽉 차면 모두 멈춘다.
     /// 부품 단계(`CastleWorks.SorterLevel`)만큼 빨라진다. `LandmarkSorter`가 붙이고 주입한다.
     /// R15: 원본 정적 단계 · CannonShow.Smoke → 주입. Update는 Ticker로.
     /// </summary>
@@ -31,13 +30,10 @@ namespace APC.Logistics
         int level = -1;
         float nextCheck, nextCough;
 
-        bool Main => sorter.Branch == CargoBranch.Main;
-
         void Awake()
         {
             sorter = GetComponent<LandmarkSorter>();
             art = transform.Find("Art");
-            if (!Main) return; // 도는 부분은 메인 모델에만 있다
             stars = GetComponentInChildren<SorterStars>();
             // 꼭대기 손잡이(`Object001` 방울 · `Shape005` 막대)와 기둥 스프링 — 모델의 원점이 가운데 축이라 한 축에 묶어 돌린다.
             // 건물이 크기 0에서 커지는 중이라 월드 값을 지키며 옮기면 크기 0이 굳는다 — 로컬 값만 쓴다.
@@ -89,7 +85,6 @@ namespace APC.Logistics
         {
             var raised = level >= 0 && to > level;
             level = to;
-            if (!Main) return; // 도는 부분 · 별은 메인에만
             spin.timeScale = Tempo[level];
             if (raised) show.Smoke(art.position + Vector3.up * 2f, 3f);
             SetStarTempo();

@@ -1,7 +1,5 @@
 using System.Collections.Generic;
-using APC.Core;
 using APC.Data;
-using APC.Site;
 using APC.Logistics;
 using R3;
 using UnityEngine;
@@ -16,7 +14,6 @@ namespace APC.Orders
     /// </summary>
     public sealed class OrderService : MonoBehaviour
     {
-        [Inject] APC.Core.Registry<APC.Logistics.OutboundBay> outboundBays; // R3-1
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         readonly List<Order> orders = new(); // 상차 칸에 붙은 주문
@@ -101,18 +98,17 @@ namespace APC.Orders
         /// <summary>정차한 트럭들이 받을 수 있는 그 색 래핑 박스 수 (한 대에 4개 넘게 남은 만큼, GDD 7.7).</summary>
         public int CountWrapFits(ItemDefinition item)
         {
-            if (database.Center == null) return 0;
             var n = 0;
             foreach (var order in orders)
                 if (order.State.CurrentValue == OrderState.Docked) n += order.GetRemaining(item) / database.Center.WrapBoxes;
             return n;
         }
 
-        public int WrapHandSlots => database.Center != null ? database.Center.WrapHandSlots : 1;
+        public int WrapHandSlots => database.Center.WrapHandSlots;
 
         /// <summary>더 가져와도 되는 래핑 박스 수 — 이미 나르는 상자 · 래핑 박스 · 예약을 뺀다.</summary>
         public int GetWrapDemand(ItemDefinition item)
-            => database.Center == null ? 0 : Mathf.Min(CountWrapFits(item), OpenDemand(item) / database.Center.WrapBoxes) - WrapsUnderway(item);
+            => Mathf.Min(CountWrapFits(item), OpenDemand(item) / database.Center.WrapBoxes) - WrapsUnderway(item);
 
         public void ReserveWraps(ItemDefinition item, int count) => reservedWraps[item] = Mathf.Max(0, (reservedWraps.TryGetValue(item, out var n) ? n : 0) + count);
 

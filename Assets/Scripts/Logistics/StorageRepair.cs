@@ -11,14 +11,14 @@ using VContainer;
 namespace APC.Logistics
 {
     /// <summary>
-    /// 넘쳐서 터진 파레트 · 선반의 고장과 수리 (2026-12-10 사용자, `임시` 값은 LogisticsConfig).
-    /// - 고장: 용량 0(넣기 · 꺼내기 · 벨트 막힘, `IOverflowStorage.SetBroken`), 선반 모델 기울어짐 + 회색, 수량 글자 자리에 빨간 '수리 필요'.
-    ///   새 물류센터의 선반은 글자 대신 `RepairTag`(깜빡이는 경고 · 렌치 + 게이지) + 빨간 테두리 (UI 문서 16).
+    /// 넘쳐서 터진 선반의 고장과 수리 (2026-12-10 사용자, `임시` 값은 LogisticsConfig).
+    /// - 고장: 용량 0(넣기 · 꺼내기 막힘, `IOverflowStorage.SetBroken`), 선반 모델 기울어짐 + 회색,
+    ///   수량 글자 대신 `RepairTag`(깜빡이는 경고 · 렌치 + 게이지) + 빨간 테두리 (UI 문서 16).
     /// - 플레이어가 둘레 존에 서면 머리 위 말풍선에서 고른다: [₩ 바로 수리] = 돈 내고 뾰로롱 바로 / [직접 수리] = `repairSeconds`(5초) 동안 못 움직이며 뚝딱 (연기).
     /// - [광고 수리] = 보상형 광고를 보면 돈 수리처럼 바로 (2026-12-12 사용자).
     /// - 알바도 직접 수리 (StaffWorker.TryRepair — 돈 안 냄). 누군가 고치는 동안 다른 사람은 직접 수리를 못 한다.
     ///   알바가 고치는 중에도 플레이어는 말풍선에서 돈 · 광고로 바로 고칠 수 있다 (2026-12-12 사용자).
-    /// - 새 물류센터(GDD 7.6): 수리소가 있어야 고친다(플레이어 · 수리소 알바), 작업대 · 크레인이 빠르게 한다. 고장 난 선반은 보관함에 못 넣고 판매만.
+    /// - 수리소가 있어야 고친다 (GDD 7.6, 플레이어 · 수리소 알바), 작업대 · 크레인이 빠르게 한다. 고장 난 선반은 보관함에 못 넣고 판매만.
     /// - 고치기 싫으면 오브젝트 배치에서 빼면 된다 (지우면 고장도 같이 사라짐). 세이브에는 남기지 않는다 `임시`.
     /// </summary>
     public sealed class StorageRepair : MonoBehaviour, APC.Core.IUpdate
@@ -29,7 +29,7 @@ namespace APC.Logistics
         [Inject] APC.Data.GameDatabase database; // R2-5
         [Inject] APC.Rules.IAds adService; // R2-5
         [Inject] BrokenStorages broken; // 옛 정적 목록 (남김 다시 고치기)
-        [Inject] Registry<Site.PlacedObject> placed; // 새 물류센터: 수리소 · 작업대 · 크레인 (GDD 7.6)
+        [Inject] Registry<Site.PlacedObject> placed; // 수리소 · 작업대 · 크레인 (GDD 7.6)
         [Inject] Toasts toasts;
         [Inject] Vfx.VfxPool vfx; // R14: 공용 이펙트 풀 (원본 정적 VfxPool)
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -64,17 +64,17 @@ namespace APC.Logistics
         Image fixButton;
         Image adButton;
 
-        RepairTag tag; // 새 물류센터의 선반만
+        RepairTag repairTag;
 
         public bool IsBroken { get; private set; }
 
-        const float SmokeInterval = 1.6f; // 고장 난 동안 연기 (새 물류센터) `임시`
+        const float SmokeInterval = 1.6f; // 고장 난 동안 연기 `임시`
         const float NeedNoticeInterval = 1.5f;
         float smokeAt, needNoticeAt;
         TextMeshProUGUI fixLabel;
 
-        /// <summary>고칠 수 있나 — 새 물류센터는 수리소가 있어야 한다. 없으면 판매하고 새로 산다 (GDD 7.6).</summary>
-        bool CanFix => database.Center == null || placed.CountPlaced(CenterMap.Workshop) > 0;
+        /// <summary>고칠 수 있나 — 수리소가 있어야 한다. 없으면 판매하고 새로 산다 (GDD 7.6).</summary>
+        bool CanFix => placed.CountPlaced(CenterMap.Workshop) > 0;
 
         /// <summary>수리 속도 배율: 작업대 +50% · 크레인 +100% (더한다, 여러 개여도 한 번).</summary>
         float Speed
@@ -82,7 +82,6 @@ namespace APC.Logistics
             get
             {
                 var center = database.Center;
-                if (center == null) return 1f;
                 return 1f + (placed.CountPlaced(CenterMap.Workbench) > 0 ? center.WorkbenchRepair : 0f) + (placed.CountPlaced(CenterMap.Crane) > 0 ? center.CraneRepair : 0f);
             }
         }
@@ -143,12 +142,12 @@ namespace APC.Logistics
             }
             broken?.Add(this);
 
-            var shelf = database.Center != null ? storage as Shelf : null;
-            tag = shelf != null ? shelf.RepairTag : null;
+            var shelf = storage as Shelf;
+            repairTag = shelf != null ? shelf.RepairTag : null;
             var bounds = new Bounds(body.position, Vector3.zero);
             block ??= new MaterialPropertyBlock();
             tinted.Clear();
-            var lean = Quaternion.identity; // 새 물류센터 선반은 두 짝이 한 덩어리로 같이 기운다 (선반 로컬)
+            var lean = Quaternion.identity; // 선반은 두 짝이 한 덩어리로 같이 기운다 (선반 로컬)
             for (var i = 0; i < models.Length; i++)
             {
                 var model = models[i];
@@ -157,7 +156,7 @@ namespace APC.Logistics
                 var angle = board ? new Vector2(2f, 4f) : new Vector2(5f, 9f);
                 var tilt = Quaternion.Euler(Random.Range(angle.x, angle.y) * (Random.value < 0.5f ? -1f : 1f), 0f, Random.Range(angle.x, angle.y) * (Random.value < 0.5f ? -1f : 1f));
                 if (i == 0) lean = tilt;
-                model.DOLocalRotateQuaternion(tag != null ? lean * modelRotations[i] : modelRotations[i] * tilt, 0.35f).SetEase(Ease.OutBounce).SetLink(gameObject);
+                model.DOLocalRotateQuaternion(repairTag != null ? lean * modelRotations[i] : modelRotations[i] * tilt, 0.35f).SetEase(Ease.OutBounce).SetLink(gameObject);
                 var icon = model.TryGetComponent<ShelfModel>(out var shelfModel) ? shelfModel.IconRenderer : null;
                 foreach (var r in model.GetComponentsInChildren<Renderer>())
                 {
@@ -167,14 +166,14 @@ namespace APC.Logistics
                     r.SetPropertyBlock(block);
                     tinted.Add(r);
                     bounds.Encapsulate(r.bounds);
-                    if (tag != null) SetOutline(r, shelf.BrokenOutline, true);
+                    if (repairTag != null) SetOutline(r, shelf.BrokenOutline, true);
                 }
             }
 
-            SetLabel(tag != null ? "" : database.Center != null ? "고장" : "수리 필요", BrokenText);
-            if (tag != null)
+            SetLabel(repairTag != null ? "" : "고장", BrokenText);
+            if (repairTag != null)
             {
-                tag.Show(new Vector3(body.position.x, bounds.max.y, body.position.z));
+                repairTag.Show(new Vector3(body.position.x, bounds.max.y, body.position.z));
                 var fill = shelf.BrokenFill.transform;
                 var size = transform.InverseTransformVector(bounds.size); // 선반은 90도씩만 돈다
                 size = Vector3.Scale(new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z)), FillSize);
@@ -185,7 +184,6 @@ namespace APC.Logistics
                 fill.localScale = size;
                 fill.gameObject.SetActive(true);
             }
-            if (database.Center == null) return;
             var name = TryGetComponent<PlacedObject>(out var self) ? database.Objects.Get(self.Id)?.displayName : null;
             toasts.Show(ToastKind.Broken, database.AlbaMessage(CanFix ? "msg_shelf_broken" : "msg_shelf_broken_no_shop", name ?? "선반"), transform.position, name);
         }
@@ -269,12 +267,12 @@ namespace APC.Logistics
             {
                 if (r == null) continue;
                 r.SetPropertyBlock(null);
-                if (tag != null) SetOutline(r, ((Shelf)storage).BrokenOutline, false);
+                if (repairTag != null) SetOutline(r, ((Shelf)storage).BrokenOutline, false);
             }
             tinted.Clear();
-            if (tag != null)
+            if (repairTag != null)
             {
-                tag.Hide();
+                repairTag.Hide();
                 ((Shelf)storage).BrokenFill.SetActive(false);
             }
             if (storage.CountLabel != null) storage.CountLabel.color = labelColor;
@@ -327,7 +325,7 @@ namespace APC.Logistics
             if (repairer != null && repairer.TryGetComponent<Characters.CharacterAnimator>(out var anim)) anim.UsePacking = false;
             if (repairer != null) ShowCarried(repairer, true);
             repairer = null;
-            if (tag != null) tag.SetProgress(false, 0f, 0);
+            if (repairTag != null) repairTag.SetProgress(false, 0f, 0);
         }
 
         static void ShowCarried(Interactor who, bool visible)
@@ -348,7 +346,7 @@ namespace APC.Logistics
                 else ShowCountdown("수습 중", cleanup);
             }
             else if (repairer != null) TickRepair();
-            else if (database.Center != null && Time.time >= smokeAt)
+            else if (Time.time >= smokeAt)
             {
                 smokeAt = Time.time + SmokeInterval;
                 Smoke(body.position + Vector3.up * 1.6f, 1f, 3, 0.5f);
@@ -361,7 +359,7 @@ namespace APC.Logistics
                 {
                     var cam = Camera.main;
                     // 선반 가운데 낮은 자리라 앞쪽 팔에 '직접 수리' 버튼이 통째로 가렸다 → 용량 글자처럼 카메라 쪽으로 (2026-12-13)
-                    if (cam != null) prompt.transform.SetPositionAndRotation(body.position + Vector3.up * (PromptHeight + (tag != null ? PromptOverTag : 0f)) - cam.transform.forward * Shelf.LabelPull, cam.transform.rotation);
+                    if (cam != null) prompt.transform.SetPositionAndRotation(body.position + Vector3.up * (PromptHeight + (repairTag != null ? PromptOverTag : 0f)) - cam.transform.forward * Shelf.LabelPull, cam.transform.rotation);
                     var cash = wallet.Cash.CurrentValue;
                     payButton.color = cash >= database.Logistics.RepairCost ? PayColor : Grey;
                     if (fixButton != null) fixButton.color = repairer == null ? FixColor : Grey; // 알바가 고치는 중이면 직접 수리 못 함
@@ -396,9 +394,9 @@ namespace APC.Logistics
         void ShowCountdown(string what, float seconds, float speed = 1f)
         {
             var left = Mathf.CeilToInt(Mathf.Max(0f, seconds - progress) / speed);
-            if (tag != null)
+            if (repairTag != null)
             {
-                tag.SetProgress(true, progress / seconds, left);
+                repairTag.SetProgress(true, progress / seconds, left);
                 return;
             }
             var label = storage.CountLabel;

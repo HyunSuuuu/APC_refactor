@@ -6,7 +6,7 @@ namespace APC.Visuals
     /// <summary>
     /// 스프라이트 없이 정점으로 그리는 기본 UI 도형 (원 · 고리 · 둥근 사각형, 테두리 선택).
     /// 텍스처가 기본 흰색 하나라 같은 Canvas의 다른 도형과
-    /// 한 드로우콜로 묶인다 (2026-11-25). R14: 발표용 시안 화면(게임 층 Site)도 쓰므로 UI 어셈블리에서 Visuals로 옮겼다.
+    /// 한 드로우콜로 묶인다 (2026-11-25). R14: 대포 화면(게임 층 Site)도 쓰므로 UI 어셈블리에서 Visuals로 옮겼다.
     /// </summary>
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class UIShape : MaskableGraphic

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using APC.Core;
-using APC.Data;
 using APC.Logistics;
 using APC.Site;
 using UnityEngine;
@@ -9,9 +8,9 @@ using VContainer;
 namespace APC.Rail
 {
     /// <summary>
-    /// 역 (전체 맵, GDD 7.8 · 13.1): 레일 옆 1m 안에 놓는 승강장. 새 물류센터의 정차 지점은 기찻길 위(4 × 4m)에 놓고, 승강장은 비어 있는 옆에 저절로 선다.
+    /// 정차 지점 (GDD 7.8 · 13.1): 기찻길 위(4 × 4m)에 놓고, 승강장은 비어 있는 옆에 저절로 선다.
     /// 상자는 쌓아 두지 않는다 — 사람이 든 채 기다렸다가 서 있는 기차에 싣고 내린다(`PlatformZone`, 원본 2026-12-24 · 옛: 싣는 자리 · 내리는 자리 더미).
-    /// 상자가 내릴 곳은 역이 아니라 구역(`District`)이다. 성 맵은 `WorkZone`, 그 밖은 역마다 하나. 역원 1명은 깃발만 든다.
+    /// 상자가 내릴 곳은 역이 아니라 구역(`District` = `WorkZone`)이다. 역원 1명은 깃발만 든다.
     /// R14: 원본의 정적 목록 · 내릴 구역 · 오가는 수는 `RailNetwork`(씬 서비스)로, Update는 Ticker로.
     /// </summary>
     public sealed class RailStation : MonoBehaviour, IUpdate
@@ -28,10 +27,8 @@ namespace APC.Rail
         [Inject] IPlacementSpace space;
 
         [SerializeField, Tooltip("사람이 서는 자리 — 레일 반대쪽으로 돌린다")] PlatformZone platform;
-        [SerializeField, Tooltip("기찻길 건너편에서 사람이 서는 자리 — 새 물류센터에서 자리가 비어 있는 동안만 켠다")] PlatformZone across;
+        [SerializeField, Tooltip("기찻길 건너편에서 사람이 서는 자리 — 자리가 비어 있는 동안만 켠다")] PlatformZone across;
 
-        const float CrewOffset = 1.25f; // 레일 가운데에서 역원이 서는 줄까지 (m)
-        static readonly Vector2 HalfSize = new(2f, 1f); // 레일 옆 승강장 · 기찻길 위 정차 지점
         const float PlatformOffset = 2f; // 기찻길 가운데에서 승강장 모형까지 (m)
         static readonly Vector3[] Sides = { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };
 
@@ -51,13 +48,9 @@ namespace APC.Rail
         Vector3 railAt, away; // 승강장을 세운 기찻길 점 · 거기서 바깥쪽
         float nextLook;
         const float LookInterval = 0.5f; // 건너편이 비었는지 다시 보는 간격 (초)
-        StationCrew crew;
-        int number;
-        float side = 1f; // 레일이 가는 방향의 오른쪽(+1) · 왼쪽(−1)에 역이 있다
 
         void OnEnable()
         {
-            if (number == 0) number = network.NextStationNumber();
             registration.Enable(this);
             tick.Start(this);
             placedOn = null;
@@ -69,8 +62,6 @@ namespace APC.Rail
             registration.Disable(this);
             tick.Stop(this);
             network.StationsMoved();
-            if (crew != null) Destroy(crew.gameObject);
-            crew = null;
         }
 
         public void OnUpdate()
@@ -101,7 +92,7 @@ namespace APC.Rail
         /// <summary>지금 레일에 닿아 있는가.</summary>
         bool Beside(RailTrack on) => Reaches(on.Samples);
 
-        /// <summary>그 레일(0.25m마다 찍은 점)에 서는 자리인가: 새 물류센터 = 기찻길 위, 그 밖 = 옆 1m 안.</summary>
+        /// <summary>그 레일(0.25m마다 찍은 점)에 서는 자리인가 = 기찻길 위인가.</summary>
         internal bool Reaches(IReadOnlyList<Vector3> samples) => RailTrack.Covers(samples, Core(transform.position), 0f);
 
         /// <summary>정차 지점 가운데 2 × 2m — 여기로 기찻길이 지나가야 한다 (모서리의 곡선도 든다).</summary>
@@ -117,9 +108,7 @@ namespace APC.Rail
             var along = rotation * Vector3.forward;
             District = (int)network.ZoneBeside(placedAt, out var goal);
             StandBeside(Mathf.Max(Mathf.Abs(along.x), Mathf.Abs(along.z)) > 0.99f ? rail : placedAt, goal); // 모서리의 곡선이면 모서리 기준
-            side = Vector3.Dot(platform.transform.position - rail, rotation * Vector3.right) >= 0f ? 1f : -1f;
             network.StationsMoved();
-            if (crew != null) crew.ToStation();
         }
 
         /// <summary>승강장(모형 · 사람이 서는 자리)을 기찻길 네 옆 중 비어 있는 쪽에 — 여럿이면 짐이 갈 곳(goal)에 가까운 쪽.</summary>
@@ -159,24 +148,6 @@ namespace APC.Rail
 
         // ── 역원 자리 ─────────────────────────────────────────
 
-        internal bool HasTrack => placedOn != null;
-
-        /// <summary>레일을 따라 along(m, 역 앞 = 0)만큼 간 자리의 레일 가운데 · 역원이 서는 줄.</summary>
-        internal Vector3 RailPoint(float along)
-        {
-            placedOn.Sample(At + along, out var p, out _);
-            return p;
-        }
-
-        internal Vector3 RailSide(float along)
-        {
-            placedOn.Sample(At + along, out var p, out var rotation);
-            return p + rotation * Vector3.right * (side * CrewOffset);
-        }
-
-        /// <summary>승강장 끝 바깥의 레일 거리.</summary>
-        internal float EndAlong => Mathf.Repeat(placedOn.Nearest(transform.position - transform.right * (HalfSize.x + 0.6f)) - At + placedOn.Length * 0.5f, placedOn.Length) - placedOn.Length * 0.5f;
-
         // ── 태울 상자 ─────────────────────────────────────────
 
         /// <summary>여기서 기차에 태울 상자인가: 방금 내린 것 · 상차할 것이 아니고, 다른 구역에 내릴 상자.</summary>
@@ -198,13 +169,12 @@ namespace APC.Rail
                 {
                     if (!line.isActiveAndEnabled || line.Pile.Count == 0) continue;
                     var item = line.Pile[0].Item;
-                    var origin = line.Kind == StorageKind.Transfer ? line.IntakeOrigin : CargoOrigin.Storage;
-                    var to = network.DistrictFor(item, origin); // 구역별 빈자리가 LastRooms에 남는다
+                    var to = network.DistrictFor(item, CargoOrigin.Storage); // 구역별 빈자리가 LastRooms에 남는다
                     if (to == 0 || to == District) continue;
-                    if (!network.WorthRiding(item, origin, line.transform.position, transform.position)) continue; // 알바가 걸어서 나를 상자는 안 기다린다
+                    if (!network.WorthRiding(item, CargoOrigin.Storage, line.transform.position, transform.position)) continue; // 알바가 걸어서 나를 상자는 안 기다린다
                     var room = 0;
                     foreach (var one in network.LastRooms) if (one.district != District) room += Mathf.Max(0, one.room);
-                    AddWaiting(BoxKind.Of(item, origin), Mathf.Min(line.Pile.Count, room));
+                    AddWaiting(BoxKind.Of(item, CargoOrigin.Storage), Mathf.Min(line.Pile.Count, room));
                 }
             AddCarried(platform);
             if (across != null && across.isActiveAndEnabled) AddCarried(across);

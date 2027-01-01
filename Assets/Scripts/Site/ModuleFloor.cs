@@ -22,7 +22,7 @@ namespace APC.Site
 
         public float TileSize => tileSize;
 
-        /// <summary>합치기 직전 `FloorArt`를 받는다 (비면 없음). Game 씬의 FloorChecker가 바닥 무늬를 바꿀 때 쓴다 (2026-12-15).</summary>
+        /// <summary>합치기 직전 `FloorArt`를 받는다 (비면 없음). FloorChecker가 바닥 무늬를 바꿀 때 쓴다 (2026-12-15).</summary>
         public static System.Action<Transform> BeforeCombine;
 
         // 평평한 타일 그림자는 안 보이는데 캐스케이드마다 다시 그려져 비싸다 (2026-11-24 프로파일: 타일 2000개)
@@ -95,7 +95,7 @@ namespace APC.Site
         }
 
         /// <summary>
-        /// `root` 아래 머티리얼 하나짜리 메시를 머티리얼별로 한 메시로 합친다 (2026-11-26 바닥 타일, 2026-12-01 배경 장식). TycoonTest 모듈 64개 = 타일 렌더러 약 3000개 → 배치 1000+.
+        /// `root` 아래 머티리얼 하나짜리 메시를 머티리얼별로 한 메시로 합친다 (2026-11-26 바닥 타일, 2026-12-01 배경 장식). 모듈 64개 = 타일 렌더러 약 3000개 → 배치 1000+였다.
         /// 합친 메시는 `root` 자식(로컬 좌표)이라 모듈 재배치 · 팝 연출을 그대로 따라간다. 읽을 수 없는 메시(fbx Read/Write 꺼짐)는 그대로 둔다.
         /// `keepApart`가 참인 렌더러(벽 컷아웃 대상 등)는 그것끼리만 합치고, 합친 오브젝트 이름을 첫 원본 이름으로 둬 이름 검사(WallCutout)에 그대로 걸린다.
         /// 만든 메시는 `made`에, 합친 렌더러 · 끈 원본은 `mergedOut` · `sourcesOut`에 담는다 (둘 다 생략 가능).

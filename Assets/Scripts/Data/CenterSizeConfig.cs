@@ -13,7 +13,7 @@ namespace APC.Data
     }
 
     /// <summary>
-    /// 새 물류센터(`NewGame`) 겉모습 크기 (2026-12-29 사용자 요청). 1 = 프리팹 그대로. `CenterConfig.Sizes`로 읽고 `Visuals.SizedModel`이 모델에만 건다 —
+    /// 겉모습 크기 (2026-12-29 사용자 요청). 1 = 프리팹 그대로. `CenterConfig.Sizes`로 읽고 `Visuals.SizedModel`이 모델에만 건다 —
     /// 부딪히는 크기 · 작업 자리 · 차지하는 땅은 그대로다.
     /// </summary>
     [CreateAssetMenu(menuName = "APC/Data/Center Size Config", fileName = "CenterSizeConfig")]

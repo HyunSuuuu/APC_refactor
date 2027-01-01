@@ -2,7 +2,7 @@ using Unity.Profiling;
 
 namespace APC.Navigation
 {
-    /// <summary>Profiler 마커 (측정 도구 `NavBenchRecorder`가 이름으로 읽는다).</summary>
+    /// <summary>Profiler 마커 (Profiler에서 이름으로 찾는다).</summary>
     public static class NavMarkers
     {
         public static readonly ProfilerMarker Path = new("Nav.Path");

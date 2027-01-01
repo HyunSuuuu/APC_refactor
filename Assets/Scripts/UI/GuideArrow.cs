@@ -13,7 +13,7 @@ namespace APC.UI
     public sealed class GuideArrow : MonoBehaviour
     {
         [Inject] APC.Logistics.Warehouse siteWarehouse; // R2-5
-        [Inject] APC.Site.CastleWorks works; // 성 맵에만 (R15) — 기계 부품 · 끼울 자리
+        [Inject] APC.Site.CastleWorks works; // 톱니바퀴 · 끼울 자리
         [Inject] APC.Core.Registry<APC.Interaction.InteractionZone> interactionZones; // 옛 Find (남김 다시 고치기)
         [SerializeField] RectTransform arrow;
         [SerializeField] Image image;
@@ -146,7 +146,7 @@ namespace APC.UI
                         if (z is WrapZone wrap && cargo.State == CargoState.Normal && wrap.Hall.Accepts(cargo.Item)) return wrap.transform.position;
                     return null;
                 }
-                case CargoOrigin.Unscanned when true: // 새 물류센터: 분류기 → 선반 → 상차 트럭 차례로 받는 곳 (GDD 5.4)
+                case CargoOrigin.Unscanned: // 분류기 → 선반 → 상차 트럭 차례로 받는 곳 (GDD 5.4)
                 {
                     foreach (var z in interactionZones)
                         if (z is StorageZone { Storage: { Kind: StorageKind.Scan } } zone && zone.Storage.CanAccept(cargo.Info)) return zone.transform.position;

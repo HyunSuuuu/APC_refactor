@@ -8,7 +8,7 @@ namespace APC.Logistics
     /// <summary>
     /// 알바가 손에 든 화물 집계 (2026-11-26, 2026-12-01부터 플레이어 제외). 알바 판단마다 `Interactor.All` × 스택을 다시 세던 것
     /// (`CountCarried` · `ScanAllowance` · 하차 칸 `CountHeadingTo`)을 한 번 세어 둔다.
-    /// 어느 스택이든 바뀌면(`CarryStack.Version`) 또는 프레임이 바뀌면 다시 센다. 벨트 위 화물은 세지 않는다 (부르는 쪽이 더함).
+    /// 어느 스택이든 바뀌면(`CarryStack.Version`) 또는 프레임이 바뀌면 다시 센다.
     /// </summary>
     /// R3-1: 정적 클래스 → 씬 서비스 (켜진 interactor 목록 = `Registry<Interactor>`).
     public sealed class CarriedIndex
@@ -45,15 +45,6 @@ namespace APC.Logistics
             return n;
         }
 
-        /// <summary>그 출처 전부 (품목 상관없이) — 냉동 · 온실 창고로 가는 상자.</summary>
-        public int CountOrigin(CargoOrigin origin)
-        {
-            Refresh();
-            var n = 0;
-            foreach (var pair in ByItem) if (pair.Key.origin == (int)origin) n += pair.Value;
-            return n;
-        }
-
         /// <summary>
         /// 플레이어가 손에 든 그 품목 · 출처 수 (알바는 이미 Count에 들어 있어 0). 집기 한도에서 뺀다 —
         /// 안 빼면 플레이어가 놓을 곳 없는 상자를 계속 집었다 (2026-12-02, 선반 가득인데 집힘).
@@ -68,7 +59,7 @@ namespace APC.Logistics
             {
                 var cargo = items[i];
                 if (cargo == null) continue;
-                if (unsortedOnly ? cargo.Unsorted && cargo.Origin is not (CargoOrigin.Cold or CargoOrigin.Green) : (item == null || cargo.Item == item) && cargo.Origin == origin) n += cargo.Boxes;
+                if (unsortedOnly ? cargo.Unsorted : (item == null || cargo.Item == item) && cargo.Origin == origin) n += cargo.Boxes;
             }
             return n;
         }

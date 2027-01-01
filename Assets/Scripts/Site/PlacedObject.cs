@@ -15,12 +15,10 @@ namespace APC.Site
         [Inject] Data.GameDatabase database;
         [SerializeField, Tooltip("ObjectCatalog id")] string id;
 
-
         public string Id => id;
 
-        /// <summary>강화 단계 (선반 · 휴게 물건 M46-8, 나머지 1 — 쓰레기통 강화는 M53-6에서 삭제).</summary>
+        /// <summary>강화 단계 (선반만, 나머지 1).</summary>
         public int Stage => TryGetComponent<Logistics.Shelf>(out var shelf) ? shelf.Stage : 1;
-
 
         /// <summary>놓기 판정에서 작업 자리를 칸 단위로 지키지 않는 존 — 구매 발판, 기찻길 건너편 승강장.</summary>
         public static bool Unguarded(Interaction.InteractionZone zone) => zone is Interaction.PurchasePad || zone is Rail.PlatformZone platform && platform.Station.Platform != platform; // 기찻길 건너편 승강장은 건물에 자리를 내준다

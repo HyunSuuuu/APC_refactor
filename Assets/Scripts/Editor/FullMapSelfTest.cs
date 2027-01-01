@@ -1,11 +1,10 @@
 using APC.Data;
-using APC.Logistics;
 using UnityEditor;
 using UnityEngine;
 
 namespace APC.EditorTools
 {
-    /// <summary>새 물류센터(NewGame) 계산 자가 점검: 구역 나누기 · 분류기 속도 · 승강장. 성공은 `통과`, 실패는 줄마다 에러.</summary>
+    /// <summary>게임 계산 자가 점검: 구역 나누기 · 분류기 속도 · 승강장. 성공은 `통과`, 실패는 줄마다 에러.</summary>
     static class FullMapSelfTest
     {
         static int failed;
@@ -15,20 +14,17 @@ namespace APC.EditorTools
         {
             failed = 0;
             var config = ScriptableObject.CreateInstance<FullMapConfig>(); // 기본값 = 설계 값
-            Check(config.BranchFor(0.1f, true, true) == CargoBranch.Cold && config.BranchFor(0.3f, true, true) == CargoBranch.Green && config.BranchFor(0.5f, true, true) == CargoBranch.Main, "냉동 20% · 온실 20%");
-            Check(config.BranchFor(0.1f, false, false) == CargoBranch.Main && config.BranchFor(0.3f, true, false) == CargoBranch.Main && config.BranchFor(0.1f, false, true) == CargoBranch.Main, "안 열린 창고 상자는 안 나옴");
             CheckZones();
-            Check(Orders.Order.Bonus(10, 0.5f) == 5 && Orders.Order.Bonus(10, 0f) == 0, "창고 상자 값 1.5배");
             for (var i = 1; i < config.SorterSteps.Length; i++) Check(config.SorterSteps[i] >= config.SorterSteps[i - 1] * 1.6f, $"분류기 부품 {i}개: 눈에 띄게(1.6배 이상) 빨라짐");
             Object.DestroyImmediate(config);
             CheckCenter();
             if (failed == 0) Debug.Log("[전체 맵] 자가 점검 통과");
         }
 
-        /// <summary>새 물류센터 설정. 배치 · 겹침 · 막힌 자리는 EditMode 테스트 `CenterLayoutTests`가 본다.</summary>
+        /// <summary>설정 에셋. 배치 · 겹침 · 막힌 자리는 EditMode 테스트 `CenterLayoutTests`가 본다.</summary>
         static void CheckCenter()
         {
-            Check(AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset").Companies.Count == 4, "새 물류센터 상자 색 4가지");
+            Check(AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset").Companies.Count == 4, "상자 색 4가지");
             var zone = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Full/RailStation.prefab").GetComponentInChildren<Rail.PlatformZone>(true);
             Check(zone != null && zone.Size == new Vector2(8f, 1.4f) && zone.Slots.Length == 7, "승강장 존 8 × 1.4m, 자리 7개");
         }

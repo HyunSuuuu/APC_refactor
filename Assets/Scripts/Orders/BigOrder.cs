@@ -10,7 +10,7 @@ using VContainer;
 namespace APC.Orders
 {
     /// <summary>
-    /// 큰 주문 (성 맵, 2026-12-24 사용자): 다음에 비는 상차 칸을 맡아 두고 30초 전에 알린 뒤, 두 배 큰 트럭이 두 배 수량을 받으러 온다.
+    /// 큰 주문 (2026-12-24 사용자): 다음에 비는 상차 칸을 맡아 두고 30초 전에 알린 뒤, 두 배 큰 트럭이 두 배 수량을 받으러 온다.
     /// 90초 안에 다 실으면 1.5배 + 대방출 게이지 가득, 못 채우면 실은 만큼만 받고 떠난다 (벌 없음). `OutboundBay`가 칸이 빌 때 묻는다.
     /// R15: `CannonShow`가 붙이고 주입한다 (`CannonShow.BigOrder`, 원본 정적 Instance). Update는 Ticker로.
     /// </summary>

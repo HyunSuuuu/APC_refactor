@@ -11,8 +11,8 @@ namespace APC.Rail
 {
     /// <summary>
     /// 깔린 레일 하나 (GDD 13.1): 고리를 따라 직선(1m) · 곡선(반지름 3m) 조각을 놓고 재질마다 메시 하나로 합친다. 길은 막지 않는다(충돌체 없음).
-    /// 다른 오브젝트는 레일 위에 못 놓고(`ObjectRules.CanPlaceAt`), 오브젝트 · 사무실 위로는 레일을 못 깐다(`RailGround.Block`).
-    /// R14: 원본 정적 Instance → 전체 맵 씬 스코프에 등록. 깔 수 있는지 판정(원본 `ObjectPlacer.RailBlock`)은 게임 층 `RailGround`로 옮겼다.
+    /// 다른 오브젝트는 레일 위에 못 놓고(`ObjectRules.CanPlaceAt`), 오브젝트 · 사무실 위로는 레일을 못 깐다(`Block`).
+    /// 씬 서비스 (R14). 깔 수 있는지는 아래 `Block` · `Obstacles`.
     /// </summary>
     public sealed class RailTrack : MonoBehaviour
     {
@@ -71,7 +71,7 @@ namespace APC.Rail
         /// <summary>기차가 지나가면 부딪히는 자리인가. at = 레일 거리.</summary>
         public bool Near(Vector3 p, out float at) => near.TryGetValue(new Vector2Int(Mathf.FloorToInt(p.x / NearCell), Mathf.FloorToInt(p.z / NearCell)), out at);
 
-        /// <summary>레일 위인가 (알바가 서서 기다리거나 일하지 않을 자리). 레일이 없는 씬은 늘 false.</summary>
+        /// <summary>레일 위인가 (알바가 서서 기다리거나 일하지 않을 자리). 레일이 없으면 늘 false.</summary>
         public bool OnTrack(Vector3 p) => Near(p, out _);
 
         void MarkNear()
@@ -149,13 +149,13 @@ namespace APC.Rail
             ModuleFloor.Combine(view.transform, "Rail", null, made);
         }
 
-        // ── 깔 수 있는 땅 (원본 ObjectPlacer.RailBlock · RailObstacles) ──
+        // ── 깔 수 있는 땅 ──
 
         /// <summary>레일을 못 까는 자리: 놓인 오브젝트 몸체와 방(사무실) 구역. 그리기 화면(RailPlacer)이 빨갛게 그린다.</summary>
         public IEnumerable<Rect> Obstacles()
         {
             foreach (var placed in placedObjects)
-                if (placed.gameObject.activeInHierarchy && !(placed.Id == RailStation.Id)) yield return space.BodyOf(placed); // 새 물류센터의 정차 지점은 기찻길 위에 있다
+                if (placed.gameObject.activeInHierarchy && !(placed.Id == RailStation.Id)) yield return space.BodyOf(placed); // 정차 지점은 기찻길 위에 있다
             foreach (var area in areas.Open) if (!area.IsOpenFloor) yield return area.Bounds;
         }
 

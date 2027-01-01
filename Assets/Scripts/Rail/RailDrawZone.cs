@@ -14,7 +14,7 @@ namespace APC.Rail
 
         void Start()
         {
-            var mark = FloorMarks.Create(transform, database.Logistics.OverlayMaterial, true);
+            var mark = FloorMarks.Create(transform, database.Logistics.OverlayMaterial);
             mark.Add(new Rect(-Size * 0.5f, Size), new Color(1f, 1f, 1f, 0.8f), 0.2f);
             mark.Apply();
             if (GetComponentInChildren<TMPro.TMP_Text>() is { } label) StorageGauge.Swap(label, StorageGauge.Icon.Rail, 1.6f);

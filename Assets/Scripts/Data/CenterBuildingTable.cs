@@ -14,8 +14,8 @@ namespace APC.Data
     }
 
     /// <summary>
-    /// 새 물류센터 건물 표 (N0-4, GDD v0.5 4.3 · 4.7 · 9.2 · 10.3): 본체 · 범위 · 자리 수 · 하위 관계 · 열리는 레벨 · 값.
-    /// 값은 `Assets/Data/Tables/CenterBuilding.csv`에서 고친다 — 옛 Game의 `Balance/Price.csv`와 따로다. id = `ObjectCatalog` id.
+    /// 건물 표 (N0-4, GDD v0.5 4.3 · 4.7 · 9.2 · 10.3): 본체 · 범위 · 자리 수 · 하위 관계 · 열리는 레벨 · 값.
+    /// 값은 `Assets/Data/Tables/CenterBuilding.csv`에서 고친다 (꾸미기 값은 `Balance/Price.csv`). id = `ObjectCatalog` id.
     /// </summary>
     [CreateAssetMenu(menuName = "APC/Data/Center Building Table", fileName = "CenterBuildingTable")]
     public sealed class CenterBuildingTable : CsvTableAsset<CenterBuildingRow>

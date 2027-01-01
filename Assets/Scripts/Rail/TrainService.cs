@@ -12,11 +12,11 @@ using VContainer;
 namespace APC.Rail
 {
     /// <summary>
-    /// 레일을 도는 기차 전부 (전체 맵, GDD 13.1): 기관차 + 짐칸(칸마다 상자 8개), 한 방향. 한 칸에는 한 종류만 싣는다.
+    /// 레일을 도는 기차 전부 (GDD 13.1): 기관차 + 짐칸(칸마다 상자 8개), 한 방향. 한 칸에는 한 종류만 싣는다.
     /// 싣거나 내릴 것이 있는 역에만 서고, 사람이 승강장(`PlatformZone`)에서 다 옮기거나 `StationWait`초가 지나면 떠난다.
     /// 알바는 기차가 지나갈 레일 앞에서 멈춰 기다리고(`KeepClear`), 이미 레일 위에 있으면 기차가 멈춰 준다.
     /// 앞 기차와 차 길이 + 2m를 지킨다. 물리 · Animator 없이 이 Update 하나가 모두 옮기고, 차량은 다시 쓴다.
-    /// R14: 원본 정적 Instance → 전체 맵 씬 스코프에 등록(`Scene<TrainService>`), 역 · 레일 · 알바 목록 · 내릴 구역(`RailNetwork`)은 주입.
+    /// R14: 씬 서비스 — 역 · 레일 · 알바 목록 · 내릴 구역(`RailNetwork`)은 주입.
     /// </summary>
     public sealed class TrainService : MonoBehaviour
     {
@@ -301,9 +301,6 @@ namespace APC.Rail
             }
             return false;
         }
-
-        /// <summary>감시원이 깃발을 드는 때: 기차가 와 있거나 4초 안에 온다.</summary>
-        public bool Watched(float at) => Blocked(Mathf.Repeat(at, track.Loop.Length), track.Loop.Length, 4f);
 
         bool SomeoneAhead(Train train, float length)
         {

@@ -30,10 +30,7 @@ namespace APC.Interaction
 
         public Vector2 Size => size;
 
-        /// <summary>실행 중에 만드는 존(벨트 스캔 구역)의 크기.</summary>
-        protected void SetSize(Vector2 value) => size = value;
         public IReadOnlyList<Interactor> Occupants => occupants;
-
 
         /// <summary>알바 작업 지점 (자식 WorkSlot). 없으면 알바는 이 존을 쓰지 않는다. 읽기만 한다 (배열 = foreach 할당 없음).</summary>
         public WorkSlot[] Slots => slots ??= GetComponentsInChildren<WorkSlot>(true);
@@ -50,7 +47,7 @@ namespace APC.Interaction
         static int rectsFrame = -1;
         static readonly ProfilerMarker RectsMarker = new("Zone.Rects"), FindMarker = new("Zone.Find");
         static Core.Registry<InteractionZone> rectsOf; // 사각형을 잰 목록 (씬을 다시 열면 새 목록)
-        static readonly Core.Registry<InteractionZone> None = new(); // 컨테이너 없는 씬 = 빈 목록
+        static readonly Core.Registry<InteractionZone> None = new(); // 주입 전 = 빈 목록
 
         /// <summary>존이 켜지거나 꺼질 때마다 +1 (목록을 미리 나눠 두는 쪽이 다시 나눌 때를 안다, 2026-11-27).</summary>
         public static int ListVersion { get; private set; }
@@ -98,9 +95,6 @@ namespace APC.Interaction
         /// </summary>
         public virtual bool WaitsForReadyDelay => true;
 
-        /// <summary>true면 멈추지 않아도 존 안에 있는 동안 Tick이 불린다 (쓰레기장, 옛 GDD 7.9).</summary>
-        public virtual bool TicksWhileMoving => false;
-
         /// <summary>상호작용 가능한 interactor마다 매 프레임 호출된다.</summary>
         public abstract void Tick(Interactor who, float deltaTime);
 
@@ -126,7 +120,6 @@ namespace APC.Interaction
             occupants.Clear();
         }
 
-        protected virtual void OnEnter(Interactor who) { }
         protected virtual void OnExit(Interactor who) { }
 
         /// <summary>사람이 없어도 매 프레임 돌아야 하는 존 (스캔 팔레트 · 금 쏟기). 값이 바뀌면 `RefreshTick`.</summary>
@@ -153,7 +146,6 @@ namespace APC.Interaction
         {
             if (!occupants.Contains(who)) occupants.Add(who);
             RefreshTick();
-            OnEnter(who);
         }
 
         internal void Exit(Interactor who)

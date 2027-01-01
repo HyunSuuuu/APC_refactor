@@ -7,7 +7,7 @@ using UnityEngine;
 namespace APC.EditorTools
 {
     /// <summary>
-    /// `NewGame` 빌드 메뉴 — 게임 씬이 하나뿐이다 (2026-12-31 R16, 옛 Game · Tycoon · RenderingTest · NewGame_Teams 빌드는 씬과 함께 삭제).
+    /// `NewGame` 빌드 메뉴 — 게임 씬은 하나뿐이다.
     /// 바꾼 플레이어 설정(ID · 이름 · 그래픽 API · 창 크기)은 빌드 뒤 원래대로 돌린다. 로그 "[AndroidBuilds]".
     /// 디버그 창(DebugMenu) · 성능 패널(PerformanceHUD)은 빌드에도 들어간다 (2026-12-01 — 옛 StripDebugInBuild 삭제, 실기기에서 측정 · 치트).
     /// </summary>

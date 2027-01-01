@@ -39,13 +39,6 @@ namespace APC.UI
     /// </summary>
     public sealed class ObjectBuyPage : MonoBehaviour
     {
-        [Serializable]
-        struct TruckCard
-        {
-            public string name;
-            public Sprite icon;
-        }
-
         [SerializeField] BuyTrain train;
         [SerializeField] Button close;
         [SerializeField] TMP_Text cash;

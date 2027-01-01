@@ -68,7 +68,7 @@ namespace APC.Visuals
         }
 
         // 사본은 오브젝트가 없어질 때만 지운다 — 켤 때 뒤에 만든 합친 스킨(SkinnedCombine)이 사본을 직접 들고 있어,
-        // 퇴근(꺼짐) 때 지우면 다음 파트 출근 때 코스튬이 재질 없음(보라색)이 됐다 (2026-12-01)
+        // 퇴근(꺼짐) 때 지우면 다음 출근 때 코스튬이 재질 없음(보라색)이 됐다 (2026-12-01)
         void OnDestroy()
         {
             foreach (var copy in copies.Values) Destroy(copy);

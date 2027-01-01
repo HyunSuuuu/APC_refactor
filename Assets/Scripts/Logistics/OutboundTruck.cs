@@ -1,9 +1,6 @@
-using APC.Core;
 using APC.Orders;
-using APC.Site;
 using DG.Tweening;
 using R3;
-using TMPro;
 using UnityEngine;
 using VContainer;
 
@@ -17,11 +14,9 @@ namespace APC.Logistics
     {
         [Inject] APC.Core.PlayerUpgrades playerUpgrades; // R2-5
         [Inject] APC.Data.GameDatabase database; // R2-5
-        [Inject] APC.Site.FullMap fullMap; // 전체 맵에만 (R14) — 별관 보너스 · 아이콘 말풍선
         APC.Core.Registration<OutboundTruck> registration; // 켜진 동안 Registry<OutboundTruck>에 (적재량 말풍선)
         [Inject] void BindRegistry(APC.Core.Registry<OutboundTruck> registry) => registration.Bind(registry, this);
         [SerializeField, Tooltip("상자가 들어가는 위치 (뒷문)")] Transform cargoEntry;
-        [SerializeField] TMP_Text orderLabel;
         [SerializeField, Tooltip("모델 갈아 끼우기 · 문 · 바퀴 (M36-2). 상차 트럭 = 무작위 색 × 트럭 단계")] TruckRig rig;
 
         System.IDisposable orderSubscription; // 풀에서 다시 쓰므로 AddTo(this) 대신 직접 푼다
@@ -64,8 +59,6 @@ namespace APC.Logistics
             Order = null;
         }
 
-        void Start() => orderLabel.gameObject.SetActive(false); // 적재량은 씬의 `UI.LoadTags`가 띄운다
-
         void OnDestroy() => orderSubscription?.Dispose();
 
         /// <summary>실은 상자 수 (누적, 상자 총수 점검용 `CastleFlowProbe`).</summary>
@@ -79,7 +72,7 @@ namespace APC.Logistics
         {
             LoadedCount += cargo.Boxes;
             nextLoadAt = Time.time + database.Logistics.GetOutboundLoadSeconds(stage);
-            if (!Order.TryLoad(cargo.Item, cargo.Premium ? fullMap.Config.AnnexBonus : 0f, cargo.Boxes))
+            if (!Order.TryLoad(cargo.Item, cargo.Boxes))
             {
                 GameLog.Warn($"[OutboundTruck] 주문 #{Order.Number}에 필요 없는 {cargo.Item.Id}가 들어왔습니다.", this);
             }
@@ -91,7 +84,6 @@ namespace APC.Logistics
             t.DOJump(cargoEntry.position, config.JumpPower, 1, config.FlyDuration)
                 .OnComplete(cargo.Release);
             t.DOScale(0.6f, config.FlyDuration).SetEase(Ease.InQuad);
-
         }
 
         /// <summary>적재량 말풍선(`UI.LoadTags`)이 읽는 합.</summary>

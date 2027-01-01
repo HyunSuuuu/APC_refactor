@@ -8,7 +8,7 @@ using UnityEngine;
 namespace APC.EditorTools
 {
     /// <summary>
-    /// 미니맵 건물 그림 굽기 (2026-12-24): 성 맵 목록의 건물을 게임 화면 각도로 찍어 흰 테두리를 두르고 한 장(`Assets/Resources/MiniMapIcons.png`, 6 × 6칸)에 모은다.
+    /// 미니맵 건물 그림 굽기 (2026-12-24): 오브젝트 목록의 건물을 게임 화면 각도로 찍어 흰 테두리를 두르고 한 장(`Assets/Resources/MiniMapIcons.png`, 6 × 6칸)에 모은다.
     /// 건물 모델이 바뀌면 다시 굽는다. 칸 번호는 `MiniMap.Icons`. 메뉴: APC > UI > Bake MiniMap Icons.
     /// </summary>
     public static class MiniMapIconBaker

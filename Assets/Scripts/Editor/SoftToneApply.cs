@@ -18,7 +18,7 @@ namespace APC.EditorTools
             "M_Toy_Soft",                     // 소품 · 벽 · 바닥 · 트럭 재질의 부모
             "M_Toy_Vivid",                    // 공 · 테이프의 부모
             "M_BoxMatte", "M_BoxMatte_Yellow", // 품목 상자
-            "M_Toy_Clay", "M_Toy_Lego", "M_Toy_Wood", // 전체 맵 랜드마크 · 레일 (옛 ToyTone, 2026-12-23)
+            "M_Toy_Clay", "M_Toy_Lego", "M_Toy_Wood", // 건물 · 레일 (옛 ToyTone, 2026-12-23)
             "M_Castle", "M_Slide" // 성 (CastleBuilder)
         };
 

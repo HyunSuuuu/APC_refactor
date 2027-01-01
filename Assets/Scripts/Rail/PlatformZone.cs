@@ -6,7 +6,7 @@ using VContainer;
 namespace APC.Rail
 {
     /// <summary>
-    /// 역 승강장 (전체 맵): 기차가 서 있는 동안 사람이 든 상자를 싣고, 이 구역에 내릴 상자를 집는다. 상자는 여기 쌓이지 않는다.
+    /// 역 승강장: 기차가 서 있는 동안 사람이 든 상자를 싣고, 이 구역에 내릴 상자를 집는다. 상자는 여기 쌓이지 않는다.
     /// R15: 원본 정적 TrainService.Instance → 주입.
     /// </summary>
     public sealed class PlatformZone : CargoZone
@@ -19,7 +19,7 @@ namespace APC.Rail
 
         void Start()
         {
-            var mark = FloorMarks.Create(transform, database.Logistics.OverlayMaterial, true, MarksNear);
+            var mark = FloorMarks.Create(transform, database.Logistics.OverlayMaterial, MarksNear);
             mark.Add(new Rect(-Size * 0.5f, Size), new Color(1f, 1f, 1f, 0.8f), 0.2f); // `임시`
             mark.Apply();
         }
@@ -33,7 +33,7 @@ namespace APC.Rail
         /// <summary>기차가 서 있는데 다른 종류로 차서 못 실었다 — 사장에게만 알린다.</summary>
         protected override void OnNothingDropped(Interactor who)
         {
-            if (Trains.StoppedAt(Station) && CanReceiveAny(who)) Notice(who, null, transform.position + Vector3.up * 2f, "기차 가득"); // 전체 맵은 글자 대신 느낌표라 글자 원본이 없어도 된다
+            if (Trains.StoppedAt(Station) && CanReceiveAny(who)) Notice(who, transform.position + Vector3.up * 2f);
         }
 
         protected override bool CanPick(Interactor who) => true; // 출처가 섞여 있어 상자마다 본다

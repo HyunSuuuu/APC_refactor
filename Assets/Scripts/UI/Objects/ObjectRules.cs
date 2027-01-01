@@ -8,16 +8,16 @@ using UnityEngine;
 namespace APC.UI
 {
     /// <summary>
-    /// 오브젝트 놓기 판정 (R6-3, 옛 ObjectPlacer.Edit의 칸 · 판정 · 벽에 붙는 오브젝트 부분). 몸체 · 벨트 겹침은 공간(`IPlacementSpace`, R4-3), 구역 · 방은 `Areas`.
+    /// 오브젝트 놓기 판정 (R6-3, 옛 ObjectPlacer.Edit의 칸 · 판정 · 벽에 붙는 오브젝트 부분). 몸체 겹침은 공간(`IPlacementSpace`, R4-3), 구역 · 방은 `Areas`.
     /// 칸 = 0.5m(`ObjectDefinition.Cell`, 바닥 타일 1장 = 2 × 2, GDD 4.1 M53), 오브젝트 뿌리 = 몸체(차지 칸) 가운데, 작업 자리 = 프리팹의 상호작용 존(칸에 안 들어감, M32-3).
-    /// 못 놓음 = 몸체가 모듈 밖 · 경계 넘음 · 허용 구역 아님 · 다른 몸체와 겹침 · 벨트 칸 · 다른 작업 존을 덮음, 또는 내 작업 존을 다른 몸체가 덮음.
+    /// 못 놓음 = 몸체가 모듈 밖 · 경계 넘음 · 허용 구역 아님 · 다른 몸체와 겹침 · 다른 작업 존을 덮음, 또는 내 작업 존을 다른 몸체가 덮음.
     /// 작업 자리(상호작용 존)는 칸 수에 안 들어가고 존끼리는 겹쳐도 된다 (2026-12-01). 마지막 판정이 걸린 상대는 `HasConflict` · `ConflictRect`(격자에 빨갛게).
     /// </summary>
     sealed class ObjectRules
     {
         const float DoorGap = 1f; // 상 · 하차 입구 사이 최소 틈 = 벽 한 칸(SiteWalls.WallLength 1m) — 입구 사이엔 항상 벽이 하나 (2026-12-16 사용자)
         const float WallSpotSearch = 60f; // 벽을 따라 찾는 거리 (m) `임시`
-        const float LandSearch = 60f, LandStep = 1f; // 새 물류센터: 화면 가운데에 자리가 없을 때 땅 전체 (m) `임시`
+        const float LandSearch = 60f, LandStep = 1f; // 화면 가운데에 자리가 없을 때 땅 전체 (m) `임시`
 
         readonly Areas areas;
         readonly IPlacementSpace space;
@@ -26,20 +26,16 @@ namespace APC.UI
         readonly GameDatabase database;
         readonly ObjectWallGeometry walls;
         readonly Rail.RailTrack railTrack;
-        readonly Registry<Rail.RailStation> railStations;
-        readonly FullMap fullMap;
         readonly CenterRules center; // 주요 · 하위 건물 (N1-3)
         readonly List<Rect> ownZones = new();
 
-        /// <summary>역 (전체 맵) — 레일 옆에만 놓고, 마지막 하나는 못 뺀다 (원본 R14).</summary>
+        /// <summary>정차 지점 — 레일 위에만 놓고, 마지막 하나는 못 뺀다.</summary>
         public const string StationId = Rail.RailStation.Id;
 
-        public ObjectRules(Areas areas, IPlacementSpace space, Registry<PlacedObject> placedObjects, Registry<InteractionZone> interactionZones, GameDatabase database, ObjectWallGeometry walls, Rail.RailTrack railTrack, Registry<Rail.RailStation> railStations, FullMap fullMap, CenterRules center)
+        public ObjectRules(Areas areas, IPlacementSpace space, Registry<PlacedObject> placedObjects, Registry<InteractionZone> interactionZones, GameDatabase database, ObjectWallGeometry walls, Rail.RailTrack railTrack, CenterRules center)
         {
             this.center = center;
-            this.fullMap = fullMap;
             this.railTrack = railTrack;
-            this.railStations = railStations;
             this.areas = areas;
             this.space = space;
             this.placedObjects = placedObjects;
@@ -365,7 +361,7 @@ namespace APC.UI
             return true;
         }
 
-        /// <summary>비어 있는 바닥 칸 (1m) — 몸체 · 작업 자리 · 레일 · 벨트에 안 걸린 열린 빈 바닥. 그리기용이라 물건 크기는 안 본다 (놓기 판정은 CanPlaceAt).</summary>
+        /// <summary>비어 있는 바닥 칸 (1m) — 몸체 · 작업 자리 · 레일에 안 걸린 열린 빈 바닥. 그리기용이라 물건 크기는 안 본다 (놓기 판정은 CanPlaceAt).</summary>
         public void FreeCells(PlacedObject except, List<Rect> result)
         {
             result.Clear();
@@ -448,21 +444,6 @@ namespace APC.UI
             }
             spot = origin;
             return false;
-        }
-
-        /// <summary>[확인] 연속 배치의 다음 자리 = 오른쪽(+x)으로 열린 바닥 끝까지, 없으면 그 근처 · 벽 오브젝트는 벽을 따라.</summary>
-        public bool NextSpot(ObjectDefinition definition, Vector3 from, int search, out Vector3 spot)
-        {
-            if (definition.mount == WallMount.None)
-            {
-                var step = Body(definition, from, 0f).width;
-                for (var x = from.x + step; areas.At(new Vector3(x, 0f, from.z)) != null; x += ObjectDefinition.Cell)
-                {
-                    spot = new Vector3(x, from.y, from.z);
-                    if (CanPlaceAt(definition, null, spot, 0f, out _)) return true;
-                }
-            }
-            return FindSpot(definition, from, search, out spot);
         }
 
         /// <summary>

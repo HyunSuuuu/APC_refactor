@@ -4,8 +4,8 @@ using UnityEngine.UI;
 namespace APC.Interaction
 {
     /// <summary>
-    /// 머리 위 가로 게이지 막대 (GDD 5.3). 게이지 존(사장실 오브젝트 · 저금통 · 수리)에서 게이지가 차는 동안만 보인다.
-    /// 구매 패드(확장 패드)는 자기 바닥 게이지를 쓰므로 제외한다.
+    /// 머리 위 가로 게이지 막대 (GDD 5.3). 게이지 존(사장실 가구 · 수리)에서 게이지가 차는 동안만 보인다.
+    /// 구매 발판은 자기 바닥 게이지를 쓰므로 제외한다.
     /// </summary>
     public sealed class HeadGaugeBar : MonoBehaviour
     {
@@ -19,7 +19,7 @@ namespace APC.Interaction
         void Start()
         {
             cam = Camera.main;
-            // 맨 앞에 그림 — 손에 든 쓰레기 · 상자에 가리지 않게 (2026-12-11 사용자). UI/Default의 ZTest를 Always로
+            // 맨 앞에 그림 — 손에 든 상자에 가리지 않게 (2026-12-11 사용자). UI/Default의 ZTest를 Always로
             if (onTop == null)
             {
                 onTop = new Material(Graphic.defaultGraphicMaterial) { name = "HeadGaugeOnTop" };

@@ -23,7 +23,7 @@ namespace APC.EditorTools
         {
             EditorGUILayout.HelpBox("1 = 원래 크기, 0.5 = 절반, 5 = 다섯 배(최대)입니다. 이름에 마우스를 올리면 설명이 나옵니다.\n\n"
                 + "· 게임을 실행한 채로 움직이면 바로 보이고, 바꾼 값은 실행을 멈춰도 남습니다.\n"
-                + "· 새 물류센터(NewGame)의 겉모습만 바뀝니다. 부딪히는 크기, 일하는 자리, 차지하는 땅은 그대로입니다.\n"
+                + "· 겉모습만 바뀝니다. 부딪히는 크기, 일하는 자리, 차지하는 땅은 그대로입니다.\n"
                 + "· 그래서 많이 키우면 알바가 건물을 뚫고 지나가고, 많이 줄이면 빈 곳에 부딪힙니다. 0.8 ~ 1.2 사이를 권합니다.", MessageType.Info);
             serializedObject.Update();
             DrawPropertiesExcluding(serializedObject, "m_Script");

@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using APC.Data;
 using APC.Interaction;
 using APC.Logistics;
-using APC.Site;
 using UnityEngine;
 
 namespace APC.Staff
@@ -58,7 +57,7 @@ namespace APC.Staff
         /// </summary>
         internal static bool TryScan(StaffWorker w)
         {
-            var best = w.targeting.NearestScanStation(); // 벨트 스캔 구역은 M32-2에서 삭제
+            var best = w.targeting.NearestScanStation();
             if (best == null) return false;
             w.ReleaseAll();
             w.job.ScanStation = best;

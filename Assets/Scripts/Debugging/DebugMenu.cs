@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using APC.Controls;
 using APC.Core;
 using APC.Data;
@@ -288,7 +287,7 @@ namespace APC.Debugging
             if (GUILayout.Button(gm.IsPaused ? "Resume" : "Pause", buttonStyle)) gm.SetPaused(!gm.IsPaused);
             DrawCamera();
             DrawDay();
-            var footprints = FindAnyObjectByType<APC.Visuals.Footprints>(); // 발자국 켜고 끄기 — Game 씬에만 있음 (2026-12-15)
+            var footprints = FindAnyObjectByType<APC.Visuals.Footprints>(); // 발자국 켜고 끄기 (2026-12-15)
             if (footprints != null && GUILayout.Button(footprints.enabled ? "[Footprints on]" : "Footprints off", buttonStyle)) footprints.enabled = !footprints.enabled;
             var save = DebugServices.Get<GameSave>(); // 게임 세이브 (M31-9)
             if (save != null)

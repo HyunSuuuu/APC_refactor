@@ -15,25 +15,18 @@ namespace APC.EditorTools
         const string Folder = "Assets/Art/Icons/Objects";
         const int Size = 256;
 
+        /// <summary>꾸미기 · 사무실 가구 = 건물 표에 없는 것.</summary>
         [MenuItem("APC/Objects/Bake Icons")]
-        public static void BakeAll() => Bake("Assets/Data/ObjectCatalog.asset", Folder, _ => true);
+        public static void BakeDecor() => Bake(Folder, building: false);
 
-        /// <summary>새 물류센터 (N1-5): 건물 표에 있는 것만 — 꾸미기 · 사무실 가구는 옛 목록과 같은 그림을 쓴다.</summary>
+        /// <summary>건물 = 건물 표(`CenterBuilding.csv`)에 있는 것 (N1-5).</summary>
         [MenuItem("APC/Objects/Bake Center Icons")]
-        public static void BakeCenter()
-        {
-            var center = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset").Center;
-            Bake("Assets/Data/Castle/ObjectCatalog_Castle.asset", Folder + "/Center", d => center.Buildings.TryGet(d.id, out _));
-        }
+        public static void BakeCenter() => Bake(Folder + "/Center", building: true);
 
-        static void Bake(string catalogPath, string folder, System.Predicate<ObjectDefinition> match)
+        static void Bake(string folder, bool building)
         {
-            var catalog = AssetDatabase.LoadAssetAtPath<ObjectCatalog>(catalogPath);
-            if (catalog == null)
-            {
-                Debug.LogError($"[ObjectIconBaker] {catalogPath}이 없습니다.");
-                return;
-            }
+            var database = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/Castle/GameDatabase_Castle.asset");
+            var catalog = database.Objects;
             Directory.CreateDirectory(folder);
             var baked = 0;
             var preview = new PreviewRenderUtility();
@@ -52,7 +45,7 @@ namespace APC.EditorTools
 
                 foreach (var definition in catalog.Objects)
                 {
-                    if (definition.prefab == null || !match(definition)) continue;
+                    if (definition.prefab == null || database.Center.Buildings.TryGet(definition.id, out _) != building) continue;
                     var path = $"{folder}/{definition.id}.png";
                     File.WriteAllBytes(path, Render(preview, definition).EncodeToPNG());
                     AssetDatabase.ImportAsset(path);

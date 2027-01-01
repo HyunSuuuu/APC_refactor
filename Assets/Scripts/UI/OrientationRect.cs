@@ -8,7 +8,6 @@ namespace APC.UI
     /// UI 하나의 세로 배치 (M21-1). 씬에 놓인 RectTransform 값 = 가로, 세로 값은 인스펙터에 넣는다.
     /// 화면 방향(<see cref="ScreenLayout"/>)이 바뀌면 가로 ↔ 세로 값을 바꿔 끼운다.
     /// 세로 값 잡는 법: Game 뷰를 세로로 두고 RectTransform을 맞춘 뒤 ⋮ 메뉴 [지금 RectTransform → 세로 값] → 씬 값은 가로로 되돌린다.
-    /// 주의: 책상 팝업(ContractPopup) body 안에는 붙이지 않는다 (팝업이 자기 배치를 따로 저장 · 복원한다).
     /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public sealed class OrientationRect : MonoBehaviour

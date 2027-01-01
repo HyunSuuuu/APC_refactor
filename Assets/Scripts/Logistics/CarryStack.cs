@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using APC.Core;
 using APC.Data;
 using DG.Tweening;
 using R3;
@@ -82,19 +81,19 @@ namespace APC.Logistics
             if (config != null) Reflow(0);
         }
 
-        /// <summary>최대 적재 수 (플레이어 = PlayerConfig, 알바 = 힘 스탯).</summary>
         /// <summary>어느 스택이든 화물이 들어오거나 나가면 +1 (`CarriedIndex` 다시 세기, 2026-11-26).</summary>
         public static int Version { get; private set; }
 
         void OnEnable() { Version++; tick.Start(this); }
         void OnDisable() { Version++; tick.Stop(this); }
 
+        /// <summary>최대 적재 수 (플레이어 = PlayerConfig, 알바 = 힘 스탯).</summary>
         public void SetCapacity(int value) => capacity.Value = Mathf.Max(1, value);
 
         /// <summary>맨 위에 올린다. 화물은 지금 위치에서 포물선을 그리며 날아온다.</summary>
-        public bool TryAdd(Cargo cargo, bool ignoreCapacity = false)
+        public bool TryAdd(Cargo cargo)
         {
-            if (cargo == null || (IsFull && !ignoreCapacity)) return false; // 쓰레기는 적재 수와 상관없이 존이 상한(5)을 정한다
+            if (cargo == null || IsFull) return false;
 
             items.Add(cargo);
             settled = false;

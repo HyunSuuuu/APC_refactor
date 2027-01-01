@@ -135,14 +135,9 @@ namespace APC.UI
         ExpansionPad FindPad(Vector2 screen)
         {
             var ray = Camera.main.ScreenPointToRay(screen);
-            ExpansionPad best = null;
             foreach (var zone in zones)
-                if (zone is ExpansionPad { OpensSpace: true } candidate && candidate.IsHit(ray, out var onPad))
-                {
-                    if (onPad) return candidate; // 발판이 건물보다 먼저
-                    best = candidate;
-                }
-            return best;
+                if (zone is ExpansionPad candidate && candidate.IsHit(ray)) return candidate;
+            return null;
         }
 
         /// <summary>null(빈 곳)이거나 이미 뜬 구역이면 닫는다.</summary>

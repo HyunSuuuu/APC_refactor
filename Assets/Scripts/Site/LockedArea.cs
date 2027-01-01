@@ -98,8 +98,7 @@ namespace APC.Site
         {
             pad = Spawn.Instantiate(database.Center.LockPad, transform).GetComponent<ExpansionPad>(); // 주입 (발판도 상호작용 구역)
             pad.name = "LockedAreaPad";
-            pad.Setup(null, "잠긴 구역\n<size=70%>돈 넣기</size>", database.Center.LockedAreaPrice);
-            pad.SetOpensSpace("두 번째 상차 게이트를 놓을 수 있어요!\n파랑 게이트와 선반도 상점에 열렸어요."); // 누르면 개방 말풍선, 다 내면 알림창 (UI 문서 12)
+            pad.Setup("잠긴 구역\n<size=70%>돈 넣기</size>", database.Center.LockedAreaPrice, "두 번째 상차 게이트를 놓을 수 있어요!\n파랑 게이트와 선반도 상점에 열렸어요."); // 누르면 개방 말풍선, 다 내면 알림창 (UI 문서 12)
             pad.Purchased += Open;
             FacilityPop.Play(pad.transform, database.Logistics.FacilityPopDuration);
             model = Instantiate(database.Center.LockModel, transform).transform;

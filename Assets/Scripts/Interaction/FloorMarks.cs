@@ -17,7 +17,7 @@ namespace APC.Interaction
         readonly List<int> tris = new();
         Mesh mesh;
         Renderer view;
-        Transform near; // 성 맵: 자리 표시는 플레이어가 가까울 때만 — 선반 36개에 늘 떠 있으면 바닥이 어지럽다 (원본 2026-12-23 · 이 사본은 정적 찾기 대신 부르는 쪽이 플레이어를 넘긴다)
+        Transform near; // 자리 표시는 플레이어가 가까울 때만 — 선반마다 늘 떠 있으면 바닥이 어지럽다 (2026-12-23)
         const float NearDistance = 6f; // `임시`
         static readonly Color NearColor = new Color32(40, 128, 130, 255); // 흰 바닥에서 보이게
 
@@ -27,7 +27,9 @@ namespace APC.Interaction
             view.enabled = (near.position - transform.position).sqrMagnitude < NearDistance * NearDistance;
         }
 
-        public static FloorMarks Create(Transform parent, Material overlay, bool bottom = false, Transform nearTo = null) // R2-5: 재질(LogisticsConfig.OverlayMaterial)을 인자로 · R14: bottom = 전체 맵 (옛 FullMap.Instance) · nearTo = 성 맵에서 가까울 때만 보일 기준(플레이어)
+        /// <param name="overlay">`LogisticsConfig.OverlayMaterial`.</param>
+        /// <param name="nearTo">이 사람이 가까울 때만 보인다 (플레이어). null = 늘.</param>
+        public static FloorMarks Create(Transform parent, Material overlay, Transform nearTo = null)
         {
             var go = new GameObject(nameof(FloorMarks));
             go.transform.SetParent(parent, false);
@@ -39,7 +41,7 @@ namespace APC.Interaction
             renderer.sharedMaterial = overlay;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
-            if (bottom) renderer.sortingOrder = -1; // 바닥에 붙어 늘 맨 아래 — 알바 먼지와 거리순으로 번갈아 그려져 SetPass가 두 배가 되던 것
+            renderer.sortingOrder = -1; // 바닥에 붙어 늘 맨 아래 — 알바 먼지와 거리순으로 번갈아 그려져 SetPass가 두 배가 되던 것
             marks.view = renderer;
             if (nearTo != null && parent.GetComponent<InteractionZone>() != null) marks.near = nearTo;
             return marks;

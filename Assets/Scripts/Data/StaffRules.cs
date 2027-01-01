@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace APC.Data
@@ -115,9 +114,9 @@ namespace APC.Data
         [SerializeField, Tooltip("Pick 직무")] Color pickColor = new(0.55f, 0.35f, 0.8f);
         [SerializeField, Tooltip("Scan 직무 (스캔)")] Color scanColor = new(0.3f, 0.6f, 0.95f);
         [SerializeField, Tooltip("대기실 알바 (M35-1)")] Color idleColor = new(0.6f, 0.6f, 0.6f);
-        [SerializeField, Tooltip("수리 직무 (새 물류센터)")] Color repairColor = new(0.85f, 0.3f, 0.25f);
-        [SerializeField, Tooltip("랩핑 직무 (새 물류센터)")] Color wrapColor = new(0.95f, 0.5f, 0.75f);
-        [SerializeField, Tooltip("교육 받는 중 (새 물류센터)")] Color trainColor = new(0.45f, 0.8f, 0.4f);
+        [SerializeField, Tooltip("수리 직무")] Color repairColor = new(0.85f, 0.3f, 0.25f);
+        [SerializeField, Tooltip("랩핑 직무")] Color wrapColor = new(0.95f, 0.5f, 0.75f);
+        [SerializeField, Tooltip("교육 받는 중")] Color trainColor = new(0.45f, 0.8f, 0.4f);
 
         public float StressPerTrip => stressPerTrip;
         public int SortsPerStress => sortsPerStress;

@@ -26,7 +26,7 @@ namespace APC.Tests
 
         /// <summary>모든 모델 · 동작의 중간 프레임에서, 텍스처로 옮긴 정점과 유니티 스키닝의 차이가 2mm 안.</summary>
         [Test]
-        public void Baked_PoseMatchesAnimator([Values("Assets/Prefabs/StaffWorker.prefab", "Assets/Prefabs/Full/StationCrew.prefab")] string prefab)
+        public void Baked_PoseMatchesAnimator([Values("Assets/Prefabs/StaffWorker.prefab")] string prefab)
         {
             var mesh = new Mesh();
             var expected = new List<Vector3>();

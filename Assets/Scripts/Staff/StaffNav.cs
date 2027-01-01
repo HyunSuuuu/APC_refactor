@@ -11,7 +11,7 @@ namespace APC.Staff
 {
     /// <summary>
     /// 알바 길찾기 = 방 단위 A* (`Scripts/Navigation`) 하나 (2026-11-25 토글 → 2026-11-26 NavMesh 삭제, A*만).
-    /// 첫 알바가 <see cref="Ensure"/>로 만든다 — 부지 격자를 굽고(`SiteNavGrid`), 해금은 그 방만 · 재배치는 전체를
+    /// 첫 알바가 <see cref="Ensure"/>로 만든다 — 부지 격자를 굽고(`SiteNavGrid`), 땅을 열면 그 방만 · 재배치는 전체를
     /// 팝 연출이 끝난 뒤 다시 굽는다. 다시 구운 방을 지나던 알바만 길을 다시 찾는다.
     /// 이동은 NavCrowd 하나가 모든 알바를 한 Update에서 움직인다. 생성 위치 · 서는 · 대기 위치도 이 격자로 붙인다.
     /// </summary>
@@ -57,7 +57,7 @@ namespace APC.Staff
 
         /// <summary>
         /// 격자를 돌려준다. 없으면 만든다 (첫 알바 · 첫 생성). 부지(SiteGrid)가 없거나 아직 열린 칸이 없으면 null —
-        /// Game 씬은 시작 연출이 끝나야 칸이 열린다 (그 전에 만들면 격자 범위를 못 정해 깨졌다, 2026-11-26).
+        /// 칸이 열리기 전에 만들면 격자 범위를 못 정해 깨졌다 (2026-11-26).
         /// </summary>
         internal static StaffNav Ensure(SiteGrid grid)
         {
@@ -87,7 +87,7 @@ namespace APC.Staff
             var grid = siteGrid;
             grid.OnUnlocked.Subscribe(id => Schedule(id)).AddTo(this);
             grid.OnMoved.Subscribe(_ => Schedule(null)).AddTo(this);
-            Schedule(null); // 시작 직후 해금 팝 연출 중(크기 0)인 모듈은 장애물이 작게 잡힌다 → 연출이 끝난 뒤 한 번 더 전체
+            Schedule(null); // 시작 직후 팝 연출 중(크기 0)인 모듈은 장애물이 작게 잡힌다 → 연출이 끝난 뒤 한 번 더 전체
         }
 
         void OnDestroy()
@@ -126,8 +126,8 @@ namespace APC.Staff
         internal void Warp(int id, Vector3 position) => crowd.Warp(id, position);
 
         /// <summary>
-        /// 벨트를 놓거나 철거했을 때 (ConveyorBelt, 2026-11-26 — 예전 NavMeshObstacle carving 대신): 경로 둘레 타일만 다시 굽고
-        /// 그 방을 지나던 알바만 길을 다시 찾는다. 격자가 아직 없으면 할 것 없음 (만들 때 벨트까지 굽는다).
+        /// 물건을 놓거나 치우거나 벽에서 밀어냈을 때: 그 자리 둘레 타일만 다시 굽고
+        /// 그 방을 지나던 알바만 길을 다시 찾는다. 격자가 아직 없으면 할 것 없음 (만들 때 함께 굽는다).
         /// </summary>
         public static void NotifyObstacleChanged(List<Vector3> points, float width)
         {
@@ -200,7 +200,7 @@ namespace APC.Staff
             return true;
         }
 
-        /// <summary>해금 id(빈 칸 열기는 빈 문자열) · 재배치(null)를 모아 팝 연출이 끝난 뒤 한 번에 다시 굽는다.</summary>
+        /// <summary>연 칸의 id(빈 칸 열기는 빈 문자열) · 재배치(null)를 모아 팝 연출이 끝난 뒤 한 번에 다시 굽는다.</summary>
         void Schedule(string unlockedId)
         {
             if (unlockedId == null) rebuildAll = true;
@@ -338,6 +338,5 @@ namespace APC.Staff
             }
             return -1;
         }
-
     }
 }

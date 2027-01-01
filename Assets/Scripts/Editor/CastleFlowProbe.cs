@@ -202,7 +202,7 @@ namespace APC.EditorTools
         {
             var text = new StringBuilder();
             foreach (var sorter in All<LandmarkSorter>())
-                text.Append($"{sorter.Branch} 입구 {sorter.Intake.Stored} 나옴 {string.Join("/", sorter.Lines.Select(l => l.Stored))} · ");
+                text.Append($"분류기 입구 {sorter.Intake.Stored} 나옴 {string.Join("/", sorter.Lines.Select(l => l.Stored))} · ");
             text.Append("선반 ").Append(string.Join(" ", Store.Shelves.Where(s => s.Item != null).GroupBy(s => $"{s.Item.Id}{(s.transform.position.z > -55f ? "가운데" : "아래")}").OrderBy(g => g.Key).Select(g => $"{g.Key}{g.Sum(s => s.Count.CurrentValue)}/{g.Sum(s => s.Count.CurrentValue + s.FreeSpace)}")));
             var riding = new Dictionary<int, int>();
             Trains.ForEachCargo(c => riding[c.District] = riding.GetValueOrDefault(c.District) + 1);

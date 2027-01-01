@@ -1,5 +1,4 @@
 using APC.Data;
-using APC.Site;
 using DG.Tweening;
 using R3;
 using TMPro;
@@ -25,7 +24,6 @@ namespace APC.Logistics
         [Inject] Visuals.LabelSpread labelSpread; // 옛 Billboard 정적 목록 (남김 다시 고치기)
         [Inject] APC.Logistics.Warehouse warehouse; // R2-5
         [Inject] CargoPool cargoPool; // R2-5
-        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         // 4단계 선반(12.55m)이 앞에 있어도 1단계 선반의 글자(4.6m)가 그 위로 나오는 거리: (12.55 − 4.6) × √2 = 11.3m (카메라 45°) + 여유 (2026-12-13 사용자)
         internal const float LabelPull = 14f;
@@ -214,8 +212,8 @@ namespace APC.Logistics
             }
             else
             {
-                // 칸이 다 참: 선반 안으로 날아 들어가 사라지고 데이터만 남는다 (옛 packed — 색 · 창고 거침만 기억, 꺼내면 선반 출처)
-                pile.Add(new CargoInfo { Item = cargo.Item, Origin = CargoOrigin.Shelf, Premium = cargo.Premium });
+                // 칸이 다 참: 선반 안으로 날아 들어가 사라지고 데이터만 남는다 (색만 기억, 꺼내면 선반 출처)
+                pile.Add(new CargoInfo { Item = cargo.Item, Origin = CargoOrigin.Shelf });
                 var t = cargo.transform;
                 t.DOKill();
                 t.SetParent(null, true);
