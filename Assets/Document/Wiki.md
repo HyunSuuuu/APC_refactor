@@ -1554,7 +1554,7 @@ Unity를 참조하지 않는다(`noEngineReferences`). 테스트가 바로 부�
 - **역할**: 수리소 셔터 · 크레인 · 작업대 · 곰돌이 젠가의 겉모습 움직임 (DOTween).
 - **동작**: `WorkshopDoor.Open(초)` = 셔터가 위로 말렸다가 그만큼 뒤 닫힘. `CraneMotion` = 팔이 좌우 12도, 끝마다 집게발이 벌어졌다 오므림. 시작 시점은 대마다 다르다. `WorkbenchMotion.Work` ~ `Stop` = 망치가 벽에서 내려와 상판을 두드리고 바이스 손잡이가 돌다가, 끝나면 도로 걸린다. `StorageMotion` = 곰이 상자를 내려놓고 사다리로 새 상자를 가져오는 5.85초 되풀이, 등의 태엽은 1.6초에 한 바퀴 `임시`.
 - **연결**: `Castle_Workshop` · `Center_Crane` · `Center_Workbench` · `Center_Storage` 뿌리에 붙는다. 셔터 · 작업대는 `StaffWaitSpot.BeginVisit`이 시작하고, 작업대는 `EndVisit`이 멈춘다.
-- **주의**: FBX의 `Building_Fix` · `Fix_Crane`(본체 · 줄 · 바퀴 · 집게)를 끄고, 나눠 구운 메시(`Prop_6_release/Workshop_*.asset` · `Crane_*.asset` · 작업대 `Table_*.asset`)를 쓴다 — FBX 모양이 바뀌면 다시 나눠야 한다. `StorageMotion`은 P6 모델의 나뉜 메시를 그대로 쓰고 도는 축 위치가 코드에 있다 — `Building_Shelf.fbx` 모양이 바뀌면 다시 잰다.
+- **주의**: FBX의 `Building_Fix` · `Fix_Crane`(본체 · 줄 · 바퀴 · 집게)를 끄고, 나눠 구운 메시(`Prop_6_release/Workshop_*.asset` · `Crane_*.asset` · 작업대 `Table_*.asset`)를 쓴다 — FBX 모양이 바뀌면 다시 나눠야 한다. `Fix_Crane.fbx`의 상자는 면이 안팎으로 뒤집혀 있어 `Crane_Base.asset`에서만 바로잡았다 — 다시 나누면 상자를 또 뒤집어야 한다. `StorageMotion`은 P6 모델의 나뉜 메시를 그대로 쓰고 도는 축 위치가 코드에 있다 — `Building_Shelf.fbx` 모양이 바뀌면 다시 잰다.
 
 #### MachinePart
 [Site/MachinePart.cs](../Scripts/Site/MachinePart.cs)
@@ -2156,7 +2156,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 - **역할**: 주요 건물 원형 메뉴 (UI 문서 13, GDD 11.4).
 - **동작**: `LockedAreaPopup.TappedElsewhere`(잠긴 구역이 아닌 곳의 짧은 탭)를 받아 `Registry<PlacedObject>`의 주요 건물(`CenterRules.IsMain`) 중 광선에 가장 먼저 닿는 것을 연다. 매 `LateUpdate`에 건물 중심으로 옮긴다.
 - **연결**: 정보 = `ObjectInfoPopup.Open`(`ShopItem.Buy` = null이면 정보만), 업그레이드 = `DialogUI.Confirm` → 센터 확장 건물 `SiteExpansion.TryUpgrade`, 분류기 `CastleWorks.TryBuyPart`, 기차역은 바로 `IRailDrawing.Begin`. 뒤로가기 = `SettingsPopup.buildingMenu`.
-- **씬**: `HudTop/BuildingMenu`(늘 켜 둠) → `Ring`(꺼진 채, 자체 캔버스 정렬 1).
+- **씬**: `HudTop/BuildingMenu`(늘 켜 둠, `LoadTags` 바로 다음 = 다른 HUD 뒤) → `Ring`(꺼진 채, 자체 캔버스 — 순서는 안 바꿈). 버튼이 모두 화면 밖이면 `Place`가 닫는다.
 - **주의**: 건물 이름 · 설명 · 그림은 `ObjectCatalog_Castle`. 그림은 `MiniMapIcons`에서 잘라 낸 것이라 모델이 바뀌면 다시 만든다.
 
 #### LoadTags · LoadTag
@@ -2195,7 +2195,7 @@ HUD · 팝업 · 배치 화면. Game을 알고, Game은 UI를 모른다 — UI�
 [UI/MenuView.cs](../Scripts/UI/MenuView.cs)
 
 - **역할**: HUD 메뉴 (UI 문서 20, GDD 11.1). `MenuButton`을 누르면 X로 바뀌고 둥근 버튼 6개가 펼쳐진다.
-- **동작**: `Items`를 `SetActive`로 켜고 끈다. 펼친 동안 날짜 칸(`covered`)을 숨긴다. `GameState.Playing`이 아니게 되면(설정 · 사장실 · 정산) 스스로 접는다. 가로 화면은 높이에 맞춰 줄 전체를 줄인다(`Fit`).
+- **동작**: `Items`를 `SetActive`로 켜고 끈다. `GameState.Playing`이 아니게 되면(설정 · 사장실 · 정산) 스스로 접는다. 가로 화면은 높이에 맞춰 줄 전체를 줄인다(`Fit`).
 - **연결**: [설정] = `SettingsPopup.openButton`이 이 버튼(직접 듣는다), [게임 종료] = `SettingsPopup.AskQuit`, 나머지는 `soon`의 준비 중 안내(`Toasts`). 창을 만들면 `soon`에서 빼고 잇는다. 뒤로가기는 `SettingsPopup.menu`가 먼저 접는다.
 - **씬**: `HudTop/Menu`(늘 켜 둠) → `Items`(꺼진 채, 자체 캔버스 정렬 1 — 안내 화살표 0보다 앞). 아이콘 `Art/Temp/HUD/Hud_IconMission` · `Book` · `News` · `Bug` · `Power`는 임시 그림, 설정은 `Art/UI/Icon_Gear`.
 
